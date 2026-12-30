@@ -5,7 +5,7 @@ import { ContentService } from '../../../services/content.service';
 import { GameSound } from '../../../services/game-sound.service';
 import { EpisodeRun } from '../../episode/episode-run';
 import { StagePause } from '../../episode/stage-pause';
-import { advance, Command, RunnerConfig, RunnerState, startRunner, TICK_MS } from './runner.rules';
+import { advance, Command, RunnerConfig, RunnerState, startRunner, TICK_MS, validTroopRestore } from './runner.rules';
 import { RunnerMotion } from './runner-projection';
 import { RunnerRenderer } from './runner-render';
 
@@ -56,11 +56,11 @@ export class Runner {
       const config = this.config();
       // The decoder checks fields; configuration-specific bounds protect a restored course too.
       const initial=state && state.distance <= config.length * 100 && state.row <= config.rows.length &&
-        state.health <= config.health && state.troop <= (config.max_troop ?? 200) &&
+        state.health <= config.health && state.troop <= (config.max_troop ?? 200) && validTroopRestore(config,state) &&
         state.row === config.rows.filter(row => row.at * 100 <= state.distance).length &&
         (state.result === 'running' ? state.health > 0 && state.distance < config.length * 100 :
           state.result === 'success' ? state.health > 0 && state.distance === config.length * 100 &&
-            state.pickups >= (config.required_collect ?? 0) : state.health === 0 || state.distance === config.length * 100)
+            state.pickups >= (config.required_collect ?? 0) && (config.profile!=='troop'||state.enemies>=(config.required_enemies??0)) : state.health === 0 || state.distance === config.length * 100)
           ? state : startRunner(config);
       this.state.set(initial);this.previous=initial;this.motion.reset(initial);
       this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -166,7 +166,7 @@ export class Runner {
           if(next.pickups>state.pickups){this.sound.play('collect');this.feedback.set('+'+(next.pickups-state.pickups)+' Fundstücke')}
           else if(next.hits>state.hits){this.sound.play('gate_wrong');this.feedback.set('Achtung, ein Treffer!')}
           else if(next.gates>state.gates||next.troop>state.troop){this.sound.play('gate_right');this.feedback.set('Trupp: '+next.troop)}
-          else if(next.enemies>state.enemies){this.sound.play('gate_right');this.feedback.set('Hindernis überwunden!')}
+          else if(next.enemies>state.enemies){this.sound.play('gate_right');this.feedback.set(this.config().profile==='troop'?'Gegner ausgeschaltet!':'Hindernis überwunden!')}
           if(next.result!=='running'){
             this.motion.reset(next);this.freeze();
             if(next.result==='success')this.sound.play('mission_done');

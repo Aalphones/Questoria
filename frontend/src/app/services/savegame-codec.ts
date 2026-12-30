@@ -1,3 +1,4 @@
+import { readTroopCombat } from '../features/events/runner/runner.rules';
 import { readRallySave } from '../features/events/micro-rally/rally.rules';
 import type { SingleGameProgress } from '../features/single-game/single-game.types';
 import { isTowerState } from '../features/events/lane-tower/lane-tower.rules';
@@ -151,9 +152,9 @@ function readInteraction(value: unknown) {
       case 'runnerState': {
         if (field === null) return [key, null] as const;
         const limits = { ticks: 24000, distance: 240000, lane: 2, altitude: 2, health: 10, troop: 200,
-          score: 22000, pickups: 20000, hits: 200, gates: 200, enemies: 200, row: 200, jump: 16,
+          score: 23000, pickups: 20000, hits: 200, gates: 200, enemies: 600, row: 200, jump: 16,
           slide: 16, boost: 15, shot: 14, protection: 20 };
-        const state = record(field, [...Object.keys(limits), 'collected', 'result']);
+        const state = record(field, [...Object.keys(limits), 'collected', 'result', 'troopCombat']);
         const values = Object.fromEntries(Object.entries(limits).map(([name, max]) => {
           const value = count(state[name]);
           check(value <= max);
@@ -165,7 +166,9 @@ function readInteraction(value: unknown) {
         const collected = dictionary(state['collected'], count);
         check(Object.keys(collected).length <= 200 && Object.keys(collected).every(id => /^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$/.test(id) && !['__proto__','constructor','prototype'].includes(id)) &&
           Object.values(collected).every(n => n <= 20000) && Object.values(collected).reduce((a,b) => a+b,0) <= values['pickups']);
-        return [key, { ...values, result, collected }] as const;
+        const troopCombat=state['troopCombat'];
+        check(troopCombat===undefined||readTroopCombat(troopCombat)!==null);
+        return [key, { ...values, result, collected, ...(typeof troopCombat==='string'?{troopCombat}:{}) }] as const;
       }
       case 'interactionScene': {
         const state = record(field, ['scene', 'values', 'completed', 'progress']);

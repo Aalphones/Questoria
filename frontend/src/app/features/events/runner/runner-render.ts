@@ -1,4 +1,4 @@
-import { gateCount, pieceLabel, type Piece, type RunnerConfig, type RunnerFrameMedia, type RunnerState } from './runner.rules';
+import { gateCount, pieceLabel, troopCombat, enemyHealth, type Piece, type RunnerConfig, type RunnerFrameMedia, type RunnerState } from './runner.rules';
 import { curveOffset, RunnerProjection, type ProjectionPoint, type RunnerFrame } from './runner-projection';
 
 interface Draw { readonly z:number; readonly draw:()=>void }
@@ -25,6 +25,9 @@ function rect(g:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,r:n
 /** Lightweight original 2.5D illustration. No graphics state influences the simulation. */
 export class RunnerRenderer{
   private readonly images=new Map<string,HTMLImageElement>();
+  private combatTicks=-1;
+  private combatDamage:Readonly<Record<string,number>>={};
+  private impacts:{key:number;tick:number}[]=[];
   constructor(private readonly canvas:HTMLCanvasElement,private readonly asset:(id:string)=>string){}
   dispose():void{this.images.clear()}
   private image(id:string|undefined):HTMLImageElement|null{
@@ -62,15 +65,46 @@ export class RunnerRenderer{
       }
     }
     const begin=s.row>0?s.row-1:0;
-    for(const row of c.rows.slice(begin)){
+    const combat=c.profile==='troop'?troopCombat(s):null;
+    for(let i=begin;i<c.rows.length;i++){
+      const row=c.rows[i];
       const d=row.at-f.distance;
       if(d>p.range)break;
       if(d<-.9)continue;
       for(const piece of row.pieces){
         const point=p.at(row.at,piece.lane,piece.altitude??1);
+        if(combat&&piece.kind==='enemy'){
+          const hp=enemyHealth(piece,i,combat);
+          if(hp>0&&i>=s.row)actors.push({z:row.at,draw:()=>this.troopEnemy(g,p,point,piece,hp,f.distance)});
+          continue;
+        }
         const passed=row.at<=s.distance/100&&d<0;
         if(passed&&['pickup','ring','ally'].includes(piece.kind))continue;
         actors.push({z:row.at,draw:()=>this.piece(g,p,point,piece,s,passed)});
+      }
+    }
+    if(combat){
+      if(s.ticks<this.combatTicks){this.combatTicks=-1;this.combatDamage={};this.impacts=[]}
+      if(s.ticks!==this.combatTicks){
+        if(this.combatTicks>=0)for(const [key,amount] of Object.entries(combat.damage)){
+          if(amount>(this.combatDamage[key]??0))this.impacts.push({key:Number(key),tick:s.ticks});
+        }
+        this.combatDamage=combat.damage;this.combatTicks=s.ticks;
+        this.impacts=this.impacts.filter(impact=>s.ticks-impact.tick<8);
+      }
+      for(const impact of this.impacts){
+        const z=c.rows[Math.floor(impact.key/3)]?.at;if(z===undefined||z<f.distance-1)continue;
+        const q=p.at(z,impact.key%3),age=(s.ticks-impact.tick)/8;
+        actors.push({z:z-.02,draw:()=>{
+          const radius=p.bodyHeight*q.scale*(.17+age*.40);
+          g.save();g.globalAlpha=1-age;g.strokeStyle='#c9faff';g.lineWidth=Math.max(2,radius*.14);
+          g.beginPath();g.ellipse(q.x,q.y-p.bodyHeight*q.scale*.44,radius,radius*.8,0,0,tau);g.stroke();g.restore();
+        }});
+      }
+      const sprite=this.image(c.troop_projectile?.sprite);
+      for(const pulse of combat.pulses){
+        const lane=pulse.target%3,z=pulse.at/100;
+        actors.push({z,draw:()=>this.troopPulse(g,p,z,lane,pulse.power,sprite)});
       }
     }
     if(c.length-f.distance<=p.range&&c.length>=f.distance-1.5){
@@ -214,9 +248,10 @@ export class RunnerRenderer{
       }
       case 'gate':{
         const top=y-h*1.18,gateW=q.laneWidth*.84;
-        g.fillStyle='#39d0d523';g.fillRect(x-gateW/2,top,gateW,h*1.18);
-        for(const side of [-1,1])rect(g,x+side*gateW*.47-gateW*.026,top,gateW*.052,h*1.18,2,'#a8f3f0');
-        rect(g,x-gateW/2,top,gateW,h*.26,5,'#237a91');
+        const positive=piece.operation==='add'||piece.operation==='multiply';
+        g.fillStyle=positive?'#39d0d523':'#e475612c';g.fillRect(x-gateW/2,top,gateW,h*1.18);
+        for(const side of [-1,1])rect(g,x+side*gateW*.47-gateW*.026,top,gateW*.052,h*1.18,2,positive?'#a8f3f0':'#ffb29c');
+        rect(g,x-gateW/2,top,gateW,h*.26,5,positive?'#237a91':'#a44948');
         g.fillStyle='#ffffff';g.font='900 '+Math.max(11,Math.min(26,h*.26))+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(pieceLabel(piece),x,top+h*.13,gateW*.86);
         break;
       }
@@ -239,6 +274,29 @@ export class RunnerRenderer{
       const label=piece.kind==='gate'?'→ '+gateCount(state.troop,piece.operation,piece.amount??0,p.config.max_troop??200):pieceLabel(piece);
       this.label(g,label,x,y-h*(flight?.53:piece.kind==='gate'?.88:piece.kind==='overhang'?1.13:piece.kind==='block'?1.05:piece.kind==='hurdle'?.65:.68),
         Math.max(50,q.laneWidth*.95),h*.19);
+    }
+  }
+  private troopEnemy(g:CanvasRenderingContext2D,p:RunnerProjection,q:ProjectionPoint,piece:Piece,hp:number,distance:number):void{
+    const h=p.bodyHeight*q.scale, x=q.x,y=q.y;
+    const max=piece.amount??1,art=this.image(piece.sprite),size=h*.93;
+    oval(g,x,y,h*.33,h*.105,'#3b242d66');
+    if(art)this.fit(g,art,x,y,size,q.laneWidth*.8);
+    else this.person(g,x,y,size,distance*3,0,0,'#dc8365',null);
+    const w=Math.min(q.laneWidth*.82,h*.83),barY=y-size-h*.12;
+    rect(g,x-w/2,barY,w,Math.max(4,h*.09),2,'#492d3b');
+    rect(g,x-w/2,barY,Math.max(1,w*hp/max),Math.max(4,h*.09),2,hp/max>.35?'#f0a75c':'#f97575');
+    this.label(g,String(hp),x,barY-h*.13,Math.max(w,30),h*.18,'#ffb79b');
+  }
+  private troopPulse(g:CanvasRenderingContext2D,p:RunnerProjection,z:number,lane:number,power:number,art:HTMLImageElement|null):void{
+    const count=Math.min(5,Math.max(1,Math.ceil(power/3)));
+    for(let i=0;i<count;i++){
+      const lateral=(i-(count-1)/2)*.12,point=p.at(z-i*.20,lane+lateral),h=p.bodyHeight*point.scale;
+      const x=point.x,y=point.y-h*.42;
+      const tail=p.at(z-i*.20-.75,lane+lateral);
+      line(g,{x:tail.x,y:tail.y-p.bodyHeight*tail.scale*.42},{x,y},Math.max(1,h*.045),'#7aebff90');
+      oval(g,x,y,Math.max(2,h*.075),Math.max(2,h*.075),'#64dbff80');
+      if(art)this.fit(g,art,x,y+h*.09,h*.18,h*.19);
+      else oval(g,x,y,Math.max(1.5,h*.042),Math.max(1.5,h*.042),'#eaffff');
     }
   }
   private finish(g:CanvasRenderingContext2D,p:RunnerProjection,q:ProjectionPoint,z:number):void{
@@ -297,7 +355,7 @@ export class RunnerRenderer{
   private player(g:CanvasRenderingContext2D,p:RunnerProjection,s:RunnerState,f:RunnerFrame,moving:boolean,reduced:boolean):void{
     const c=p.config,h=p.bodyHeight,anim=c.player_animation,ground=p.at(f.distance,f.lane,f.altitude);
     // Warm up all authored frames, so the first rotation has no missing-image flicker.
-    for(const m of [...(anim?.run??[]),...(anim?.flight??[]),...(anim?.idle?[anim.idle]:[]),...(anim?.jump?[anim.jump]:[]),...(anim?.slide?[anim.slide]:[])])this.image(m.sprite);
+    for(const m of [...(anim?.run??[]),...(anim?.flight??[]),...(anim?.fire??[]),...(anim?.idle?[anim.idle]:[]),...(anim?.jump?[anim.jump]:[]),...(anim?.slide?[anim.slide]:[])])this.image(m.sprite);
     const frameOf=(frames:readonly RunnerFrameMedia[]|undefined):HTMLImageElement|null=>{
       if(!frames?.length)return null;
       const loaded=frames.map(frame=>this.image(frame.sprite));
@@ -321,13 +379,15 @@ export class RunnerRenderer{
     const jump=f.jump>.02,slide=f.slide>.02,pose=jump?this.image(anim?.jump?.sprite):slide?this.image(anim?.slide?.sprite):
       moving?frameOf(anim?.run):heroArt;
     if(c.profile==='troop'){
+      const firing=troopCombat(s).cooldown>=4,firePose=firing?frameOf(anim?.fire):null;
       const count=Math.min(s.troop,16),size=h*(count===1?.93:.54),cols=Math.min(4,Math.ceil(Math.sqrt(count)));
       for(let i=count-1;i>=0;i--){
         const row=Math.floor(i/cols),col=i%cols,x=ground.x+(col-(Math.min(cols,count-row*cols)-1)/2)*size*.51,y=ground.y-row*size*.35;
         oval(g,x,y,size*.24,size*.087,'#293c3760');
-        if(pose)this.fit(g,pose,x,y,size,size*.78);else this.person(g,x,y,size,moving?f.stride+i*.53:0,0,0,'#e3bd67',heroArt);
+        if(firePose||pose)this.fit(g,(firePose||pose)!,x,y,size,size*.78);else this.person(g,x,y,size,moving?f.stride+i*.53:0,0,0,'#e3bd67',heroArt);
+        if(firing&&row===0){oval(g,x,y-size*.72,size*.13,size*.13,'#75e4ff99');oval(g,x,y-size*.72,size*.055,size*.055,'#edffff')}
       }
-      this.label(g,String(s.troop)+' im Trupp',ground.x,ground.y-h*1.21,Math.max(110,p.nearLane*.9),17,'#ffefa1');
+      this.label(g,String(s.troop)+' im Trupp',ground.x,ground.y+h*.19,Math.max(110,p.nearLane*.9),17,'#ffefa1');
       return;
     }
     const lift=f.jump*h*1.22;

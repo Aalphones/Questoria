@@ -23,6 +23,10 @@ final class RunnerRules
             || ($config['initial_troop'] ?? 5) > ($config['max_troop'] ?? 200)) {
             throw new DraftError('invalid_value', "$path/initial_troop", hint: 'Truppwerte nur beim Tor-Läufer und innerhalb der Obergrenze.');
         }
+        if ($profile !== 'troop' && (isset($config['troop_projectile']) || isset($config['required_enemies']) || isset($config['player_animation']['fire']))) {
+            throw new DraftError('invalid_value', "$path/profile", hint: 'Impulsbild, Feueranimation und Gegnerziel nur beim Tor-Läufer.');
+        }
+        $enemyCount = 0;
         $lastCurve = null;
         foreach ($config['curves'] ?? [] as $i => $curve) {
             if ($curve['at'] > $config['length'] || ($lastCurve !== null && $curve['at'] - $lastCurve < max(6, $config['speed']))) {
@@ -56,6 +60,9 @@ final class RunnerRules
                 }
                 $seen[$slot] = true;
                 $amount = $piece['amount'] ?? null;
+                if ($kind === 'enemy') {
+                    ++$enemyCount;
+                }
                 if ($kind === 'gate') {
                     ++$gates;
                     $operation = $piece['operation'] ?? null;
@@ -90,6 +97,9 @@ final class RunnerRules
         }
         if (($config['required_collect'] ?? 0) > $maximum) {
             throw new DraftError('unreachable_goal', "$path/required_collect", hint: "Höchstens $maximum Fundstücke in einem Lauf erreichbar.");
+        }
+        if (($config['required_enemies'] ?? 0) > $enemyCount) {
+            throw new DraftError('unreachable_goal', "$path/required_enemies", hint: "Nur $enemyCount Gegner vorhanden.");
         }
         $previous = 0;
         foreach ($config['checkpoints'] ?? [] as $i => $at) {
