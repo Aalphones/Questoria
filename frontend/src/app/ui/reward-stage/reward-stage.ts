@@ -68,7 +68,11 @@ export class RewardStage {
   private readonly imagesReady=computed(()=>this.imageWaitExpired()||this.tiles().every(t=>!t.imageUrl||this.imageSettled().has(this.imageKey(t))));
   private readonly reading=computed(()=>!!this.rewardText()&&this.narration.spokenLine()?.text===this.rewardText());
   private readonly openingDelay=new VisibleDelay(()=>{if(this.paused())return false;this.animationDone.set(true);return true;});
-  private readonly finalFlipDelay=new VisibleDelay(()=>{if(this.paused()||!this.finalRevealed())return false;this.all.set(true);return true;});
+  private readonly flipDelay=new VisibleDelay(()=>{
+    if(this.paused()||!this.revealed())return false;
+    if(this.finalRevealed())this.all.set(true);else {this.revealed.set(false);this.index.update(i=>i+1);}
+    return true;
+  });
   private readonly imageDelay=new VisibleDelay(()=>{if(this.paused()||!this.summary())return false;this.imageWaitExpired.set(true);return true;});
   private readonly finishDelay=new VisibleDelay(()=>{
     if(this.emitted())return true;
@@ -81,9 +85,8 @@ export class RewardStage {
     this.doc.addEventListener('visibilitychange',visibility);
     inject(DestroyRef).onDestroy(()=>{
       this.doc.removeEventListener('visibilitychange',visibility);
-      for(const timer of [this.openingDelay,this.finalFlipDelay,this.imageDelay,this.finishDelay])timer.destroy();
+      for(const timer of [this.openingDelay,this.flipDelay,this.imageDelay,this.finishDelay])timer.destroy();
     });
-    this.finalFlipDelay.reset(950);
     this.imageDelay.reset(3500);
     // Pause effects consume elapsed visible time, not the entire dwell again.
     effect(cleanup=>{
@@ -91,8 +94,8 @@ export class RewardStage {
       this.openingDelay.resume();cleanup(()=>this.openingDelay.pause());
     });
     effect(cleanup=>{
-      if(!this.finalRevealed()||this.all()||this.paused())return;
-      this.finalFlipDelay.resume();cleanup(()=>this.finalFlipDelay.pause());
+      if(!this.revealed()||this.all()||this.paused())return;
+      this.flipDelay.resume();cleanup(()=>this.flipDelay.pause());
     });
     effect(cleanup=>{
       if(!this.summary()||this.imagesReady()||this.paused())return;
@@ -159,21 +162,10 @@ export class RewardStage {
 
   protected flip(): void {
     if (!this.ready() || !this.current() || this.revealed() || this.paused()) return;
+    this.flipDelay.reset(1200);
     this.revealed.set(true);
     this.sound.play('collect');
     pulseHaptic(18);
   }
 
-  protected next(): void {
-    if (!this.revealed() || this.paused()) return;
-    if (this.index() + 1 >= this.cards().length) return;
-    else {
-      this.revealed.set(false);
-      this.index.update((index) => index + 1);
-    }
-  }
-
-  protected showAll(): void {
-    if (this.ready() && !this.paused()) this.all.set(true);
-  }
 }

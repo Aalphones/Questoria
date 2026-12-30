@@ -53,7 +53,7 @@
     <div class="stage__turn">
       <p class="stage__counter">{{ index() + 1 }} / {{ cards().length }}</p>
       <button type="button" class="stage__flip" [class.stage__flip--front]="revealed()" [disabled]="paused()"
-        [attr.aria-label]="finalRevealed() ? card.name : revealed() ? card.name+'. Nächste Karte' : 'Karte umdrehen'" [attr.aria-disabled]="finalRevealed() || paused()" (click)="revealed()?next():flip()">
+        [attr.aria-label]="revealed() ? card.name : 'Karte umdrehen'" [attr.aria-disabled]="revealed() || paused()" (click)="flip()">
         <span class="stage__face stage__back">✦</span>
         @if (revealed()) {
           <span class="stage__face stage__front">
@@ -62,9 +62,6 @@
           </span>
         }
       </button>
-      <div class="stage__actions">
-        @if (!finalRevealed()) { <button class="stage__secondary" type="button" (click)="showAll()" aria-label="Alle Karten aufdecken">»</button> }
-      </div>
     </div>
     }
   } @else if (summary()) {
