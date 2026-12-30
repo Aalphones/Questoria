@@ -4,7 +4,7 @@ import {constructionInvestment,structureFootprint,structureDimensions} from './s
 import { isCombatConfig, allowedCombatTarget, terrainCanAttack, lineOfSight, combatReduction, combatHeightBonus, type TerrainCombat } from './terrain-combat';
 import type { Material } from '../../models/economy.types';
 import type { Cell } from './grid';
-import { contains, footprintAt } from './grid';
+import { contains } from './grid';
 import { debit } from './ledger';
 import type { StrategyConfig, StrategyState, Structure, Troop, Decision } from './simulation';
 
