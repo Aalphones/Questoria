@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, forkJoin, from, map, mergeMap, of, reduce, startWith, switchMap } from 'rxjs';
 import type { Observable } from 'rxjs';
@@ -33,6 +34,8 @@ export class Collection {
   private readonly achievements=inject(AchievementService);
   private readonly game=inject(GameStateService);
   private readonly preview=inject(DraftPreviewService);
+  private readonly document=inject(DOCUMENT);
+  private readonly detail=viewChild<ElementRef<HTMLDialogElement>>('detail');
   readonly world=input<WorldContext|null>(null);
   protected readonly selected=signal<Collectible|null>(null);
   protected readonly query=signal('');
@@ -43,6 +46,7 @@ export class Collection {
   protected readonly page=signal(0);
   private readonly reload=signal(0);
   private swipe:{x:number;y:number}|null=null;
+  private lastSwipe=-Infinity;
   private readonly request=computed(()=>({owner:this.game.playerKey(),preview:this.preview.active(),world:this.world(),revision:this.reload()}));
   private readonly source=toSignal(toObservable(this.request).pipe(
     switchMap(({owner,preview,world})=>{
@@ -90,7 +94,10 @@ export class Collection {
   protected readonly backLink=computed(()=>this.preview.active()&&this.world()?['/theme',this.world()!.world_id,entryStep(this.world()!.world_type)]:['/']);
   constructor(){
     // Never leave previously selected art visible after a profile/access reload.
-    effect(()=>{this.album();this.selected.set(null);});
+    effect(()=>{this.album();this.selected.set(null);const dialog=this.detail()?.nativeElement;if(dialog?.open)dialog.close();});
+    const refreshVisible=()=>{if(this.document.visibilityState==='visible')this.refresh();};
+    this.document.addEventListener('visibilitychange',refreshVisible);
+    inject(DestroyRef).onDestroy(()=>this.document.removeEventListener('visibilitychange',refreshVisible));
   }
   private loadSource(world:WorldContext):Observable<CollectionSource>{
     const rules=this.content.rulesFor(world.world_id,world.release_id);
@@ -121,7 +128,23 @@ export class Collection {
   protected swipeEnd(event:PointerEvent,rail:HTMLElement):void{
     const start=this.swipe;this.swipe=null;if(!start||this.view()!=='album')return;
     const dx=event.clientX-start.x,dy=event.clientY-start.y;
-    if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5)this.movePage(dx<0?1:-1,rail);
+    if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5){this.lastSwipe=Date.now();this.movePage(dx<0?1:-1,rail);}
   }
-  protected open(item:Collectible,dialog:HTMLDialogElement):void{this.selected.set(item);dialog.showModal();}
+  protected tilt(event:PointerEvent):void {
+    const target=event.currentTarget as HTMLElement;
+    if(this.document.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const rect=target.getBoundingClientRect();
+    const x=Math.max(-1,Math.min(1,(event.clientX-rect.left)/Math.max(1,rect.width)*2-1));
+    const y=Math.max(-1,Math.min(1,(event.clientY-rect.top)/Math.max(1,rect.height)*2-1));
+    target.style.setProperty('--tilt-x',(-y*3.5)+'deg');
+    target.style.setProperty('--tilt-y',(x*5)+'deg');
+    target.style.setProperty('--foil-x',((x+1)*50)+'%');
+    target.style.setProperty('--foil-y',((y+1)*50)+'%');
+    target.classList.add('tilting');
+  }
+  protected untilt(event:PointerEvent):void {
+    const target=event.currentTarget as HTMLElement;
+    target.classList.remove('tilting');target.style.removeProperty('--tilt-x');target.style.removeProperty('--tilt-y');
+  }
+  protected open(item:Collectible,dialog:HTMLDialogElement):void{if(Date.now()-this.lastSwipe<350)return;this.selected.set(item);dialog.showModal();}
 }

@@ -29,8 +29,8 @@
        @for(item of displayed();track item.key){
         <button class="card" [class.owned]="item.earned" [class.missing]="!item.earned" [class.medal]="item.category!=='Sammelkarte'" (click)="open(item,detail)" aria-haspopup="dialog" [attr.aria-label]="item.name+', '+item.worldName+', '+(item.earned?'Gesammelt':'Fehlt noch')">
           <span class="card-top"><span>{{item.category}}</span><qst-icon [name]="item.earned?'check':'lock'"/></span>
-          <span class="art">
-            @if(item.imageUrl;as url){<qst-image-slot [src]="url" label="Bild nicht verfügbar" fit="contain"/>}
+          <span class="art" [class.foil]="item.earned&&!!item.imageUrl" (pointermove)="item.earned&&tilt($event)" (pointerleave)="untilt($event)" (pointerup)="untilt($event)" (pointercancel)="untilt($event)">
+            @if(item.imageUrl;as url){<qst-image-slot [src]="url" label="Bild nicht verfügbar" fit="contain"/><i class="glint" aria-hidden="true"></i>}
             @else{<qst-icon [name]="item.earned?'collection':'lock'"/>}
           </span>
           <span class="card-name">{{item.name}}</span><span class="world-name">{{item.worldName}}</span>
@@ -54,7 +54,7 @@
   @if(selected();as item){
     <p class="eyebrow">{{item.category}} · {{item.earned?'Gesammelt':'Noch nicht gesammelt'}}</p>
     <h2>{{item.name}}</h2>
-    <div class="detail-art">@if(item.imageUrl;as url){<qst-image-slot [src]="url" label="Bild nicht verfügbar" fit="contain"/>}@else{<qst-icon [name]="item.earned?'collection':'lock'"/>}</div>
+    <div class="detail-art" [class.foil]="item.earned&&!!item.imageUrl" (pointermove)="item.earned&&tilt($event)" (pointerleave)="untilt($event)" (pointerup)="untilt($event)" (pointercancel)="untilt($event)">@if(item.imageUrl;as url){<qst-image-slot [src]="url" label="Bild nicht verfügbar" fit="contain"/><i class="glint" aria-hidden="true"></i>}@else{<qst-icon [name]="item.earned?'collection':'lock'"/>}</div>
     @if(item.description){<p>{{item.description}}</p>}
     <p>{{item.hint}}</p>
     @if(item.archived){<p>Aus einer früheren Weltversion. Dieses Stück gehört weiterhin dir.</p>}
