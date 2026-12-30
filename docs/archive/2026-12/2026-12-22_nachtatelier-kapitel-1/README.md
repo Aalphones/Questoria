@@ -1,6 +1,8 @@
 # Nachtatelier, Kapitel 1: Der erste Stich
 
-Geschichte freigegeben am 22.12.2026, Zuschnitt als ganzes Spiel vom 24.12.2026. Start nach dem [Spielausbau](../../archive/2026-12/2026-12-24_spielausbau/README.md) und der [Entwicklungssteuerung](../../archive/2026-12/2026-12-25_entwicklungssteuerung/README.md), vor den [persönlichen Aufgaben](../2026-12-22_persoenliche-aufgaben/README.md). Voraussetzung ist, dass Klettern, Kräfte, Stadt, Memory, Lichterfolge und Klang auf questoria.info laufen.
+**Archiviert am 30.12.2026 auf Saschas Wunsch.** Das Kapitel ist privat auf questoria.info veröffentlicht; die Phasen 1–6 sind abgeschlossen. Phase 7 ist nur hinsichtlich Veröffentlichung abgeschlossen, nicht hinsichtlich Abnahme auf einem echten Gerät. Die offenen Prüfpunkte bleiben unten und im [Report-Back](phase-7-abnahme.md#report-back) erhalten. Sascha spielt selbst auf Prod.
+
+Geschichte freigegeben am 22.12.2026, Zuschnitt als ganzes Spiel vom 24.12.2026. Start nach dem [Spielausbau](../2026-12-24_spielausbau/README.md) und der [Entwicklungssteuerung](../2026-12-25_entwicklungssteuerung/README.md), vor den [persönlichen Aufgaben](../../../planning/2026-12-22_persoenliche-aufgaben/README.md). Voraussetzung ist, dass Klettern, Kräfte, Stadt, Memory, Lichterfolge und Klang auf questoria.info laufen.
 
 Ziel: Das erste Kapitel einer eigenen Superheldenwelt, vollständig bebildert, vertont, mit Musik und auf questoria.info spielbar. Fünf Missionen der Geschichte und drei freie Gassen, dazu Atelier und Stadt, zusammen rund eine Stunde. Die gemeinsamen Programmfunktionen für Belohnungen entstehen vorab im Spielausbau, Phase 15a. Die Welt selbst entsteht über MCP.
 
@@ -12,7 +14,7 @@ Ziel: Das erste Kapitel einer eigenen Superheldenwelt, vollständig bebildert, v
 | 4 | [Belmira bauen](phase-4-stadt.md) | heikel | complete |
 | 5 | [Missionen, Aufgaben und Level](phase-5-missionen.md) | heikel | complete |
 | 6 | [Stimmen, Musik und Geräusche](phase-6-klang.md) | standard | complete |
-| 7 | [Abnahme und Veröffentlichung](phase-7-abnahme.md) | standard | pending |
+| 7 | [Abnahme und Veröffentlichung](phase-7-abnahme.md) | standard | veröffentlicht; offene Abnahme (Follow-ups) |
 
 Jede Phase liest diese Datei, die eigene Phase, [Figuren](figuren.md), [Drehbuch](drehbuch.md), ab Phase 2 [Feiern und Easter Eggs](feiern.md), und offene [Befunde](FINDINGS.md). T steht für `data/_authoring/`. Was am Probestück gefiel und was nicht, steht im [Urteil](../2026-12-22_oberflaeche-neu/FEEDBACK.md#urteil-über-das-probestück-ausbauen-24122026).
 
@@ -36,17 +38,17 @@ Dieser Plan baut nur Kapitel 1. Die übrigen stehen als Handlungsbögen im Weltk
 
 ## Kontrakt
 
-- Welt „Nachtatelier“, zuerst privat. Ein Kapitel „Der erste Stich“ (ein Gebiet, Ort Altstadt), eine Basis „Belmira“ mit Atelier. Betreten wird sie über Galaxie, Kapitelauswahl und Kapitelpfad ([ADR-057](../../decisions/057-drei-ebenen-galaxie-kapitel-pfad.md)): fünf Hauptmissionen in Knotenreihenfolge, „Vier gegen Grau“ als `boss`, die drei Gassen als freiwillige Abzweige (`optional: true`) und eine Truhe (`kind: reward`).
+- Welt „Nachtatelier“, zuerst privat. Ein Kapitel „Der erste Stich“ (ein Gebiet, Ort Altstadt), eine Basis „Belmira“ mit Atelier. Betreten wird sie über Galaxie, Kapitelauswahl und Kapitelpfad ([ADR-057](../../../decisions/057-drei-ebenen-galaxie-kapitel-pfad.md)): fünf Hauptmissionen in Knotenreihenfolge, „Vier gegen Grau“ als `boss`, die drei Gassen als freiwillige Abzweige (`optional: true`) und eine Truhe (`kind: reward`).
 - Lernstufen: `lehrling` (Klasse 1, Vorlesen empfohlen) und `meister` (Klasse 2). Jede Aufgabe belegt beide. Die Level sind in beiden Stufen gleich, nur die Aufgaben dazwischen unterscheiden sich. Fragentore gibt es nicht.
 - Rohstoffe `garn` (häufig, zum Bauen und Flicken), `knopf` (selten, für Ideen) und `zahnrad` (Fundstück aus Messing, für Ruinen).
 - Kräfte: der geflickte Regenschirm (`glide`) und die geflickte Laterne (`light`).
-- Alle Aufgaben sind ausgelagert und tragen mindestens vier feste Fassungen je Stufe, das Sortieren zieht seine Gegenstände aus einem Vorrat, damit [persönliche Aufgaben](../2026-12-22_persoenliche-aufgaben/README.md) sie später ersetzen können. Datenpools gibt es in dieser Welt nicht.
+- Alle Aufgaben sind ausgelagert und tragen mindestens vier feste Fassungen je Stufe, das Sortieren zieht seine Gegenstände aus einem Vorrat, damit [persönliche Aufgaben](../../../planning/2026-12-22_persoenliche-aufgaben/README.md) sie später ersetzen können. Datenpools gibt es in dieser Welt nicht.
 - Dialogzeilen höchstens 110 Zeichen, mit `text_simple`, wenn die Zeile länger als 60 ist. Je Dialogblock höchstens zehn Zeilen.
 - Fünf Sammelkarten, je Mission der Geschichte eine: Romy und Zwirn, Tilda und Schaum, Elian und Tock, Jaro und Knurps, das Team.
 
 ### Belohnungen und versteckte Szenen
 
-**Ab der ersten Vorschau verbindlich.** Der [Fortschrittsbalken](../../../data/_authoring/README.md#sterne-fortschritt-und-sammelziele) wirkt wie eine Naht, die mit jedem erledigten Schritt länger wird. Vom Dialog bis zur Vergabe sind Zähler, Sternplätze für die bisherige Bestleistung und das Sammelziel sichtbar und auf Wunsch hörbar. Auf dem Kapitelpfad fünf Hauptmissionen mit bis zu 15 Sternen und drei freiwillige Gassen mit bis zu neun Sternen getrennt zeigen. Alle 24 Sterne sind in jeder Lernstufe erreichbar. Bei Stufenwechsel keine doppelte Vergabe. Keine Mindeststernzahl, Abzweigung oder Entdeckung sperrt die Geschichte.
+**Ab der ersten Vorschau verbindlich.** Der [Fortschrittsbalken](../../../../data/_authoring/README.md#sterne-fortschritt-und-sammelziele) wirkt wie eine Naht, die mit jedem erledigten Schritt länger wird. Vom Dialog bis zur Vergabe sind Zähler, Sternplätze für die bisherige Bestleistung und das Sammelziel sichtbar und auf Wunsch hörbar. Auf dem Kapitelpfad fünf Hauptmissionen mit bis zu 15 Sternen und drei freiwillige Gassen mit bis zu neun Sternen getrennt zeigen. Alle 24 Sterne sind in jeder Lernstufe erreichbar. Bei Stufenwechsel keine doppelte Vergabe. Keine Mindeststernzahl, Abzweigung oder Entdeckung sperrt die Geschichte.
 
 | Abschluss | Erstgewinn | Reaktion nach dem Speichern |
 |---|---|---|
@@ -134,10 +136,26 @@ Freie Gassen, jede ein Klettern mit zwei Knöpfen und drei Zahnrädern: Gasse de
 
 ## Summary
 
+Kapitel 1 ist seit 28.12.2026 privat veröffentlicht. Phase 6 ergänzte die Vertonung am 29.12.2026; das Nachfolger-Release mit gemeinsamer Stadt ist aktiv. Die technische Vollprüfung des Vertonungs-Releases war ohne Blocker und Warnungen. Das ist keine Abnahme am Gerät.
+
 ## Files touched
+
+Weltinhalte und Medien auf questoria.info, lokale Medien unter `data/themes/nachtatelier/`; Archivierung mit unveränderten historischen Quellen und aktualisierten Dokumentationslinks.
 
 ## Commits
 
+Historische Umsetzungsbelege in den Report-Backs der sechs abgeschlossenen Phasen. Der Commit dieser Archivierung enthält nur Dokumentation.
+
 ## Deviations from plan
 
+- Sascha übernahm die Vertonung ausdrücklich ungehört; die offenen Hörprüfungen bleiben dokumentiert.
+- Der alte Vorschau-/Abnahmeplan wird nicht als zusätzlicher Entwicklungsauftrag zum Durchspielen durch Agenten übernommen; Sascha prüft selbst auf der veröffentlichten Version.
+- Die Stadt wurde inzwischen nach dem [Konzept der gemeinsamen Stadt](../2026-12-28_gemeinsame-stadt/README.md) weiterentwickelt.
+
 ## Follow-ups
+
+- **Prod-Abnahme durch Sascha:** [Phase 7](phase-7-abnahme.md) und die [finalen Kriterien](#finale-abnahmekriterien), insbesondere Steuerung am Telefon/Tablet/Desktop, beide Lernstufen, Sternwerte, Sammlung, Feiern, Easter Eggs, Spielstand nach erneutem Laden, Rückweg auf ein früheres Release; Dauer und Preise, Pflichtweg und freies Bauen.
+- **Darstellung:** Figurenmaßstab und Lauf, Bildreihe aller Figuren/Gebäude/Hintergründe, Überdeckung des Aufdeckbilds durch den Vorlesen-Knopf in Mission 5 quer, Lage der vier Entdeckungen, Fingersteuerung und „Hilf mir rüber“ am echten Gerät. Keine Abnahme behauptet.
+- **Audioqualität und fehlende Aufnahmefelder:** 18 schwache Sprachaufnahmen nach drei Nachversuchen; Namen, Aussprache, Musiknaht und Lautstärke prüfen. Sternbedingungen, Sammelziele, Fundorte, Gewinne, Ruinentexte und Baupläne haben kein eigenes Aufnahmefeld; bei Zeilen mit einfacher Fassung spielt der Vorlese-Knopf auch im Lesemodus diese Fassung. Details in [Phase 6](phase-6-klang.md#report-back).
+- **Toolkit:** Muss klar dokumentieren, dass Schirm und Laterne für die Levelprüfung als `item_owned` an der Mission selbst oder am Gebiet stehen müssen; eine Vorgängermission genügt nicht. In `reveal` schließen sich `items` und `layers` aus ([FINDINGS](FINDINGS.md)).
+- **Weitere Entscheidungen:** Ob „Probestück Altstadt“ zurückgezogen wird, ist weiterhin offen. Kapitel 2 nach Rückmeldungen von Sascha planen. Keine Spiele oder Medien wurden durch die Archivierung entfernt.

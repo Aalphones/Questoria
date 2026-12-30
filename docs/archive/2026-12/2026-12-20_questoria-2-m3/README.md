@@ -88,7 +88,7 @@ Auf `master`: `git log e41a7c6..e2e201c` (Phasen 1–17), ab `9cf8e09` Phase 18.
 ## Follow-ups
 
 - Belohnungsbild in der Ergebnisansicht anzeigen.
-- Basisraster und Gebäudenamen: [Neuplanung der Oberfläche](../../../planning/2026-12-22_oberflaeche-neu/FEEDBACK.md).
+- Basisraster und Gebäudenamen: [Neuplanung der Oberfläche](../2026-12-22_oberflaeche-neu/FEEDBACK.md).
 - `frontend/src/app/services/legacy-save-import.ts` entfernen, sobald kein Gerät mehr einen Tab oder Puffer von vor M3 haben kann.
 - Obergrenze für die Sendebelege im Spielstand entscheiden (Grenze nach rund 930 Missionsläufen, dann rund 256 KB je Speichern).
 - Ungeprüft: Tablet, Safari, zwei Geräte, Ton, Vorlesen, Geräteschlaf, Sitzungswechsel in dynamischer Mission, lange Texteingaben mit Konflikthistorie, gesperrtes Gebiet samt Hinweis und Zurück-Link, Vorschau mit eigenem Fortschritt, Basis mit Screenreader, Ton aus und fehlenden Bildern, Bildstapel im Querformat.

@@ -62,7 +62,7 @@
 **Abweichungen vom Plan:**
 
 - Kein Vorschau-Halt nach Schritt 4: Sascha hat am 28.12.2026 entschieden, direkt zu veröffentlichen und im Betrieb anzusehen.
-- Keine Fragentore in den Leveln, neue Welten bauen ohne sie ([Schema-Referenz](../../../data/_authoring/JSON_SCHEMA_REFERENCE.md)). Die Fragen stehen als eigene Aufgaben zwischen den Abschnitten. Die Wäscheleinen haben deshalb zwei Level (40 und 48 Spalten), die Dächer drei (48, 56 und 46 Spalten). Die Gassen haben keine Fragen.
+- Keine Fragentore in den Leveln, neue Welten bauen ohne sie ([Schema-Referenz](../../../../data/_authoring/JSON_SCHEMA_REFERENCE.md)). Die Fragen stehen als eigene Aufgaben zwischen den Abschnitten. Die Wäscheleinen haben deshalb zwei Level (40 und 48 Spalten), die Dächer drei (48, 56 und 46 Spalten). Die Gassen haben keine Fragen.
 - Statt Datenpools tragen die ausgelagerten Aufgaben ihre Fassungen selbst. Persönliche Aufgaben ersetzen später die ganze Aufgabe.
 - Zeilen für Atelier und Stadt stehen am Ende oder Anfang der benachbarten Mission, weil Atelier und Stadt keine Dialoge zeigen.
 - Mission 4, Mission 5, Kanalufer und Uhrturm verlangen Schirm und Laterne unmittelbar. Die Levelprüfung liest die Kräfte nur aus der Bedingung der Mission selbst. Am Weg ändert das nichts, beide sind dort längst geflickt.

@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Regeln und Kontrakt](README.md), Report-Backs von P1 bis P4, [Feedback und Befund](../../../planning/2026-12-22_oberflaeche-neu/FEEDBACK.md).
+[Regeln und Kontrakt](README.md), Report-Backs von P1 bis P4, [Feedback und Befund](../2026-12-22_oberflaeche-neu/FEEDBACK.md).
 
 ## Umsetzung
 
@@ -10,7 +10,7 @@
 - [x] Sascha spielt ohne Erklärung, danach nach Möglichkeit das Kind. Vorher nichts verraten, auch nicht, dass man wählen kann. (Sascha ja. Ob das Kind gespielt hat, ist nicht festgehalten.)
 - [x] Festhalten in Saschas Worten: Wo war es am besten, wo zäh? Wolltest du nach dem Atelier weiter? Hättest du nach dem Schluss weitergespielt? Dazu Dauer, Stürze je Abschnitt und die gewählte Reihenfolge aus dem Spielstand. (Dauer und Stürze nach Saschas Angabe, der Spielstand auf dem Telefon wurde nicht gelesen, die Reihenfolge ist offen.)
 - [x] Höchstens zwei Nachbesserungsrunden, danach entscheidet Sascha per Auswahlfrage: **ausbauen**, **anders versuchen** oder **verwerfen**.
-- [x] **Ausbauen:** Ergebnis in [FEEDBACK.md](../../../planning/2026-12-22_oberflaeche-neu/FEEDBACK.md), Planungsrunde nach „Danach“ in der README als nächsten Schritt in `STATE.md`. **Anders versuchen:** was bleibt, was fällt, neuer Vorschlag. **Verwerfen:** `A/features/probe/` und die Route entfernen, die Bilderwelt nur mit eigener Löschfreigabe.
+- [x] **Ausbauen:** Ergebnis in [FEEDBACK.md](../2026-12-22_oberflaeche-neu/FEEDBACK.md), Planungsrunde nach „Danach“ in der README als nächsten Schritt in `STATE.md`. **Anders versuchen:** was bleibt, was fällt, neuer Vorschlag. **Verwerfen:** `A/features/probe/` und die Route entfernen, die Bilderwelt nur mit eigener Löschfreigabe.
 - [x] README-Schlussabschnitte füllen, Plan archivieren, `STATE.md` und Masterplan § 9 nachziehen.
 
 ## Abnahmekriterien
@@ -30,4 +30,4 @@
 - Dauer und Stürze: „Kurz, kaum Stürze“ (unter 5 Minuten)
 - Weg: „Tür führt direkt hin“
 
-**Entscheidung (24.12.2026):** „Ausbauen“. Der direkte Weg wird nicht mehr im Probestück gebaut („Nur festhalten“). Was weitergilt, steht im [Urteil](../../../planning/2026-12-22_oberflaeche-neu/FEEDBACK.md#urteil-über-das-probestück-ausbauen-24122026).
+**Entscheidung (24.12.2026):** „Ausbauen“. Der direkte Weg wird nicht mehr im Probestück gebaut („Nur festhalten“). Was weitergilt, steht im [Urteil](../2026-12-22_oberflaeche-neu/FEEDBACK.md#urteil-über-das-probestück-ausbauen-24122026).

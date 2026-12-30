@@ -2,8 +2,8 @@
 
 Format je Eintrag `- [ ] → Phase N: Erkenntnis, Fundstelle und Konsequenz`.
 
-- [x] → Phase 3: Seit ADR-057 gibt es keine Welt- und Gebietskarte mehr. Pflicht sind Insel, Logo, Beschreibung mit Aufnahme, Kapitelbild, Stimmungsbild und Knotenbilder ([WORLD_SCREENS.md](../../../data/_authoring/image-prompts/WORLD_SCREENS.md)); die Phase ist entsprechend umgeschrieben.
-- [x] → Phase 5: Ein Kapitel braucht mindestens drei Hauptmissionen mit Knotenbild, die letzte als `boss`, und eine Truhe. `second_trophy_reward_ids` und `third_trophy_reward_ids` je bewerteter Mission sind als einmalige Zugabe möglich ([Schema-Referenz](../../../data/_authoring/JSON_SCHEMA_REFERENCE.md)).
+- [x] → Phase 3: Seit ADR-057 gibt es keine Welt- und Gebietskarte mehr. Pflicht sind Insel, Logo, Beschreibung mit Aufnahme, Kapitelbild, Stimmungsbild und Knotenbilder ([WORLD_SCREENS.md](../../../../data/_authoring/image-prompts/WORLD_SCREENS.md)); die Phase ist entsprechend umgeschrieben.
+- [x] → Phase 5: Ein Kapitel braucht mindestens drei Hauptmissionen mit Knotenbild, die letzte als `boss`, und eine Truhe. `second_trophy_reward_ids` und `third_trophy_reward_ids` je bewerteter Mission sind als einmalige Zugabe möglich ([Schema-Referenz](../../../../data/_authoring/JSON_SCHEMA_REFERENCE.md)).
 - [x] → Phase 3: Figurenbilder liegen fertig unter `data/themes/nachtatelier/sprites/<figur>/`. Die Körpergrößen stecken im Bild; nicht neu zuschneiden. Wirken die Flicklinge im Dialog zu groß oder zu klein, ihre Höhe ändern (Werte im Report-Back von Phase 1).
 - [x] → Phase 3: Romys Jubelbilder sind fertig, Namen und Bilddauern stehen in [Feiern](feiern.md#romys-bilder). Seifenblasenkrone, Garnfaden, Wasserlinie und Zifferblatt fehlen darin und kommen mit den übrigen Figuren.
 - [x] → Phase 3: Weitere Haltungen von Romy entstehen in Minuten aus `asset-bibliothek/eigene/romy/` in Drive (Anleitung in der README dort), nicht neu mit dem Bildmodell.
@@ -25,5 +25,5 @@ Format je Eintrag `- [ ] → Phase N: Erkenntnis, Fundstelle und Konsequenz`.
 - [x] → Phase 6: Nach rund 20 bis 25 MCP-Aufrufen in kurzer Folge kommt „Invalid content from server“. Rund 50 Sekunden warten und denselben Aufruf mit gleichem `idempotency_key` wiederholen, es geht nichts verloren.
 - [ ] → Phase 7: Einreichen und Veröffentlichen des Kapitels ist am 28.12.2026 geschehen. Übrig sind Durchspielen durch Sascha, Dauer und Preise, Finger und „Hilf mir rüber“ am echten Gerät sowie die Lage der vier Entdeckungen am Kapitelpfad.
 - [ ] → Phase 7: Quer liegt der Vorlesen-Knopf leicht auf der Ecke des Aufdeckbilds in Mission 5.
-- [ ] → Phase 7: Prüfen, ob das Toolkit zwei Fallen deutlich genug nennt: Schirm und Laterne müssen als `item_owned` an der Mission selbst oder am Gebiet stehen, eine Vorgängermission genügt der Levelprüfung nicht ([ADR-051](../../decisions/051-kraefte-als-gegenstaende.md)). In `reveal` schließen sich `items` und `layers` aus.
+- [ ] → Phase 7: Prüfen, ob das Toolkit zwei Fallen deutlich genug nennt: Schirm und Laterne müssen als `item_owned` an der Mission selbst oder am Gebiet stehen, eine Vorgängermission genügt der Levelprüfung nicht ([ADR-051](../../../decisions/051-kraefte-als-gegenstaende.md)). In `reveal` schließen sich `items` und `layers` aus.
 - [ ] → Phase 7: Stimmen, Musik und Geräusche sind ungehört veröffentlicht. Beim Durchspielen auf Aussprache der Namen, 18 schwache Aufnahmen ([Report-Back Phase 6](phase-6-klang.md#report-back)), Musiknaht und Lautstärke unter der Stimme achten.

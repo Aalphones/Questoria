@@ -27,7 +27,7 @@ Nebelrand als Einladung „hier geht es weiter" war so nicht möglich.
 
 ## Nachtrag 22.12.2026
 
-Der Startzustand ist nicht mehr `coverScale`, sondern höchstens das 1,25-Fache von `fitScale`. `focusZoom` ist entfallen. Auf breiten Bildschirmen füllte eine quadratische Karte das Fenster und wurde beim Zentrieren weiter vergrößert, man sah weniger als die Hälfte und fand sich nicht zurecht. Seitlicher Rand ist dafür in Kauf genommen. Die folgenden Aussagen zu Startzustand und `focusZoom` sind damit überholt, bis die [Neuplanung der Oberfläche](../planning/2026-12-22_oberflaeche-neu/FEEDBACK.md) neu entscheidet.
+Der Startzustand ist nicht mehr `coverScale`, sondern höchstens das 1,25-Fache von `fitScale`. `focusZoom` ist entfallen. Auf breiten Bildschirmen füllte eine quadratische Karte das Fenster und wurde beim Zentrieren weiter vergrößert, man sah weniger als die Hälfte und fand sich nicht zurecht. Seitlicher Rand ist dafür in Kauf genommen. Die folgenden Aussagen zu Startzustand und `focusZoom` sind damit überholt, bis die [Neuplanung der Oberfläche](../archive/2026-12/2026-12-22_oberflaeche-neu/FEEDBACK.md) neu entscheidet.
 
 ## Entscheidung
 

@@ -2,7 +2,7 @@
 
 Stand 22.12.2026, freigegeben. **Abgeschlossen am 24.12.2026, Urteil: ausbauen.** Start nach M3 Phase 17, vor M3 Phase 18, Nutzerverwaltung, neuen Spielmodi und Nachtatelier.
 
-Ziel: Zehn Minuten Spiel, die für sich Spaß machen und in denen alles ineinandergreift. Sascha spielt sie auf dem Telefon und entscheidet danach, ob Questoria in diese Richtung ausgebaut wird. Grundlage sind [Feedback und Befund](../../../planning/2026-12-22_oberflaeche-neu/FEEDBACK.md).
+Ziel: Zehn Minuten Spiel, die für sich Spaß machen und in denen alles ineinandergreift. Sascha spielt sie auf dem Telefon und entscheidet danach, ob Questoria in diese Richtung ausgebaut wird. Grundlage sind [Feedback und Befund](../2026-12-22_oberflaeche-neu/FEEDBACK.md).
 
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
@@ -106,11 +106,11 @@ Maßstab ist das Telefon quer, Hochformat bleibt spielbar. Beim Laufen sieht man
 
 ## Danach
 
-Trägt das Probestück, plant eine eigene Runde den Ausbau: Kräfte aus Gebäuden als Teil jeder Welt, Oberfläche in dieser Machart, Lernaufgaben in der Spielhandlung, neuer Zuschnitt von [Spielmodi](../2026-12-22_neue-spielmodi/README.md) und [Nachtatelier](../../../planning/2026-12-22_nachtatelier-kapitel-1/README.md) (bisher „keine Basis, keine Rohstoffe“). Bis dahin bleiben beide Pläne unverändert geparkt.
+Trägt das Probestück, plant eine eigene Runde den Ausbau: Kräfte aus Gebäuden als Teil jeder Welt, Oberfläche in dieser Machart, Lernaufgaben in der Spielhandlung, neuer Zuschnitt von [Spielmodi](../2026-12-22_neue-spielmodi/README.md) und [Nachtatelier](../2026-12-22_nachtatelier-kapitel-1/README.md) (bisher „keine Basis, keine Rohstoffe“). Bis dahin bleiben beide Pläne unverändert geparkt.
 
 ## Summary
 
-Romys Heimweg unter `/probe`: Dächer, Atelier mit Wahl zwischen Schirm und Laterne, Turm, Hof und Schluss, mit Bildern und Stimmen aus einer privaten Welt. Sascha hat bis ins Atelier gespielt und „ausbauen“ entschieden. Was weitergilt, steht im [Urteil](../../../planning/2026-12-22_oberflaeche-neu/FEEDBACK.md#urteil-über-das-probestück-ausbauen-24122026).
+Romys Heimweg unter `/probe`: Dächer, Atelier mit Wahl zwischen Schirm und Laterne, Turm, Hof und Schluss, mit Bildern und Stimmen aus einer privaten Welt. Sascha hat bis ins Atelier gespielt und „ausbauen“ entschieden. Was weitergilt, steht im [Urteil](../2026-12-22_oberflaeche-neu/FEEDBACK.md#urteil-über-das-probestück-ausbauen-24122026).
 
 ## Files touched
 

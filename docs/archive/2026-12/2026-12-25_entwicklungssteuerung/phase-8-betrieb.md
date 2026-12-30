@@ -13,7 +13,7 @@
 - [ ] Alle finalen Kriterien mit Probekonten belegen. Sascha führt die Schritte am Telefon selbst aus. Einen Bildauftrag über den Worker laufen lassen. Probekonten und Probevorschläge danach entfernen.
 - [ ] Am nächsten Tag prüfen, dass die Verbindungen noch stehen. Ist das in der Sitzung nicht möglich, bleibt der Punkt offen und wird so genannt.
 - [ ] Das [RC-Rennspiel-Konzept](../../../planning/2026-12-25_rc-rennspiel-konzept.md) per MCP als Spielkonzept anlegen und als ersten echten Vorschlag einreichen.
-- [x] STATE.md, Schlussabschnitte der README, Masterplan § 9 und Archivierung nach `docs/archive/`. Nächster aktiver Plan ist das [Nachtatelier](../../../planning/2026-12-22_nachtatelier-kapitel-1/README.md).
+- [x] STATE.md, Schlussabschnitte der README, Masterplan § 9 und Archivierung nach `docs/archive/`. Nächster aktiver Plan ist das [Nachtatelier](../2026-12-22_nachtatelier-kapitel-1/README.md).
 
 ## Abnahmekriterien
 

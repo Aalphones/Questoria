@@ -28,7 +28,7 @@
 
 **Weiterverwendet:** Probewelten, Beitrag, Medienwechsel und Salden stammen aus Phase 16 (IDs in der Matrix), es wurden keine neuen Welten angelegt. Die Betreibersperre wurde nicht erneut geprüft.
 
-**Erste Rückmeldung aus dem Gerätetest (22.12.2026):** Stillstand nach falscher Antwort, Kopfleiste auf dem Telefon, Vorlesestimme, Kartenkreise samt Startzoom, beschnittene Figuren und leere Bildplätze sind behoben und seit dem 22.12.2026 mit Saschas Freigabe ausgeliefert (nur Frontend, Stand `42ba665`). Live mit dem Probekonto auf drei Bildschirmgrößen nachgespielt, falsche und dann richtige Antwort bei Quiz und Texteingabe. Überladene Bildschirme und zäher Spielfluss gehen in eine [eigene Neuplanung der Oberfläche](../../../planning/2026-12-22_oberflaeche-neu/FEEDBACK.md).
+**Erste Rückmeldung aus dem Gerätetest (22.12.2026):** Stillstand nach falscher Antwort, Kopfleiste auf dem Telefon, Vorlesestimme, Kartenkreise samt Startzoom, beschnittene Figuren und leere Bildplätze sind behoben und seit dem 22.12.2026 mit Saschas Freigabe ausgeliefert (nur Frontend, Stand `42ba665`). Live mit dem Probekonto auf drei Bildschirmgrößen nachgespielt, falsche und dann richtige Antwort bei Quiz und Texteingabe. Überladene Bildschirme und zäher Spielfluss gehen in eine [eigene Neuplanung der Oberfläche](../2026-12-22_oberflaeche-neu/FEEDBACK.md).
 
 **Bestätigt:** Sascha hat die ausgelieferten Korrekturen am 22.12.2026 abgenommen („Deine fixes passen.“).
 

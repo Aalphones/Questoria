@@ -24,3 +24,5 @@
 - [ ] Der Rückweg ist geprüft: Ein fehlerhaftes Folgerelease lässt sich auf dieses zurücksetzen.
 
 ## Report-Back
+
+**30.12.2026 – Plan archiviert, Abnahme offen.** Veröffentlichung ist laut Phase 6 und STATE erfolgt, privat auf questoria.info; die aktive Revision ist der Nachfolger des Vertonungs-Releases. Die Vollprüfung des Vertonungs-Releases war sauber, das Durchspielen, die Hörprüfung, der Rücksetztest und die übrigen offenen Kriterien sind damit nicht belegt. Sascha prüft selbst auf Prod. Offene Punkte und technische Audio-/Toolkit-Lücken stehen vollständig unter [Follow-ups](README.md#follow-ups) und [FINDINGS](FINDINGS.md); ursprüngliche Prüfliste bleibt unverändert als historische Referenz.
