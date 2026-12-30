@@ -61,7 +61,9 @@
       @case('sites'){
         <div class="cards">@for(site of def().sites??[];track site.id){
           <button class="card" [class.chosen]="selectedSite()===site.id" (click)="selectSite(site.id)"><i>▣</i><strong>{{site.label}}</strong><span>− {{op().expenses[site.id]??0}} · + {{op().sales[site.id]??0}}</span>@if(site.budget){<meter [value]="op().expenses[site.id]??0" [max]="site.budget"></meter>}</button>
-        }</div>
+        }
+        @for(b of def().branches??[];track b.id){@if(op().branches?.[b.id];as m){<article class="card"><strong>{{b.label}}</strong><span>◈ {{m.spent}}/{{b.budget}} · ♟ {{m.staffMoves}} · ⇄ {{m.orders}} · ⇩ {{m.purchases}}</span><meter [value]="m.spent" [max]="b.budget||1"></meter>@if(m.reason){<small>{{reasonLabel(m.reason)}}</small>}</article>}}
+        </div>
       }
       @case('interior'){
         @if(interior();as i){@if(floor();as f){

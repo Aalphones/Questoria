@@ -52,7 +52,7 @@ final class StrategyOperationsSave
         if(array_key_exists('branches',$o)){
             if(!is_array($o['branches'])||count($o['branches'])>16)return false;
             foreach($o['branches'] as $id=>$r){
-                if(!self::id($id)||!is_array($r)||array_diff(array_keys($r),['next','spent','staffMoves','orders','reason'])!==[]||!self::n($r['next']??null,0,120000)||!self::n($r['spent']??null,0,10000000)||!self::n($r['staffMoves']??null)||!self::n($r['orders']??null)||!array_key_exists('reason',$r)||$r['reason']!==null&&(!is_string($r['reason'])||strlen($r['reason'])>48))return false;
+                if(!self::id($id)||!is_array($r)||array_diff(array_keys($r),['next','spent','staffMoves','orders','purchases','reason'])!==[]||!self::n($r['next']??null,0,120000)||!self::n($r['spent']??null,0,10000000)||!self::n($r['staffMoves']??null)||!self::n($r['orders']??null)||!self::n($r['purchases']??null)||!array_key_exists('reason',$r)||$r['reason']!==null&&(!is_string($r['reason'])||strlen($r['reason'])>48))return false;
             }
         }
         if(array_key_exists('handovers',$o)){

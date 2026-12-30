@@ -22,8 +22,8 @@ export interface OpsFurniture {id:string;label:string;width:number;height:number
 export interface OpsPlacement extends Cell {id:string;type:string;floor:string;rotation:0|90|180|270;group?:string}
 export interface OpsInterior {building:string;floors:OpsFloor[];stairs?:OpsStair[];furniture:OpsFurniture[];initial:OpsPlacement[]}
 export interface OpsProduct {id:string;label:string;site:string;board:BoardConfig;ingredients:{part:string;resource_id:string;amount:number;cost:number}[];output:{resource_id:string;amount:number};duration_ticks:number;staff?:OpsNeed[];replace_staff?:boolean;price:number;price_limit?:number;currency?:string}
-export interface OpsBranchPolicy {id:string;site:string;label:string;every_ticks:number;budget:number;staff?:{building:string;role:string;count:number;priority:number;cost:number;qualification?:string}[];inventory?:{source:string;target:string;resource_id:string;minimum:number;reserve:number;batch:number;priority:number;cost:number}[]}
-export interface OpsBranchRun {next:number;spent:number;staffMoves:number;orders:number;reason:string|null}
+export interface OpsBranchPolicy {id:string;site:string;label:string;every_ticks:number;budget:number;staff?:{building:string;role:string;count:number;priority:number;cost:number;qualification?:string}[];inventory?:{source:string;target:string;resource_id:string;minimum:number;reserve:number;batch:number;priority:number;cost:number}[];purchases?:{building:string;offer:string;minimum:number;max_price:number;priority:number}[]}
+export interface OpsBranchRun {next:number;spent:number;staffMoves:number;orders:number;purchases:number;reason:string|null}
 export interface OperationsConfig {
   calendar_plan?:boolean;handover_ticks?:number;branches?:OpsBranchPolicy[];day_ticks?:number;currency?:string;roles?:OpsRole[];qualifications?:string[];training?:OpsTraining[];staff?:OpsStaff[];tasks?:OpsTask[];
   calendar?:OpsCalendar[];utilities?:{nodes:OpsUtilityNode[];links:OpsUtilityLink[]};sites?:OpsSite[];

@@ -234,7 +234,7 @@ final class StrategyOperationsRules
                 self::fail("$base/sites/$id/rent", 'Mietintervall und Währung erforderlich.');
             }
         }
-        $branches=self::map($o['sites']??[],"$base/sites");$seenBranches=[];$staffRules=[];$inventoryRules=[];
+        $branches=self::map($o['sites']??[],"$base/sites");$seenBranches=[];$staffRules=[];$inventoryRules=[];$purchaseRules=[];
         foreach(self::map($o['branches']??[],"$base/branches") as $id=>$manager){
             $where="$base/branches/$id";$branch=$branches[$manager['site']]??null;
             if(!$currency||!$branch||isset($seenBranches[$manager['site']]))self::fail($where,'Eindeutige Filiale und Währung erforderlich.');
@@ -249,6 +249,12 @@ final class StrategyOperationsRules
                 if(!isset($config['logistics'])||$r['source']===$r['target']||!in_array($r['target'],$branch['buildings'],true)||isset($inventoryRules[$key]))self::fail("$where/inventory",'Eindeutiges Filiallager und externe Quelle erforderlich.');
                 $materials([['resource_id'=>$r['resource_id'],'amount'=>$r['batch']+$r['reserve']]],$r['source'],"$where/inventory/source");
                 $materials([['resource_id'=>$r['resource_id'],'amount'=>max($r['minimum'],$r['batch'])]],$r['target'],"$where/inventory/target");$inventoryRules[$key]=true;
+            }
+            $offers=array_column($config['civic']['offers']??[],null,'id');
+            foreach($manager['purchases']??[] as $r){
+                $key=$r['building'].':'.$r['offer'];$offer=$offers[$r['offer']]??null;
+                if(($config['civic']['currency']??null)!==$currency||!$offer||$offer['direction']!=='import'||!in_array($r['building'],$branch['buildings'],true)||($sites[$r['building']]['type']??null)!==$offer['market']||isset($purchaseRules[$key]))self::fail("$where/purchases",'Gültiges Importangebot am eigenen Standort erforderlich.');
+                $materials([['resource_id'=>$offer['resource_id'],'amount'=>$r['minimum']]],$r['building'],"$where/purchases");$purchaseRules[$key]=true;
             }
         }
         $routes = self::map($o['routes'] ?? [], "$base/routes");
