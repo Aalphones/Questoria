@@ -15,15 +15,18 @@
 .stage__object:disabled { cursor: default; opacity: 1; }
 .stage__chest { width:min(80cqw,65cqh,31rem);max-height:80cqh; }
 .stage:not(.stage--summary) .stage__chest {position:absolute;inset:0;width:100%;height:100%;max-height:none;display:grid;place-items:center;}
-.stage:not(.stage--summary) .stage__chest svg {width:min(86cqw,70cqh,33rem);height:auto;max-height:85cqh;pointer-events:none;}
-.stage__chest svg { width: 100%; height: 100%; max-height: inherit; overflow: visible; }
-.chest__lid { transform-box: view-box; transform-origin: 50% 43%; }
-.chest__inside { opacity: 0; }
-.stage--open .chest__lid { transform: translateY(-46px) scaleY(.7); animation: open-lid 650ms cubic-bezier(.15,.8,.2,1.1) both; }
-@keyframes open-lid { from { transform: none; } to { transform: translateY(-46px) scaleY(.7); } }
-.stage--open .chest__inside { opacity: 1; filter: drop-shadow(0 -10px 20px #fff3a0); }
-.stage--open .chest__hinges {opacity:1;}
-.stage--summary .stage__chest { max-height: min(23dvh, 12rem); width: min(39vw, 30dvh, 15rem); }
+.chest-art {display:grid;position:relative;width:100%;aspect-ratio:1;max-height:inherit;pointer-events:none;filter:drop-shadow(0 .55rem .8rem #0009);}
+.stage:not(.stage--summary) .chest-art {width:min(88cqw,76cqh,35rem);max-height:85cqh;}
+.chest-art img {grid-area:1/1;display:block;width:100%;height:100%;object-fit:contain;user-select:none;transform-origin:50% 87%;}
+.chest-art__open {opacity:0;}
+.stage--open .chest-art__closed {animation:chest-close-to-open 650ms ease-out both;}
+.stage--open .chest-art__open {animation:chest-open-pose 650ms ease-out both;}
+.stage--summary .chest-art__closed {opacity:0;animation:none;}
+.stage--summary .chest-art__open {opacity:1;animation:none;}
+.stage--summary .stage__chest {max-height:min(37dvh,21rem);width:min(65vw,36dvh,22rem);}
+@keyframes chest-close-to-open {0%{opacity:1;transform:scale(1);}22%{opacity:1;transform:scale(.97,1.025);}43%,100%{opacity:0;}}
+@keyframes chest-open-pose {0%,28%{opacity:0;}48%{opacity:1;transform:scale(1.025);}100%{opacity:1;transform:none;}}
+@media(prefers-reduced-motion:reduce){.stage--open .chest-art__closed{opacity:0;}.stage--open .chest-art__open{opacity:1;}}
 .stage__pack { position: relative; touch-action: none; display: grid; width: min(52vw, 37dvh, 15rem); aspect-ratio: .68;
   filter: drop-shadow(0 .6rem 1rem #020810aa); }
 .pack__wrapper, .pack__seal { background: linear-gradient(110deg,#275d86,#b6dce1 29%,#235c87 42%,#77b3c2 67%,#1d4565);
