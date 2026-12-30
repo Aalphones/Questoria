@@ -19122,6 +19122,18 @@
               },
               "sprite_asset_id": {
                 "$ref": "#/$defs/file"
+              },
+              "projectile_speed": {
+                "type": "integer",
+                "minimum": 15,
+                "maximum": 100
+              },
+              "projectile_sprite_asset_id": {
+                "$ref": "#/$defs/file"
+              },
+              "projectile_color": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
               }
             },
             "required": [

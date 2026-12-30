@@ -5,7 +5,7 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--size-frame-gap);
+  gap: .3rem;
   inline-size: 100%;
   block-size: 100%;
   min-block-size: 0;
@@ -16,7 +16,8 @@
 :host(.task-card--fill) .task-card__body {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: .25rem;
+  min-block-size: 0;
 }
 
 .task-card {
@@ -26,7 +27,8 @@
     justify-self: center;
     justify-items: center;
     gap: var(--space-2);
-    max-inline-size: calc(100% - 2 * (var(--size-frame-round) + var(--size-frame-gap)));
+    min-inline-size: 0;
+    max-inline-size: calc(100% - 2 * (44px + .35rem));
   }
 
   // Bezugsfläche der Aufgabe: Ihre Teile messen sich in `cqw` und `cqh` daran. Reicht die
@@ -40,14 +42,18 @@
     container-type: size;
   }
 
-  // Die Höhe bleibt auch leer stehen, damit beim Lösen nichts springt.
+  // Keine leere Button-Zeile. Die Hauptfläche erhält bis zum tatsächlichen Weiter-Aktion die volle Höhe.
   &__actions {
     display: flex;
     justify-content: flex-end;
     gap: var(--size-frame-gap);
-    min-block-size: calc(var(--size-frame-main) + 6px);
+    min-block-size: 0;
     // Platz für den Fokusring, die rollende Bühne schnitte ihn sonst ab.
-    padding: 0 6px 6px 0;
+    padding: 0 3px 3px 0;
+
+    &:not(:has(> *)) {
+      display: none;
+    }
   }
 }
 
@@ -62,10 +68,12 @@
 // Hochkant steht die Fragezeile unter dem Pausenknopf.
 @media (max-width: #{bp.$frame-narrow}) {
   :host {
-    padding-block-start: calc(var(--size-frame-round) + var(--size-frame-gap));
+    padding-block-start: 0;
   }
 
   .task-card__top {
-    max-inline-size: 100%;
+    margin-inline-start: 50px;
+    justify-self: stretch;
+    max-inline-size: calc(100% - 50px);
   }
 }

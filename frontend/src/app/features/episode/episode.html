@@ -16,7 +16,7 @@
 }
 
 @if (isRunning() && !immersiveStage() && world(); as context) {
-  <qst-run-progress class="episode__progress" [world]="context" [episodeId]="episodeId()" />
+  <qst-run-progress class="episode__progress" [world]="context" [episodeId]="episodeId()" [roundNumber]="displayRound()" [roundTotal]="displayRoundTotal()" />
 }
 
 @let episode = episodeState();
@@ -37,7 +37,7 @@
       <h1 class="episode__title">
         <span class="visually-hidden">{{ locationName() ?? episode.data.episode_id }}</span>
         @if (section(); as part) {
-          <span class="episode__round" aria-live="polite">Runde {{ round() + 1 }}{{ part.count === 'free' ? '' : ' von ' + part.count }}</span>
+          <span class="visually-hidden" aria-live="polite">Runde {{ round() + 1 }}{{ part.count === 'free' ? '' : ' von ' + part.count }}</span>
         }
       </h1>
 

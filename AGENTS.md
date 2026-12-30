@@ -6,6 +6,10 @@ Allgemeine Spiele- und Creator-Plattform mit gemeinsamer Galaxie: Creator bauen 
 
 **Git:** immer direkt auf `master` committen — keine Branches, keine Arbeitsbäume, auch nicht für Plan-Phasen ([commits.md](docs/conventions/commits.md)).
 
+## Verbindliche Spielgestaltung
+
+Questoria ist **kein textbasiertes Spiel**. Grafik, Interaktion, Animation und Sound tragen das Erlebnis; überflüssige Prosa, Erklärboxen und doppelte HUDs entfallen. Echte Lerninhalte (Wörter, Sätze, Aufgaben), notwendige Dialoge und barrierefreie Beschriftungen bleiben erhalten. Spielflächen nutzen den verfügbaren Bildschirm, insbesondere Smartphone hoch und quer sowie Desktop. Große bildliche Touch-Ziele, kontextgerechtes Feedback, intuitive Gesten, sichere Fallbacks und optionale Assistenz statt erzwungener komplizierter Steuerung. Touch-Overlays bei aktiver Tastatur/Controller ausblenden, bei Touch wieder anbieten. Einstellungen hinter einem Zahnrad; keine permanenten Formularfelder im Spiel. Neue Mechaniken am passenden Referenzspiel und kurzen Laborlevel orientieren, nicht als Textdemo abbilden.
+
 ## Der Architekturschnitt in vier Zeilen
 
 Eine generische Spiel-Engine im Browser plus austauschbare Content-Pakete

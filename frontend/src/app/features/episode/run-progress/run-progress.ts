@@ -34,7 +34,7 @@ interface FindStep {
   host: {
     role: 'group',
     '[attr.aria-label]': 'explanation()',
-    '[class.run-progress-host--empty]': '!isRated() && goal() === null',
+    '[class.run-progress-host--empty]': '!isRated() && goal() === null && roundNumber() === null',
   },
 })
 export class RunProgress {
@@ -45,6 +45,8 @@ export class RunProgress {
 
   readonly world = input.required<WorldContext>();
   readonly episodeId = input.required<string>();
+  readonly roundNumber = input<number | null>(null);
+  readonly roundTotal = input<number | null>(null);
 
   private readonly mission = computed<MissionRule | undefined>(() => {
     const { world_id, release_id } = this.world();
@@ -122,6 +124,7 @@ export class RunProgress {
 
     return [
       ...(this.isFindMode() ? this.findText() : this.taskText()),
+      ...(this.roundNumber() === null ? [] : [`Runde ${this.roundNumber()}${this.roundTotal() === null ? '' : ' von ' + this.roundTotal()}.`]),
       ...(goal === null ? [] : [`Hier gibt es noch: ${goal}.`]),
     ].join(' ');
   });

@@ -1,7 +1,9 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
 import { EventContext } from '../../../models/event-runtime.types';
 import { DataValue } from '../../../models/dynamic-data.types';
+import { InputModeService } from '../../../services/input-mode.service';
+import { pulseHaptic } from '../../../services/haptics';
 import { ContentService } from '../../../services/content.service';
 import { GameSound } from '../../../services/game-sound.service';
 import { NarrationService } from '../../../services/narration.service';
@@ -9,9 +11,10 @@ import { EpisodeRun } from '../../episode/episode-run';
 import { StagePause } from '../../episode/stage-pause';
 import { MobileBoardDrag, type DragGhost } from '../mobile-board-drag';
 import { BoardNavigation } from '../assembly/board-navigation';
-import { LaneTowerConfig, TowerState, advance, collect, initialState, place, placementProblem, remove, restoreState, schedule, terrain, waveNumber } from './lane-tower.rules';
+import { LaneTowerConfig, TowerState, Projectile, Defender, advance, collect, initialState, place, placementProblem, remove, restoreState, schedule, terrain, waveNumber } from './lane-tower.rules';
 
-interface TowerFlash { id:string; lane:number; position:number; label:string; kind:'hit'|'burst'|'guard'|'income'|'attack'; }
+interface TowerFlash { id:string; lane:number; position:number; label:string; kind:'hit'|'burst'|'guard'|'attack'|'muzzle'; }
+interface IncomeFly { id:string; x:number; y:number; dx:number; dy:number; amount:number; }
 
 @Component({
   selector:'qst-lane-tower',
@@ -24,6 +27,14 @@ export class LaneTower {
   readonly config=input.required<LaneTowerConfig>();
   readonly context=input.required<EventContext>();
   private readonly content=inject(ContentService);
+  private readonly inputMode=inject(InputModeService);
+  private readonly host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly supplyHud=viewChild<ElementRef<HTMLElement>>('supplyHud');
+  protected readonly incomeFlights=signal<readonly IncomeFly[]>([]);
+  protected readonly settingsOpen=signal(false);
+  private flightId=0;
+  private flightTimers=new Set<ReturnType<typeof setTimeout>>();
+  private noticeTimer:ReturnType<typeof setTimeout>|undefined;
   private readonly voice=inject(NarrationService);
   private readonly sound=inject(GameSound);
   private readonly document=inject(DOCUMENT);
@@ -53,7 +64,7 @@ export class LaneTower {
   private finished=false;
   constructor(){
     const destroy=inject(DestroyRef);
-    const host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const host=this.host;
     destroy.onDestroy(new BoardNavigation(host).attach());
     this.touchDrag=new MobileBoardDrag(host,g=>this.dragGhost.set(g),index=>{
       const s=this.state();if(!s||!this.active()||this.stage.isOpen()||this.unavailable(index,s))return false;
@@ -66,15 +77,19 @@ export class LaneTower {
     });
     destroy.onDestroy(()=>this.touchDrag.destroy());
     this.run.trackInteraction({towerState:this.saved});
+    const hidden=()=>{if(this.document.hidden&&this.state()?.phase==='running'){this.paused.set(true);this.saved.set(this.state());}};
+    this.document.addEventListener('visibilitychange',hidden);
+    destroy.onDestroy(()=>{this.document.removeEventListener('visibilitychange',hidden);for(const id of this.flightTimers)clearTimeout(id);clearTimeout(this.noticeTimer);});
     let last=0;
     const timer=setInterval(()=>{
       const now=performance.now(), elapsed=now-last;
       const s=this.state();
-      if (!s || s.phase!=='running' || this.paused() || this.stage.isOpen() || this.document.hidden) {last=now;return;}
+      if (!s || s.phase!=='running' || this.paused() || this.settingsOpen() || this.stage.isOpen() || this.document.hidden) {last=now;return;}
       if(elapsed<(this.slow()?200:100))return;
       last=now;
       const next=advance(this.config(),s,this.spawns());
       this.flashes.set(this.feedback(s,next));
+      this.income(s,next);
       this.state.set(next);
       if(next.tick%10===0||next.phase!==s.phase)this.saved.set(next);
       if(next.phase!==s.phase)this.sound.play(next.phase==='won'?'gate_right':'gate_wrong');
@@ -82,12 +97,43 @@ export class LaneTower {
     destroy.onDestroy(()=>clearInterval(timer));
     afterNextRender(()=>{
       const s=restoreState(this.config(),this.saved());
-      this.state.set(s);last=performance.now();
+      this.state.set(s);if(!this.config().collect_supply&&s.pending===0&&this.saved()!==null)this.saved.set(s);last=performance.now();
       if(s.phase==='running')this.paused.set(true);
     });
   }
   protected url(id:string):string{return this.content.assetUrl(this.context(),id);}
   protected speak():void{this.voice.speak(this.config().instruction);}
+  protected settings():void{this.settingsOpen.set(!this.settingsOpen());if(this.settingsOpen())this.saved.set(this.state());}
+  protected projectileColor(shot:Projectile):string{return (shot.source===undefined?undefined:this.config().defenders[shot.source]?.projectile_color)??'#f1ff9d';}
+  protected projectileSprite(shot:Projectile):string|null{const id=shot.source===undefined?undefined:this.config().defenders[shot.source]?.projectile_sprite_asset_id;return id?this.url(id):null;}
+  protected roleIcon(d:Defender):string{return ({shooter:'➤',blocker:'⛨',generator:'✦',burst:'✷',support:'◇'})[d.role];}
+  private haptic(ms=12):void{pulseHaptic(ms,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined)}
+  private inform(text:string):void{clearTimeout(this.noticeTimer);this.notice.set(text);if(text)this.noticeTimer=setTimeout(()=>this.notice.set(''),2000);}
+  private launchIncome(amount:number,from:HTMLElement|null):void{
+    if(amount<=0)return;
+    const target=this.supplyHud()?.nativeElement.getBoundingClientRect();
+    const board=this.host.querySelector<HTMLElement>('.board')?.getBoundingClientRect();
+    if(!target||!board)return;
+    const source=from?.getBoundingClientRect();
+    const x=source?source.left+source.width*.5:board.left+board.width*.72;
+    const y=source?source.top+source.height*.35:board.top+board.height*.15;
+    const id='income-'+(++this.flightId);
+    this.incomeFlights.update(all=>[...all,{id,x,y,dx:target.left+target.width/2-x,dy:target.top+target.height/2-y,amount}].slice(-30));
+    const timer=setTimeout(()=>{this.incomeFlights.update(all=>all.filter(t=>t.id!==id));this.flightTimers.delete(timer);},650);
+    this.flightTimers.add(timer);
+  }
+  private income(old:TowerState,next:TowerState):void{
+    if(this.config().collect_supply)return;
+    let amount=next.supply-old.supply;
+    if(amount<=0)return;
+    for(const placed of old.placed){
+      const d=this.config().defenders[placed.type],after=next.placed.find(p=>p.lane===placed.lane&&p.depth===placed.depth&&p.type===placed.type);
+      if(d.role!=='generator'||!after||after.ready<=placed.ready)continue;
+      const n=Math.min(amount,d.power);amount-=n;
+      this.launchIncome(n,this.host.querySelector<HTMLElement>('[data-tower-tile="'+placed.lane+':'+placed.depth+'"]'));
+    }
+    if(amount>0)this.launchIncome(amount,null);
+  }
   protected ground(lane:number,depth:number){return terrain(this.config(),lane,depth);}
   protected units(lane:number,depth:number){return this.state()?.placed.filter(p=>p.lane===lane&&p.depth===depth)??[];}
   protected laneEnemies(lane:number){return this.state()?.enemies.filter(e=>e.lane===lane)??[];}
@@ -98,14 +144,15 @@ export class LaneTower {
   private feedback(old:TowerState,next:TowerState):TowerFlash[]{
     const c=this.config(),fx:TowerFlash[]=[],tick=next.tick;
     for(const enemy of old.enemies){const after=next.enemies.find(e=>e.index===enemy.index);const hp=after?.health??0;
-      if(hp<enemy.health && (after||enemy.position>c.enemies[enemy.type].speed+5))fx.push({id:'enemy'+enemy.index+':'+tick,lane:enemy.lane,position:enemy.position,label:hp===0?'Besiegt!':'−'+(enemy.health-hp),kind:'hit'});
+      if(hp<enemy.health && (after||enemy.position>c.enemies[enemy.type].speed+5))fx.push({id:'enemy'+enemy.index+':'+tick,lane:enemy.lane,position:enemy.position,label:hp===0?'':'−'+(enemy.health-hp),kind:'hit'});
     }
     for(const p of old.placed){const after=next.placed.find(q=>q.lane===p.lane&&q.depth===p.depth&&q.type===p.type),d=c.defenders[p.type];
-      if(!after&&d.role==='burst'&&p.ready<=next.tick)fx.push({id:'burst'+p.lane+':'+p.depth+':'+tick,lane:p.lane,position:p.depth*100+50,label:'Impuls!',kind:'burst'});
+      if(!after&&d.role==='burst'&&p.ready<=next.tick)fx.push({id:'burst'+p.lane+':'+p.depth+':'+tick,lane:p.lane,position:p.depth*100+50,label:'',kind:'burst'});
       else if(after&&after.health<p.health)fx.push({id:'attack'+p.lane+':'+p.depth+':'+tick,lane:p.lane,position:p.depth*100+50,label:'−'+(p.health-after.health),kind:'attack'});
-      if(d.role==='generator'&&after&&after.ready>p.ready)fx.push({id:'supply'+p.lane+':'+p.depth+':'+tick,lane:p.lane,position:p.depth*100+50,label:'+'+d.power,kind:'income'});
+
     }
-    old.guards.forEach((v,lane)=>{if(v&&!next.guards[lane])fx.push({id:'guard'+lane+':'+tick,lane,position:40,label:'Letzte Abwehr!',kind:'guard'});});
+    for(const p of next.projectiles){if(Math.floor(p.id/100)===tick)fx.push({id:'muzzle'+p.id+':'+tick,lane:p.lane,position:p.position,label:'',kind:'muzzle'});}
+    old.guards.forEach((v,lane)=>{if(v&&!next.guards[lane])fx.push({id:'guard'+lane+':'+tick,lane,position:40,label:'',kind:'guard'});});
     return [...this.flashes().filter(f=>Number(f.id.split(':').at(-1))>=tick-5),...fx].slice(-60);
   }
   protected visitors(lane:number,depth:number){return this.state()?.enemies.filter(e=>e.lane===lane&&Math.floor((e.position-1)/100)===depth)??[];}
@@ -114,8 +161,8 @@ export class LaneTower {
     if(s&&this.active()&&!this.stage.isOpen()&&!this.unavailable(index,s))this.touchDrag.start(event,index,this.config().defenders[index].label,left?'left':'up');
   }
   protected tapDefender(event:MouseEvent,index:number):void{if(this.touchDrag.click(event))this.choose(index)}
-  protected choose(index:number):void{const s=this.state();if(!s||!this.active()||this.stage.isOpen()||this.unavailable(index,s))return;this.selected.set(index);this.shovel.set(false);this.notice.set('Feld auswählen.');}
-  protected chooseShovel():void{if(!this.active()||this.stage.isOpen())return;this.touchDrag.cancel();this.shovel.set(true);this.selected.set(null);this.notice.set('Figur antippen, um sie zu entfernen.');}
+  protected choose(index:number):void{const s=this.state();if(!s||!this.active()||this.stage.isOpen()||this.unavailable(index,s))return;this.selected.set(index);this.shovel.set(false);this.inform('');this.haptic(9);}
+  protected chooseShovel():void{if(!this.active()||this.stage.isOpen())return;this.touchDrag.cancel();this.shovel.set(true);this.selected.set(null);this.inform('');this.haptic(9);}
   protected unavailable(index:number,s:TowerState):string{
     const d=this.config().defenders[index];
     if((d.unlock_wave??1)>this.wave())return 'Ab Welle '+d.unlock_wave;
@@ -133,16 +180,16 @@ export class LaneTower {
     if(!s||!this.active()||this.stage.isOpen())return;
     if(this.shovel()){
       const next=remove(this.config(),s,lane,depth);
-      this.update(next);this.notice.set(next===s?'Hier steht keine Figur.':'Figur entfernt.');return;
+      this.update(next);if(next===s)this.inform('Hier steht keine Figur.');else{this.inform('');this.haptic(12);this.sound.play('tap');}return;
     }
-    if(type===null){this.notice.set('Wähle zuerst eine Figur.');return;}
+    if(type===null){this.inform('Zuerst eine Figur wählen.');return;}
     const issue=placementProblem(this.config(),s,type,lane,depth);
-    if(issue){this.notice.set(issue);return;}
-    this.update(place(this.config(),s,type,lane,depth));this.sound.play('tap');this.notice.set('Figur gesetzt.');
+    if(issue){this.inform(issue);return;}
+    this.update(place(this.config(),s,type,lane,depth));this.sound.play('tap');this.haptic(16);this.inform('');
   }
-  protected start():void{const s=this.state();if(s?.phase==='planning'){this.update({...s,phase:'running'});this.notice.set('Die Verteidigung beginnt.');}}
-  protected gather():void{const s=this.state();if(s&&this.active()&&!this.stage.isOpen()&&s.pending){this.update(collect(s));this.sound.play('collect');}}
-  protected retry():void{this.touchDrag.cancel();this.flashes.set([]);this.paused.set(false);this.selected.set(null);this.shovel.set(false);this.notice.set('Plane deine Verteidigung.');this.update(initialState(this.config()));}
+  protected start():void{const s=this.state();if(s?.phase==='planning'){this.update({...s,phase:'running'});this.haptic(12);this.inform('');}}
+  protected gather():void{const s=this.state();if(s&&this.active()&&!this.stage.isOpen()&&s.pending){this.launchIncome(s.pending,this.supplyHud()?.nativeElement??null);this.update(collect(s));this.sound.play('collect');this.haptic(12);}}
+  protected retry():void{this.touchDrag.cancel();this.flashes.set([]);this.paused.set(false);this.selected.set(null);this.shovel.set(false);this.inform('');this.update(initialState(this.config()));}
   protected roleText(index:number):string {
     const d=this.config().defenders[index];
     switch(d.role){
@@ -155,7 +202,7 @@ export class LaneTower {
   }
   protected done():void{if(this.state()?.phase==='won'&&!this.finished){this.finished=true;this.finish({kind:'story'});}}
   protected togglePause():void{
-    this.paused.update(v=>!v);
+    this.paused.update(v=>!v);this.haptic(9);
     const s=this.state();if(s)this.saved.set(s);
   }
   private update(s:TowerState):void{this.state.set(s);this.saved.set(s);}

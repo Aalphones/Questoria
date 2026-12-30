@@ -15,10 +15,12 @@
 @if (isRated()) {
   <qst-trophy-row aria-hidden="true" [trophies]="bestStars()" />
 }
+@if (roundNumber(); as number) {
+  <span class="run-progress__round" aria-hidden="true">↻ {{number}}@if(roundTotal()){ / {{roundTotal()}}}</span>
+}
 @if (goal(); as name) {
-  <span class="run-progress__goal" aria-hidden="true">
+  <span class="run-progress__goal" [attr.title]="name" aria-hidden="true">
     <qst-icon name="collection" />
-    <span class="run-progress__goal-name">{{ name }}</span>
   </span>
 }
 <qst-read-aloud-button class="run-progress__explain" [text]="explanation()" />

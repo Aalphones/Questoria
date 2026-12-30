@@ -4,14 +4,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.9em;
+  gap: .45em;
   min-inline-size: 0;
-  block-size: var(--size-frame-progress);
+  block-size: 44px;
   padding-inline: var(--size-frame-inline);
   background: var(--look-ground);
   color: var(--look-text);
   font-family: var(--font-body);
-  font-size: var(--font-size-frame-text);
+  font-size: clamp(.76rem,2.2vmin,.95rem);
   font-weight: 700;
 }
 
@@ -36,6 +36,8 @@
     background: var(--look-primary);
     transition: inline-size var(--duration-map-view) var(--easing-standard);
   }
+
+  &__round { white-space: nowrap; color: var(--look-muted); }
 
   &__count {
     font-variant-numeric: tabular-nums;
@@ -91,10 +93,7 @@
     white-space: nowrap;
   }
 
-  // Die Berührungsfläche darf über die flache Leiste hinausragen, darunter liegt nur freier Rand.
-  &__explain {
-    margin-block: -1rem;
-  }
+  &__explain { margin: 0; }
 }
 
 @media (max-width: #{bp.$frame-narrow}) {

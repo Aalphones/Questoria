@@ -288,6 +288,7 @@
         "/events/*/config/cards/*/unlock_item_id": "Optionale ID eines Weltgegenstands (item), der die Duellkarte im Deckbau freischaltet.",
         "/events/*/config/cards/*/sprite": "Optionales Kartenbild (sprite).",
         "/events/*/config/defenders/*/sprite_asset_id": "lane_tower: Asset-ID der Rolle sprite.",
+        "/events/*/config/defenders/*/projectile_sprite_asset_id": "lane_tower: optionales Projektil-Sprite der Rolle sprite, nur für shooter.",
         "/events/*/config/enemies/*/sprite_asset_id": "lane_tower: Asset-ID der Rolle sprite.",
         "/events/*/config/waves": "lane_tower: aufsteigende Starttakte; Gruppen verweisen per enemy auf Gegner-ID, lane auf 0-basierte Bahn.",
         "/events/*/config/heroes/*/rank_item_id": "Inventar-Item für den Heldenrang.",

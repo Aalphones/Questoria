@@ -29,6 +29,9 @@ final class LaneTowerRules
             if (in_array($defender['role'], ['shooter', 'burst', 'generator'], true) && $defender['power'] < 1) {
                 throw new DraftError('invalid_value', "$path/defenders", hint: "$id: Aktive Figur benötigt positive Leistung.");
             }
+            if ($defender['role'] !== 'shooter' && (isset($defender['projectile_speed']) || isset($defender['projectile_sprite_asset_id']) || isset($defender['projectile_color']))) {
+                throw new DraftError('invalid_value', "$path/defenders", hint: "$id: Projektilparameter gelten nur für Schützen.");
+            }
             $offense = $offense || ($wave === 1 && in_array($defender['role'], ['shooter', 'burst'], true));
             $support = $support || $defender['role'] === 'support';
         }

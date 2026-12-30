@@ -5,6 +5,7 @@ export interface Defender {
   id: string; label: string; role: DefenderRole; cost: number; health: number;
   cooldown: number; interval: number; power: number; range: number;
   unlock_wave?: number; sprite_asset_id?: string;
+  projectile_speed?: number; projectile_sprite_asset_id?: string; projectile_color?: string;
 }
 export interface Enemy {
   id: string; label: string; health: number; speed: number; damage: number; armor: number;
@@ -28,7 +29,7 @@ export interface Placed extends DataObject {
 export interface Attacker extends DataObject {
   index: number; type: number; lane: number; position: number; health: number; ready: number;
 }
-export interface Projectile extends DataObject { id:number; lane:number; position:number; until:number; power:number; }
+export type Projectile = DataObject & { id:number; lane:number; position:number; until:number; power:number; source?:number; };
 export interface TowerState extends DataObject {
   tick: number; supply: number; pending: number; lives: number; phase: Phase;
   placed: Placed[]; enemies: Attacker[]; spawned: number; guards: boolean[]; cooldowns: number[];
@@ -58,11 +59,13 @@ export function isLaneTowerConfig(value: unknown): value is LaneTowerConfig {
   if (!Array.isArray(c.defenders) || c.defenders.length < 1 || c.defenders.length > 10 ||
       !Array.isArray(c.enemies) || c.enemies.length < 1 || c.enemies.length > 10 ||
       !Array.isArray(c.waves) || c.waves.length < 1 || c.waves.length > 20) return false;
-  if (!c.defenders.every(d => row(d) && keys(d,['id','label','role','cost','health','cooldown','interval','power','range','unlock_wave','sprite_asset_id']) &&
+  if (!c.defenders.every(d => row(d) && keys(d,['id','label','role','cost','health','cooldown','interval','power','range','unlock_wave','sprite_asset_id','projectile_speed','projectile_sprite_asset_id','projectile_color']) &&
     id(d.id) && label(d.label) && roles.includes(d.role) && int(d.cost,0,10000) &&
     int(d.health,1,10000) && int(d.cooldown,0,1200) && int(d.interval,1,600) && int(d.power,0,10000) &&
     int(d.range,1,10) && (d.unlock_wave === undefined || int(d.unlock_wave,1,c.waves.length)) &&
-    optionalAsset(d.sprite_asset_id) && (!['shooter','burst','generator'].includes(d.role) || d.power > 0))) return false;
+    optionalAsset(d.sprite_asset_id) && optionalAsset(d.projectile_sprite_asset_id) &&
+    (d.projectile_speed===undefined||int(d.projectile_speed,15,100)) && (d.projectile_color===undefined||/^#[0-9a-f]{6}$/i.test(d.projectile_color)) &&
+    (d.role==='shooter'||(d.projectile_speed===undefined&&d.projectile_sprite_asset_id===undefined&&d.projectile_color===undefined)) && (!['shooter','burst','generator'].includes(d.role) || d.power > 0))) return false;
   if (new Set(c.defenders.map(d=>d.id)).size !== c.defenders.length ||
       !c.defenders.some(d=>['shooter','burst'].includes(d.role) && (d.unlock_wave ?? 1) === 1)) return false;
   if (!c.enemies.every(e => row(e) && keys(e,['id','label','health','speed','damage','armor','interval','sprite_asset_id']) &&
@@ -110,7 +113,7 @@ export function isTowerState(v: unknown): v is TowerState {
       keys(p,['lane','depth','type','health','ready']) && int(p.lane,0,5) && int(p.depth,0,9) &&
       int(p.type,0,9) && int(p.health,1,10000) && int(p.ready,0,maxReady)) &&
     (s.projectiles===undefined || Array.isArray(s.projectiles)&&s.projectiles.length<=240&&s.projectiles.every(p=>row(p)&&
-      keys(p,['id','lane','position','until','power'])&&int(p.id,0,maxTick*100+100)&&int(p.lane,0,5)&&int(p.position,1,1000)&&int(p.until,p.position,1000)&&int(p.power,1,10000))&&new Set(s.projectiles.map(p=>p.id)).size===s.projectiles.length) &&
+      keys(p,['id','lane','position','until','power','source'])&&int(p.id,0,maxTick*100+100)&&int(p.lane,0,5)&&int(p.position,1,1000)&&int(p.until,p.position,1000)&&int(p.power,1,10000)&&(p.source===undefined||int(p.source,0,9)))&&new Set(s.projectiles.map(p=>p.id)).size===s.projectiles.length) &&
     Array.isArray(s.enemies) && s.enemies.length<=240 && s.enemies.every(e=>row(e) &&
       keys(e,['index','type','lane','position','health','ready']) && int(e.index,0,239) && int(e.type,0,9) &&
       int(e.lane,0,5) && int(e.position,1,1000) && int(e.health,1,10000) && int(e.ready,0,maxReady)) &&
@@ -124,7 +127,7 @@ export function restoreState(c: LaneTowerConfig, v: unknown): TowerState {
   const spawns=schedule(c);
   const occupied=new Set<string>();
   if (v.lives>c.lives || v.guards.length!==c.lanes || v.cooldowns.length!==c.defenders.length ||
-      v.spawned>spawns.length || (v.projectiles??[]).some(p=>p.lane>=c.lanes||p.until>c.depth*100) || v.placed.some(p=>{
+      v.spawned>spawns.length || (v.projectiles??[]).some(p=>p.lane>=c.lanes||p.until>c.depth*100||(p.source!==undefined&&c.defenders[p.source]?.role!=='shooter')) || v.placed.some(p=>{
         const type=c.defenders[p.type];
         if (!type || p.lane>=c.lanes || p.depth>=c.depth || p.health>type.health || terrain(c,p.lane,p.depth)==='blocked' ||
           (type.role==='support' && terrain(c,p.lane,p.depth)!=='water')) return true;
@@ -136,7 +139,8 @@ export function restoreState(c: LaneTowerConfig, v: unknown): TowerState {
         spawns[e.index]?.type!==e.type || spawns[e.index]?.lane!==e.lane) ||
       v.placed.some(p=>terrain(c,p.lane,p.depth)==='water' && c.defenders[p.type].role!=='support' && !occupied.has(p.lane+':'+p.depth+':true')) ||
       (v.phase==='won'&&v.spawned!==spawns.length)) return initialState(c);
-  return {...v,projectiles:v.projectiles??[]};
+  const restored={...v,projectiles:v.projectiles??[]};
+  return !c.collect_supply&&restored.pending>0?collect(restored):restored;
 }
 const limited = (n: number) => Math.min(100000,n);
 export function waveNumber(c: LaneTowerConfig, s: TowerState): number {
@@ -198,7 +202,7 @@ export function advance(c: LaneTowerConfig, old: TowerState, spawns: Spawn[]): T
       // Lane projectiles are simulation objects, not a cosmetic hit animation.
       // An advancing enemy or earlier impact can change which enemy catches the shot.
       if(s.projectiles!.length>=240)continue;
-      s.projectiles!.push({id:s.tick*100+p.lane*10+p.depth,lane:p.lane,position:center,until:Math.min(c.depth*100,center+d.range*100),power:d.power});
+      s.projectiles!.push({id:s.tick*100+p.lane*10+p.depth,lane:p.lane,position:center,until:Math.min(c.depth*100,center+d.range*100),power:d.power,source:p.type});
     }
     p.ready=s.tick+d.interval;
   }
@@ -207,7 +211,7 @@ export function advance(c: LaneTowerConfig, old: TowerState, spawns: Spawn[]): T
   const surviving:Projectile[]=[];
   for(const shot of s.projectiles!) {
     if(Math.floor(shot.id/100)===s.tick){surviving.push(shot);continue;}
-    const next=Math.min(shot.until,shot.position+65);
+    const next=Math.min(shot.until,shot.position+(shot.source===undefined?65:c.defenders[shot.source]?.projectile_speed??65));
     const target=s.enemies.filter(e=>e.health>0&&e.lane===shot.lane&&e.position>=shot.position-12&&
       e.position-c.enemies[e.type].speed<=next+12).sort((a,b)=>a.position-b.position||a.index-b.index)[0];
     if(target) target.health-=Math.max(1,shot.power-c.enemies[target.type].armor);

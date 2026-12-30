@@ -91,6 +91,7 @@ export const EVENT_COMPONENTS: Readonly<Partial<Record<EventType, () => Promise<
 // Games with their own complete HUD also use this full stage.
 const PRESENTATION_EVENTS: ReadonlySet<EventType> = new Set([
   'dialog', 'storybook', 'reward', 'reveal', 'generate', 'compose', 'strategy_simulation', 'micro_rally', 'card_duel',
+  'lane_tower', 'runner', 'squad_battle', 'interaction_scene', 'gesture', 'image_search', 'pokemon_catch',
 ]);
 
 export function isPresentationEvent(type: EventType | undefined): boolean {

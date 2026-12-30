@@ -9218,9 +9218,9 @@
         "reward"
       ],
       "notes": [
-        "Schüsse fliegen als echte Projektilobjekte entlang der Bahnen und treffen den ersten erreichbaren Gegner. Wellen werden pro Bahn angetelegrafiert; Vorrat, Treffer und Abklingzeiten sind auf dem Spielfeld sichtbar.",
+        "Schüsse fliegen als echte Projektilobjekte entlang der Bahnen und treffen den ersten erreichbaren Gegner. Schützen können projectile_speed (15–100 Einheiten pro Takt, Standard 65), projectile_color und projectile_sprite_asset_id konfigurieren. Vorrat, Treffer, Abklingzeiten und kommende Wellen sind bildlich sichtbar.",
         "Alle Zeiten in 100-ms-Takten; Zeilen und Tiefen sind nullbasiert. Gegner kommen von der größten Tiefe zum Ziel bei 0. speed = Einheiten (1/100 Feld) pro Takt.",
-        "Vorrat kommt automatisch oder wird über Sammeln abgeholt. Planung vor Beginn mit Rückerstattung. Platzierung, Nachladung und Wirkung hängen vom Figurentyp ab; Schützen treffen den nächsten Gegner Richtung Ziel, Impuls trifft den Umkreis einmal.",
+        "Vorrat wird standardmäßig automatisch gesammelt und durch sichtbare Ressourcentokens quittiert; manuelle Abholung bleibt per collect_supply: true für bestehende oder bewusst so gestaltete Welten verfügbar. Planung vor Beginn mit Rückerstattung. Platzierung, Nachladung und Wirkung hängen vom Figurentyp ab; Schützen treffen den nächsten Gegner Richtung Ziel, Impuls trifft den Umkreis einmal.",
         "Unterlagen ermöglichen Wasserfelder; blockierte Felder sind nie bebaubar. Letzte Abwehr je Bahn ist einmalig. Niederlage: kostenloser Retry, keine Belohnung oder Stadtverluste. Pause, halbes Tempo und Hochformat sind unabhängig vom Zustand.",
         "Maximal 240 Gegner pro Event, 20 Wellen, streng ansteigende Startzeiten. Mindestens eine anfänglich verfügbare offensive Figur; keine fremden Markenmotive. Optional eigene sprites und Hintergrund mit passenden Rollen."
       ],

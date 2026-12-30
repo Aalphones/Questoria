@@ -323,6 +323,8 @@ export class EpisodeScreen {
   private readonly focusRound = afterRenderEffect(() => this.roundAction()?.nativeElement.focus());
   protected readonly round = this.run.round;
   protected readonly section = computed(() => this.run.cursor()?.section);
+  protected readonly displayRound = computed(() => this.section() ? this.round()+1 : null);
+  protected readonly displayRoundTotal = computed(() => { const count=this.section()?.count; return typeof count==='number'?count:null; });
   protected proceed(end = false): void {
     this.run.proceed(end);
   }

@@ -1,6 +1,15 @@
 @use '../../../styles/frame';
 
+/* Gameplay space takes priority. Shared chrome must fit actual touch targets,
+ * not force desktop-size margins onto mobile game stages. */
 :host {
+  --size-frame-inline: max(.35rem, env(safe-area-inset-left));
+  --size-frame-block-start: max(.35rem, env(safe-area-inset-top));
+  --size-frame-block-end: max(.35rem, env(safe-area-inset-bottom));
+  --size-frame-gap: .3rem;
+  --size-frame-round: 44px;
+  --size-frame-progress: 44px;
+  --size-frame-main: max(44px, 3rem);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
