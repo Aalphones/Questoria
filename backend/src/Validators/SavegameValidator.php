@@ -202,6 +202,31 @@ final class SavegameValidator
             || !in_array($value['phase'] ?? '', ['active', 'won', 'lost', 'draw'], true)) {
             $fail();
         }
+        if (!array_key_exists('view', $value)) {
+            $fail();
+        }
+        if ($value['view'] !== null) {
+            $view = $value['view'];
+            $ids = static fn (mixed $v): bool => is_array($v) && array_is_list($v) && count($v) <= 12
+                && array_all($v, $id) && count(array_unique($v)) === count($v);
+            if (!is_array($view) || array_diff(array_keys($view), ['zoom', 'x', 'y', 'selected', 'build', 'research_open', 'routes_open', 'selected_tech', 'selection', 'groups']) !== []
+                || (!is_int($view['zoom'] ?? null) && !is_float($view['zoom'] ?? null)) || !is_finite((float) $view['zoom']) || $view['zoom'] < 1 || $view['zoom'] > 3
+                || !$int($view['x'] ?? null, -10000, 10000) || !$int($view['y'] ?? null, -10000, 10000)
+                || !array_key_exists('selected', $view) || ($view['selected'] !== null && !$id($view['selected']))
+                || !array_key_exists('build', $view) || ($view['build'] !== null && !$id($view['build']))
+                || (array_key_exists('research_open', $view) && !is_bool($view['research_open']))
+                || (array_key_exists('routes_open', $view) && !is_bool($view['routes_open']))
+                || (array_key_exists('selected_tech', $view) && $view['selected_tech'] !== null && !$id($view['selected_tech']))
+                || (array_key_exists('selection', $view) && !$ids($view['selection']))) {
+                $fail();
+            }
+            if (array_key_exists('groups', $view)) {
+                if (!is_array($view['groups']) || count($view['groups']) > 9) { $fail(); }
+                foreach ($view['groups'] as $group => $members) {
+                    if (preg_match('/^[1-9]$/D', (string) $group) !== 1 || !$ids($members)) { $fail(); }
+                }
+            }
+        }
         $entities = static fn (mixed $v): bool => is_array($v) && array_is_list($v) && count($v) <= 40;
         if (!$entities($value['structures'] ?? null) || !$entities($value['troops'] ?? null)
             || count($value['structures']) + count($value['troops']) > 40
