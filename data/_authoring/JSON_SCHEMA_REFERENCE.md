@@ -2186,7 +2186,21 @@ geprüft, der Partiebestand ist aber isoliert. Optional vorhandene
 `sprite_asset_id` der Rolle sprite suchen und verwenden. Der Stand ist mit
 Befehlen und Flugzeiten wiederaufnehmbar. Keine frei aus der Partie erzeugten
 Stadtressourcen oder autoritativen Mehrspieler-/Wettbewerbsbelohnungen. Weitere
-Strategiemodule sind noch nicht verfügbar.
+Strategiemodule wie Handel, Belagerung und Mehrspieler sind noch nicht verfügbar.
+
+Optionaler Tech-Tree: `research` (1–12 eindeutige Forschungsdaten: `id`,
+`label`, optional `description` und `sprite_asset_id`; `facility` als ID
+eines Gebäudetyps, `costs`, `duration_ticks` 1–1200, optional `requires`
+als Forschungs-IDs). Kosten bei Einreihen atomar abziehen; FIFO bis vier
+Aufträge. Eine Voraussetzung darf vorher eingereiht sein, freigeschaltet
+ist sie erst nach Abschluss. Forschung rückt nur bei einem fertigen eigenen
+Forschungsgebäude des angegebenen Typs voran. `requires_research` in
+Gebäuden und Einheiten sperrt Bau bzw. Ausbildung, optional
+`unit_damage_bonus: {"unit":"guard","amount":2}` steigert tatsächlichen
+Schaden eigener Einheiten. Abhängigkeiten einschließlich des
+Forschungsgebäudes müssen azyklisch sein. Der isolierte Spielstand speichert
+Tech-Abschluss und verbleibende Zeit, alte Partien ohne Forschung bleiben
+unverändert. Beispiel `research_lab` in `get_schema`.
 
 Für `card_duel` sind die neuen eigenständigen Profile `gwent`, `pokemon`,
 `lorcana` und `snap` vorgesehen (eigene Weltthemen und Medien, keine

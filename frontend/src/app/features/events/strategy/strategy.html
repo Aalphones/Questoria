@@ -79,7 +79,7 @@
         @if(researchDetail();as tech){
           <div class="tech-detail">
             <div class="tech-action"><span><strong>{{tech.label}}</strong><small>◈ {{techCosts(tech)}} · ◷ {{secondsFor(tech.duration_ticks)}}s</small></span>
-              <button type="button" class="primary" [disabled]="paused()||techStatus(tech)!=='available'" (click)="queueTech(tech)" [attr.aria-label]="'Forschung einreihen: '+tech.label">{{techStatus(tech)==='available'?'＋':techStatus(tech)==='completed'?'✓':'🔒'}}</button>
+              <button type="button" class="primary" [disabled]="paused()||techStatus(tech)!=='available'" (click)="queueTech(tech)" [attr.aria-label]="'Forschung einreihen: '+tech.label">{{techStatus(tech)==='available'?'＋':techStatus(tech)==='completed'?'✓':techStatus(tech)==='queued'?'◷':'🔒'}}</button>
             </div>
             @if(techReason(tech)){<small class="tech-reason">{{techReason(tech)}}</small>}
             <details class="tech-info"><summary>ⓘ Details</summary>
@@ -93,12 +93,12 @@
         }
       }@else if(selectedBuilding();as b){
         <div class="dock-title"><strong>{{name(b.type)}}</strong><button (click)="selected.set(null)" aria-label="Auswahl aufheben">×</button></div>
-        <div class="choices">@for(type of training();track type){<button class="choice" [class.tech-locked]="locked(type)" [disabled]="paused()||(!locked(type)&&(writing()||b.side!=='player'||!!b.training||b.ready>(state()?.tick??0)))" (click)="train(type)">@if(sprite(type);as src){<img [src]="src" alt="">}@else{<i>✦</i>}<b>{{name(type)}}</b><small>{{locked(type)?'🔒 Forschung':costs(type)}}</small></button>}</div>
+        <div class="choices">@for(type of training();track type){<button class="choice" [class.tech-locked]="locked(type,'unit')" [disabled]="paused()||(!locked(type,'unit')&&(writing()||b.side!=='player'||!!b.training||b.ready>(state()?.tick??0)))" (click)="train(type)">@if(sprite(type);as src){<img [src]="src" alt="">}@else{<i>✦</i>}<b>{{name(type)}}</b><small>{{locked(type,'unit')?'🔒 Forschung':costs(type,'unit')}}</small></button>}</div>
       }@else if(entity();as e){
         <div class="dock-title"><strong>{{name(e.type)}}</strong><button (click)="selected.set(null)" aria-label="Auswahl aufheben">×</button></div>@if(e.side==='player'){<div class="move-hint">→ Ziel oder Gegner</div>}@else{<div class="move-hint">◆ Gegner</div>}
       }@else{
         <div class="dock-title"><strong>🔨 Bauen</strong>@if(buildKind()){<button (click)="buildKind.set(null)" aria-label="Bauauswahl aufheben">×</button>}</div>
-        <div class="choices">@for(d of config().buildings;track d.id){<button class="choice" [class.active]="buildKind()===d.id" [class.tech-locked]="locked(d.id)" [attr.aria-pressed]="buildKind()===d.id" [disabled]="paused()||state()?.phase!=='active'" (click)="build(d.id)">@if(sprite(d.id);as src){<img [src]="src" alt="">}@else{<i>{{d.produces?'🌾':d.trains?.length?'⚒':'🏛'}}</i>}<b>{{d.label}}</b><small>{{locked(d.id)?'🔒 Forschung':costs(d.id)}}</small></button>}</div>
+        <div class="choices">@for(d of config().buildings;track d.id){<button class="choice" [class.active]="buildKind()===d.id" [class.tech-locked]="locked(d.id,'building')" [attr.aria-pressed]="buildKind()===d.id" [disabled]="paused()||state()?.phase!=='active'" (click)="build(d.id)">@if(sprite(d.id);as src){<img [src]="src" alt="">}@else{<i>{{d.produces?'🌾':d.trains?.length?'⚒':'🏛'}}</i>}<b>{{d.label}}</b><small>{{locked(d.id,'building')?'🔒 Forschung':costs(d.id,'building')}}</small></button>}</div>
       }
     </aside>
   </div>

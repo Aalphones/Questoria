@@ -212,6 +212,13 @@
     },
     "mission": {
       "reference_rules": {
+        "/events/*/config/research/*/facility": "Strategie: vorhandener Gebäudetyp; fertiges eigenes Gebäude erforderlich.",
+        "/events/*/config/research/*/requires": "Strategie: Forschungs-IDs derselben Partie; keine Zyklen, einschließlich Freischaltung des Forschungsgebäudes.",
+        "/events/*/config/research/*/costs/*/resource_id": "Strategie: ID aus resources. Kosten beim Einreihen sofort abgebucht.",
+        "/events/*/config/research/*/sprite_asset_id": "Strategie: optionale Asset-ID der Rolle sprite; vorhandene passende Weltmedien zuerst suchen.",
+        "/events/*/config/research/*/unit_damage_bonus/unit": "Strategie: Einheitentyp aus units; Bonus nur für eigene Einheiten nach Abschluss.",
+        "/events/*/config/buildings/*/requires_research": "Strategie: erst nach Abschluss aller genannten research-IDs bauen.",
+        "/events/*/config/units/*/requires_research": "Strategie: erst nach Abschluss aller genannten research-IDs ausbilden.",
         "/events/*/config/scenes/*/background": "Asset-ID (background).",
         "/events/*/config/scenes/*/layers/*/sprite": "Asset-ID (sprite).",
         "/events/*/config/scenes/*/layers/*/idle/frames/*/sprite": "Asset-ID eines Frames (sprite).",

@@ -46,7 +46,7 @@ export class Strategy {
   protected readonly researchQueue=computed(()=>this.state()?.research?.queue??[]);
   protected readonly techTiers=computed(()=>{
     const tech=this.config().research??[];const levels=new Map<string,number>();
-    const depth=(t:StrategyResearch):number=>{const before=levels.get(t.id);if(before!==undefined)return before;const level=1+Math.max(-1,...(t.requires??[]).map(id=>depth(tech.find(x=>x.id===id)!)));levels.set(t.id,level);return level;};
+    const depth=(t:StrategyResearch):number=>{const before=levels.get(t.id);if(before!==undefined)return before;const facility=this.config().buildings.find(b=>b.id===t.facility);const startsReady=this.config().starting_buildings.some(b=>b.side==='player'&&b.type===t.facility);const requires=[...(t.requires??[]),...(startsReady?[]:facility?.requires_research??[])];const level=1+Math.max(-1,...requires.map(id=>depth(tech.find(x=>x.id===id)!)));levels.set(t.id,level);return level;};
     return Array.from({length:tech.length?Math.max(...tech.map(depth))+1:0},(_,i)=>tech.filter(t=>depth(t)===i));
   });
   protected readonly camera = signal({zoom:1,x:0,y:0});
@@ -148,7 +148,7 @@ export class Strategy {
     return Math.max(0,e.hp/max*100);
   }
   protected blocked(p:Cell):boolean{return this.config().blocked.some(b=>b.x===p.x&&b.y===p.y);}
-  protected build(type:string):void{if(this.locked(type)){this.showResearchFor(type);return;}this.buildKind.set(this.buildKind()===type?null:type);this.selected.set(null);this.notice.set('Freies Feld antippen');}
+  protected build(type:string):void{if(this.locked(type,'building')){this.showResearchFor(type,'building');return;}this.buildKind.set(this.buildKind()===type?null:type);this.selected.set(null);this.notice.set('Freies Feld antippen');}
   protected select(id:string):void{this.researchOpen.set(false);this.selected.set(id);this.buildKind.set(null);this.notice.set('');}
   protected tap(p:Cell):void{
     const s=this.state();if(!s||s.phase!=='active'||this.paused()||this.stage.isOpen())return;
@@ -166,15 +166,15 @@ export class Strategy {
   }
   protected train(type:string):void{
     const s=this.state(),b=this.selectedBuilding();
-    if(this.locked(type)){this.showResearchFor(type);return;}
+    if(this.locked(type,'unit')){this.showResearchFor(type,'unit');return;}
     if(s&&b)this.apply({kind:'train',seq:s.sequence+1,structure:b.id,type});
   }
-  protected locked(type:string):boolean{
-    const d=this.config().buildings.find(b=>b.id===type)??this.config().units.find(u=>u.id===type);
+  protected locked(type:string,kind:'building'|'unit'):boolean{
+    const d=(kind==='building'?this.config().buildings:this.config().units).find(b=>b.id===type);
     const s=this.state();return !!s&&!researchUnlocked(s,d?.requires_research);
   }
-  protected showResearchFor(type:string):void{
-    const d=this.config().buildings.find(b=>b.id===type)??this.config().units.find(u=>u.id===type);
+  protected showResearchFor(type:string,kind:'building'|'unit'):void{
+    const d=(kind==='building'?this.config().buildings:this.config().units).find(b=>b.id===type);
     const missing=d?.requires_research?.find(id=>!this.completedTech().includes(id));
     this.researchOpen.set(true);this.selectedTech.set(missing??this.config().research?.[0]?.id??null);
   }
@@ -206,8 +206,8 @@ export class Strategy {
     if(this.writing()){this.queueInput(()=>this.queueTech(tech));return;}
     this.apply({kind:'research',seq:s.sequence+1,type:tech.id});
   }
-  protected costs(type:string):string{
-    const d=this.config().buildings.find(b=>b.id===type)??this.config().units.find(u=>u.id===type);
+  protected costs(type:string,kind:'building'|'unit'):string{
+    const d=(kind==='building'?this.config().buildings:this.config().units).find(b=>b.id===type);
     return (d?.costs??[]).map(m=>m.amount+' '+(this.config().resources.find(r=>r.id===m.resource_id)?.label??'')).join(' · ')||'Gratis';
   }
   protected pointerTile(event:MouseEvent,p:Cell):void{if(event.detail===0)this.tap(p);}

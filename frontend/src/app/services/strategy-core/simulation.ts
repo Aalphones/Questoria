@@ -140,7 +140,7 @@ export function readyResearchFacility(s:StrategyState,technology:StrategyResearc
 }
 export function researchAvailability(c:StrategyConfig,s:StrategyState,tech:StrategyResearch):string|null {
   const research=s.research;
-  if(!research||!c.research?.some(t=>t.id===tech.id))return 'unavailable';
+  if(s.phase!=='active'||!research||!c.research?.some(t=>t.id===tech.id))return 'unavailable';
   if(research.completed.includes(tech.id)||research.queue.some(job=>job.id===tech.id))return 'already';
   if(research.queue.length>=MAX_RESEARCH_QUEUE)return 'queue';
   const preceding=new Set([...research.completed,...research.queue.map(job=>job.id)]);

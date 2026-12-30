@@ -10,7 +10,9 @@
 * Autorenweg: get_capabilities, get_schema(strategy_simulation, 2), upsert_mission, vorhandene private Release-Pipeline. Authoring prüft Referenzen, Grundflächen, Kosten, Hauptziel und Siegbedingung. Die Illustrationen bleiben austauschbar; passende Assets zuerst suchen.
 * Das erste UI ist eine bildschirmfüllende Karte mit kompakten Symbol-/Zahlen-HUD, eigenem Bau-Dock für Desktop/Querformat sowie unteren Aktionen im Hochformat, großer Auswahl, Zoom und einem einzigen Pausenknopf. Die Spielregeln sind von der Darstellung getrennt.
 
-## Grenzen dieser Stufe (nicht als abgeschlossenes Strategie-Gesamtprodukt melden)
+## Grenzen dieser ersten Stufe (nicht als abgeschlossenes Strategie-Gesamtprodukt melden)
+
+Nachfolgende Ausbaustufe: [Forschung und Tech-Tree](2026-12-30_strategie-forschung.md). Die damalige Forschungslücke ist damit geschlossen.
 
 20 × 20 Felder, 40 aktive Entitäten, 128 Befehle, maximal fünf Minuten. Keine Gebäudeketten oder physischer Transport, Epochen/Forschung, Wasser-/Luftnavigation, eigentliche Belagerung, turn-based, Diplomatie, Mehrspieler, Innenräume, Personal-/Besucher-/Unternehmensmodule. Keine automatische Vergabe aus Partiebestand. Die Wiederholung im Client schützt die reguläre Missionsführung, ist **keine** serverautoritative Ergebnisprüfung; belohnte kompetitive oder frei konfigurierbare strategische Ergebnisvergabe bleibt gesondert offen. Kein neuer Welttyp für vollständige Strategiepartien in diesem Slice.
 

@@ -14,5 +14,5 @@
 .tech-action .primary{padding:.25rem;min-height:44px;min-width:44px;font-size:1.4rem}
 .tech-info{font-size:.75rem}.tech-info summary{cursor:pointer;min-height:44px;display:grid;align-items:center}.tech-info p{margin:.25rem 0;color:#e4e6d5}
 .tech-locked{border-color:#a89d7b;background:#344340}.tech-locked img,.tech-locked i{filter:grayscale(.8)}
-@media(orientation:portrait){.research-dock{max-height:min(42dvh,290px)}.tech-tree{flex:1 1 auto;min-height:84px;max-height:112px}.tech-tier{flex-direction:row;flex:0 0 auto}.tech-card{width:94px}.tech-detail{max-height:115px}.tech-info summary{min-height:32px}.tech-queue .tech-job{min-height:44px}}
+@media(orientation:portrait){.research-dock{max-height:min(42dvh,290px)}.tech-tree{flex:1 1 auto;min-height:84px;max-height:112px}.tech-tier{flex-direction:row;flex:0 0 auto}.tech-card{width:94px}.tech-detail{max-height:115px}.tech-info summary{min-height:44px}.tech-queue .tech-job{min-height:44px}}
 @media(orientation:landscape) and (max-height:500px){.tech-tree{min-height:44px}.tech-card{min-height:66px}.tech-card img,.tech-art{width:27px;height:27px;font-size:1.3rem}.tech-detail{max-height:48%}}
