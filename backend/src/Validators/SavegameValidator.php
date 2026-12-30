@@ -185,7 +185,11 @@ final class SavegameValidator
             $fail();
         }
         $value = json_decode($raw, true);
-        if (is_array($value) && !array_key_exists('logistics', $value) && !array_key_exists('scenario', $value) && !array_key_exists('development', $value) && !array_key_exists('opponent', $value)
+        $large = is_array($value) && ($value['scale'] ?? null) === 'large';
+        if (is_array($value) && (array_key_exists('scale', $value) && !$large ||  $large && strlen($raw) > 180000
+            || $large && array_intersect(['terrainRuntime', 'logistics', 'civic', 'economy', 'scenario', 'development', 'opponent', 'management', 'operations', 'enemyResources', 'opponentLocal'], array_keys($value)) !== [])) $fail();
+        $coord=$large?127:19; $entityCap=$large?300:40; $idCap=$large?2000000:1000000;
+        if (!$large && is_array($value) && !array_key_exists('logistics', $value) && !array_key_exists('scenario', $value) && !array_key_exists('development', $value) && !array_key_exists('opponent', $value)
             && !array_key_exists('management', $value) && !array_key_exists('operations', $value) && !array_key_exists('terrainRuntime', $value) && strlen($raw) > 24000
             && !(is_array($value['troops'] ?? null) && array_any($value['troops'], static fn (mixed $u): bool => is_array($u) && array_key_exists('level', $u)))
             && !(is_array($value['history'] ?? null) && array_any($value['history'], static fn (mixed $m): bool => is_array($m) && in_array($m['kind'] ?? '', ['fortify', 'formation', 'embark', 'disembark', 'waypoints', 'terrain_action'], true)))) {
@@ -195,10 +199,10 @@ final class SavegameValidator
         $id = static fn (mixed $v): bool => is_string($v) && preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/D', $v) === 1
             && !in_array($v, ['constructor', 'prototype'], true);
         if (!is_array($value)
-            || array_diff(array_keys($value), ['version', 'definition', 'tick', 'sequence', 'nextId', 'phase', 'view', 'resources', 'structures', 'troops', 'bolts', 'history', 'research', 'logistics', 'civic', 'scenario', 'economy', 'development', 'opponent', 'enemyResources', 'management', 'operations', 'terrainRuntime', 'opponentLocal']) !== []
+            || array_diff(array_keys($value), ['version', 'definition', 'scale', 'tick', 'sequence', 'nextId', 'phase', 'view', 'resources', 'structures', 'troops', 'bolts', 'history', 'research', 'logistics', 'civic', 'scenario', 'economy', 'development', 'opponent', 'enemyResources', 'management', 'operations', 'terrainRuntime', 'opponentLocal']) !== []
             || ($value['version'] ?? null) !== 1 || !$id($value['definition'] ?? null)
-            || !$int($value['tick'] ?? null, 0, 6000) || !$int($value['sequence'] ?? null, 0, 128)
-            || !$int($value['nextId'] ?? null, 1, 1000000)
+            || !$int($value['tick'] ?? null, 0, 6000) || !$int($value['sequence'] ?? null, 0, $large ? 384 : 128)
+            || !$int($value['nextId'] ?? null, 1, $idCap)
             || !in_array($value['phase'] ?? '', ['active', 'won', 'lost', 'draw'], true)) {
             $fail();
         }
@@ -210,8 +214,8 @@ final class SavegameValidator
             $ids = static fn (mixed $v): bool => is_array($v) && array_is_list($v) && count($v) <= 12
                 && array_all($v, $id) && count(array_unique($v)) === count($v);
             if (!is_array($view) || array_diff(array_keys($view), ['zoom', 'x', 'y', 'selected', 'build', 'research_open', 'routes_open', 'selected_tech', 'selection', 'groups']) !== []
-                || (!is_int($view['zoom'] ?? null) && !is_float($view['zoom'] ?? null)) || !is_finite((float) $view['zoom']) || $view['zoom'] < 1 || $view['zoom'] > 3
-                || !$int($view['x'] ?? null, -10000, 10000) || !$int($view['y'] ?? null, -10000, 10000)
+                || (!is_int($view['zoom'] ?? null) && !is_float($view['zoom'] ?? null)) || !is_finite((float) $view['zoom']) || $view['zoom'] < 1 || $view['zoom'] > ($large ? 32 : 3)
+                || !$int($view['x'] ?? null, ($large ? -100000 : -10000), ($large ? 100000 : 10000)) || !$int($view['y'] ?? null, ($large ? -100000 : -10000), ($large ? 100000 : 10000))
                 || !array_key_exists('selected', $view) || ($view['selected'] !== null && !$id($view['selected']))
                 || !array_key_exists('build', $view) || ($view['build'] !== null && !$id($view['build']))
                 || (array_key_exists('research_open', $view) && !is_bool($view['research_open']))
@@ -234,10 +238,11 @@ final class SavegameValidator
             return is_array($f) && array_is_list($f) && count($f) <= 3 && count(array_unique($f, SORT_REGULAR)) === count($f)
                 && array_all($f, static fn (mixed $k): bool => $id($k) && $k !== ($r['source'] ?? null) && $k !== ($r['target'] ?? null));
         };
-        $entities = static fn (mixed $v): bool => is_array($v) && array_is_list($v) && count($v) <= 40;
+        $entities = static fn (mixed $v): bool => is_array($v) && array_is_list($v) && count($v) <= $entityCap;
         if (!$entities($value['structures'] ?? null) || !$entities($value['troops'] ?? null)
-            || count($value['structures']) + count($value['troops']) > 40
-            || !is_array($value['bolts'] ?? null) || !array_is_list($value['bolts']) || count($value['bolts']) > 100
+            || count($value['structures']) + count($value['troops']) > $entityCap
+            || ($large && (count($value['structures']) > 100 || count($value['troops']) > 200))
+            || !is_array($value['bolts'] ?? null) || !array_is_list($value['bolts']) || count($value['bolts']) > ($large ? 300 : 100)
             || !is_array($value['history'] ?? null) || !array_is_list($value['history']) || count($value['history']) !== $value['sequence']
             || !is_array($value['resources'] ?? null) || count($value['resources']) > 6) {
             $fail();
@@ -497,7 +502,7 @@ final class SavegameValidator
                     || ($kind === 'building_rally' && (!array_key_exists('point', $entry) || ($entry['point'] !== null && !self::strategyPoints([$entry['point']], 1, $int))))) { $fail(); }
             } elseif ($kind === 'build' || $kind === 'move') {
                 if (!$id($entry[$kind === 'build' ? 'type' : 'troop'] ?? null)
-                    || !$int($entry['x'] ?? null, 0, 19) || !$int($entry['y'] ?? null, 0, 19)
+                    || !$int($entry['x'] ?? null, 0, $coord) || !$int($entry['y'] ?? null, 0, $coord)
                     || ($kind === 'build' && array_key_exists('rotation', $entry) && !in_array($entry['rotation'], [0,90,180,270], true))
                     || ($kind === 'move' && ((array_key_exists('level', $entry) && !$int($entry['level'], 0, 1))
                         || array_diff(array_keys($entry), ['kind', 'seq', 'tick', 'troop', 'x', 'y', 'level', 'side']) !== []))) {
@@ -511,7 +516,7 @@ final class SavegameValidator
         foreach ([...$value['structures'], ...$value['troops']] as $entity) {
             if (!is_array($entity) || !$id($entity['id'] ?? null) || !$id($entity['type'] ?? null)
                 || !in_array($entity['side'] ?? '', ['player', 'enemy'], true)
-                || !$int($entity['x'] ?? null, 0, 19) || !$int($entity['y'] ?? null, 0, 19)
+                || !$int($entity['x'] ?? null, 0, $coord) || !$int($entity['y'] ?? null, 0, $coord)
                 || !$int($entity['hp'] ?? null, 1, 10000) || isset($entityIds[$entity['id']])) {
                 $fail();
             }

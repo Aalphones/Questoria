@@ -9140,6 +9140,7 @@
         "storybook"
       ],
       "notes": [
+        "Optionale scale=large ist eine separate flache Großschlacht: 128×128, maximal 100 Gebäude, 200 Einheiten insgesamt, 4096 Hindernisfelder, 384 Befehle, keine komplexen Terrain-/Logistik-/Management-/Operations-/RPG-/Fog-/Szenario-/Wirtschafts-Kombinationen. Alte 20×20 Szenarien bleiben unverändert.",
         "Alle Zeiten in 50-ms-Takten; Koordinaten nullbasiert. Bau und Ausbildung reservieren Kosten sofort; die Karte bestimmt Platzierung und freie Wege.",
         "Spieler steuert Bau und freie Bewegung, Gegner navigieren automatisch. Projektile haben Flugzeit; gleichzeitige Treffer werden gemeinsam berechnet.",
         "Optional research (1–12 Techs): facility verweist auf einen Gebäudetyp; duration_ticks in 50-ms-Takten, costs werden sofort abgezogen, requires sind Tech-IDs. Maximal vier Aufträge in FIFO; vorausgesetzte Forschung darf davor eingereiht sein. Wenn kein fertiges eigenes Forschungsgebäude des Typs mehr vorhanden ist, pausiert der Auftrag. requires_research an Bau-/Einheitstypen schaltet sie erst nach Abschluss frei. Optional unit_damage_bonus erhöht den Schaden eigener Einheiten des Typs.",

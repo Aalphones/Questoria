@@ -9,6 +9,13 @@ final class StrategyRules
 {
     public static function check(array $config, string $path): void
     {
+        $large = ($config['scale'] ?? null) === 'large';
+        if (($large && array_intersect(['terrain','logistics','civic','economy','scenario','development','opponent','management','operations'], array_keys($config)) !== []) || ($large && array_any($config['buildings'], static fn (array $b): bool => isset($b['construction'])))
+            || $config['columns'] > ($large ? 128 : 20) || $config['rows'] > ($large ? 128 : 20)
+            || count($config['blocked']) > ($large ? 4096 : 200) || count($config['starting_buildings']) > ($large ? 100 : 20)
+            || count($config['starting_units']) > ($large ? 200 : 20)) {
+            throw new DraftError('invalid_value', "$path/scale", hint: 'Großschlacht erlaubt 128×128, 100 Gebäude und 200 Einheiten, ohne komplexe Gelände-/Wirtschafts-/KI-Module.');
+        }
         $resources = VariantRules::unique($config['resources'], 'id', "$path/resources");
         $units = VariantRules::unique($config['units'], 'id', "$path/units");
         $buildings = VariantRules::unique($config['buildings'], 'id', "$path/buildings");
@@ -63,12 +70,19 @@ final class StrategyRules
         StrategyConstructionRules::check($config, $path, $buildings, $resources);
         StrategyTerrainRules::check($config, $path, $units, $buildings, $resources);
         $occupied = [];
+        $cellOccupied = static function (array $r) use (&$occupied): bool {
+            for ($y=$r['y']; $y<$r['y']+$r['rows']; ++$y) for ($x=$r['x']; $x<$r['x']+$r['columns']; ++$x) if (isset($occupied["$x,$y"])) return true;
+            return false;
+        };
+        $markOccupied = static function (array $r) use (&$occupied): void {
+            for ($y=$r['y']; $y<$r['y']+$r['rows']; ++$y) for ($x=$r['x']; $x<$r['x']+$r['columns']; ++$x) $occupied["$x,$y"] = true;
+        };
         foreach ($config['blocked'] as $i => $cell) {
             $rect = $area($cell);
-            if (!$inside($rect) || array_any($occupied, static fn (array $r): bool => CityGrid::overlaps($rect, $r))) {
+            if (!$inside($rect) || $cellOccupied($rect)) {
                 throw new DraftError('invalid_terrain', "$path/blocked/$i");
             }
-            $occupied[] = $rect;
+            $markOccupied($rect);
         }
         $seen = [];
         $enemy = false;
@@ -89,7 +103,7 @@ final class StrategyRules
                 $height = $kind === 'starting_units' ? $width : ($definition['height'] ?? 1);
                 if ($kind === 'starting_buildings' && in_array($item['rotation'] ?? 0, [90, 270], true)) { [$width, $height] = [$height, $width]; }
                 $rect = $area($item, $width, $height);
-                if (!$inside($rect) || array_any($occupied, static fn (array $r): bool => CityGrid::overlaps($rect, $r))) {
+                if (!$inside($rect) || $cellOccupied($rect)) {
                     throw new DraftError('occupied', "$where/x", hint: 'Freie Grundfläche im Kartenraster wählen.');
                 }
                 if ($kind === 'starting_buildings') {
@@ -109,7 +123,7 @@ final class StrategyRules
                         }
                     }
                 }
-                $occupied[] = $rect;
+                $markOccupied($rect);
                 $enemy = $enemy || $item['side'] === 'enemy';
                 $protected = $protected || ($kind === 'starting_buildings' && $item['id'] === $config['protect'] && $item['side'] === 'player');
             }
