@@ -6,7 +6,7 @@
       @if(!endless()){<div class="distance-track" role="progressbar" [attr.aria-valuemin]="0" [attr.aria-valuemax]="config().goal" [attr.aria-valuenow]="distance()" aria-label="Streckenfortschritt"><i [style.width.%]="percent()"></i></div>}
       <span class="meter" [attr.aria-label]="garage().coins+' Münzen'"><span class="coin" aria-hidden="true">●</span> {{ garage().coins }}</span>
     </div>
-    <details #hillMenu class="qst-mechanic-options hill-options" (toggle)="optionsChanged(hillMenu.open)" (keydown.escape)="hillMenu.open=false">
+    <details tabindex="-1" #hillMenu class="qst-mechanic-options hill-options" (toggle)="optionsChanged(hillMenu.open)" (keydown.escape)="hillMenu.open=false">
       <summary aria-label="Optionen">⚙</summary>
       <div class="qst-mechanic-options__panel">
         <button type="button" [attr.aria-pressed]="autoGas()" (click)="toggleAuto()">{{autoGas()?'Auto-Gas an':'Auto-Gas aus'}}</button>
@@ -17,15 +17,27 @@
             @else if(inputMode.mode()==='keyboard'){<span>↑ · {{gasLabel()}}</span><span>↓ · ▰</span>@if(garage().nitro>0){<span>␣ · ⚡</span>}}
             @else{<span>Pedale gedrückt halten. Bei Bedarf Auto-Gas wählen.</span>}
                   </p>
+        @if(s.phase==='ready'){@if(canUpgrade()){
+          <div class="upgrade-rack">
+            @for(part of parts(); track part.id){
+              <button class="upgrade" type="button" [disabled]="busy()||part.cost===null||garage().coins<(part.cost??0)" (click)="upgrade(part.id)"
+                [attr.aria-label]="part.label+', Stufe '+part.level+', '+(part.cost??0)+' Münzen'" [attr.title]="part.label">
+                <span class="upgrade-icon" aria-hidden="true">{{part.icon}}</span><span>{{part.label}}</span>
+                <span class="level-bars" aria-hidden="true">@for(level of [1,2,3,4,5];track level){<i [class.filled]="level<=part.level"></i>}</span>
+                <span class="price">{{part.cost===null?'✓':'+ '+part.cost}} @if(part.cost!==null){<span class="coin">●</span>}</span>
+              </button>
+            }
+          </div>
+        }}
         <button type="button" (click)="hillMenu.open=false">Fertig</button>
       </div>
     </details>
     @if(s.phase==='driving'&&externalSession()!==null){<button class="hill-pause" type="button" (click)="pause()" aria-label="Pause">Ⅱ</button>}
-    @if(s.phase==='driving'){
-      @if(paused()&&!fault()&&!optionsOpen()){
+    @if(s.phase==='driving'||s.phase==='ready'){
+      @if(s.phase==='driving'&&paused()&&!fault()&&!optionsOpen()){
         <button class="resume" type="button" (click)="resume()" aria-label="Weiterfahren">▶</button>
       }
-      @if(!paused()&&!fault()){
+      @if(!paused()&&!fault()&&!optionsOpen()){
         @if(inputMode.showTouchControls()){
           <div class="pedals">
             <div class="drive-pedals">
@@ -65,21 +77,7 @@
             @default{<strong>{{ vehicleLabel() }}</strong>}
           }
         </div>
-        @if(canUpgrade()){
-          <div class="upgrade-rack">
-            @for(part of parts(); track part.id){
-              <button class="upgrade" type="button" [disabled]="busy()||part.cost===null||garage().coins<(part.cost??0)" (click)="upgrade(part.id)"
-                [attr.aria-label]="part.label+', Stufe '+part.level+', '+(part.cost??0)+' Münzen'" [attr.title]="part.label">
-                <span class="upgrade-icon" aria-hidden="true">{{part.icon}}</span><span>{{part.label}}</span>
-                <span class="level-bars" aria-hidden="true">@for(level of [1,2,3,4,5];track level){<i [class.filled]="level<=part.level"></i>}</span>
-                <span class="price">{{part.cost===null?'✓':'+ '+part.cost}} @if(part.cost!==null){<span class="coin">●</span>}</span>
-              </button>
-            }
-          </div>
-        }
-        @if(s.phase==='ready'){<button type="button" class="primary" [disabled]="busy()" (click)="start()" aria-label="Losfahren">▶</button>}
-        @else if(s.phase==='won'||(s.phase==='crashed'&&externalSession()!==null)){<button type="button" class="primary" [disabled]="busy()" (click)="complete()" aria-label="Ergebnis übernehmen">✓</button>}
-        @else{<button type="button" class="primary" [disabled]="busy()" (click)="start()" aria-label="Neue Fahrt">↻</button>}
+        @if(s.phase==='crashed'&&externalSession()===null){<button type="button" class="primary" [disabled]="busy()" (click)="start()" aria-label="Neue Fahrt">↻</button>}
       </div>
     }
   }

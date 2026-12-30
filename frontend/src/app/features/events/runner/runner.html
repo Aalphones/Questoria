@@ -14,7 +14,7 @@
       <progress [value]="progress()" max="100" aria-label="Streckenfortschritt"></progress>
     </header>
     @if(player.result==='running'){
-      <details #runnerMenu class="qst-mechanic-options runner-options" (toggle)="optionsChanged(runnerMenu.open)" (keydown.escape)="runnerMenu.open=false">
+      <details tabindex="-1" #runnerMenu class="qst-mechanic-options runner-options" (toggle)="optionsChanged(runnerMenu.open)" (keydown.escape)="runnerMenu.open=false">
         <summary aria-label="Optionen">⚙</summary>
         <div class="qst-mechanic-options__panel">
           <button type="button" [attr.aria-pressed]="inputMode.touchOverride()" (click)="inputMode.toggleTouchControls()">{{inputMode.touchOverride()?'Automatische Eingabewahl':'Bildschirmtasten immer zeigen'}}</button>

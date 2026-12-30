@@ -1,6 +1,6 @@
 <qst-task-card tag="Aufgabe · Aufpassen" [question]="question()" [questionAudioUrl]="questionAudio()" [fill]="goMode()"
   [notice]="notice()" [solved]="solved()" (next)="finish()" (questionFinished)="startAfterQuestion()">
-  <details task-card-options class="qst-mechanic-options" [open]="optionsOpen()" (toggle)="optionsChanged($event)" (keydown.escape)="optionsOpen.set(false)">
+  <details tabindex="-1" task-card-options class="qst-mechanic-options" [open]="optionsOpen()" (toggle)="optionsChanged($event)" (keydown.escape)="optionsOpen.set(false)">
     <summary aria-label="Spieloptionen" title="Spieloptionen">⚙</summary>
     <div class="qst-mechanic-options__panel" role="group" aria-label="Spieloptionen">
       <button type="button" (click)="helpOpen.update(v=>!v)" [attr.aria-expanded]="helpOpen()">Hilfe</button>

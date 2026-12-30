@@ -7,6 +7,7 @@ import { pulseHaptic } from '../../../services/haptics';
 import {VehicleAudio} from '../../../services/vehicle-audio';
 import { GameSound } from '../../../services/game-sound.service';
 import { EpisodeRun } from '../../episode/episode-run';
+import { VisibleDelay } from '../../../ui/reward-stage/visible-delay';
 import { StagePause } from '../../episode/stage-pause';
 import { appendHillTick,applyHillAction,HillAction,HillConfig,HillGarage,HillInput,HillPart,HillState,HILL_MAX_ACTIONS,HILL_MAX_DRIVE_TICKS,HILL_MAX_RAW,HILL_TICK_MS,hillUpgradesAllowed,replayHill,stepHill,upgradeCost } from './hill.rules';
 import { HillRenderer } from './hill-render';
@@ -71,6 +72,11 @@ export class HillClimb {
   private readonly keys=new Set<string>();
   private readonly pointers=new Map<number,{pedal:Pedal;el:HTMLElement}>();
   private gamepadAction=false;
+  private resultArmed=false;
+  private readonly resultDelay=new VisibleDelay(()=>{
+    if(document.hidden||this.stage?.isOpen()||this.optionsOpen()||this.fault())return false;
+    void this.complete();return true;
+  });
   constructor(){
     const destroy=inject(DestroyRef);
     this.run?.trackInteraction({hillState:this.saved});
@@ -100,14 +106,14 @@ export class HillClimb {
       this.renderer=new HillRenderer(this.canvas().nativeElement,this.config(),id=>this.content.assetUrl(this.context(),id));
       this.resetFrom(raw,prior);this.loop(0);
     });
-    destroy.onDestroy(()=>{cancelAnimationFrame(this.frame);this.clearControls();this.renderer=null;if(!this.submitted&&this.externalSession()===null)this.checkpoint();});
+    destroy.onDestroy(()=>{cancelAnimationFrame(this.frame);this.resultDelay.destroy();this.clearControls();this.renderer=null;if(!this.submitted&&this.externalSession()===null)this.checkpoint();});
   }
   private resetFrom(raw:string,prior?:HillGarage):void {
     this.baseline=prior;const restored=replayHill(this.config(),prior,raw);
     if(!restored){this.fault.set(true);this.paused.set(true);return;}
     this.actions=[...restored.actions];this.driveTicks=this.actions.reduce((n,a)=>n+(a.type==='drive'?a.ticks:0),0);
     this.core=restored.state;this.wallet=restored.garage;this.lastSave=JSON.stringify(this.actions);
-    this.submitted=false;this.busy.set(false);this.fault.set(false);this.paused.set(this.core.phase==='driving');
+    this.resultDelay.reset(1500);this.resultArmed=false;this.submitted=false;this.busy.set(false);this.fault.set(false);this.paused.set(this.core.phase==='driving');
     this.clearControls();this.publish();this.renderer?.reset();this.last=0;this.accumulator=0;
   }
   private publish():void {if(this.core&&this.wallet){this.state.set(this.core);this.garage.set(this.wallet);}}
@@ -133,7 +139,9 @@ export class HillClimb {
   protected toggleTouch():void {this.inputMode.toggleTouchControls();}
   private feedback(ms=12):void{pulseHaptic(ms,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);}
   protected hold(event:PointerEvent,pedal:Pedal):void{
-    if(event.button!==0||this.core?.phase!=='driving'||this.paused()||this.stage?.isOpen()||this.busy()||this.pointers.has(event.pointerId))return;
+    if(event.button!==0||this.stage?.isOpen()||this.optionsOpen()||this.busy()||this.pointers.has(event.pointerId))return;
+    if(this.core?.phase==='ready'&&pedal==='gas')this.start();
+    if(this.core?.phase!=='driving'||this.paused())return;
     event.preventDefault();
     const el=event.currentTarget as HTMLElement;
     try{el.setPointerCapture(event.pointerId);}catch{/* Window-level pointerup/cancel still releases this pedal. */}
@@ -157,8 +165,10 @@ export class HillClimb {
     if(event.altKey||event.metaKey||event.ctrlKey||event.isComposing)return;
     if(this.stage?.isOpen()||this.busy()||this.fault())return;
     const controls=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft','KeyW','KeyD','KeyS','KeyA','Space','ShiftLeft','ShiftRight'];
-    if(!controls.includes(event.code)||this.core?.phase!=='driving'||this.paused())return;
+    if(!controls.includes(event.code)||this.optionsOpen())return;
     if(event.target instanceof HTMLElement&&['INPUT','TEXTAREA','SELECT'].includes(event.target.tagName))return;
+    if(down&&!event.repeat&&this.core?.phase==='ready'&&['ArrowUp','ArrowRight','KeyW','KeyD'].includes(event.code))this.start();
+    if(this.core?.phase!=='driving'||this.paused())return;
     event.preventDefault();if(down)this.keys.add(event.code);else this.keys.delete(event.code);
   }
   protected pause():void{
@@ -175,12 +185,13 @@ export class HillClimb {
       brake,nitro:this.pedalNitro()||key('Space','ShiftLeft','ShiftRight')||pressed(1)};
   }
   private loop=(time:number):void=>{
-    const pad=this.inputMode.gamepad(),action=!!pad?.buttons[0]?.pressed;
+    const pad=this.inputMode.gamepad(),action=!!pad?.buttons[0]?.pressed||!!pad?.buttons[7]?.pressed;
     if(action&&!this.optionsOpen()&&!this.gamepadAction&&!this.busy()&&!this.stage?.isOpen()){
       if(this.core?.phase==='ready'||this.paused())this.start();
       else if(this.core?.phase==='crashed'||this.core?.phase==='won'){
-        // Gamepad primary advances only on a fresh press after a result.
-        if(this.externalSession()!==null||this.core.phase==='won')void this.complete();else this.start();
+        // A failed adventure attempt offers an actual retry; all terminal
+        // successes and direct-game results advance without confirmation.
+        if(this.externalSession()===null&&this.core.phase==='crashed')this.start();
       }
     }
     this.gamepadAction=action;
@@ -205,6 +216,11 @@ export class HillClimb {
       }
       if(time-this.lastHud>=85){this.lastHud=time;this.publish();}
     }else{this.accumulator=0;this.audio.update(this.config().sound_profile,{active:false,speed:0,maxSpeed:1,throttle:0,brake:0,grounded:false},0);}
+    const terminal=this.core?.phase==='won'||(this.core?.phase==='crashed'&&this.externalSession()!==null);
+    if(terminal&&!this.submitted&&!this.busy()&&!this.fault()){
+      if(!this.resultArmed){this.resultDelay.reset(1500);this.resultArmed=true;}
+      if(document.hidden||this.stage?.isOpen()||this.optionsOpen())this.resultDelay.pause();else this.resultDelay.resume();
+    }else if(!terminal&&this.resultArmed){this.resultDelay.pause();this.resultArmed=false;}
     if(this.core)this.renderer?.draw(this.core);
     this.frame=requestAnimationFrame(this.loop);
   };
