@@ -347,7 +347,7 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
         }else if(nav){
           const route=nav.path(u,[{x:u.targetX,y:u.targetY}]);
           if(route==='defer')continue;
-          if(route?.first)nav.move(u,route.first);else{u.targetX=u.x;u.targetY=u.y;}
+          if(route?.first)nav.move(u,route.first);else{const latest=[...s.history].reverse().find(m=>m.kind==='formation'?m.troops.includes(u.id):m.kind==='move'&&m.troop===u.id);if(latest?.kind!=='formation'){u.targetX=u.x;u.targetY=u.y;}}
         }else{
           const route=pathTo(u,{x:u.targetX,y:u.targetY},p=>free(c,s,p,u.id),c.columns*c.rows);
           if(route?.[0]){u.x=route[0].x;u.y=route[0].y;}
@@ -441,7 +441,7 @@ export function readStrategySnapshot(value:unknown,c?:StrategyConfig):StrategySt
         m.kind==='itinerary'?id(m.plan):
         m.kind==='trade'?id(m.site)&&id(m.offer):
         m.kind==='workforce'?id(m.site)&&integer(m.workers,0,100):
-        validConstructionRecord(m)||isOperationsCommand(m)||readManagementCommand(m)||isAdvancedCommand(m)||(['gate','repair','fortify','formation','embark','disembark','waypoints','terrain_action'].includes(m.kind)?validTerrainRecord(m as TerrainCommand):m.kind==='move'&&id(m.troop)&&integer(m.x,0,coord)&&integer(m.y,0,coord)&&(m.level===undefined||m.level===0||m.level===1)))))return null;
+        validConstructionRecord(m)||isOperationsCommand(m)||readManagementCommand(m)||isAdvancedCommand(m)||(['gate','repair','fortify','formation','embark','disembark','waypoints','terrain_action'].includes(m.kind)?validTerrainRecord(m as TerrainCommand,large):m.kind==='move'&&id(m.troop)&&integer(m.x,0,coord)&&integer(m.y,0,coord)&&(m.level===undefined||m.level===0||m.level===1)))))return null;
     if(v.research!==undefined){
       if(!obj(v.research)||!Array.isArray(v.research.completed)||v.research.completed.length>MAX_RESEARCH||!v.research.completed.every(id)||
          !rows<ResearchJob>(v.research.queue,0,MAX_RESEARCH_QUEUE,j=>id(j.id)&&integer(j.remaining,1,1200)&&(j.paused===undefined||typeof j.paused==='boolean')))return null;

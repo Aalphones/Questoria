@@ -1,3 +1,4 @@
+import {isLarge,LargeNavigation} from '../../../services/strategy-core/large-battlefield';
 import { terrainApproach, type NavCell } from '../../../services/strategy-core/terrain';
 import { command, type StrategyConfig, type StrategyState, type Structure, type Troop } from '../../../services/strategy-core/simulation';
 import type { Cell } from '../../../services/strategy-core/grid';
@@ -20,5 +21,6 @@ export function approachTarget(config:StrategyConfig,state:StrategyState,troop:T
     }
   }
   cells.sort((a,b)=>Math.abs(a.x-troop.x)+Math.abs(a.y-troop.y)-Math.abs(b.x-troop.x)-Math.abs(b.y-troop.y)||a.y-b.y||a.x-b.x);
+  if(isLarge(config)){const nav=new LargeNavigation(config,state);for(let i=0;i<Math.min(cells.length,96);i+=16){const route=nav.path(troop,cells.slice(i,i+16));if(route==='defer')break;if(route)return route.goal;}return null;}
   return cells.find(cell=>command(config,state,{kind:'move',seq:state.sequence+1,troop:troop.id,...cell}).ok)??null;
 }

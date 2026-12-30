@@ -488,7 +488,7 @@ final class SavegameValidator
                 if ($kind === 'terrain_action' && !array_key_exists('terrainRuntime', $value)) {
                     $fail();
                 }
-                self::strategyTerrainCommand($entry, $id, $int, $fail);
+                self::strategyTerrainCommand($entry, $id, $int, $fail, ($value['scale'] ?? null) === 'large');
             } elseif (in_array($kind, ['building_rotate', 'building_demolish', 'building_upgrade', 'building_rally'], true)) {
                 $fields = match ($kind) {
                     'building_rotate' => ['rotation'],
@@ -561,9 +561,9 @@ final class SavegameValidator
         }
         foreach ($value['bolts'] as $bolt) {
             if (!is_array($bolt) || array_diff(array_keys($bolt), ['id', 'side', 'source', 'fromX', 'fromY', 'toX', 'toY', 'target', 'damage', 'launched', 'arrives', 'visualType', 'visualActor', 'splashRadius', 'splashDamage', 'friendlyFire']) !== []
-                || !$int($bolt['id'] ?? null, 1, 1000000) || !in_array($bolt['side'] ?? '', ['player', 'enemy'], true) || !$id($bolt['target'] ?? null)
+                || !$int($bolt['id'] ?? null, 1, $idCap) || !in_array($bolt['side'] ?? '', ['player', 'enemy'], true) || !$id($bolt['target'] ?? null)
                 || (array_key_exists('source', $bolt) && !$id($bolt['source'])) || !$int($bolt['damage'] ?? null, 1, 1000)
-                || !array_all(['fromX', 'fromY', 'toX', 'toY'], static fn (string $axis): bool => $int($bolt[$axis] ?? null, 0, 19))
+                || !array_all(['fromX', 'fromY', 'toX', 'toY'], static fn (string $axis): bool => $int($bolt[$axis] ?? null, 0, $coord))
                 || !$int($bolt['launched'] ?? null, 0, $value['tick']) || !$int($bolt['arrives'] ?? null, $value['tick'] + 1, 6100)) { $fail(); }
             if (array_key_exists('visualType', $bolt) || array_key_exists('visualActor', $bolt)) {
                 if (!is_string($bolt['visualType'] ?? null) || preg_match('/^(unit|tower):[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/D', $bolt['visualType']) !== 1 || !$id($bolt['visualActor'] ?? null)) { $fail(); }
@@ -581,9 +581,11 @@ final class SavegameValidator
                 && $int($p['x'] ?? null, 0, 19) && $int($p['y'] ?? null, 0, 19) && (!array_key_exists('level', $p) || $int($p['level'], 0, 1)));
     }
 
-    private static function strategyTerrainCommand(array $entry, callable $id, callable $int, callable $fail): void
+    private static function strategyTerrainCommand(array $entry, callable $id, callable $int, callable $fail, bool $large = false): void
     {
         $kind = $entry['kind'];
+        if ($large && $kind !== 'formation') { $fail(); }
+        $coord = $large ? 127 : 19;
         $allowed = match ($kind) {
             'gate' => ['structure', 'open'],
             'repair' => ['structure'],
@@ -596,8 +598,8 @@ final class SavegameValidator
         if (array_diff(array_keys($entry), ['kind', 'seq', 'tick', ...$allowed]) !== []) { $fail(); }
         $ids = static fn (mixed $list): bool => is_array($list) && array_is_list($list) && count($list) >= 1 && count($list) <= 12
             && array_all($list, $id) && count(array_unique($list)) === count($list);
-        $cell = static fn (array $p): bool => $int($p['x'] ?? null, 0, 19) && $int($p['y'] ?? null, 0, 19)
-            && (!array_key_exists('level', $p) || $int($p['level'], 0, 1));
+        $cell = static fn (array $p): bool => $int($p['x'] ?? null, 0, $coord) && $int($p['y'] ?? null, 0, $coord)
+            && (!array_key_exists('level', $p) || $int($p['level'], 0, $large ? 0 : 1));
         if ($kind === 'gate' || $kind === 'repair') {
             if (!$id($entry['structure'] ?? null) || ($kind === 'gate' && !is_bool($entry['open'] ?? null))) { $fail(); }
         } elseif ($kind === 'embark' || $kind === 'disembark') {

@@ -1,4 +1,5 @@
 import {validProjectileVisual,shotVisual,type ProjectileVisual} from './projectile-visuals';
+import {isLarge,LargeNavigation,LARGE_MAP} from './large-battlefield';
 import { canSee, hostile, factionUnlocked, factionTypeAllowed } from './development';
 import {constructionInvestment,structureFootprint,structureDimensions} from './structure-geometry';
 import { isCombatConfig, allowedCombatTarget, terrainCanAttack, lineOfSight, combatReduction, combatHeightBonus, type TerrainCombat } from './terrain-combat';
@@ -426,6 +427,27 @@ export function terrainCommand(c:StrategyConfig,s:StrategyState,cmd:TerrainComma
     if(units.some(u=>!u))return deny('unavailable');
     const enemy=cmd.target===undefined?undefined:[...s.troops,...s.structures].find(e=>e.id===cmd.target&&e.hp>0&&hostile(s,actor,e.side)&&canSee(c,s,actor,e)&&('ready' in e||!isEmbarked(e)));
     if(cmd.target!==undefined&&!enemy)return deny('target');
+    if(isLarge(c)){
+      // Large flat battlefields must not flood-fill/sort all 16,384 cells per unit.
+      // A bounded set of preferred slots, indexed multi-goal A* and unique targets.
+      const assigned=new Map<string,Cell>(),used=new Set<string>();
+      for(const [index,u] of (units as Troop[]).entries()){
+        const offset=formationOffset(index,cmd.pattern??'spread',cmd.heading??'north');
+        const preferred={x:(enemy?.x??cmd.x)+offset.x,y:(enemy?.y??cmd.y)+offset.y};
+        const range=c.units.find(d=>d.id===u.type)?.range??1;
+        const r=enemy?range+5:6,center=enemy??cmd;
+        const candidates:Cell[]=[];
+        for(let y=Math.max(0,center.y-r);y<Math.min(c.rows,center.y+r+1);y++)for(let x=Math.max(0,center.x-r);x<Math.min(c.columns,center.x+r+1);x++)if(!used.has(`${x},${y}`))candidates.push({x,y});
+        const enemyRange=(p:Cell)=>enemy?terrainDistance(c,{...u,...p},enemy):0;
+        candidates.sort((a,b)=>{if(enemy){const da=enemyRange(a),db=enemyRange(b);const inA=da<=range,inB=db<=range;if(inA!==inB)return inA?-1:1;if(!inA&&da!==db)return da-db;}return Math.abs(a.x-preferred.x)+Math.abs(a.y-preferred.y)-Math.abs(b.x-preferred.x)-Math.abs(b.y-preferred.y)||a.y-b.y||a.x-b.x;});
+        const planned={...s,troops:s.troops.filter(q=>q.id===u.id||!cmd.troops.includes(q.id))};
+        const nav=new LargeNavigation(c,planned);let destination:Cell|null=null;
+        // Bounded local fallback, preserve a meaningful formation preference.
+        for(let i=0;i<Math.min(96,candidates.length);i+=16){const route=nav.path(u,candidates.slice(i,i+16));if(route==='defer')break;if(route){destination=route.goal;break;}}
+        if(!destination)return deny('route');assigned.set(u.id,destination);used.add(`${destination.x},${destination.y}`);
+      }
+      return {ok:true,state:{...s,troops:s.troops.map(u=>{const p=assigned.get(u.id);return p?{...u,targetX:p.x,targetY:p.y}:u;})}};
+    }
     const points:NavCell[]=[];
     for(let y=0;y<c.rows;y++)for(let x=0;x<c.columns;x++)for(const l of (enemy&&c.terrain?[0,1] as const:[level(cmd)]))points.push({x,y,level:l});
     const assigned=new Map<string,NavCell>(),used=new Set<string>();
@@ -536,7 +558,8 @@ export function wallLine(a:Cell,b:Cell):Cell[]{
   return out;
 }
 /** Snapshot shape restrictions apply before deterministic replay checks all values. */
-export function validTerrainRecord(cmd:TerrainCommand):boolean{
+export function validTerrainRecord(cmd:TerrainCommand,large=false):boolean{
+  if(large&&cmd.kind!=='formation')return false;
   const cell=(p:NavCell)=>int(p.x,0,19)&&int(p.y,0,19)&&levelValid(p);
   const fields=(names:string[])=>keys(cmd,['kind','seq','tick',...names]);
   const ids=(list:unknown):list is string[]=>Array.isArray(list)&&list.length>0&&list.length<=12&&list.every(shortId)&&new Set(list).size===list.length;
@@ -548,7 +571,7 @@ export function validTerrainRecord(cmd:TerrainCommand):boolean{
     case 'waypoints':return fields(['troop','points','loop'])&&shortId(cmd.troop)&&typeof cmd.loop==='boolean'&&Array.isArray(cmd.points)&&cmd.points.length>0&&cmd.points.length<=8&&cmd.points.every(p=>object(p)&&keys(p,['x','y','level'])&&cell(p));
     case 'formation':{
       const target=(cmd as TerrainCommand&{target?:unknown}).target;
-      return fields(['troops','x','y','level','pattern','heading','target'])&&cell(cmd)&&(target===undefined||shortId(target))&&
+      return fields(['troops','x','y','level','pattern','heading','target'])&&(large?int(cmd.x,0,LARGE_MAP-1)&&int(cmd.y,0,LARGE_MAP-1)&&(cmd.level===undefined||cmd.level===0):cell(cmd))&&(target===undefined||shortId(target))&&
         (cmd.pattern===undefined||patterns.includes(cmd.pattern))&&(cmd.heading===undefined||headings.includes(cmd.heading))&&ids(cmd.troops);
     }
     case 'fortify':return fields(['segments'])&&Array.isArray(cmd.segments)&&cmd.segments.length>0&&cmd.segments.length<=20&&
