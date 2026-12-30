@@ -34,8 +34,8 @@
 .word-match__image--selected,.word-match__word--selected{@include task.selected;}
 .word-match__image--matched,.word-match__word--matched{@include task.correct;}
 .word-match__image--wrong,.word-match__word--wrong{@include task.wrong;}
-.word-match__image.drop-hover{outline:3px dashed var(--look-primary);outline-offset:3px;}
-.word-match__word.dragging{z-index:5;scale:1.04;box-shadow:var(--shadow-lg);cursor:grabbing;transition:none;}
+.word-match__image.drop-hover{outline:3px dashed var(--look-primary);outline-offset:-3px;}
+.word-match__word.dragging{z-index:5;opacity:.32;box-shadow:var(--shadow-lg);cursor:grabbing;transition:none;}
 .word-match__badge{
   position:absolute;inset:var(--space-1) var(--space-1) auto auto;
   border-radius:var(--radius-pill);min-width:1.5rem;height:1.5rem;
@@ -71,3 +71,5 @@
   .word-match__word{font-size:1rem;}
 }
 @media(prefers-reduced-motion:reduce){.attached-word{animation:none;}.word-match__word,.word-match__image{transition:none;}}
+
+.word-match__board:has(.word-match__word--selected,.word-match__word.dragging) .word-match__image:not(:disabled){box-shadow:inset 0 0 0 2px var(--look-primary);}

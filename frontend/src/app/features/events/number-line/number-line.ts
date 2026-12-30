@@ -131,15 +131,14 @@ export class NumberLine {
     const source=event.currentTarget as HTMLElement;
     this.railPointer={id:event.pointerId,source,x:event.clientX,y:event.clientY,threshold:touchSlop(event.pointerType)};
     if(!capturePointer(source,event.pointerId)){this.endRail();return;}
-
+    this.moveRail({x:event.clientX,y:event.clientY});
   }
   protected railMove(event:PointerEvent):void {
     const p=this.railPointer;
     if(p?.id!==event.pointerId)return;
     const point={x:event.clientX,y:event.clientY};
     if(!this.railDragging()){
-      const dx=Math.abs(point.x-p.x),dy=Math.abs(point.y-p.y);
-      if(dx<p.threshold||dx<dy)return;
+      if(Math.hypot(point.x-p.x,point.y-p.y)<p.threshold)return;
       this.railDragging.set(true);
       this.railScroll.begin(p.source,p=>this.moveRail(p));
     }

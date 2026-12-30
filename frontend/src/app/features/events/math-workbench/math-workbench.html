@@ -3,13 +3,17 @@
   <div class="workbench" [class.tap-only]="tapOnly()" [class.quantity-mode]="quantity()" [class.grid-mode]="grid()" [class.instrument-mode]="tool()">
     @if (quantity(); as q) {
       <div class="workbench-meter" role="status">
-        @if (reserve() !== null) { <span>Vorrat {{ quantityText(reserve() ?? 0) }}</span> }
+        @if (reserve() !== null) {
+          <button type="button" class="reserve" data-quantity-group="-1" [class.selected]="selectedGroup()===-1" [class.drop-ready]="dropReady(-1)" [class.drop-hover]="carrying()?.target===-1 && carrying()?.source!==-1"
+            [disabled]="solved()" (pointerdown)="tokenDown($event,-1,0)" (pointermove)="tokenMove($event)" (pointerup)="tokenUp($event)" (pointercancel)="cancelToken($event)" (lostpointercapture)="cancelToken($event)" (click)="tokenTap($event,-1,0)"
+            [attr.aria-label]="'Vorrat ' + quantityText(reserve() ?? 0) + ', Stück wählen oder zurücklegen'"><span class="dot" aria-hidden="true">●</span> <span data-drag-hide>{{ quantityText(reserve() ?? 0) }}</span></button>
+        }
         @if (q.show_values !== false) { <span>Gesamt {{ quantityText(groupTotal()) }}</span> }
         <button type="button" [attr.aria-pressed]="tapOnly()" (click)="toggleTapOnly()">{{ tapOnly() ? '↔ Ziehen' : '☝ Tippen' }}</button>
       </div>
       <div class="groups">
         @for (group of q.groups; track $index; let i = $index) {
-          <section class="quantity" [attr.data-quantity-group]="i" [class.selected]="selectedGroup() === i" [class.drop-hover]="carrying()?.target === i && carrying()?.source !== i">
+          <section class="quantity" [attr.data-quantity-group]="i" [class.selected]="selectedGroup() === i" [class.drop-hover]="carrying()?.target === i && carrying()?.source !== i" [class.drop-ready]="dropReady(i)">
             <h3>{{ group.label }} @if (q.show_values !== false) { <span>{{ values()[i] }}</span> }</h3>
             <div class="tokens" [style.grid-template-columns]="'repeat(' + (group.columns ?? 5) + ', minmax(2.75rem, 1fr))'">
               @for (slot of indexes(group.capacity); track slot) {
@@ -38,12 +42,6 @@
           </section>
         }
       </div>
-      @if (carrying(); as held) {
-        <div class="carry-token" aria-hidden="true" [style.left.px]="held.x" [style.top.px]="held.y">
-          @if (q.groups[held.source].image; as image) { <img [src]="asset(image)" alt="" /> }
-          @else { <span>●</span> }
-        </div>
-      }
     }
     @if (grid(); as g) {
       <div class="grid-tools">
@@ -57,13 +55,13 @@
         <div class="palette" aria-label="Steine auswählen">
           @for (option of g.palette; track $index) {
             <button type="button" [class.selected]="selectedOption() === $index" [disabled]="solved()"
-              [attr.aria-pressed]="selectedOption() === $index" (click)="selectedOption.set($index)">
+              [attr.aria-pressed]="selectedOption() === $index" (pointerdown)="paletteDown($event,$index)" (pointermove)="paintMove($event)" (pointerup)="paintEnd($event)" (pointercancel)="paintEnd($event)" (lostpointercapture)="paintEnd($event)" (click)="selectedOption.set($index)">
               @if (option.image) { <img [src]="asset(option.image)" alt="" /> }
               <span [style.border-color]="option.color">{{ option.label }}</span>
             </button>
           }
           <button type="button" [class.selected]="selectedOption() === -1" [disabled]="solved()" [attr.aria-pressed]="selectedOption() === -1"
-            (click)="selectedOption.set(-1)" aria-label="Radierer">⌫</button>
+            (pointerdown)="paletteDown($event,-1)" (pointermove)="paintMove($event)" (pointerup)="paintEnd($event)" (pointercancel)="paintEnd($event)" (lostpointercapture)="paintEnd($event)" (click)="selectedOption.set(-1)" aria-label="Radierer">⌫</button>
         </div>
       </div>
       <div class="grid-scroll" [class.pan-mode]="gridPan()">
@@ -71,7 +69,7 @@
           @for (row of gridRows(); track $index; let rowIndex = $index) {
             <div class="row">
               @for (index of row; track index; let colIndex = $index) {
-                <button type="button" class="cell" [class.locked]="g.cells[index].locked" [disabled]="solved() || g.cells[index].locked"
+                <button type="button" class="cell" [class.locked]="g.cells[index].locked" [class.drop-hover]="paletteHover()===index" [disabled]="solved() || g.cells[index].locked"
                   [attr.aria-label]="'Zeile ' + (rowIndex + 1) + ', Spalte ' + (colIndex + 1) + ': ' + (values()[index] === -1 ? 'leer' : g.palette[values()[index]].label)"
                   [attr.data-grid-index]="index" (pointerdown)="paintDown($event,index)" (click)="cellClick($event,index)">
                   @if (g.cells[index].label) { <small>{{ g.cells[index].label }}</small> }
@@ -207,14 +205,6 @@
         </div>
       }
       </div>
-    }
-    @if (tool(); as t) {
-      @if (movingPiece(); as held) {
-        <div class="carry-token" aria-hidden="true" [style.left.px]="held.x" [style.top.px]="held.y">
-          @if (t.denominations?.[held.index]?.image; as image) { <img [src]="asset(image)" alt="" /> }
-          @else { <span>{{ t.denominations?.[held.index]?.label }}</span> }
-        </div>
-      }
     }
   </div>
   @if (!solved()) {

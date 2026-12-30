@@ -1,7 +1,7 @@
 import { Directive, DestroyRef, ElementRef, computed, inject, input, signal } from '@angular/core';
 
 import { PickPlace } from './pick-place';
-import { EdgeDragScroll, DragPoint, startPointer, capturePointer, releasePointer, touchSlop } from './pointer-drag';
+import { EdgeDragScroll, DragPoint, startPointer, capturePointer, releasePointer, touchSlop, FingerDragPreview } from './pointer-drag';
 
 /** Wo der Finger aufgesetzt hat — Bezugspunkt für die Verschiebung beim Ziehen. */
 interface DragStart {
@@ -28,7 +28,6 @@ interface DragStart {
   selector: '[qstPickSource]',
   host: {
     '[style.touch-action]': "qstPickDragEnabled() ? 'none' : 'manipulation'",
-    '[style.translate]': 'dragTranslate()',
     '[class.pick-source--dragging]': 'isDragging()',
     '[class.pick-source--selected]': 'isSelected()',
     '[attr.aria-pressed]': 'isSelected()',
@@ -44,6 +43,7 @@ export class PickSource {
   private readonly pickPlace = inject(PickPlace);
   private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly autoScroll=new EdgeDragScroll();
+  private readonly preview=new FingerDragPreview();
   constructor(){inject(DestroyRef).onDestroy(()=>this.endGesture());}
 
   /** Die id des Gegenstands — dieselbe, die das Ziel später gemeldet bekommt. */
@@ -51,7 +51,7 @@ export class PickSource {
   readonly qstPickDragEnabled=input(true);
 
   private readonly dragStart = signal<DragStart | null>(null);
-  private readonly dragOffset = signal<{ readonly x: number; readonly y: number } | null>(null);
+
 
   /**
    * Merkt sich, dass die gerade beendete Geste ein Ziehen war. Der Browser
@@ -67,13 +67,6 @@ export class PickSource {
   protected readonly isDragging = computed<boolean>(
     () => this.pickPlace.draggedItemId() === this.itemId(),
   );
-
-  /** Der Gegenstand klebt am Finger, statt dass ein Geisterbild durch die Seite reist. */
-  protected readonly dragTranslate = computed<string | null>(() => {
-    const offset = this.dragOffset();
-
-    return offset === null ? null : `${offset.x}px ${offset.y}px`;
-  });
 
   protected onPointerDown(event: PointerEvent): void {
     if(!this.qstPickDragEnabled()){if(startPointer(event))this.suppressNextClick=false;return;}
@@ -93,8 +86,7 @@ export class PickSource {
   private update(point:DragPoint):void {
     const start=this.dragStart();
     if(!start)return;
-    const delta=this.autoScroll.delta;
-    this.dragOffset.set({x:point.x-start.clientX+delta.x,y:point.y-start.clientY+delta.y});
+    this.preview.move(point);
     this.pickPlace.hoveredTargetId.set(this.pickPlace.targetIdAt(point.x,point.y));
   }
 
@@ -104,6 +96,7 @@ export class PickSource {
     const point={x:event.clientX,y:event.clientY};
     if(!this.isDragging()){
       if(Math.hypot(point.x-start.clientX,point.y-start.clientY)<start.threshold)return;
+      this.preview.begin(this.hostElement.nativeElement,{x:start.clientX,y:start.clientY});
       this.pickPlace.draggedItemId.set(this.itemId());
       this.autoScroll.begin(this.hostElement.nativeElement,p=>this.update(p));
     }
@@ -141,7 +134,7 @@ export class PickSource {
   private endGesture(): void {
     const start=this.dragStart();
     this.dragStart.set(null);
-    this.dragOffset.set(null);
+    this.preview.stop();
     this.autoScroll.stop();
     if(start){
       this.pickPlace.endPointer(start.pointerId,this.itemId());

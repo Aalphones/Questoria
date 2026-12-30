@@ -100,6 +100,7 @@
 
     // Während des Ziehens klebt der Gegenstand am Finger. Er muss über allem liegen, sonst verschwindet er hinter dem Korb, auf den er gerade zielt — und die Übergangs-Animation muss weg, sonst schleppt er hinterher.
     &.pick-source--dragging {
+      opacity:.32;
       z-index: 2;
       transition: none;
       cursor: grabbing;
@@ -229,7 +230,7 @@
 .tap-mode{grid-column:3;justify-self:end;min-height:44px;background:var(--look-paper);color:var(--look-on-paper);border:2px solid var(--look-line);border-radius:var(--look-radius);padding:.25rem .55rem;font:inherit;touch-action:manipulation;}
 
 .sorting__board:has(.sorting__supply:empty){grid-template-rows:auto minmax(0,1fr);}
-.sorting__supply:has(.pick-source--dragging){overflow:visible;}
+
 .sorting__basket-content .sorting__placed-frame+.sorting__placed-label{display:none;}
 @container(min-width:32rem) and (max-height:24rem){
   .sorting__board{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);}
@@ -238,3 +239,5 @@
   .sorting__item{flex-direction:row;}
   .sorting__supply,.sorting__baskets{grid-template-columns:repeat(auto-fit,minmax(min(100%,5.5rem),1fr));}
 }
+
+.sorting__basket.pick-target--ready{outline:2px solid var(--look-primary);outline-offset:-3px;}

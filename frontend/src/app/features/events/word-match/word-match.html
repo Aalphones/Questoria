@@ -7,7 +7,7 @@
   (next)="finish()"
 >
   <div class="word-match__board" [class.tap-only]="tapOnly()">
-    <div class="pair-progress"><span role="status">{{ matchCount() }} / {{ config().pairs.length }} Paare</span> <button type="button" class="tap-mode" [attr.aria-pressed]="tapOnly()" (click)="toggleTapOnly()">{{ tapOnly() ? '↔ Ziehen' : '☝ Tippen' }}</button></div>
+    <div class="pair-progress"><span role="status" [attr.aria-label]="matchCount() + ' von ' + config().pairs.length + ' Paaren'">◆ {{ matchCount() }} / {{ config().pairs.length }}</span> <button type="button" class="tap-mode" [attr.aria-pressed]="tapOnly()" (click)="toggleTapOnly()">{{ tapOnly() ? '↔ Ziehen' : '☝ Tippen' }}</button></div>
     <div class="word-match__rows">
       <ul class="word-match__row">
         @for (tile of imageTiles(); track tile.pairIndex; let position = $index) {
@@ -59,7 +59,6 @@
               [attr.aria-pressed]="card.state === 'selected'"
               [disabled]="card.locked"
               [class.dragging]="drag()?.index === card.pairIndex"
-              [style.translate]="drag()?.index === card.pairIndex ? drag()?.x + 'px ' + drag()?.y + 'px' : null"
               (pointerdown)="wordDown($event, card.pairIndex)" (pointermove)="wordMove($event)" (pointerup)="wordUp($event)" (pointercancel)="wordCancel($event)" (lostpointercapture)="wordCancel($event)"
               (click)="pickWord($event, card.pairIndex)"
             >

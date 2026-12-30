@@ -18,7 +18,7 @@ import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
 import { seededRandom, shuffle } from '../../../services/variation';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
-import { EdgeDragScroll, DragPoint, startPointer, capturePointer, releasePointer, touchSlop, pointedElement } from '../../../ui/pick-place/pointer-drag';
+import { EdgeDragScroll, DragPoint, startPointer, capturePointer, releasePointer, touchSlop, pointedElement, FingerDragPreview } from '../../../ui/pick-place/pointer-drag';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { MISS_NOTICE } from '../../../ui/task-card/task-card.types';
 import { EpisodeRun } from '../../episode/episode-run';
@@ -51,6 +51,7 @@ const WRONG_FEEDBACK_MS = 900;
 export class WordMatch {
   private readonly haptic=learningHaptic();
   private readonly sound = inject(GameSound);
+  private readonly preview=new FingerDragPreview();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private stopSound?: () => void;
   private readonly content = inject(ContentService);
@@ -101,7 +102,7 @@ export class WordMatch {
 
   protected readonly tapOnly=signal(false);
   protected toggleTapOnly():void{if(this.pointer===null)this.tapOnly.update(v=>!v);}
-  protected readonly drag = signal<{ index: number; x: number; y: number; hover: number | null } | null>(null);
+  protected readonly drag = signal<{ index: number; hover: number | null } | null>(null);
   private pointer: { id: number; index: number; x: number; y: number; source:HTMLElement; threshold:number } | null = null;
   private readonly dragScroll=new EdgeDragScroll();
   private suppressClick = false;
@@ -213,9 +214,9 @@ export class WordMatch {
   private updateDrag(point:DragPoint):void {
     const p=this.pointer;
     if(!p)return;
-    const delta=this.dragScroll.delta;
+    this.preview.move(point);
     const hover=pointedElement(this.host.ownerDocument,point.x,point.y,'[data-word-target]',this.host);
-    this.drag.set({index:p.index,x:point.x-p.x+delta.x,y:point.y-p.y+delta.y,hover:hover?Number(hover.dataset['wordTarget']):null});
+    this.drag.set({index:p.index,hover:hover?Number(hover.dataset['wordTarget']):null});
   }
   protected wordMove(event: PointerEvent): void {
     const p = this.pointer;
@@ -223,6 +224,7 @@ export class WordMatch {
     const point={x:event.clientX,y:event.clientY};
     if (!this.drag()) {
       if(Math.hypot(point.x-p.x,point.y-p.y)<p.threshold)return;
+      this.preview.begin(p.source,{x:p.x,y:p.y});
       this.dragScroll.begin(p.source,point=>this.updateDrag(point));
     }
     this.dragScroll.move(point);
@@ -246,7 +248,7 @@ export class WordMatch {
     this.endWord();
   }
   private endWord():void{
-    const p=this.pointer;this.pointer=null;this.drag.set(null);this.dragScroll.stop();
+    const p=this.pointer;this.pointer=null;this.drag.set(null);this.preview.stop();this.dragScroll.stop();
     if(p)releasePointer(p.source,p.id);
   }
   protected pickWord(event: MouseEvent, pairIndex: number): void {

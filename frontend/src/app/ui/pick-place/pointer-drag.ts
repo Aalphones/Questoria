@@ -107,3 +107,41 @@ export function railIndex(x:number,left:number,width:number,count:number):number
   if(count<=1||width<=0)return 0;
   return Math.max(0,Math.min(count-1,Math.floor((x-left)/width*count)));
 }
+
+/** Treat scrolling/clipping containers as layout only: keep the actual drag
+ * image in the top-level viewport, without participating in hit testing.
+ * Pointer capture stays on the original (stable) button. */
+export class FingerDragPreview {
+  private image:HTMLElement|null=null;
+  private offset:DragPoint={x:0,y:0};
+  begin(source:HTMLElement, point:DragPoint):void {
+    this.stop();
+    const rect=source.getBoundingClientRect();
+    const ghost=source.cloneNode(true) as HTMLElement;
+    const doc=source.ownerDocument;
+    const style=doc.defaultView?.getComputedStyle(source);
+    if(style) for(const key of style) {
+      if(key.startsWith('--')) ghost.style.setProperty(key,style.getPropertyValue(key));
+    }
+    ghost.removeAttribute('id');
+    ghost.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
+    ghost.querySelectorAll('[data-drag-hide]').forEach(node=>node.remove());
+    ghost.setAttribute('aria-hidden','true');
+    ghost.inert=true;
+    Object.assign(ghost.style,{
+      position:'fixed',margin:'0',inset:'auto',zIndex:'2147483000',width:rect.width+'px',height:rect.height+'px',
+      minWidth:'0',minHeight:'0',maxWidth:'none',maxHeight:'none',boxSizing:'border-box',pointerEvents:'none',
+      touchAction:'none',transform:'none',translate:'none',scale:'1',opacity:'1',transition:'none',
+      boxShadow:'0 6px 16px #0005',font:style?.font??'',
+    });
+    this.offset={x:rect.left-point.x,y:rect.top-point.y};
+    (doc.fullscreenElement??doc.body).append(ghost);
+    this.image=ghost;this.move(point);
+  }
+  move(point:DragPoint):void {
+    if(!this.image)return;
+    this.image.style.left=(point.x+this.offset.x)+'px';
+    this.image.style.top=(point.y+this.offset.y)+'px';
+  }
+  stop():void {this.image?.remove();this.image=null;}
+}

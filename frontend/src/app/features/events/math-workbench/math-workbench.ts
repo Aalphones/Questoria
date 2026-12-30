@@ -4,7 +4,7 @@ import { EventContext } from '../../../models/event-runtime.types';
 import { GameSound } from '../../../services/game-sound.service';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
-import { EdgeDragScroll, DragPoint, startPointer, capturePointer, releasePointer, touchSlop, pointedElement } from '../../../ui/pick-place/pointer-drag';
+import { EdgeDragScroll, DragPoint, startPointer, capturePointer, releasePointer, touchSlop, pointedElement, FingerDragPreview } from '../../../ui/pick-place/pointer-drag';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
@@ -45,7 +45,9 @@ export class MathWorkbench {
   private instrumentSource:HTMLElement|null=null;
   private sliderActive=false;
   private readonly dragScroll=new EdgeDragScroll();
+  private readonly preview=new FingerDragPreview();
   protected readonly gridPan=signal(false);
+  protected readonly paletteHover=signal<number|null>(null);
   protected readonly tapOnly=signal(false);
   protected toggleTapOnly():void{if(!this.gestureBusy)this.tapOnly.update(v=>!v);}
   private gestureRecorded = false;
@@ -55,6 +57,7 @@ export class MathWorkbench {
   private gridSource:HTMLElement|null=null;
   private gridRecorded = false;
   private gridLast = -1;
+  private gridPaletteDrag=false;
   private quantityPointer: { id: number; source: number; x: number; y: number; element:HTMLElement; threshold:number } | null = null;
   private suppressTokenClick = false;
   private piecePointer: {id:number; index:number; x:number;y:number;element:HTMLElement;threshold:number} | null = null;
@@ -197,16 +200,20 @@ export class MathWorkbench {
     if (this.solved()||this.gestureBusy) return;
     const source = this.selectedGroup();
     if (source === null) {
-      if (this.values()[index] > 0) this.selectedGroup.set(index);
+      if (index===-1 ? (this.reserve()??0)>0 : this.values()[index] > 0) this.selectedGroup.set(index);
       return;
     }
     this.selectedGroup.set(null);
     if (source !== index) this.transfer(source, index);
   }
 
+  protected dropReady(target:number):boolean {
+    const source=this.carrying()?.source??this.selectedGroup(),config=this.quantity();
+    return source!==null&&!!config&&transferQuantity(config,this.values(),source,target)!==null;
+  }
   private transfer(source: number, target: number): void {
     const config = this.quantity();
-    if (!config || source === target || !config.groups[source] || !config.groups[target]) return;
+    if (!config || source === target) return;
     const next = transferQuantity(config, this.values(), source, target);
     if (next) { if(this.change(next)) {this.sound.play('collect');this.haptic(16);} }
     else this.notice.set('Dafür fehlen Stücke oder ein freier Platz.');
@@ -216,7 +223,7 @@ export class MathWorkbench {
     if (this.solved() || !startPointer(event) || this.gestureBusy) return;
     this.suppressTokenClick = false;
     if(this.tapOnly())return;
-    if(slot >= this.values()[index])return;
+    if(index===-1 ? (this.reserve()??0)<=0 : slot >= this.values()[index])return;
     const element=event.currentTarget as HTMLElement;
     this.quantityPointer = { id:event.pointerId, source:index, x:event.clientX, y:event.clientY,element,threshold:touchSlop(event.pointerType) };
     if(!capturePointer(element,event.pointerId)){this.suppressTokenClick=true;this.endToken();}
@@ -225,6 +232,7 @@ export class MathWorkbench {
     const start=this.quantityPointer;
     if(!start)return;
     const target=pointedElement(this.host.ownerDocument,point.x,point.y,'[data-quantity-group]',this.host);
+    this.preview.move(point);
     this.carrying.set({source:start.source,x:point.x,y:point.y,target:target?Number(target.dataset['quantityGroup']):null});
   }
   protected tokenMove(event: PointerEvent): void {
@@ -233,6 +241,7 @@ export class MathWorkbench {
     const point={x:event.clientX,y:event.clientY};
     if (!this.carrying()) {
       if(Math.hypot(point.x-start.x,point.y-start.y)<start.threshold)return;
+      this.preview.begin(start.element,{x:start.x,y:start.y});
       this.dragScroll.begin(start.element,p=>this.updateToken(p));
     }
     this.dragScroll.move(point);
@@ -253,11 +262,12 @@ export class MathWorkbench {
     this.suppressTokenClick=true;this.endToken();
   }
   private endToken():void {
-    const p=this.quantityPointer;this.quantityPointer=null;this.carrying.set(null);
+    const p=this.quantityPointer;this.quantityPointer=null;this.carrying.set(null);this.preview.stop();
     if(p){this.dragScroll.stop();releasePointer(p.element,p.id);}
   }
   protected tokenTap(event: MouseEvent, index: number, slot: number): void {
     if (this.physicalClickBlocked(event)||event.detail>0&&this.suppressTokenClick) { this.suppressTokenClick = false; return; }
+    if(index===-1 || this.selectedGroup()!==null){this.chooseGroup(index);return;}
     this.adjustGroup(index, slot < this.values()[index] ? -1 : 1);
   }
 
@@ -275,6 +285,15 @@ export class MathWorkbench {
       this.sound.play('tap');
     }
   }
+  protected paletteDown(event:PointerEvent,index:number):void {
+    if(!startPointer(event)||this.gestureBusy||this.solved())return;
+    const source=event.currentTarget as HTMLElement;
+    this.selectedOption.set(index);
+    this.gridPointer=event.pointerId;this.gridSource=source;this.gridLast=-1;this.gridRecorded=false;this.gridPaletteDrag=true;
+    if(!capturePointer(source,event.pointerId)){this.endPaint();return;}
+    this.preview.begin(source,{x:event.clientX,y:event.clientY});
+    this.dragScroll.begin(source,p=>this.updatePaint(p));
+  }
   protected toggleGridPan():void {
     if(this.gridPointer!==null)this.endPaint();
     this.gridPan.update(v=>!v);
@@ -290,14 +309,16 @@ export class MathWorkbench {
   }
   private updatePaint(point:DragPoint):void {
     if(this.gridPointer===null)return;
+    if(this.gridPaletteDrag)this.preview.move(point);
     const element=pointedElement(this.host.ownerDocument,point.x,point.y,'[data-grid-index]',this.host);
-    if(!element)return;
+    if(!element){this.paletteHover.set(null);return;}
     const index=Number(element.dataset['gridIndex']);
+    if(this.gridPaletteDrag)this.paletteHover.set(index);
     if(index!==this.gridLast){
       const config=this.grid();
-      const cells=config&&config.topology!=='wall'?strokeCells(this.gridLast,index,config.columns):[index];
+      const cells=this.gridLast>=0&&config&&config.topology!=='wall'&&!this.gridPaletteDrag?strokeCells(this.gridLast,index,config.columns):[index];
       this.gridLast=index;
-      for(const cell of cells)this.fillCell(cell);
+      if(!this.gridPaletteDrag)for(const cell of cells)this.fillCell(cell);
     }
   }
   protected paintMove(event: PointerEvent): void {
@@ -308,16 +329,22 @@ export class MathWorkbench {
   }
   protected paintEnd(event:PointerEvent):void {
     if(this.gridPointer!==event.pointerId)return;
-    if(event.type==='pointerup')this.paintMove(event);
+    if(event.type==='pointerup'){
+      this.paintMove(event);
+      if(this.gridPaletteDrag){
+        const target=pointedElement(this.host.ownerDocument,event.clientX,event.clientY,'[data-grid-index]',this.host);
+        if(target)this.fillCell(Number(target.dataset['gridIndex']));
+      }
+    }
     this.endPaint();
   }
   private endPaint():void {
     const pointer=this.gridPointer,source=this.gridSource;
-    this.gridPointer=null;this.gridSource=null;this.gridRecorded=false;this.gridLast=-1;
+    this.gridPointer=null;this.gridSource=null;this.gridRecorded=false;this.gridLast=-1;this.gridPaletteDrag=false;this.paletteHover.set(null);this.preview.stop();
     if(pointer!==null&&source){this.dragScroll.stop();releasePointer(source,pointer);}
   }
   protected cellClick(event: MouseEvent, index: number): void {
-    if(event.detail===0)this.fillCell(index);
+    if(!this.physicalClickBlocked(event))this.fillCell(index);
   }
   protected countOption(option: number): number {
     return this.values().filter(value => value === option).length;
@@ -377,6 +404,7 @@ export class MathWorkbench {
     const p=this.piecePointer;
     if(!p)return;
     const over=!!pointedElement(this.host.ownerDocument,point.x,point.y,'[data-piece-target]',this.host);
+    this.preview.move(point);
     this.movingPiece.set({index:p.index,x:point.x,y:point.y,over});
   }
   protected pieceMove(event:PointerEvent):void {
@@ -385,6 +413,7 @@ export class MathWorkbench {
     const point={x:event.clientX,y:event.clientY};
     if(!this.movingPiece()){
       if(Math.hypot(point.x-p.x,point.y-p.y)<p.threshold)return;
+      this.preview.begin(p.element,{x:p.x,y:p.y});
       this.dragScroll.begin(p.element,point=>this.updatePiece(point));
     }
     this.dragScroll.move(point);this.updatePiece(point);
@@ -403,7 +432,7 @@ export class MathWorkbench {
     this.suppressPieceClick=true;this.endPiece();
   }
   private endPiece():void {
-    const p=this.piecePointer;this.piecePointer=null;this.movingPiece.set(null);
+    const p=this.piecePointer;this.piecePointer=null;this.movingPiece.set(null);this.preview.stop();
     if(p){this.dragScroll.stop();releasePointer(p.element,p.id);}
   }
   protected pieceTap(event:MouseEvent,index:number):void {

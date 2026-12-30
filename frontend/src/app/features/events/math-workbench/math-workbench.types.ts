@@ -247,7 +247,18 @@ export function clockDragMinute(raw: number, previous: number, minute: number, m
 
 /** Gewichtserhaltend zwischen Schalen umtauschen, auch bei Bündeln/Bruchteilen. */
 export function transferQuantity(config: QuantityConfig, values: readonly number[], source: number, target: number): readonly number[] | null {
-  if (!quantityValid(config, values) || source === target || !config.groups[source] || !config.groups[target]) return null;
+  if (!quantityValid(config, values) || source === target) return null;
+  // -1 is the visible reserve tray. Its balance is implicit in inventory; no
+  // extra persistent slot is introduced. One unit of the destination group is
+  // added or returned and the normal capacity/weighted-inventory constraints apply.
+  if (source===-1 || target===-1) {
+    if(config.inventory===undefined)return null;
+    const group=source===-1?target:source;
+    if(!config.groups[group])return null;
+    const next=[...values];next[group]+=source===-1?1:-1;
+    return quantityValid(config,next)?next:null;
+  }
+  if(!config.groups[source]||!config.groups[target])return null;
   const a = weight(config.groups[source]), b = weight(config.groups[target]);
   let take = 1;
   while ((take * a) % b !== 0 && take <= config.groups[source].capacity) take++;

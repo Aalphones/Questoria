@@ -39,13 +39,6 @@ button[aria-pressed='true'],.selected{border-color:var(--look-primary);box-shado
 .token img,.palette img,.cell img{width:100%;height:100%;max-height:3rem;object-fit:contain;min-height:0;}
 .dot{color:var(--look-primary);font-size:clamp(1.35rem,4cqw,3rem);}
 .token img,.token .dot{animation:piece-land .24s ease-out;}
-.carry-token{
-  position:fixed;z-index:20;pointer-events:none;translate:-50% -50%;
-  width:3.4rem;height:3.4rem;border:2px solid var(--look-primary);background:var(--look-paper);
-  color:var(--look-on-paper);border-radius:var(--look-radius);display:grid;place-items:center;
-  font-size:clamp(.875rem,2cqw,1.4rem);font-weight:bold;text-align:center;
-}
-.carry-token img{max-width:90%;max-height:90%;object-fit:contain;}
 /* Palette remains visible; board receives all remaining space. */
 .grid-mode{grid-template-rows:auto minmax(0,1fr) auto;}
 .grid-tools{display:grid;gap:var(--space-1);min-width:0;min-height:0;}
@@ -77,3 +70,9 @@ button[aria-pressed='true'],.selected{border-color:var(--look-primary);box-shado
 @media(prefers-reduced-motion:reduce){.beam,.pan,.chart i,.vessel>div,.marker{transition:none;}.token img,.token .dot,.cell img,.cell span,.deposited img,.deposited span{animation:none;}}
 
 @container(max-width:28rem){.groups{grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(10rem,1fr);}}
+
+.reserve,.grid-mode .palette button{touch-action:none;cursor:grab;}
+.tap-only .reserve{touch-action:manipulation;}
+.reserve{display:flex;align-items:center;gap:.3rem;}
+.reserve.drop-hover,.cell.drop-hover{outline:3px dashed var(--look-primary);outline-offset:-3px;}
+.quantity.drop-ready,.reserve.drop-ready{border-color:var(--look-primary);}
