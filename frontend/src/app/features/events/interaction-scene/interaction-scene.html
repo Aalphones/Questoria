@@ -23,17 +23,23 @@
     }
     @for (a of sceneActions(); track a.id) {
       @if (a.gesture === 'stroke' && (a.effect || a.mask)) {
-        <div class="mask" [class.mask--transient-done]="transientMask(a)" [attr.data-effect]="a.effect" [style.left.%]="a.zone.x * 100"
-          [style.top.%]="a.zone.y * 100" [style.width.%]="a.zone.width * 100"
-          [style.height.%]="a.zone.height * 100">
+        @let surface = surfaceLayer(a);
+        @let box = maskBox(a);
+        <div class="mask-surface" [class.mask-surface--clipped]="!!surface" [style.left.%]="surface ? surface.x*100 : 0" [style.top.%]="surface ? surface.y*100 : 0"
+          [style.width.%]="surface ? surface.width*100 : 100" [style.height.%]="surface ? surface.height*100 : 100"
+          [style.mask-image]="surface ? 'url(' + url(layerSprite(surface)) + ')' : null">
+        <div class="mask" [class.mask--completed]="state().completed.includes(a.id)" [class.mask--transient-done]="transientMask(a)" [attr.data-effect]="a.effect" [style.left.%]="box.x * 100"
+          [style.top.%]="box.y * 100" [style.width.%]="box.width * 100"
+          [style.height.%]="box.height * 100">
           @for (cell of cells; track cell) {
             <i [class.covered]="hasCell(a, cell)" [class.asset-mask]="!!a.mask"
               [style.background-image]="a.mask ? 'url(' + url(a.mask.sprite) + ')' : null"
               [style.background-position]="maskPosition(cell)"></i>
           }
         </div>
+        </div>
       }
-      @if (((hint() || config().help === 'always') && action()?.id === a.id) || currentTarget()?.id === a.id) {
+      @if (((hint() || config().help === 'always') && action()?.id === a.id) || (a.gesture !== 'stroke' && currentTarget()?.id === a.id)) {
         <div class="zone" [class.zone--engaged]="currentTarget()?.id === a.id" [style.left.%]="a.zone.x * 100" [style.top.%]="a.zone.y * 100"
           [style.width.%]="a.zone.width * 100" [style.height.%]="a.zone.height * 100">
           @if (!touching()) { <span aria-hidden="true" style="position:absolute;top:-.8rem;right:.1rem;background:#204a50;color:#fff4db;border-radius:.5rem;padding:.1rem .25rem;font-weight:bold">{{ a.gesture==='stroke'?'↔':a.gesture==='hold'?'◷':'↓' }}</span> }
@@ -44,11 +50,11 @@
       <i class="particle" [attr.data-effect]="particle.effect" [style.left.%]="particle.x*100" [style.top.%]="particle.y*100"></i>
     }
     @if (cursor(); as pos) {
-      <div class="tool-cursor" [class.tool-cursor--active]="currentTarget() !== undefined && currentTarget() !== null" [attr.data-effect]="currentTarget()?.effect"
+      <div class="tool-cursor" [class.tool-cursor--active]="currentTarget() !== undefined && currentTarget() !== null" [attr.data-effect]="currentTarget()?.effect" [class.tool-cursor--stroke]="touching()?.gesture==='stroke'"
         [style.left.%]="100 * pos.x" [style.top.%]="100 * pos.y">
         @if (currentTool().sprite; as sprite) { <img [src]="url(sprite)" alt="" draggable="false"> }
         @else { <span>✦</span> }
-        @if (touching()?.gesture === 'hold' || touching()?.gesture === 'stroke') {
+        @if (touching()?.gesture === 'hold') {
           <svg class="tool-meter" viewBox="0 0 42 42" aria-hidden="true">
             <circle cx="21" cy="21" r="18" pathLength="100" />
             <circle class="fill" cx="21" cy="21" r="18" pathLength="100" [attr.stroke-dasharray]="holdingProgress() + ' 100'" />

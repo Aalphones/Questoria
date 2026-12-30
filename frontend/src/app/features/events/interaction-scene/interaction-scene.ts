@@ -13,7 +13,7 @@ import { lifted, scrollRail } from '../assembly/palette-drag';
 import { fitInteractionScene, taskFocus } from './scene-layout';
 import { StagePause } from '../../episode/stage-pause';
 import type { Action, Frame, InteractionConfig, InteractionState, SceneLayer } from './interaction-scene.types';
-import { addProgress, available, inZone, percent, requirement, restoreState, solved, strokeCells, sweptStrokeCells } from './interaction-rules';
+import { addProgress, available, inZone, percent, requirement, restoreState, solved, deliberateStroke } from './interaction-rules';
 
 @Component({
   selector: 'qst-interaction-scene',
@@ -63,6 +63,7 @@ export class InteractionScene {
   private feedbackTimer?: ReturnType<typeof setTimeout>;
   private dragTool = false;
   private gestureHistory=false;
+  private strokeAnchor: {x:number;y:number} | null = null;
   private swallowToolClick=false;
   protected readonly carry=signal<{x:number;y:number}|null>(null);
   protected scrollTools=scrollRail;
@@ -244,8 +245,8 @@ export class InteractionScene {
   }
   private beginAction(action:Action,point:{x:number;y:number}):void {
     this.touching.set(action);this.touchStart=Date.now();this.time.set(this.touchStart);
-    this.emitParticle(point,action);
-    if(action.gesture==='stroke')this.apply(action,strokeCells(action.zone,point.x,point.y));
+    if(action.gesture==='stroke')this.strokeAnchor=point;
+    else this.emitParticle(point,action);
     if(action.gesture==='hold'){
       clearInterval(this.holdTimer);
       this.holdTimer=setInterval(()=>{
@@ -265,27 +266,26 @@ export class InteractionScene {
     const samples=event.getCoalescedEvents?.()??[];
     for(const sample of samples.length?[...samples,event]:[event]) {
       if(!this.pointer.owns(event))break;
-      const point=this.point(sample),previous=this.cursor();
+      const point=this.point(sample);
       const inside=this.visibleContact(sample);
       this.cursor.set(inside?point:null);
       if(this.toolOrigin)this.carry.set(inside?null:{x:sample.clientX,y:sample.clientY});
       const action=this.touching();
-      if(!inside)continue;
+      if(!inside){this.strokeAnchor=null;continue;}
       if(!action) {
         const entered=this.findAction(point.x,point.y);
         if(entered && entered.gesture==='hold')this.beginAction(entered,point);
-        if(entered && entered.gesture==='stroke'){
-          // Merely passing the scrub tool over the target does not apply a wash.
-          // Deliberate rubbing inside the zone or a valid release does.
-          if(!this.toolOrigin || (previous&&this.nearZone(entered,previous.x,previous.y)&&
-              Math.hypot(point.x-previous.x,point.y-previous.y)>.002)){
-            this.beginAction(entered,point);
-            if(this.touching()&&previous)this.apply(entered,sweptStrokeCells(entered.zone,previous,point));
-          }
-        }
+        if(entered && entered.gesture==='stroke')this.beginAction(entered,point);
       } else if(action.gesture==='stroke') {
-        if(this.nearZone(action,point.x,point.y))this.emitParticle(point,action);
-        if(previous)this.apply(action,sweptStrokeCells(action.zone,previous,point));
+        if(!this.nearZone(action,point.x,point.y)){this.strokeAnchor=null;continue;}
+        const anchor=this.strokeAnchor;
+        if(!anchor || !inZone(action.zone,anchor.x,anchor.y,.02)){this.strokeAnchor=point;continue;}
+        const cells=deliberateStroke(action.zone,anchor,point);
+        if(cells.length){
+          this.strokeAnchor=point;
+          this.emitParticle(point,action);
+          this.apply(action,cells);
+        }
       }
     }
   }
@@ -298,6 +298,19 @@ export class InteractionScene {
     if (this.reduceMotion || !action.effect || now-this.lastParticle<45) return;
     this.lastParticle=now;
     this.particles.update(list=>[...list.slice(-12),{id:++this.particleSerial,x:point.x,y:point.y,effect:action.effect!,born:now}]);
+  }
+  protected surfaceLayer(action: Action): SceneLayer | undefined {
+    const layers=this.visibleLayers();
+    if (action.gesture!=='stroke' || this.config().help!=='on_request' || layers.length!==1 ||
+        layers[0].idle || layers[0].attachment) return undefined;
+    const layer=layers[0],z=action.zone;
+    return z.x>=layer.x && z.y>=layer.y && z.x+z.width<=layer.x+layer.width &&
+      z.y+z.height<=layer.y+layer.height ? layer : undefined;
+  }
+  protected maskBox(action: Action): {x:number;y:number;width:number;height:number} {
+    const layer=this.surfaceLayer(action);
+    return layer ? {x:(action.zone.x-layer.x)/layer.width,y:(action.zone.y-layer.y)/layer.height,
+      width:action.zone.width/layer.width,height:action.zone.height/layer.height} : action.zone;
   }
   protected transientMask(action:Action):boolean {
     return this.state().completed.includes(action.id) && !action.repeatable && !action.mask &&
@@ -313,10 +326,7 @@ export class InteractionScene {
     if(this.toolOrigin&&!this.dragTool){this.stopTouch();return;} // tap selection already happened on DOWN
     if(action&&this.nearZone(action,point.x,point.y)) {
       if(action.gesture==='tap'||action.gesture==='drop')this.apply(action);
-      else if(this.toolOrigin&&action.gesture==='stroke'&&!this.touching()){
-        // Releasing a tool on a valid target begins a scrub; subsequent rubbing continues it.
-        this.beginAction(action,point);
-      }
+      // For a stroke, the release itself never applies progress.
     } else if(!this.toolOrigin&&!action && this.cursor()) {
       if(this.config().scored&&this.choices().some(a=>inZone(a.zone,point.x,point.y)&&a.tool!==this.currentTool().id)) {
         this.mistakes.update(count=>Math.min(20,count+1));
@@ -435,6 +445,7 @@ export class InteractionScene {
     this.pointer.release();
     this.toolOrigin=null;this.carry.set(null);this.gestureHistory=false;
     this.dragTool = false;
+    this.strokeAnchor=null;
     this.touching.set(null);
     this.cursor.set(null);
   }

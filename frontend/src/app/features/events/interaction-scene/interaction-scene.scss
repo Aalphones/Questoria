@@ -87,3 +87,16 @@ footer button {touch-action:manipulation;}
 @media(pointer:coarse) {.tool-cursor img,.tool-cursor>span{transform:translateY(-26%)} .tool-cursor::before{content:'';position:absolute;left:45%;top:45%;width:10%;height:10%;border-radius:50%;border:1px solid #fff9d6;background:#285e64;}}
 
 .carried-tool{position:fixed;z-index:10000;width:clamp(54px,8vw,95px);}
+
+/* Surface masks use the very same contained transparent sprite as the layer. */
+.mask-surface {position:absolute;z-index:20;pointer-events:none;mask-size:contain;mask-repeat:no-repeat;mask-position:center;}
+.tool-cursor--stroke {background:none;}
+.tool-cursor--stroke::before {display:none;}
+.mask[data-effect=water] i.covered {background:radial-gradient(ellipse at 38% 36%,#e0f9ffcc 10%,#65b9e58c 35%,transparent 65%);}
+/* Before soaping, show a subtle dirty surface on the actual cutout; never
+   resurrect dirt when the rinse removes the completed foam cells. */
+.mask-surface--clipped .mask[data-effect=foam]:not(.mask--completed) i:not(.covered) {
+  opacity:.64;
+  background:radial-gradient(ellipse at 34% 45%,#715039a8 9%,#8d71577a 27%,transparent 55%),
+    radial-gradient(ellipse at 70% 78%,#70553fb0 15%,#9f81583b 36%,transparent 61%);
+}

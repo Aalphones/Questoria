@@ -73,6 +73,14 @@ export function sweptStrokeCells(zone:Region, from:{x:number;y:number},to:{x:num
   }
   return [...cells];
 }
+/** Deliberate contact movement, not a tap/drop or pointer jitter. A short physical
+ * movement threshold (relative to the authored zone) applies before painting cells.
+ * Keep the anchor until enough movement accumulates so slow rubbing is valid. */
+export function deliberateStroke(zone: Region, from: {x:number;y:number}, to: {x:number;y:number}): number[] {
+  if (!inZone(zone,from.x,from.y,.02) || !inZone(zone,to.x,to.y,.02) ||
+      Math.hypot((to.x-from.x)/zone.width,(to.y-from.y)/zone.height) < .045) return [];
+  return sweptStrokeCells(zone,from,to);
+}
 export function percent(action: Action, state: InteractionState): number {
   if (!action.repeatable && state.completed.includes(action.id)) return 100;
   const goal = action.goal ?? (action.gesture === 'stroke' ? 28 : action.gesture === 'hold' ? 6 : 1);

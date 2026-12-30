@@ -1,0 +1,28 @@
+// Technical coverage probe: no browser/gameplay or network needed.
+import assert from 'node:assert/strict';
+import ts from '../../frontend/node_modules/typescript/lib/typescript.js';
+import {readFileSync} from 'node:fs';
+const path = new URL('../../frontend/src/app/features/events/interaction-scene/interaction-rules.ts',import.meta.url);
+const javascript=ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+const {initialState,deliberateStroke,addProgress,percent,solved}=await import('data:text/javascript;base64,'+Buffer.from(javascript).toString('base64'));
+const zone={x:.34,y:.36,width:.32,height:.48};
+const a={id:'soap',scene:'pflege',label:'Einseifen',prompt:'Reiben',tool:'sponge',zone,gesture:'stroke',effect:'foam',goal:36};
+const b={...a,id:'rinse',after:['soap'],mask_remove:['soap'],effect:'water'};
+const c={mode:'guided',start_scene:'pflege',variables:[],actions:[a,b]};
+const p=(x,y)=>({x:zone.x+x*zone.width,y:zone.y+y*zone.height});
+let state=initialState(c);
+assert.deepEqual(deliberateStroke(zone,p(.5,.5),p(.5,.5)),[]);
+assert.deepEqual(deliberateStroke(zone,p(.5,.5),p(.501,.501)),[]);
+assert.deepEqual(deliberateStroke(zone,p(-1,.5),p(1,.5)),[]);
+assert.equal(addProgress(c,state,a,[]),state);
+const swipe=deliberateStroke(zone,p(.01,.01),p(.99,.99));
+state=addProgress(c,state,a,swipe);
+assert.ok(swipe.length>0&&swipe.length<36);assert.ok(percent(a,state)<100);
+assert.equal(addProgress(c,state,b,swipe),state);
+for(let row=0;row<6;row++) state=addProgress(c,state,a,deliberateStroke(zone,p(.01,(row+.5)/6),p(.99,(row+.5)/6)));
+assert.ok(state.completed.includes(a.id));assert.equal(percent(a,state),100);assert.equal(state.progress.soap.length,36);
+state=addProgress(c,state,b,deliberateStroke(zone,p(.01,.08),p(.99,.08)));
+assert.ok(state.progress.soap.length>0&&state.progress.soap.length<36);assert.equal(solved(c,state),false);
+for(let row=1;row<6;row++) state=addProgress(c,state,b,deliberateStroke(zone,p(.01,(row+.5)/6),p(.99,(row+.5)/6)));
+assert.ok(solved(c,state));assert.equal(state.progress.soap.length,0);
+console.log('PASS: stationary tap and jitter paint no cells; one swipe incomplete, all rows foam and progressive rinse removes only touched foam.');
