@@ -1,0 +1,40 @@
+/* Reference-specific stages. The entire core board stays in the viewport; only hand and
+   exceptionally crowded strips may scroll. No generic lane grid for the new profiles. */
+:host:has(.faithful.in-play){overflow:hidden;display:grid;min-height:0;min-width:0}
+.duel.faithful{width:100%;max-width:84rem;min-height:0;min-width:0;padding:clamp(.3rem,1vmin,.85rem);gap:clamp(.25rem,.8vmin,.6rem);box-sizing:border-box}
+.duel.faithful.in-play{height:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto;overflow:hidden}
+.faithful .duel-head{min-height:0;flex-wrap:nowrap}
+.faithful .duel-head small{display:none}
+.faithful .duel-head h2{font-size:clamp(.85rem,2.4vmin,1.35rem)}
+.faithful .turn{font-size:clamp(.68rem,1.7vmin,.95rem);white-space:nowrap}
+.guide-steps{display:grid;gap:.45rem}
+.guide-steps article{display:flex;align-items:center;gap:.65rem;background:#204553;padding:.65rem;border-radius:.55rem}
+.guide-steps b{display:grid;place-items:center;flex:0 0 2rem;aspect-ratio:1;border-radius:50%;background:#ffcb6f;color:#172c35}
+.match-strip{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:.35rem;align-items:center;border:1px solid #ffffff25;border-radius:.65rem;background:#081621b8;text-align:center;padding:.3rem}
+.match-strip>div{display:grid;gap:.15rem;min-width:0}
+.match-strip span{font-size:.68rem;letter-spacing:.03em;opacity:.8}
+.match-strip strong{font-size:clamp(.84rem,2.5vmin,1.3rem);white-space:nowrap}
+.rival-stat{color:#ffd2ce}.own-stat{color:#b4ffdb}
+.match-clock{font-weight:bold;font-size:clamp(.75rem,2vmin,1rem);padding:.2rem .4rem;color:#ffe4a0}
+.play-guide{min-height:1.2em;line-height:1.15;text-align:center;font-size:clamp(.7rem,1.7vmin,.92rem);color:#ffe7a9;font-weight:600;white-space:normal}
+.faithful-board{min-height:0;min-width:0;overflow:hidden;position:relative;padding:.2rem;display:grid;gap:.3rem;border-radius:.75rem}
+.field-card{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto auto;align-content:center;justify-items:center;gap:.08rem;flex:0 0 clamp(3.2rem,10vmin,6.8rem);min-width:44px;min-height:44px;max-height:100%;padding:.17rem;font-size:clamp(.58rem,1.5vmin,.83rem);overflow:hidden;transition:opacity .15s,transform .15s}
+.field-card img,.unit-emblem{max-height:100%;height:100%;min-height:0;object-fit:contain;display:grid;place-items:center}
+.field-card strong,.field-card small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;line-height:1.08;font-size:inherit}
+.field-card>span:not(.power-pill){line-height:1.1;white-space:nowrap}
+.field-card .power-pill{position:absolute;right:.12rem;bottom:.12rem;background:#102936;color:#fff4bb;border-radius:.35rem;padding:.1rem .25rem;border:1px solid #e8c975;font-weight:bold;font-size:.95rem}
+.field-card.can-act{outline:2px solid #6de6bf;outline-offset:-2px}
+.field-card.targetable,.slot-add.allowed,.lane-drop.allowed{outline:2px solid #ffe480;box-shadow:0 0 .45rem #ffd66688;outline-offset:-2px}
+.zone-tag{font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;opacity:.75;font-weight:bold;align-self:center}
+.slot-add,.lane-drop{min-height:44px;min-width:44px;font-size:1.35rem;font-weight:bold;color:#faffda;border:1px dashed #e2d9a788;background:#153e4777;padding:.2rem;cursor:pointer}
+.faithful .card-dock{position:relative;background:#0d2435ef;border:1px solid #ffffff28;border-radius:.55rem;padding:.3rem;display:grid;gap:.2rem;min-width:0}
+.faithful .hand-title{font-size:.7rem;line-height:1}
+.faithful .hand-title h3{font-size:inherit}
+.faithful .hand{padding:.25rem .25rem .35rem;max-height:min(20dvh,9rem);min-height:0;overflow-x:auto;overflow-y:hidden;gap:.35rem;justify-content:center}
+.faithful .hand-card{height:clamp(3.4rem,17dvh,8.5rem);min-width:4.2rem;min-height:44px;flex:0 0 clamp(4.5rem,12vmin,7rem);font-size:clamp(.66rem,1.5vmin,.85rem);grid-template-rows:minmax(0,1fr) auto auto;padding:.22rem}
+.faithful .hand-card img{height:100%;max-height:100%;object-fit:contain;min-height:0}
+.faithful .hand-card strong{white-space:nowrap;width:100%;overflow:hidden;text-overflow:ellipsis}
+.faithful .card-dock aside{font-size:.68rem;line-height:1.1;min-height:0;max-height:1.2em;white-space:nowrap;overflow-x:auto;text-align:center}
+.faithful .actions{gap:.3rem;justify-content:center;flex-wrap:nowrap;overflow-x:auto}
+.faithful .actions button{min-width:44px;min-height:44px;padding:.3rem .6rem;font-size:clamp(.72rem,1.7vmin,.95rem);white-space:nowrap}
+.faithful .result{grid-column:1/-1;align-self:center;padding:.3rem}

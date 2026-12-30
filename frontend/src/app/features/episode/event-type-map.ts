@@ -88,8 +88,9 @@ export const EVENT_COMPONENTS: Readonly<Partial<Record<EventType, () => Promise<
  * Generate/Compose sind Datenoperationen: sichtbare Ziehungen können dieselbe Bühne
  * verwenden, rein interne Schritte wechseln ohne eigenes sichtbares HUD weiter.
  */
+// Games with their own complete HUD also use this full stage.
 const PRESENTATION_EVENTS: ReadonlySet<EventType> = new Set([
-  'dialog', 'storybook', 'reward', 'reveal', 'generate', 'compose', 'strategy_simulation',
+  'dialog', 'storybook', 'reward', 'reveal', 'generate', 'compose', 'strategy_simulation', 'micro_rally', 'card_duel',
 ]);
 
 export function isPresentationEvent(type: EventType | undefined): boolean {

@@ -36,3 +36,5 @@ button,a{min-height:44px;touch-action:manipulation}
 .rally-shell .abandon button{padding:.25rem .5rem;font-size:.78rem;background:#31515c;color:#fff4d6;border-color:#6d969d}
 .rally-shell>p[role="status"],.rally-shell>p[role="alert"]{position:absolute;z-index:6;inset:auto .4rem .4rem;padding:.3rem .6rem;background:#204552;border:1px solid #8da7a9;border-radius:.5rem;font-size:.8rem;margin:0}
 .rally-shell .cosmetics{position:absolute;right:.4rem;top:.3rem;z-index:6;max-width:70%;padding:.4rem}
+
+.rally-shell nav .game-exit{margin-left:auto}.rally-shell nav .game-exit button{padding:.35rem .65rem;background:#204552;color:#fff4d6;border:1px solid #6d969d;font-size:.8rem}

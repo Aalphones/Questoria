@@ -14,7 +14,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 h2,h3{font-family:var(--font-heading);font-weight:400;line-height:1.04;margin:0}
 .gear{padding:0;font-size:1.7rem;border:1px solid var(--line);border-radius:50%}
 .race-header{display:flex;align-items:center;gap:.3rem;min-width:0}
-.in-mission .race-header{padding-inline-start:calc(var(--size-frame-inline) + var(--size-frame-round) + var(--size-frame-gap));min-height:calc(var(--size-frame-block-start) + var(--size-frame-round))}
+.in-mission .race-header{padding-inline-start:50px;min-height:44px}
 .hud{display:flex;flex:1;align-items:center;gap:.3rem;min-width:0;flex-wrap:wrap}
 .chip{display:flex;align-items:center;justify-content:center;gap:.24rem;flex:1 1 auto;padding:.28rem .4rem;min-width:0;background:#183642;border:1px solid #71949b80;border-radius:.7rem;box-shadow:inset 0 1px #ffffff18}
 .chip svg,.pedals svg,.steer svg,.mode-picker svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

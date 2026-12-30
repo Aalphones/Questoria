@@ -3,7 +3,7 @@
 }@else{
   <main class="single-game" [class.card-surface]="faithfulActive()" [class.rally-shell]="rally()">
     <nav><a routerLink="/">‹ Galaxie</a>@if(hasCity()&&!faithfulActive()){<a [routerLink]="['/stadt',themeId()]">Stadt</a>}
-      @if(faithfulActive()){<div class="game-exit">
+      @if(faithfulActive() || (rally() && !starting() && match()?.phase==='active')){<div class="game-exit">
         @if(confirmAbandon()){<button (click)="confirmAbandon.set(false)">Bleiben</button>}
         <button [disabled]="busy() || cardAnimating()" (click)="abandon()">{{confirmAbandon()?'Jetzt abbrechen':'Abbrechen'}}</button>
       </div>}
@@ -45,7 +45,7 @@
         @if(duel()){<button (click)="again()">Neue Partie</button>}
       </section>
     }
-    @if(!starting() && match()?.phase==='active' && !faithfulActive()){
+    @if(!starting() && match()?.phase==='active' && !faithfulActive() && !rally()){
       <div class="abandon">
         @if(confirmAbandon()){<span>Diese Partie endet ohne Belohnung.</span><button (click)="confirmAbandon.set(false)">Weiterspielen</button>}
         <button [disabled]="busy() || cardAnimating()" (click)="abandon()">{{confirmAbandon()?'Jetzt abbrechen':'Partie abbrechen'}}</button>

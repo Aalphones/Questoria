@@ -5,6 +5,7 @@
     <div class="counters">
       @for(r of config().resources;track r.id){<div class="counter"><i>◈</i><b>{{state()?.resources?.[r.id]??r.initial}}</b><small>{{r.label}}</small></div>}
       <div class="counter"><i>◷</i><b>{{seconds()}}</b><small>s</small></div>
+      @if(protectedEntity();as base){<div class="counter base-health" aria-label="Hauptgebäude Gesundheit"><i>⛨</i><meter [value]="hp(base)" max="100"></meter></div>}
       @if(config().goal.kind==='defeat'){<div class="counter"><i>◆</i><b>{{opponents()}}</b></div>}
     </div>
     <button class="pause" (click)="menu()" [disabled]="!state()||state()?.phase!=='active'||!!fault()" [attr.aria-label]="paused()?'Fortsetzen':'Pause'">Ⅱ</button>
@@ -15,7 +16,7 @@
         @for(p of tiles();track p.x+':'+p.y){<button class="tile" [class.blocked]="blocked(p)" [class.building-mode]="!!buildKind()" [style.grid-column]="p.x+1" [style.grid-row]="p.y+1" (click)="pointerTile($event,p)" [attr.aria-label]="'Feld '+(p.x+1)+', '+(p.y+1)"></button>}
         @if(state();as s){
           @for(b of s.structures;track b.id){
-            <button class="entity building" [class.enemy]="b.side==='enemy'" [class.selected]="selected()===b.id" [class.constructing]="b.ready>s.tick"
+            <button class="entity building" [class.enemy]="b.side==='enemy'" [class.selected]="selected()===b.id" [class.constructing]="b.ready>s.tick" [class.hit]="hits().has(b.id)"
               [style.left.%]="b.x/config().columns*100" [style.top.%]="b.y/config().rows*100" [style.width.%]="width(b)/config().columns*100" [style.height.%]="height(b)/config().rows*100" (click)="pointerEntity($event,b.id)" [attr.aria-label]="name(b.type)">
               @if(sprite(b.type);as src){<img [src]="src" alt="">}@else{<span class="structure-art">{{symbol(b)}}</span>}
               <span class="entity-label">{{name(b.type)}}</span><span class="health"><i [style.width.%]="hp(b)"></i></span>
@@ -23,12 +24,13 @@
             </button>
           }
           @for(u of s.troops;track u.id){
-            <button class="entity unit" [class.enemy]="u.side==='enemy'" [class.selected]="selected()===u.id"
+            <button class="entity unit" [class.enemy]="u.side==='enemy'" [class.selected]="selected()===u.id" [class.hit]="hits().has(u.id)"
               [style.left.%]="(u.x+.5)/config().columns*100" [style.top.%]="(u.y+.5)/config().rows*100" (click)="pointerEntity($event,u.id)" [attr.aria-label]="name(u.type)">
               @if(sprite(u.type);as src){<img [src]="src" alt="">}@else{<span class="unit-art">{{symbol(u)}}</span>}
               <span class="health"><i [style.width.%]="hp(u)"></i></span>
             </button>
           }
+          @for(impact of impacts();track impact.id){<span class="impact" [style.left.%]="(impact.x+.5)/config().columns*100" [style.top.%]="(impact.y+.5)/config().rows*100"></span>}
           @for(p of s.bolts;track p.id){<span class="bolt" [class.enemy]="p.side==='enemy'" [style.left.%]="boltX(p)/config().columns*100" [style.top.%]="boltY(p)/config().rows*100"></span>}
         }
       </div>

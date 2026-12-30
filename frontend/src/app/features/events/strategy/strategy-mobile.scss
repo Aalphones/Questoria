@@ -1,0 +1,16 @@
+@media (orientation:portrait){.strategy-body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.map-board{max-width:100%;width:100%;max-height:100%}.command-dock{padding:6px}.choices{flex-direction:row;overflow-x:auto}.choice{grid-template-columns:1fr;justify-items:center;text-align:center;min-width:84px;max-width:130px;flex:0 0 auto;min-height:72px;font-size:.73rem}.choice i,.choice img{grid-row:auto;height:28px;width:28px;font-size:1.35rem}.dock-title button{width:28px;height:28px}.counter small{display:none}.objective span{display:none}.crest{display:none}.map-area{min-height:0}.strategy-hud{padding:5px}}
+@media (orientation:landscape) and (max-height:500px){.strategy-shell{gap:4px;padding:3px}.strategy-hud{padding:3px;border-radius:8px}.pause{height:36px;width:36px}.strategy-body{grid-template-columns:minmax(0,1fr) minmax(112px,23%);gap:4px}.map-board{max-width:calc((100dvh - 115px) * var(--columns) / var(--rows))}.choice{min-height:40px;padding:3px;grid-template-columns:28px 1fr}.choice i,.choice img{width:25px;height:25px;font-size:1.2rem}.command-dock{padding:4px}.panel{padding:9px}.large-symbol{font-size:1.4rem}}
+@media (prefers-reduced-motion:reduce){.unit,.health i,.bolt,.tile{transition:none}}
+
+.map-viewport{width:100%;height:100%;display:grid;place-items:center;overflow:hidden;touch-action:none;position:relative}
+.map-board{transform-origin:center;will-change:transform}
+.map-board button{touch-action:none}
+.zoom-buttons{position:absolute;top:7px;right:7px;display:flex;gap:4px;z-index:7}
+.zoom-buttons button{width:40px;height:40px;border-radius:10px;background:#1d393bdd;border:1px solid #a3c8ae;font-size:1.35rem}
+
+.base-health meter{width:clamp(20px,5vw,58px);height:10px;accent-color:#b0d773}
+.entity.hit .structure-art,.entity.hit .unit-art,.entity.hit img{animation:entity-hit 250ms ease-out}
+.impact{position:absolute;z-index:5;pointer-events:none;width:24px;height:24px;border:2px solid #fff4ad;border-radius:50%;box-shadow:0 0 11px #ffdb77;animation:impact-pulse 280ms ease-out forwards}
+@keyframes impact-pulse{from{transform:translate(-50%,-50%) scale(.3);opacity:1}to{transform:translate(-50%,-50%) scale(2);opacity:0}}
+@keyframes entity-hit{from{filter:brightness(1.65)}to{filter:brightness(1)}}
+@media(prefers-reduced-motion:reduce){.entity.hit .structure-art,.entity.hit .unit-art,.entity.hit img,.impact{animation:none}.impact{opacity:.5}}

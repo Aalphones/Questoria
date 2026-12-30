@@ -86,15 +86,15 @@ final class CardDuelRules
         }
         foreach ($c['cards'] as $i => $card) {
             foreach ($card['effects'] ?? [] as $effect) {
-                if (in_array($profile, ['gwent', 'lorcana', 'snap'], true) &&
-                    (in_array($effect['kind'], ['damage', 'heal'], true) && str_ends_with($effect['target'], '_player') ||
-                        in_array($profile, ['gwent', 'snap'], true) && $effect['kind'] === 'stun' ||
-                        $profile === 'gwent' && $effect['kind'] === 'energy')) {
+                if (in_array($profile, ['gwent', 'lorcana', 'snap'], true)
+                    && (in_array($effect['kind'], ['damage', 'heal'], true) && str_ends_with($effect['target'], '_player')
+                        || in_array($profile, ['gwent', 'snap'], true) && $effect['kind'] === 'stun'
+                        || $profile === 'gwent' && $effect['kind'] === 'energy')) {
                     $bad("cards/$i/effects");
                 }
             }
-            if (isset($card['inkable']) && $profile !== 'lorcana' ||
-                $profile !== 'pokemon' && (isset($card['creature_kind']) || isset($card['element']) || isset($card['evolves_from']) || isset($card['attack_energy']))) {
+            if (isset($card['inkable']) && $profile !== 'lorcana'
+                || $profile !== 'pokemon' && (isset($card['creature_kind']) || isset($card['element']) || isset($card['evolves_from']) || isset($card['attack_energy']))) {
                 $bad("cards/$i");
             }
         }
@@ -102,14 +102,14 @@ final class CardDuelRules
             $bad('prize_goal');
         }
         if ($profile === 'gwent') {
-            if ($c['rounds_to_win'] !== 2 || $c['max_rounds'] !== 3 || count($c['rows']) < 2 || $c['initial_hand'] < 4 ||
-                ($c['carry_deck'] ?? true) !== true || ($c['row_play_limit'] ?? 1) !== 1 || $c['draw_per_turn'] !== 0 ||
-                ($c['round_draw'] ?? 0) !== 0 || count(array_filter($c['cards'], static fn (array $a): bool => $a['cost'] !== 0))) {
+            if ($c['rounds_to_win'] !== 2 || $c['max_rounds'] !== 3 || count($c['rows']) < 2 || $c['initial_hand'] < 4
+                || ($c['carry_deck'] ?? true) !== true || ($c['row_play_limit'] ?? 1) !== 1 || $c['draw_per_turn'] !== 0
+                || ($c['round_draw'] ?? 0) !== 0 || count(array_filter($c['cards'], static fn (array $a): bool => $a['cost'] !== 0))) {
                 $bad('profile');
             }
         } elseif ($profile === 'lorcana') {
-            if (count($c['rows']) !== 1 || $c['rounds_to_win'] !== 1 || $c['max_rounds'] !== 1 || !isset($c['quest_goal']) ||
-                !count(array_filter($c['cards'], static fn (array $a): bool => ($a['inkable'] ?? false) === true))) {
+            if (count($c['rows']) !== 1 || $c['rounds_to_win'] !== 1 || $c['max_rounds'] !== 1 || !isset($c['quest_goal'])
+                || !count(array_filter($c['cards'], static fn (array $a): bool => ($a['inkable'] ?? false) === true))) {
                 $bad('profile');
             }
             foreach ($c['cards'] as $i => $card) {
@@ -118,9 +118,9 @@ final class CardDuelRules
                 }
             }
         } elseif ($profile === 'snap') {
-            if (count($c['rows']) !== 3 || $c['rounds_to_win'] !== 1 || $c['max_rounds'] !== 1 || $c['max_turns'] !== 6 ||
-                $c['energy'] !== 1 || $c['energy_growth'] !== 1 || $c['draw_per_turn'] !== 1 ||
-                count(array_filter($c['rows'], static fn (array $r): bool => $r['capacity'] !== 4))) {
+            if (count($c['rows']) !== 3 || $c['rounds_to_win'] !== 1 || $c['max_rounds'] !== 1 || $c['max_turns'] !== 6
+                || $c['energy'] !== 1 || $c['energy_growth'] !== 1 || $c['draw_per_turn'] !== 1
+                || count(array_filter($c['rows'], static fn (array $r): bool => $r['capacity'] !== 4))) {
                 $bad('profile');
             }
             foreach ($c['cards'] as $i => $card) {
@@ -130,8 +130,8 @@ final class CardDuelRules
             }
         } elseif ($profile === 'pokemon') {
             $rows = array_column($c['rows'], null, 'id');
-            if (count($rows) !== 2 || ($rows['active']['capacity'] ?? 0) !== 1 || !isset($rows['bench'], $c['prize_goal']) ||
-                $c['rounds_to_win'] !== 1 || $c['max_rounds'] !== 1 || ($c['deckbuilding'] ?? false)) {
+            if (count($rows) !== 2 || ($rows['active']['capacity'] ?? 0) !== 1 || !isset($rows['bench'], $c['prize_goal'])
+                || $c['rounds_to_win'] !== 1 || $c['max_rounds'] !== 1 || ($c['deckbuilding'] ?? false)) {
                 $bad('profile');
             }
             foreach ($cards as $id => $card) {
@@ -140,25 +140,31 @@ final class CardDuelRules
                     $bad("cards/$id");
                 }
                 if ($kind === 'energy') {
-                    if (isset($card['evolves_from']) || isset($card['attack_energy'])) $bad("cards/$id");
-                } elseif (!isset($card['attack_energy']) || ($kind === 'basic' && isset($card['evolves_from'])) ||
-                    ($kind === 'evolution' && (($cards[$card['evolves_from'] ?? '']['creature_kind'] ?? '') !== 'basic' ||
-                        $card['health'] < $cards[$card['evolves_from']]['health']))) {
+                    if (isset($card['evolves_from']) || isset($card['attack_energy'])) {
+                        $bad("cards/$id");
+                    }
+                } elseif (!isset($card['attack_energy']) || ($kind === 'basic' && isset($card['evolves_from']))
+                    || ($kind === 'evolution' && (($cards[$card['evolves_from'] ?? '']['creature_kind'] ?? '') !== 'basic'
+                        || $card['health'] < $cards[$card['evolves_from']]['health']))) {
                     $bad("cards/$id");
                 }
             }
             foreach (['player_deck', 'opponent_deck'] as $name) {
                 $deck = array_map(static fn (string $id): array => $cards[$id], $c[$name]);
                 $energy = array_column(array_filter($deck, static fn (array $a): bool => $a['creature_kind'] === 'energy'), 'element');
-                if (count($deck) < $c['initial_hand'] + $c['prize_goal'] + 1 ||
-                    !count(array_filter($deck, static fn (array $a): bool => $a['creature_kind'] === 'basic'))) $bad($name);
+                if (count($deck) < $c['initial_hand'] + $c['prize_goal'] + 1
+                    || !count(array_filter($deck, static fn (array $a): bool => $a['creature_kind'] === 'basic'))) {
+                    $bad($name);
+                }
                 foreach ($deck as $a) {
-                    if (array_diff($a['attack_energy'] ?? [], $energy)) $bad($name);
+                    if (array_diff($a['attack_energy'] ?? [], $energy)) {
+                        $bad($name);
+                    }
                 }
             }
         }
-        if (in_array($profile, ['gwent', 'lorcana', 'snap', 'pokemon'], true) &&
-            (isset($c['point_goal']) || ($c['win_condition'] ?? '') === 'deck_empty')) {
+        if (in_array($profile, ['gwent', 'lorcana', 'snap', 'pokemon'], true)
+            && (isset($c['point_goal']) || ($c['win_condition'] ?? '') === 'deck_empty')) {
             $bad('win_condition');
         }
     }

@@ -1,3 +1,5 @@
+import { pulseHaptic } from '../../../services/haptics';
+import { InputModeService } from '../../../services/input-mode.service';
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
 import type { EventContext } from '../../../models/event-runtime.types';
@@ -15,7 +17,7 @@ import { StagePause } from '../../episode/stage-pause';
 @Component({
   selector: 'qst-strategy',
   templateUrl: './strategy.html',
-  styleUrl: './strategy.scss',
+  styleUrls: ['./strategy.scss','./strategy-board.scss','./strategy-mobile.scss'],
   host: { class: 'episode-stage-fill' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -23,6 +25,7 @@ export class Strategy {
   readonly config = input.required<StrategyConfig>();
   readonly context = input.required<EventContext>();
   private readonly content = inject(ContentService);
+  private readonly inputMode = inject(InputModeService);
   private readonly run = inject(EpisodeRun);
   private readonly doc = inject(DOCUMENT);
   protected readonly stage = inject(StagePause);
@@ -38,6 +41,8 @@ export class Strategy {
   private readonly viewport = viewChild.required<ElementRef<HTMLElement>>('viewport');
   private readonly board = viewChild.required<ElementRef<HTMLElement>>('board');
   protected readonly canRetry = signal(false);
+  protected readonly hits = signal<ReadonlySet<string>>(new Set());
+  protected readonly impacts = signal<readonly (Cell & { id:string })[]>([]);
   protected readonly tiles = computed(() => {
     const { rows, columns } = this.config();
     return Array.from({ length: rows * columns }, (_, index) => ({x:index%columns,y:Math.floor(index/columns)}));
@@ -77,7 +82,7 @@ export class Strategy {
     afterNextRender(()=>{
       const view=this.viewport().nativeElement;
       const gestures=new CityGestures({
-        begin:()=>false, dragTo:()=>{}, finish:()=>{}, abort:()=>{}, coast:()=>{},
+        begin:()=>false, dragTo:()=>{ /* no drag tool in this first scenario */ }, finish:()=>{ /* no drag tool */ }, abort:()=>{ /* no drag tool */ }, coast:()=>{ /* stop on release */ },
         tap:point=>{
           const rect=view.getBoundingClientRect(),map=this.board().nativeElement.getBoundingClientRect();
           const x=Math.floor((rect.left+point.x-map.left)/map.width*this.config().columns);
@@ -86,7 +91,7 @@ export class Strategy {
         },
         pan:(x,y)=>this.shiftCamera(x,y),
         zoom:(factor,anchor)=>this.zoomCamera(factor,anchor),
-        isHot:()=>true,cursorChanged:()=>{},
+        isHot:()=>true,cursorChanged:()=>{ /* native focus and tile cursor suffice */ },
       });
       const dispose=gestures.attach(view);
       destroy.onDestroy(dispose);
@@ -183,6 +188,7 @@ export class Strategy {
     const s=this.state();if(!s||this.writing()||this.paused()||this.stage.isOpen()||this.fault())return;
     const result=command(this.config(),s,cmd);
     if(!result.ok){this.notice.set(({terrain:'Hier ist kein Baugrund.',occupied:'Feld belegt.',insufficient:'Vorrat fehlt.',route:'Kein freier Weg.',unavailable:'Gebäude noch nicht bereit.',limit:'Einheitenlimit erreicht.'} as Record<string,string>)[result.reason]??'Befehl nicht möglich.');return;}
+    pulseHaptic(12,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);
     this.notice.set('');if(cmd.kind==='build')this.buildKind.set(null);
     void this.save(result.state);
   }
@@ -199,7 +205,17 @@ export class Strategy {
     if(saved&&this.doc.hidden)this.run.flushInteraction();
     if(this.destroyed)return;
     this.writing.set(false);
-    if(saved){this.state.set(next);this.pending=null;this.canRetry.set(false);this.fault.set('');}
+    if(saved){
+      const previous=this.state();
+      if(previous&&next.tick!==previous.tick){
+        const prior=[...previous.structures,...previous.troops],now=[...next.structures,...next.troops];
+        const damaged=prior.filter(e=>(now.find(n=>n.id===e.id)?.hp??0)<e.hp);
+        this.hits.set(new Set(damaged.map(e=>e.id)));
+        this.impacts.set(damaged.map(e=>({x:e.x,y:e.y,id:e.id+':'+next.tick})));
+        if(next.phase!==previous.phase)pulseHaptic(32,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);
+      }
+      this.state.set(next);this.pending=null;this.canRetry.set(false);this.fault.set('');
+    }
     else{this.paused.set(true);this.fault.set('Speichern fehlgeschlagen. Letzter sicherer Stand bleibt erhalten.');}
   }
 }

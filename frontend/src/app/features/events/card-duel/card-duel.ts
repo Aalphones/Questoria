@@ -1,3 +1,5 @@
+import { pulseHaptic } from '../../../services/haptics';
+import { InputModeService } from '../../../services/input-mode.service';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, effect, inject, input, output, signal, untracked } from '@angular/core';
 import type { EventContext } from '../../../models/event-runtime.types';
@@ -12,7 +14,7 @@ import { type DuelConfig, type DuelState, type DuelFrame, type Move, type Replay
   selector:'qst-card-duel',
   imports:[NgTemplateOutlet],
   templateUrl:'./card-duel.html',
-  styleUrl:'./card-duel.scss',
+  styleUrls:['./card-duel.scss','./card-duel-legacy-mobile.scss','./card-duel-faithful.scss','./card-duel-profiles.scss','./card-duel-responsive.scss'],
   changeDetection:ChangeDetectionStrategy.OnPush,
   host:{class:'episode-stage-fill','[class.direct]':'direct()'},
 })
@@ -30,6 +32,7 @@ export class CardDuel {
   protected readonly direct=computed(()=>this.externalReplay()!==null);
   private readonly replay=computed(()=>this.externalReplay()??this.saved());
   private readonly content=inject(ContentService);
+  private readonly inputMode=inject(InputModeService);
   private readonly run=inject(EpisodeRun, {optional:true});
   private readonly pause=inject(StagePause, {optional:true});
   private readonly finish=this.run?.bindFinish(()=>this.context().output);
@@ -218,6 +221,7 @@ export class CardDuel {
   }
   protected start(){
     if(!this.valid()||this.locked())return;
+    pulseHaptic(12,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);
     if(this.direct())this.deckStarted.emit(this.draft());
     else this.saved.set(JSON.stringify({deck:this.draft(),actions:[]} satisfies Replay));
   }
@@ -245,6 +249,7 @@ export class CardDuel {
   protected move(m:Move){
     this.touchDrag.cancel();
     if(this.locked()||this.finished||!this.moves().some(x=>JSON.stringify(x)===JSON.stringify(m)))return;
+    pulseHaptic(m.kind==='attack'?22:10,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);
     if(this.direct())this.movePlayed.emit(m);
     else {const r=JSON.parse(this.saved()) as Replay;if(r.actions.length>=MAX_MOVES)return;
       r.actions.push(m);this.saved.set(JSON.stringify(r));}

@@ -93,7 +93,56 @@ final class SavegameValidator
             $this->assemblyProjects($progress['assemblyProjects'] ?? []);
         }
 
+        $interaction = $state['run']['cursor']['interaction'] ?? null;
+        if (is_array($interaction) && array_key_exists('strategyState', $interaction)) {
+            $this->strategyCheckpoint($interaction['strategyState']);
+        }
+
         return $release;
+    }
+
+    /** Format and size only. Gameplay and the replay remain the engine's responsibility. */
+    private function strategyCheckpoint(mixed $raw): void
+    {
+        $fail = static function (): never {
+            throw new ApiException(422, 'Ungültiger Strategie-Spielstand');
+        };
+        if (!is_string($raw) || strlen($raw) > 24000) {
+            $fail();
+        }
+        $value = json_decode($raw, true);
+        $int = static fn (mixed $v, int $min, int $max): bool => is_int($v) && $v >= $min && $v <= $max;
+        $id = static fn (mixed $v): bool => is_string($v) && preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/D', $v) === 1
+            && !in_array($v, ['constructor', 'prototype'], true);
+        if (!is_array($value)
+            || array_diff(array_keys($value), ['version', 'definition', 'tick', 'sequence', 'nextId', 'phase', 'view', 'resources', 'structures', 'troops', 'bolts', 'history']) !== []
+            || ($value['version'] ?? null) !== 1 || !$id($value['definition'] ?? null)
+            || !$int($value['tick'] ?? null, 0, 6000) || !$int($value['sequence'] ?? null, 0, 128)
+            || !$int($value['nextId'] ?? null, 1, 1000000)
+            || !in_array($value['phase'] ?? '', ['active', 'won', 'lost'], true)) {
+            $fail();
+        }
+        $entities = static fn (mixed $v): bool => is_array($v) && array_is_list($v) && count($v) <= 40;
+        if (!$entities($value['structures'] ?? null) || !$entities($value['troops'] ?? null)
+            || count($value['structures']) + count($value['troops']) > 40
+            || !is_array($value['bolts'] ?? null) || !array_is_list($value['bolts']) || count($value['bolts']) > 100
+            || !is_array($value['history'] ?? null) || !array_is_list($value['history']) || count($value['history']) !== $value['sequence']
+            || !is_array($value['resources'] ?? null) || count($value['resources']) > 6) {
+            $fail();
+        }
+        foreach ($value['resources'] as $name => $amount) {
+            if (!$id((string) $name) || !$int($amount, 0, 100000)) {
+                $fail();
+            }
+        }
+        foreach ([...$value['structures'], ...$value['troops']] as $entity) {
+            if (!is_array($entity) || !$id($entity['id'] ?? null) || !$id($entity['type'] ?? null)
+                || !in_array($entity['side'] ?? '', ['player', 'enemy'], true)
+                || !$int($entity['x'] ?? null, 0, 19) || !$int($entity['y'] ?? null, 0, 19)
+                || !$int($entity['hp'] ?? null, 1, 10000)) {
+                $fail();
+            }
+        }
     }
 
     private function singleGame(mixed $value, ?string $release): void

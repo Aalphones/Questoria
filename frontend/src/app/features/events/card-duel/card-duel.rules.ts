@@ -597,6 +597,8 @@ function specialComputer(c:DuelConfig,s:DuelState,moves:Move[]):Move{
   const own=s.sides[s.turn],enemy=s.sides[other(s.turn)];
   const score=(m:Move):number=>{
     if(m.kind==='promote')return 100+(own.board.find(u=>u.uid===m.uid)?.attached?.length??0)*10;
+    // Undo belongs to a human planning a turn. In a bot it causes an endless play/undo loop.
+    if(m.kind==='undo')return -100;
     if(m.kind==='retreat')return -2;
     if(m.kind==='play'){
       const a=card(c,own.hand[m.index]),u=own.board.find(x=>x.uid===m.target);

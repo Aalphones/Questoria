@@ -1,0 +1,77 @@
+@media(min-width:900px) and (min-height:650px){
+ .faithful .duel-head{padding-inline:.4rem}
+ .faithful .match-strip{padding:.65rem}
+ .faithful .card-dock{padding:.6rem;gap:.4rem}
+ .faithful .hand-card{height:clamp(5rem,16dvh,9rem)}
+ .faithful .field-card{width:auto}
+ .gwent-board .battle-lane{grid-template-columns:8rem minmax(0,1fr) 52px minmax(0,1fr)}
+ .snap-board .location{padding:.45rem}
+}
+@media(max-width:600px) and (orientation:portrait){
+ .faithful .duel-head .turn{font-size:.64rem}
+ .duel.faithful.in-play{gap:.2rem;padding:.25rem}
+ .faithful .hand{justify-content:flex-start}
+ .faithful .hand-card{height:clamp(3.8rem,13dvh,6.2rem);flex-basis:5rem}
+ .gwent-board .battle-lane{grid-template-columns:2.5rem minmax(0,1fr) 44px minmax(0,1fr)}
+ .field-card{flex-basis:3.4rem}
+ .active-arena{grid-template-columns:1fr auto 1fr}
+ .location .field-card strong{display:none}
+ .location header{grid-template-columns:1fr 1fr;grid-template-rows:auto auto}
+ .location header div{grid-column:1/-1;grid-row:1}
+ .location header strong:first-child{grid-column:1;grid-row:2}
+ .location header strong:last-child{grid-column:2;grid-row:2}
+ .location-cards{gap:.1rem;padding:0}
+}
+@media(orientation:landscape) and (max-height:500px){
+ .duel.faithful.in-play{grid-template-columns:minmax(0,1fr) minmax(10rem,28%);grid-template-rows:auto auto auto minmax(0,1fr);gap:.2rem;padding:.2rem}
+ .faithful .duel-head,.faithful .match-strip,.faithful .play-guide{grid-column:1/-1}
+ .faithful .faithful-board{grid-column:1;grid-row:4}
+ .faithful .card-dock{grid-column:2;grid-row:4;grid-template-rows:auto minmax(0,1fr) auto auto;padding:.2rem;overflow:hidden}
+ .faithful .hand{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:none;min-height:0;overflow-y:auto;overflow-x:hidden;justify-content:stretch;touch-action:pan-y pinch-zoom;padding:.1rem}
+ .faithful .hand-card{height:4rem;min-width:0;width:100%;flex:auto;touch-action:pan-y pinch-zoom}
+ .faithful .card-dock .actions{justify-content:flex-start}
+ .faithful .field-card{font-size:.57rem}
+ .faithful .hand-title,.faithful .card-dock aside{display:none}
+ .faithful .duel-head h2{font-size:.82rem}
+ .faithful .match-strip{padding:.1rem}
+ .faithful .match-strip span{display:none}
+ .faithful .play-guide{font-size:.65rem}
+ .faithful .location-cards{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(44px,1fr)}
+ .faithful .location .field-card strong{display:none}
+ .faithful .slot-add,.faithful .lane-drop{font-size:.9rem}
+}
+@media(min-height:600px){
+ .gwent-board .battle-lane{grid-template-columns:clamp(2.5rem,9vw,7.5rem) minmax(0,1fr) 44px;grid-template-rows:repeat(2,minmax(44px,1fr))}
+ .battle-lane header{grid-column:1;grid-row:1/3}
+ .battle-lane .battle-rank.foe{grid-column:2;grid-row:1}
+ .battle-lane .battle-rank.ally{grid-column:2;grid-row:2}
+ .battle-lane .lane-drop{grid-column:3;grid-row:2}
+}
+.match-strip small{font-size:.64rem;line-height:1.04;opacity:.8}
+.creature-board .field-card{grid-template-rows:minmax(0,1fr) auto auto auto auto}
+.creature-health{width:95%;height:.3rem;accent-color:#338d5c}
+@media (orientation:portrait) and (min-height:650px){
+ .creature-board{grid-template-rows:minmax(0,.8fr) minmax(0,1.9fr) minmax(0,.8fr)}
+ .active-arena{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);gap:.15rem}
+ .active-slot{justify-content:center;max-width:65%;width:100%;justify-self:center}
+ .arena-center{display:flex;justify-content:center;align-items:center;gap:.3rem}
+ .arena-center span{font-size:1rem}
+ .active-slot .field-card{max-width:11rem}
+}
+@media (orientation:landscape) and (max-height:500px){
+ .match-strip small{display:none}
+}
+
+.location.location-hidden{background:radial-gradient(ellipse,#24354c,#101c31);border-style:dashed}
+.location.location-hidden header{background:repeating-linear-gradient(45deg,#26374c 0 7px,#192b40 7px 14px);color:#e1e9fa;border-color:#94acc655}
+.location.location-revealing header{animation:site-reveal .65s ease-out both}
+@keyframes site-reveal{from{transform:rotateX(-80deg);filter:brightness(1.7);opacity:.5}to{transform:rotateX(0);filter:brightness(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.location.location-revealing header{animation:none}}
+
+@media(orientation:landscape) and (max-height:500px){
+ .faithful .card-dock .actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));overflow:visible}
+ .faithful .card-dock .actions button{white-space:normal;line-height:1.05;padding:.2rem;font-size:.72rem}
+}
+
+/* Mission has exactly one small outer pause control; reserve its actual footprint. */
+:host:not(.direct) .duel-head{padding-inline-start:50px;min-height:44px}

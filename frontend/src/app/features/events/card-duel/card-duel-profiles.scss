@@ -1,0 +1,32 @@
+.gwent-board{grid-template-rows:repeat(var(--duel-rows),minmax(0,1fr));background:radial-gradient(ellipse at 60% 40%,#5f5b39,#293726 75%);border:1px solid #bcb47790}
+.battle-lane{display:grid;grid-template-columns:minmax(2.5rem,7vw) minmax(0,1fr) 44px minmax(0,1fr);gap:.25rem;align-items:stretch;min-height:0;border-bottom:1px solid #e5d7ab55;padding:.18rem}
+.battle-lane header{display:grid;place-content:center;gap:.15rem;text-align:center;font-size:clamp(.62rem,1.7vmin,.88rem);font-family:Georgia,serif;color:#f7dca0;min-width:0;overflow-wrap:anywhere}
+.battle-rank{min-height:0;display:flex;align-items:stretch;gap:.2rem;overflow-x:auto;border-radius:.35rem;padding:.12rem;scrollbar-width:thin}
+.battle-rank.foe{background:#46251f80}.battle-rank.ally{background:#1d443180}
+.battle-lane .lane-drop{align-self:center}
+.creature-board{grid-template-rows:minmax(0,.8fr) minmax(0,1.35fr) minmax(0,.8fr);background:radial-gradient(ellipse,#487b92,#183c58 75%);border:1px solid #70b8dd80}
+.bench-row{display:flex;gap:.25rem;align-items:stretch;overflow-x:auto;align-content:center;padding:.15rem;justify-content:center;scrollbar-width:thin;min-height:0}
+.bench-row.foe{background:#1d3e51}.bench-row.ally{background:#174d54}
+.active-arena{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:.35rem;align-items:stretch;min-height:0}
+.active-slot{display:flex;justify-content:center;min-height:0;padding:.15rem;border:2px solid #cae8e088;border-radius:.7rem;background:#082a4088}
+.active-slot .field-card{flex:0 1 min(100%,9rem);width:100%}
+.arena-center{display:grid;place-content:center;justify-items:center;gap:.2rem;color:#d4ffff}.arena-center span{font-size:clamp(1.2rem,5vmin,3rem)}.arena-center small{font-size:.68rem}
+.ink-board{grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);background:radial-gradient(ellipse,#6a4e79,#342349 76%);border:1px solid #dcb4ed80}
+.ink-field{display:flex;justify-content:center;align-items:stretch;gap:.35rem;overflow-x:auto;padding:.2rem;min-height:0;scrollbar-width:thin}
+.ink-field.foe{background:#3a254a}.ink-field.ally{background:#4a3665}
+.ink-separator{display:flex;align-items:center;justify-content:space-between;font-size:.8rem;color:#fff0ce;padding:.15rem .5rem;border-block:1px solid #eaccff55}
+.ink-field .field-card{flex-basis:clamp(3.5rem,13vmin,8rem);border-color:#b99dd4;background:linear-gradient(145deg,#fff1ed,#d1bbdf)}
+.ink-field .exerted{border-color:#a66b75;filter:saturate(.6);transform:rotate(-4deg);opacity:.85}
+.ink-field .exerted i,.ink-field .drying i{position:absolute;top:.12rem;right:.12rem;background:#482c58;color:#fff;padding:.15rem;border-radius:.2rem;font-size:.62rem;font-style:normal}
+.snap-board{grid-template-columns:repeat(3,minmax(0,1fr));background:#19243e;border:1px solid #95bcff80}
+.location{display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);min-width:0;min-height:0;border-radius:.5rem;border:1px solid #7ba7cc77;padding:.15rem;background:linear-gradient(#1b3659,#0d213c);overflow:hidden}
+.location.location-win{border:2px solid #ffdd80;box-shadow:inset 0 0 .5rem #ffbc5855}
+.location header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.15rem;align-items:center;text-align:center;background:#15314e;border-block:1px solid #b7d5ff44;padding:.3rem .1rem}
+.location header strong{font-size:clamp(.85rem,2.7vmin,1.5rem);color:#fff3c6}
+.location header b,.location header small{display:block;overflow-wrap:anywhere;line-height:1.05;font-size:clamp(.62rem,1.5vmin,.9rem)}
+.location header small{opacity:.8;font-size:clamp(.55rem,1.2vmin,.72rem)}
+.location-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(44px,1fr));align-content:stretch;justify-items:stretch;gap:.15rem;min-height:0;overflow:hidden;padding:.15rem}
+.location .field-card{min-height:44px;min-width:0;max-width:100%;width:100%;background:linear-gradient(150deg,#5265a4,#203b63);color:white;border-color:#95b9de;font-size:.65rem}
+.location .field-card img{max-width:100%;width:100%}
+.location .field-card.pending{display:grid;place-content:center;background:repeating-linear-gradient(45deg,#162d4d 0 8px,#2c4d72 8px 16px);color:#ffe79e;border:1px dashed #ffe79e}
+.location .slot-add{width:100%;min-width:0}

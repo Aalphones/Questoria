@@ -869,6 +869,9 @@ referenzieren generierte Welten Events, die es nicht gibt.
 | `trace_path` | `TracePath` | inline, V2, Zeichenpfade | nein |
 | `creative` | `Creative` | inline, V2, Kreativatelier | nein |
 | `lane_tower` | `LaneTower` | inline, V2, [Bahnen-Verteidigung](#bahnen-verteidigung-v2) | nein |
+| `card_duel` | `CardDuel` | inline, V2, [vier getrennte Kartenprofile](../../docs/knowledge/kartenduell-vier-regelprofile.md) | nein |
+| `strategy_simulation` | `Strategy` | inline, V2, [isolierte Echtzeitstrategie](#erste-echtzeit-strategie-v2) | nein |
+| `squad_battle` | `SquadBattle` | inline, V2, Helden-Team und Auto-Kampf | nein |
 | `storybook` | `Storybook` | inline, V2, Abschnitt 5.13 | nein |
 | `gesture` | `Gesture` | inline, V2, [Gestenmagie](#gestenmagie-v2) | nein |
 | `quantity_board` | `MathWorkbench` | inline oder Lernstufenvarianten, V2 | ja |
@@ -2156,6 +2159,27 @@ Eigene Sprite-IDs der Rolle sprite und ein optionaler Hintergrund werden
 über den vorhandenen Content-Vertrag geladen. Mehrere vollständige Beispiele
 stehen direkt im MCP-Mechanikleitfaden `get_schema(type: "lane_tower", version: 2)`.
 
+
+### Erste Echtzeit-Strategie V2
+
+`strategy_simulation` ist ein ungewerteter Missionsschritt, kein eigenständiger
+Welttyp. Konfiguration komplett über `get_schema(type: "strategy_simulation",
+version: 2)`: Karte (4–20 Felder je Richtung), blockierte Felder, Ressourcen,
+Gebäude, Einheiten, Startinstanzen, zu schützendes Gebäude und ein Siegziel
+(`defeat` bzw. `stockpile`). Zeitangaben sind 50-ms-Takte; Dauer bis fünf
+Minuten. Grundflächen und Kosten werden mit denselben Kernregeln wie die Stadt
+geprüft, der Partiebestand ist aber isoliert. Optional vorhandene
+`sprite_asset_id` der Rolle sprite suchen und verwenden. Der Stand ist mit
+Befehlen und Flugzeiten wiederaufnehmbar. Keine frei aus der Partie erzeugten
+Stadtressourcen oder autoritativen Mehrspieler-/Wettbewerbsbelohnungen. Weitere
+Strategiemodule sind noch nicht verfügbar.
+
+Für `card_duel` sind die neuen eigenständigen Profile `gwent`, `pokemon`,
+`lorcana` und `snap` vorgesehen (eigene Weltthemen und Medien, keine
+nachgebauten kommerziellen Karten). Zu passenden Zonen, Deckgrenzen,
+Handkarten, Energie, Tinte, Runden, Orten und Regeln immer
+`get_schema(type: "card_duel", version: 2)` lesen. Die alten Profile
+`rows`, `endurance`, `matching` bleiben für bestehende Inhalte erhalten.
 
 ## Boden-, Flug- und Tor-Läufer (V2)
 
