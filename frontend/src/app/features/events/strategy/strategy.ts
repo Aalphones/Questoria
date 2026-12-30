@@ -2,7 +2,7 @@ import {scenarioCellBlocked} from '../../../services/strategy-core/scenario';
 import {effectiveHousing, housingServicesReady, jobFor, marketPrice, supplierLabel, tierLabel, workforce} from '../../../services/strategy-core/economy';
 import type {RoutePlan} from '../../../services/strategy-core/logistics';
 import {abilitiesFor, abilityReason, canSee, explored, factionUnlocked, factionTypeAllowed, heroLevel, modernOptions, modernSprite, visibleCells, hostile, type AbilityDef, type Relation, type Modernization, type HeroLoot, type Talent} from '../../../services/strategy-core/development';
-import { canOccupy, fortFor, movementRoute, terrainAt, wallLine, profileFor, passengerIds, usedSeats, embarkReason, isEmbarked, troopWidth, terrainTroopOccupies, type Heading, type FormationPattern, type NavCell } from '../../../services/strategy-core/terrain';
+import { canOccupy, fortFor, movementRoute, effectiveTerrain, wallLine, terrainOperationReason, profileFor, passengerIds, usedSeats, embarkReason, isEmbarked, troopWidth, terrainTroopOccupies, type Heading, type FormationPattern, type NavCell } from '../../../services/strategy-core/terrain';
 import {housingFor, population, tradeReason, type TradeOffer} from '../../../services/strategy-core/civic';
 import { reservedInbound, siteRecipeStatus, logisticsRouteStatus, type DeliveryRoute, type LocalStorage } from '../../../services/strategy-core/logistics';
 import { pulseHaptic } from '../../../services/haptics';
@@ -66,6 +66,7 @@ export class Strategy {
   protected readonly editingRoute=signal(false);
   protected readonly plannedRoute=signal<NavCell[]>([]);
   protected readonly boarding=signal(false);
+  protected readonly terrainAction=signal<string|null>(null);
   protected readonly group=signal<readonly string[]>([]);
   protected readonly lineCells=computed(()=>{
     const a=this.wallStart(),b=this.wallEnd();return a&&b?wallLine(a,b):a?[a]:[];
@@ -254,14 +255,26 @@ export class Strategy {
     return Math.max(0,e.hp/max*100);
   }
   protected blocked(p:Cell):boolean{const s=this.state();return this.config().blocked.some(b=>b.x===p.x&&b.y===p.y)||!!s&&scenarioCellBlocked(s,p);}
-  protected mapTile(p:Cell){return terrainAt(this.config(),p);}
+  protected mapTile(p:Cell){return effectiveTerrain(this.config(),this.state()??undefined,p);}
   protected tileDescription(p:Cell):string{
     const t=this.mapTile(p),base='Feld '+(p.x+1)+', '+(p.y+1);
     return this.config().terrain?base+' · '+({land:'Land',water:'Wasser',rock:'Fels'} as const)[t.surface]+
-      ' · Höhe '+t.height+(t.biome?' · '+t.biome:'')+(t.tunnel?' · Tunnel':'')+(t.buildable===false?' · kein Baugrund':''):base;
+      ' · Höhe '+t.height+(t.biome?' · '+t.biome:'')+(t.tunnel?' · Tunnel':'')+(t.buildable===false?' · kein Baugrund':'')+(t.owner&&t.owner!=='neutral'?' · '+(t.owner==='player'?'Eigenes Gebiet':'Gegnerisches Gebiet'):''):base;
   }
   protected clearSelection():void{this.selected.set(null);this.group.set([]);this.grouping.set(false);this.clearTools();}
-  protected clearTools():void{this.editingRoute.set(false);this.plannedRoute.set([]);this.boarding.set(false);}
+  protected clearTools():void{this.editingRoute.set(false);this.plannedRoute.set([]);this.boarding.set(false);this.terrainAction.set(null);}
+  protected operationsFor(u:Troop){return this.config().terrain?.operations?.filter(o=>o.units.includes(u.type))??[];}
+  protected chooseTerrainAction(id:string):void{
+    const previous=this.terrainAction();this.clearTools();this.grouping.set(false);this.group.set([]);
+    this.terrainAction.set(previous===id?null:id);this.notice.set(this.terrainAction()?'Zielfeld für Geländearbeit wählen.':'');
+  }
+  protected terrainActionPossible(p:Cell):boolean{
+    const s=this.state(),actor=this.entity(),action=this.config().terrain?.operations?.find(o=>o.id===this.terrainAction());
+    return !!s&&!!actor&&'targetX' in actor&&!!action&&!terrainOperationReason(this.config(),s,actor,action,p);
+  }
+  protected operationCost(id:string):string{
+    return this.config().terrain?.operations?.find(o=>o.id===id)?.costs.map(m=>m.amount+' '+this.resourceLabel(m.resource_id)).join(' · ')||'Gratis';
+  }
   protected mapTroops(s:StrategyState):Troop[]{return s.troops.filter(u=>!isEmbarked(u)&&this.entityVisible(u));}
   protected troopSize(u:Troop):number{return troopWidth(this.config(),u.type);}
   protected transportFor(u:Troop){return this.config().terrain?profileFor(this.config(),u.type).transport:undefined;}
@@ -271,12 +284,12 @@ export class Strategy {
   protected boardingReason(u:Troop):string|null{
     const s=this.state(),carrier=this.entity();return s&&carrier&&'targetX' in carrier?embarkReason(this.config(),s,carrier,u):'unavailable';
   }
-  protected toggleBoarding():void{this.editingRoute.set(false);this.plannedRoute.set([]);this.grouping.set(false);this.group.set([]);this.boarding.update(v=>!v);this.notice.set(this.boarding()?'Eine erreichbare Figur antippen.':'');}
+  protected toggleBoarding():void{this.terrainAction.set(null);this.editingRoute.set(false);this.plannedRoute.set([]);this.grouping.set(false);this.group.set([]);this.boarding.update(v=>!v);this.notice.set(this.boarding()?'Eine erreichbare Figur antippen.':'');}
   protected disembark(carrier:Troop,passengers:string[]):void{const s=this.state();if(s&&passengers.length)this.apply({kind:'disembark',seq:s.sequence+1,carrier:carrier.id,passengers});}
   protected formationPatterns():FormationPattern[]{return this.config().terrain?.formations??['spread','line','column','wedge','square'];}
   protected formationLabel(kind:FormationPattern):string{return ({spread:'Fächer',line:'Reihe',column:'Kolonne',wedge:'Keil',square:'Block'})[kind];}
   protected headings():Heading[]{return ['north','east','south','west'];}
-  protected routeEdit():void{this.boarding.set(false);this.grouping.set(false);this.group.set([]);this.editingRoute.update(v=>!v);this.plannedRoute.set([]);this.notice.set(this.editingRoute()?'Bis zu 8 Wegpunkte auf der Karte wählen.':'');}
+  protected routeEdit():void{this.terrainAction.set(null);this.boarding.set(false);this.grouping.set(false);this.group.set([]);this.editingRoute.update(v=>!v);this.plannedRoute.set([]);this.notice.set(this.editingRoute()?'Bis zu 8 Wegpunkte auf der Karte wählen.':'');}
   protected removeWaypoint():void{this.plannedRoute.update(p=>p.slice(0,-1));}
   protected sendRoute(loop:boolean):void{
     const s=this.state(),e=this.entity(),points=this.plannedRoute();if(!s||!e||!('targetX' in e)||!points.length)return;
@@ -316,6 +329,10 @@ export class Strategy {
         return;
       }
       this.apply({kind:'build',seq:s.sequence+1,type:this.buildKind()!,...p});return;
+    }
+    if(this.terrainAction()){
+      const actor=this.entity();if(actor&&'targetX' in actor)this.apply({kind:'terrain_action',seq:s.sequence+1,troop:actor.id,operation:this.terrainAction()!,...p});
+      return;
     }
     if(this.editingRoute()){
       if(this.plannedRoute().length<8)this.plannedRoute.update(points=>[...points,{...p,level:this.upperLayer()?1:0}]);
@@ -482,7 +499,7 @@ export class Strategy {
     const s=this.state(),hit=s&&[...s.structures,...s.troops].find(e=>e.id===id);
     if(!s||!hit||!this.entityVisible(hit)||this.paused()||this.stage.isOpen())return;
     if(this.writing()){this.queueInput(()=>this.chooseEntity(id));return;}
-    if(this.buildKind()||this.grouping()||this.boarding()||this.editingRoute()||(this.upperLayer()&&this.entity()&&'targetX' in this.entity()!)){this.tap(hit);return;}
+    if(this.buildKind()||this.grouping()||this.boarding()||this.editingRoute()||this.terrainAction()||(this.upperLayer()&&this.entity()&&'targetX' in this.entity()!)){this.tap(hit);return;}
     this.targetEntity(s,hit);
   }
   private queueInput(run:()=>void):void{
@@ -562,7 +579,7 @@ export class Strategy {
     const result=command(this.config(),s,cmd);
     if(!result.ok){this.notice.set(({turn_budget:'Keine Aktionen übrig. Runde beenden.',terrain:'Hier ist kein Baugrund.',occupied:'Feld belegt.',insufficient:'Vorrat fehlt.',route:'Kein freier Weg.',unavailable:'Gebäude noch nicht bereit.',limit:'Einheitenlimit erreicht.',workforce:'Keine freien Arbeitskräfte.',research_locked:'Forschung fehlt.',facility:'Forschungsgebäude fehlt.',queue:'Warteschlange voll.',already:'Schon eingereiht.',excluded:'Forschungszweig ausgeschlossen.',era:'Epoche fehlt.',cooldown:'Noch nicht bereit.',range:'Ziel außer Reichweite.',target:'Falsches Ziel.'} as Record<string,string>)[result.reason]??'Befehl nicht möglich.');return;}
     pulseHaptic(12,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);
-    this.notice.set('');if(cmd.kind==='route'){this.shipping.set(null);this.routesOpen.set(true);}if(cmd.kind==='move'||cmd.kind==='build')this.markOrder(cmd);if(cmd.kind==='build'||cmd.kind==='fortify'){this.buildKind.set(null);this.cancelLine();}if(cmd.kind==='formation'){this.grouping.set(false);this.group.set([]);this.markOrder(cmd);}if(cmd.kind==='waypoints'){this.editingRoute.set(false);this.plannedRoute.set([]);}if(cmd.kind==='embark')this.notice.set('An Bord.');
+    this.notice.set('');if(cmd.kind==='route'){this.shipping.set(null);this.routesOpen.set(true);}if(cmd.kind==='move'||cmd.kind==='build')this.markOrder(cmd);if(cmd.kind==='build'||cmd.kind==='fortify'){this.buildKind.set(null);this.cancelLine();}if(cmd.kind==='formation'){this.grouping.set(false);this.group.set([]);this.markOrder(cmd);}if(cmd.kind==='waypoints'){this.editingRoute.set(false);this.plannedRoute.set([]);}if(cmd.kind==='embark')this.notice.set('An Bord.');if(cmd.kind==='terrain_action'){this.markOrder(cmd);this.terrainAction.set(null);}
     void this.save(result.state);
   }
   private async save(next:StrategyState,forceNotify=false):Promise<void>{

@@ -1,4 +1,4 @@
-import { terrainCarrierPassable, scenarioCellBlocked } from './terrain';
+import { terrainCarrierPassable, terrainCarrierPath, scenarioCellBlocked } from './terrain';
 import {prepareRecipe, remainingCapacity} from './economic-primitives';
 import {canWork, carrierCapacity, economyWorkStatus} from './economy';
 import type { Material } from '../../models/economy.types';
@@ -135,13 +135,13 @@ function borders(c:StrategyConfig,s:StrategyState,b:Structure):Cell[]{
   return points.filter(p=>passable(c,s,p));
 }
 function routeTo(c:StrategyConfig,s:StrategyState,start:Cell,target:Structure):Cell[]|null{
-  return pathBetween([start],borders(c,s,target),p=>passable(c,s,p),c.columns*c.rows)?.slice(1)??null;
+  return (c.terrain?terrainCarrierPath(c,s,[start],borders(c,s,target)):pathBetween([start],borders(c,s,target),p=>passable(c,s,p),c.columns*c.rows))?.slice(1)??null;
 }
 function departure(c:StrategyConfig,s:StrategyState,a:Structure,b:Structure,route?:DeliveryRoute):Cell|null{
   const start=borders(c,s,a),p=route?.plan;
   const prior=p&&p.x!==null&&p.y!==null?start.find(cell=>cell.x===p.x&&cell.y===p.y):undefined;
   if(p&&p.x!==null&&p.y!==null&&!prior)return null;
-  return pathBetween(prior?[prior]:start,borders(c,s,b),p=>passable(c,s,p),c.columns*c.rows)?.[0]??null;
+  return (c.terrain?terrainCarrierPath(c,s,prior?[prior]:start,borders(c,s,b)):pathBetween(prior?[prior]:start,borders(c,s,b),p=>passable(c,s,p),c.columns*c.rows))?.[0]??null;
 }
 export function logisticsRouteStatus(c:StrategyConfig,s:StrategyState,r:DeliveryRoute):'moving'|'returning'|'blocked'|'source'|'full'|'waiting'|'ready' {
   const l=s.logistics!;

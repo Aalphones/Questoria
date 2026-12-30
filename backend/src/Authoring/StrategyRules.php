@@ -93,7 +93,7 @@ final class StrategyRules
                 if ($kind === 'starting_buildings') {
                     for ($y = $rect['y']; $y < $rect['y'] + $rect['rows']; ++$y) {
                         for ($x = $rect['x']; $x < $rect['x'] + $rect['columns']; ++$x) {
-                            if (!StrategyTerrainRules::buildGround($config, $item['type'], ['x' => $x, 'y' => $y])) {
+                            if (!StrategyTerrainRules::buildGround($config, $item['type'], ['x' => $x, 'y' => $y], $item['side'])) {
                                 throw new DraftError('invalid_terrain', "$where/x");
                             }
                         }

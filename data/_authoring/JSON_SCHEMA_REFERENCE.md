@@ -2307,7 +2307,20 @@ oder verworfen. Carrierverlust evakuiert nur auf legale freie Felder.
 (default alle); Formation und Ausrichtung wählen verschiedene erreichbare
 Zielfelder. Bis zu acht Wegpunkte, einmalig oder als Patrouille, werden in
 Reihenfolge gespeichert und erneut berechnet; bei temporärem Hindernis
-wartet der Auftrag, Stoppen ersetzt ihn. Ohne das Modul gilt der bisherige
+wartet der Auftrag, Stoppen ersetzt ihn. Optionales `owner` je Gelände
+(player/enemy/neutral) begrenzt Bauflächen einer Partei. `operations`
+(0–12) erlaubt konfigurierte Geländearbeit: ID/Label, berechtigte Einheitentypen
+`units`, Reichweite (1–3 Felder), `from` Oberflächen, Kosten, mindestens
+eine Änderung in `change` (surface, height, tunnel, buildable, owner oder
+eigene Sprite-ID) und optional `temporary_ticks` 1–1200. Dämme, Gräben,
+Tunnel oder mobile Übergänge entstehen ausschließlich als Datenregeln,
+werden atomar bezahlt und speichern permanente bzw. zeitlich begrenzte
+Feldzustände unabhängig vom Content. Besetzte Zellen und konkurrierende
+temporäre Änderungen sind gesperrt. Dauerhafte Gebäude brauchen auch nach
+Ablauf zulässigen Baugrund. Bei Ablauf und Einsturz gelten die konfigurierten
+Rücksetz-/Verlustregeln für Einheiten und Warenkurier. Landwaren nutzen jetzt
+ebenfalls Steigungsgrenzen und deklarierte Bodenpassagen.
+Ohne das Modul gilt der bisherige
 Bewegungs- und Bauvertrag unverändert.
 
 Für `card_duel` sind die neuen eigenständigen Profile `gwent`, `pokemon`,

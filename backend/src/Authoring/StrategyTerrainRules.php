@@ -26,12 +26,15 @@ final class StrategyTerrainRules
         return ['surface' => 'land', 'height' => 0];
     }
 
-    public static function buildGround(array $c, string $type, array $p): bool
+    public static function buildGround(array $c, string $type, array $p, string $side = 'player'): bool
     {
         if (!isset($c['terrain'])) {
             return true;
         }
         $tile = self::tile($c, $p);
+        if (isset($tile['owner']) && !in_array($tile['owner'], ['neutral', $side], true)) {
+            return false;
+        }
         foreach ($c['terrain']['fortifications'] as $fort) {
             if ($fort['building'] === $type) {
                 return ($tile['buildable'] ?? true) && in_array($tile['surface'], $fort['build_on'] ?? ($fort['kind'] === 'bridge' ? ['water'] : ['land']), true);
@@ -116,6 +119,26 @@ final class StrategyTerrainRules
             foreach ($fort['repair']['costs'] ?? [] as $m) {
                 if (!isset($resources[$m['resource_id']])) {
                     throw new DraftError('unknown_reference', "$path/terrain/fortifications/repair/costs");
+                }
+            }
+        }
+        $operations = VariantRules::unique($terrain['operations'] ?? [], 'id', "$path/terrain/operations");
+        foreach ($operations as $operation) {
+            $where = "$path/terrain/operations";
+            if (in_array($operation['id'], ['constructor', 'prototype'], true) || trim($operation['label']) === '' || mb_strlen($operation['label']) > 160 || empty($operation['change'])) {
+                throw new DraftError('invalid_value', $where);
+            }
+            if (count($operation['units']) !== count(array_unique($operation['units'])) || count($operation['from']) !== count(array_unique($operation['from']))) {
+                throw new DraftError('duplicate', $where);
+            }
+            foreach ($operation['units'] as $unit) {
+                if (!isset($units[$unit])) {
+                    throw new DraftError('unknown_reference', "$where/units");
+                }
+            }
+            foreach ($operation['costs'] as $cost) {
+                if (!isset($resources[$cost['resource_id']])) {
+                    throw new DraftError('unknown_reference', "$where/costs");
                 }
             }
         }

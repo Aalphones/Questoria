@@ -11005,6 +11005,13 @@
                             "surface": "land",
                             "height": 0,
                             "tunnel": true
+                          },
+                          {
+                            "x": 2,
+                            "y": 5,
+                            "surface": "land",
+                            "height": 0,
+                            "owner": "enemy"
                           }
                         ],
                         "movement": [
@@ -11096,6 +11103,71 @@
                           "column",
                           "wedge",
                           "square"
+                        ],
+                        "operations": [
+                          {
+                            "id": "crossing",
+                            "label": "Steg auslegen",
+                            "units": [
+                              "guard"
+                            ],
+                            "costs": [
+                              {
+                                "resource_id": "stone",
+                                "amount": 2
+                              }
+                            ],
+                            "range": 1,
+                            "from": [
+                              "water"
+                            ],
+                            "change": {
+                              "surface": "land",
+                              "buildable": false
+                            },
+                            "temporary_ticks": 90
+                          },
+                          {
+                            "id": "dig",
+                            "label": "Tunnel graben",
+                            "units": [
+                              "miner"
+                            ],
+                            "costs": [
+                              {
+                                "resource_id": "stone",
+                                "amount": 2
+                              }
+                            ],
+                            "range": 1,
+                            "from": [
+                              "land",
+                              "rock"
+                            ],
+                            "change": {
+                              "tunnel": true
+                            }
+                          },
+                          {
+                            "id": "claim",
+                            "label": "Bauplatz sichern",
+                            "units": [
+                              "guard"
+                            ],
+                            "costs": [
+                              {
+                                "resource_id": "stone",
+                                "amount": 1
+                              }
+                            ],
+                            "range": 1,
+                            "from": [
+                              "land"
+                            ],
+                            "change": {
+                              "owner": "player"
+                            }
+                          }
                         ]
                       }
                     }
