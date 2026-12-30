@@ -17,7 +17,7 @@ export function roundOf(c:StrategyConfig,s:StrategyState):number{
 export function actionsLeft(c:StrategyConfig,s:StrategyState):number{
   if(c.flow?.mode!=='turn_based')return Number.MAX_SAFE_INTEGER;
   const start=Math.floor(s.tick/c.flow.ticks_per_round)*c.flow.ticks_per_round;
-  return Math.max(0,c.flow.action_budget-s.history.filter(m=>m.tick>=start).length);
+  return Math.max(0,c.flow.action_budget-s.history.filter(m=>m.tick>=start).reduce((n,m)=>n+(m.kind==='build_batch'?m.points.length:m.kind==='building_demolish_batch'?m.structures.length:1),0));
 }
 export function atPlanningTick(c:StrategyConfig,s:StrategyState):boolean{
   return c.flow?.mode!=='turn_based'||s.tick%c.flow.ticks_per_round===0;

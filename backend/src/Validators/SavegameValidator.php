@@ -193,7 +193,7 @@ final class SavegameValidator
         if (!$large && is_array($value) && !array_key_exists('logistics', $value) && !array_key_exists('scenario', $value) && !array_key_exists('development', $value) && !array_key_exists('opponent', $value)
             && !array_key_exists('management', $value) && !array_key_exists('operations', $value) && !array_key_exists('tactics', $value) && !array_key_exists('factions', $value) && !array_key_exists('terrainRuntime', $value) && strlen($raw) > 24000
             && !(is_array($value['troops'] ?? null) && array_any($value['troops'], static fn (mixed $u): bool => is_array($u) && array_key_exists('level', $u)))
-            && !(is_array($value['history'] ?? null) && array_any($value['history'], static fn (mixed $m): bool => is_array($m) && in_array($m['kind'] ?? '', ['fortify', 'formation', 'embark', 'disembark', 'waypoints', 'terrain_action'], true)))) {
+            && !(is_array($value['history'] ?? null) && array_any($value['history'], static fn (mixed $m): bool => is_array($m) && in_array($m['kind'] ?? '', ['fortify', 'formation', 'embark', 'disembark', 'waypoints', 'terrain_action', 'build_batch', 'building_demolish_batch'], true)))) {
             $fail();
         }
         $int = static fn (mixed $v, int $min, int $max): bool => is_int($v) && $v >= $min && $v <= $max;
@@ -609,6 +609,28 @@ final class SavegameValidator
                     $fail();
                 }
                 self::strategyTerrainCommand($entry, $id, $int, $fail, ($value['scale'] ?? null) === 'large');
+            } elseif ($kind === 'build_batch') {
+                $points = $entry['points'] ?? null;
+                if (!$id($entry['type'] ?? null) || !is_array($points) || !array_is_list($points) || count($points) < 1 || count($points) > 32
+                    || (array_key_exists('rotation', $entry) && !in_array($entry['rotation'], [0,90,180,270], true))
+                    || array_diff(array_keys($entry), ['kind','seq','tick','type','points','rotation']) !== []) {
+                    $fail();
+                }
+                $seen = [];
+                foreach ($points as $p) {
+                    if (!is_array($p) || count($p) !== 2 || !$int($p['x'] ?? null, 0, $coord) || !$int($p['y'] ?? null, 0, $coord)) {
+                        $fail();
+                    }
+                    $key = $p['x'] . ',' . $p['y'];
+                    if (isset($seen[$key])) { $fail(); }
+                    $seen[$key] = true;
+                }
+            } elseif ($kind === 'building_demolish_batch') {
+                $ids = $entry['structures'] ?? null;
+                if (!is_array($ids) || !array_is_list($ids) || count($ids) < 1 || count($ids) > 32 || !array_all($ids, $id)
+                    || count(array_unique($ids)) !== count($ids) || array_diff(array_keys($entry), ['kind','seq','tick','structures']) !== []) {
+                    $fail();
+                }
             } elseif (in_array($kind, ['building_rotate', 'building_demolish', 'building_upgrade', 'building_rally'], true)) {
                 $fields = match ($kind) {
                     'building_rotate' => ['rotation'],

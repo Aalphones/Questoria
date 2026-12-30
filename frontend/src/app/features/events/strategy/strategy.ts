@@ -1,3 +1,4 @@
+import {appendPaintStroke,paintAnchors,paintEntities} from '../../../services/strategy-core/grid-paint';
 import {transportPose} from '../../../services/strategy-core/operations-curve';
 import type {OpsVehicleRun} from '../../../services/strategy-core/operations.types';
 import {activeHazards} from '../../../services/strategy-core/scenario-hazards';
@@ -12,7 +13,7 @@ import {shellDisclosure} from './strategy-shell-state';
 import {ProjectilePresentation,collectProjectileBatch,type ProjectileBatch} from './projectile-presentation';
 import type {AbilityAreaVisual} from '../../../services/strategy-core/projectile-visuals';
 import {GameSound} from '../../../services/game-sound.service';
-import {orientedSprite,rotationOptions,structureDimensions,type BuildingRotation} from '../../../services/strategy-core/structure-geometry';
+import {orientedSprite,rotationOptions,structureDimensions,buildingDimensions,type BuildingRotation} from '../../../services/strategy-core/structure-geometry';
 import {refundMaterials,constructionRules,type ConstructionCommand} from '../../../services/strategy-core/construction';
 import {campaignFor,type StrategyCampaign} from '../../../services/strategy-core/campaign';
 import {managementAdapter} from '../../../services/strategy-core/management-adapter';
@@ -24,7 +25,7 @@ import type {OpsAction} from '../../../services/strategy-core/operations';
 import {scenarioCellBlocked} from '../../../services/strategy-core/scenario';
 import {effectiveHousing, housingServicesReady, jobFor, marketPrice, supplierLabel, tierLabel, workforce} from '../../../services/strategy-core/economy';
 import type {RoutePlan} from '../../../services/strategy-core/logistics';
-import {abilitiesFor, abilityReason, abilityAreaReason, canSee, explored, factionUnlocked, factionTypeAllowed, heroLevel, modernOptions, modernSprite, visibleCells, hostile, type AbilityDef, type Relation, type Modernization, type HeroLoot, type Talent,type Encounter,type EncounterChoice,type DroppedEquipment} from '../../../services/strategy-core/development';
+import {abilitiesFor, abilityReason, abilityAreaReason, canSee, explored, factionUnlocked, factionTypeAllowed, heroLevel, modernOptions, modernSprite, visibleCells, hostile, resolvedModernType, type AbilityDef, type Relation, type Modernization, type HeroLoot, type Talent,type Encounter,type EncounterChoice,type DroppedEquipment} from '../../../services/strategy-core/development';
 import { combatProfile } from '../../../services/strategy-core/terrain-combat';
 import { canOccupy, fortFor, movementRoute, effectiveTerrain, wallLine, terrainOperationReason, profileFor, passengerIds, usedSeats, embarkReason, isEmbarked, troopWidth, terrainTroopOccupies, type Heading, type FormationPattern, type NavCell } from '../../../services/strategy-core/terrain';
 import {housingFor, population, tradeReason, type TradeOffer} from '../../../services/strategy-core/civic';
@@ -39,7 +40,7 @@ import { type Cell, contains, footprintAt } from '../../../services/strategy-cor
 import {
   type Command, type StrategyConfig, type StrategyState, type Structure, type Troop, type StrategyResearch,
   researchAvailability, readyResearchFacility,
-  command, initialStrategy, readStrategySnapshot, restoreStrategy, strategyBatch,
+  command, initialStrategy, readStrategySnapshot, restoreStrategy, strategyBatch, previewStrategyBuild, previewStrategyDemolish,
 } from '../../../services/strategy-core/simulation';
 import {actionsLeft, nextWorldRound, roundOf} from '../../../services/strategy-core/session';
 import { EpisodeRun } from '../../episode/episode-run';
@@ -52,7 +53,7 @@ import { StagePause } from '../../episode/stage-pause';
 @Component({
   selector: 'qst-strategy',imports:[SolvedTransition,StrategyPullTab,OperationsPanel,ManagementPanel,ManagementMap],
   templateUrl: './strategy.html',
-  styleUrls: ['./strategy.scss','./strategy-board.scss','./strategy-mobile.scss','./strategy-research.scss','./strategy-logistics.scss','./strategy-civic.scss','./strategy-economy.scss','./strategy-development.scss','./strategy-terrain.scss','./strategy-controls.scss','./strategy-projectile.scss','./strategy-construction.scss','./strategy-large.scss','./strategy-tactics.scss','./strategy-factions.scss'],
+  styleUrls: ['./strategy.scss','./strategy-board.scss','./strategy-mobile.scss','./strategy-research.scss','./strategy-logistics.scss','./strategy-civic.scss','./strategy-economy.scss','./strategy-development.scss','./strategy-terrain.scss','./strategy-controls.scss','./strategy-projectile.scss','./strategy-construction.scss','./strategy-large.scss','./strategy-tactics.scss','./strategy-factions.scss','./strategy-paint.scss'],
   host: { class: 'episode-stage-fill' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -112,6 +113,39 @@ export class Strategy {
   protected readonly boarding=signal(false);
   protected readonly terrainAction=signal<string|null>(null);
   protected readonly group=signal<readonly string[]>([]);
+  protected readonly demolishPaint=signal(false);
+  private readonly paintStroke=signal<readonly Cell[]>([]);
+  private readonly paintPreview=computed(()=>{
+    const s=this.state(),c=this.config(),stroke=this.paintStroke(),type=this.buildKind();if(!s||!stroke.length)return null;
+    if(this.demolishPaint()){
+      const ids=paintEntities(stroke,p=>s.structures.find(b=>b.side==='player'&&contains(footprintAt(b,this.width(b),this.height(b)),p))?.id);
+      const result=previewStrategyDemolish(c,s,ids);
+      return {accepted:result.accepted.length,rejected:result.rejected.length,resources:result.state.resources,build:[] as Cell[],remove:result.accepted,segments:[] as {type:string;x:number;y:number}[],marks:ids.flatMap(id=>{const b=s.structures.find(b=>b.id===id);return b?[{...footprintAt(b,this.width(b),this.height(b)),valid:result.accepted.includes(id),remove:true}]:[];})};
+    }
+    if(!type)return null;const def=c.buildings.find(b=>b.id===resolvedModernType(c,s,'player','building',type));if(!def)return null;
+    const size=buildingDimensions(def,this.buildRotation());const wall=this.fortification(type)?.kind==='wall';
+    const points=paintAnchors(stroke,size.width,size.height,wall?20:32);
+    if(wall){const gate=this.gateKind(),segments=points.map((p,i)=>({...p,type:gate&&points.length>=3&&i===Math.floor(points.length/2)?gate:type}));const result=command(c,s,{kind:'fortify',seq:s.sequence+1,segments});
+      return {accepted:result.ok?points.length:0,rejected:result.ok?0:points.length,resources:result.ok?result.state.resources:s.resources,build:[] as Cell[],remove:[] as string[],segments:result.ok?segments:[],marks:points.map(p=>({...footprintAt(p,size.width,size.height),valid:result.ok,remove:false}))};}
+    const result=previewStrategyBuild(c,s,type,points,this.buildRotation()||undefined);
+    return {accepted:result.accepted.length,rejected:result.rejected.length,resources:result.state.resources,build:result.accepted,remove:[] as string[],segments:[] as {type:string;x:number;y:number}[],marks:points.map(p=>({...footprintAt(p,size.width,size.height),valid:result.accepted.includes(p),remove:false}))};
+  });
+  protected readonly paintMarks=computed(()=>this.paintPreview()?.marks??[]);
+  protected readonly paintAccepted=computed(()=>this.paintPreview()?.accepted??0);
+  protected readonly paintRejected=computed(()=>this.paintPreview()?.rejected??0);
+  protected readonly paintCost=computed(()=>{const s=this.state(),next=this.paintPreview()?.resources;if(!s||!next)return '';return this.config().resources.map(r=>({id:r.id,delta:(next[r.id]??0)-(s.resources[r.id]??0)})).filter(r=>r.delta!==0).map(r=>`${r.delta>0?'+':''}${r.delta} ${this.resourceLabel(r.id)}`).join(' · ');});
+  protected startDemolishPaint():void{this.clearSelection();this.demolishPaint.set(true);this.closeShellDrawer();this.notice.set('Gebäude markieren und Rückbau bestätigen.');}
+  protected cancelPaint():void{this.paintStroke.set([]);this.demolishPaint.set(false);this.notice.set('');}
+  protected confirmDemolishPaint():void{const s=this.state(),ids=this.paintPreview()?.remove??[];if(!s||!ids.length||this.writing())return;this.apply({kind:'building_demolish_batch',seq:s.sequence+1,structures:ids});}
+  private paintGesture(segment:{from:Cell;to:Cell}|null,complete:boolean):void{
+    if(!segment){this.paintStroke.set([]);return;}const s=this.state();if(!s||this.writing()||this.paused()||this.stage.isOpen())return;
+    const from=this.mapCell(segment.from),to=this.mapCell(segment.to);if(!from||!to){this.paintStroke.set([]);return;}
+    // Start of a new stroke replaces the previous selection; movement extends
+    // it by every interpolated map cell, independent of input sampling rate.
+    if(segment.from.x===segment.to.x&&segment.from.y===segment.to.y&&!complete)this.paintStroke.set([from]);else this.paintStroke.update(cells=>appendPaintStroke(cells,from,to));
+    if(!complete||this.demolishPaint())return;const p=this.paintPreview(),type=this.buildKind();
+    if(p&&type){if(p.segments.length)this.apply({kind:'fortify',seq:s.sequence+1,segments:p.segments});else if(p.build.length)this.apply({kind:'build_batch',seq:s.sequence+1,type,points:p.build,...this.buildRotation()?{rotation:this.buildRotation()}:{} });else this.notice.set('Keine freie Baufläche oder Material fehlt.');}this.paintStroke.set([]);
+  }
   protected readonly lineCells=computed(()=>{
     const a=this.wallStart(),b=this.wallEnd();return a&&b?wallLine(a,b):a?[a]:[];
   });
@@ -279,6 +313,8 @@ export class Strategy {
         order:point=>{const p=this.mapCell(point);if(p)this.issueOrder(p);},
         marquee:(box,complete)=>this.marqueeSelection(box,complete),
         touchMarquee:()=>this.brushMode(),
+        paintMode:()=>!!this.buildKind()||this.demolishPaint(),
+        paint:(segment,complete)=>this.paintGesture(segment,complete),
         brush:(segment,complete)=>this.brushSelection(segment,complete),
         mode:mouse=>{this.mouseMode.set(mouse);if(mouse)this.brushMode.set(false);},
         pan:(x,y)=>this.shiftCamera(x,y),
@@ -346,7 +382,7 @@ export class Strategy {
       ' · Höhe '+t.height+(t.biome?' · '+t.biome:'')+(t.tunnel?' · Tunnel':'')+(t.buildable===false?' · kein Baugrund':'')+(t.owner&&t.owner!=='neutral'?' · '+(t.owner==='player'?'Eigenes Gebiet':'Gegnerisches Gebiet'):'')+(t.cover?' · Deckung '+t.cover:'')+(t.blocks_sight?' · Sichtblockade':''):base;
   }
   protected clearSelection():void{this.selected.set(null);this.group.set([]);this.grouping.set(false);this.brushMode.set(false);this.brushPreview.set([]);this.clearTools();}
-  protected clearTools():void{this.escortPicking.set(null);this.disbandConfirm.set(null);this.constructionOpen.set(false);this.rallyPicking.set(null);this.demolishConfirm.set(null);this.editingRoute.set(false);this.plannedRoute.set([]);this.boarding.set(false);this.terrainAction.set(null);}
+  protected clearTools():void{this.paintStroke.set([]);this.demolishPaint.set(false);this.escortPicking.set(null);this.disbandConfirm.set(null);this.constructionOpen.set(false);this.rallyPicking.set(null);this.demolishConfirm.set(null);this.editingRoute.set(false);this.plannedRoute.set([]);this.boarding.set(false);this.terrainAction.set(null);}
   protected operationsFor(u:Troop){return this.config().terrain?.operations?.filter(o=>o.units.includes(u.type))??[];}
   protected chooseTerrainAction(id:string):void{
     const previous=this.terrainAction();this.clearTools();this.grouping.set(false);this.group.set([]);
@@ -486,7 +522,7 @@ export class Strategy {
   private pointerTap(p:Cell,input:PointerInput):void{
     if(!input.mouse){if(this.brushMode()){const s=this.state(),u=s&&this.ownUnits(s).find(u=>terrainTroopOccupies(this.config(),u,p));if(u)this.groupToggle(u.id);return;}this.tap(p);return;}
     const s=this.state();if(!s||this.paused()||this.stage.isOpen())return;
-    if(this.escortPicking()||this.buildKind()||this.terrainAction()||this.editingRoute()||this.boarding()||this.selectedAbility()||this.shipping()){this.tap(p);return;}
+    if(this.escortPicking()||this.buildKind()||this.demolishPaint()||this.terrainAction()||this.editingRoute()||this.boarding()||this.selectedAbility()||this.shipping()){this.tap(p);return;}
     const own=this.ownUnits(s).find(u=>terrainTroopOccupies(this.config(),u,p)&&(u.level??0)===(this.upperLayer()?1:0));
     if(input.shift){if(own)this.groupToggle(own.id);return;}
     const hit=own??this.mapTroops(s).find(u=>terrainTroopOccupies(this.config(),u,p))??s.structures.find(b=>this.entityVisible(b)&&contains(footprintAt(b,this.width(b),this.height(b)),p));
@@ -499,12 +535,13 @@ export class Strategy {
     if(ids.length===1){const u=s.troops.find(x=>x.id===ids[0])!;const target=enemy?approachTarget(this.config(),s,u,enemy):{...p,...(this.config().terrain?{level:this.upperLayer()?1 as const:0 as const}:{})};if(!target){this.notice.set('Kein freier Weg zum Gegner.');return;}this.apply({kind:'move',seq:s.sequence+1,troop:u.id,...target});return;}
     this.apply({kind:'formation',seq:s.sequence+1,troops:ids,...p,...(this.config().terrain?{level:this.upperLayer()?1 as const:0 as const}:{}),pattern:this.formationPattern(),heading:this.formationHeading(),...(enemy?{target:enemy.id}:{})});
   }
-  protected build(type:string):void{this.buildRotation.set(0);this.brushMode.set(false);this.clearTools();this.cancelLine();this.grouping.set(false);this.group.set([]);this.shipping.set(null);this.routesOpen.set(false);this.diplomacyOpen.set(false);this.selectedAbility.set(null);if(this.locked(type,'building')){this.showResearchFor(type,'building');return;}this.buildKind.set(this.buildKind()===type?null:type);this.selected.set(null);this.notice.set('Freies Feld antippen');}
+  protected build(type:string):void{this.buildRotation.set(0);this.brushMode.set(false);this.clearTools();this.cancelLine();this.grouping.set(false);this.group.set([]);this.shipping.set(null);this.routesOpen.set(false);this.diplomacyOpen.set(false);this.selectedAbility.set(null);if(this.locked(type,'building')){this.showResearchFor(type,'building');return;}this.buildKind.set(this.buildKind()===type?null:type);this.selected.set(null);this.notice.set('Antippen oder über freie Felder ziehen');}
   protected select(id:string):void{this.brushMode.set(false);this.selectedEncounter.set(null);this.clearTools();this.cancelLine();this.grouping.set(false);this.group.set([]);this.researchOpen.set(false);this.routesOpen.set(false);this.diplomacyOpen.set(false);this.selectedAbility.set(null);this.selected.set(id);this.buildKind.set(null);this.notice.set('');}
   protected tap(p:Cell):void{
     const s=this.state();if(!s||s.phase!=='active'||this.paused()||this.stage.isOpen())return;
     if(this.writing()){this.queueInput(()=>this.tap(p));return;}
     if(this.escortPicking()){const hit=[...this.mapTroops(s),...s.structures].find(e=>this.entityVisible(e)&&('ready' in e?contains(footprintAt(e,this.width(e as Structure),this.height(e as Structure)),p):terrainTroopOccupies(this.config(),e,p)));if(hit)this.selectEscortTarget(s,hit);else this.notice.set('Eigene oder verbündete Figur wählen');return;}
+    if(this.demolishPaint()){this.paintStroke.set([p]);return;}
     if(this.tryAreaAbility(s,p))return;
     if(this.rallyPicking()){this.apply({kind:'building_rally',seq:s.sequence+1,structure:this.rallyPicking()!,point:{x:p.x,y:p.y,...(this.config().terrain?{level:0 as const}:{})}});return;}
     if(this.buildKind()){
@@ -708,7 +745,7 @@ export class Strategy {
     if(!s||!hit||!this.entityVisible(hit)||this.paused()||this.stage.isOpen())return;
     if(this.writing()){this.queueInput(()=>this.chooseEntity(id));return;}
     if(this.escortPicking()){this.selectEscortTarget(s,hit);return;}
-    if(this.rallyPicking()||this.buildKind()||this.grouping()||this.boarding()||this.editingRoute()||this.terrainAction()||(this.upperLayer()&&this.entity()&&'targetX' in this.entity()!)){this.tap(hit);return;}
+    if(this.rallyPicking()||this.buildKind()||this.demolishPaint()||this.grouping()||this.boarding()||this.editingRoute()||this.terrainAction()||(this.upperLayer()&&this.entity()&&'targetX' in this.entity()!)){this.tap(hit);return;}
     this.targetEntity(s,hit);
   }
   private queueInput(run:()=>void):void{
@@ -815,7 +852,7 @@ export class Strategy {
     const result=command(this.config(),s,cmd);
     if(!result.ok){this.notice.set(({turn_budget:'Keine Aktionen übrig. Runde beenden.',terrain:'Hier ist kein Baugrund.',rotation:'Drehung nicht verfügbar.',protected:'Dieser Standort ist fest eingeplant.',active_reservation:'Auftrag zuerst abschließen.',stock_reserved:'Lager oder Lieferung noch belegt.',people_present:'Personen oder Fahrzeuge befinden sich hier.',occupied:'Feld belegt.',insufficient:'Vorrat fehlt.',route:'Kein freier Weg.',unavailable:'Gebäude noch nicht bereit.',limit:'Einheitenlimit erreicht.',workforce:'Keine freien Arbeitskräfte.',research_locked:'Forschung fehlt.',facility:'Forschungsgebäude fehlt.',queue:'Warteschlange voll.',already:'Schon eingereiht.',excluded:'Forschungszweig ausgeschlossen.',era:'Epoche fehlt.',cooldown:'Noch nicht bereit.',casting:'Fähigkeit wird vorbereitet.',moving:'Zum Wirken anhalten.',range:'Ziel außer Reichweite.',target:'Falsches Ziel.'} as Record<string,string>)[result.reason]??'Befehl nicht möglich.');return;}
     pulseHaptic(12,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);
-    this.notice.set('');if(cmd.kind==='escort')this.escortPicking.set(null);if(cmd.kind==='disband'){this.clearSelection();this.closeShellDrawer();}if(cmd.kind==='building_rally')this.rallyPicking.set(null);if(cmd.kind==='building_demolish'){this.selected.set(null);this.clearTools();}if(cmd.kind==='route'){this.shipping.set(null);this.routesOpen.set(true);}if(cmd.kind==='move'||cmd.kind==='build')this.markOrder(cmd);if(cmd.kind==='build'||cmd.kind==='fortify'){this.buildKind.set(null);this.cancelLine();}if(cmd.kind==='formation'){this.brushMode.set(false);this.markOrder(cmd);}if(cmd.kind==='waypoints'){this.editingRoute.set(false);this.plannedRoute.set([]);}if(cmd.kind==='embark')this.notice.set('An Bord.');if(cmd.kind==='terrain_action'){this.markOrder(cmd);this.terrainAction.set(null);}
+    this.notice.set('');if(cmd.kind==='escort')this.escortPicking.set(null);if(cmd.kind==='disband'){this.clearSelection();this.closeShellDrawer();}if(cmd.kind==='building_rally')this.rallyPicking.set(null);if(cmd.kind==='building_demolish'||cmd.kind==='building_demolish_batch'){this.selected.set(null);this.clearTools();}if(cmd.kind==='route'){this.shipping.set(null);this.routesOpen.set(true);}if(cmd.kind==='move'||cmd.kind==='build')this.markOrder(cmd);if(cmd.kind==='build'||cmd.kind==='fortify'){this.buildKind.set(null);this.cancelLine();}if(cmd.kind==='build_batch'){this.paintStroke.set([]);this.cancelLine();}if(cmd.kind==='formation'){this.brushMode.set(false);this.markOrder(cmd);}if(cmd.kind==='waypoints'){this.editingRoute.set(false);this.plannedRoute.set([]);}if(cmd.kind==='embark')this.notice.set('An Bord.');if(cmd.kind==='terrain_action'){this.markOrder(cmd);this.terrainAction.set(null);}
     void this.save(result.state);
   }
   private async save(next:StrategyState,forceNotify=false,projectileBatch?:ProjectileBatch):Promise<void>{
