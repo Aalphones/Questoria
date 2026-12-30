@@ -1,65 +1,29 @@
-<dialog #dialog class="chest-dialog" aria-labelledby="chest-name" (close)="end()">
+<dialog #dialog class="chest-dialog" aria-label="Belohnung" (close)="end()">
   @if (target(); as chest) {
-    <header class="chest-dialog__head">
-      <h2 id="chest-name">{{ chest.name }}</h2>
-      <qst-round-button icon="close" label="Schließen" (pressed)="dialog.close()" />
-    </header>
-
-    <div class="chest-dialog__body" aria-live="polite">
-      @if (chest.pictureUrl; as url) {
-        <span
-          class="chest-dialog__chest"
-          [class.chest-dialog__chest--open]="state().kind === 'loot'"
-          [class.chest-dialog__chest--shut]="state().kind === 'locked'"
-        >
-          <img [src]="url" alt="" />
-        </span>
+    @let now = state();
+    @if (now.kind === 'ready' || now.kind === 'opening' || now.kind === 'loot') {
+      <qst-reward-stage [presentation]="presentation()" [tiles]="tiles()"
+        [ready]="now.kind === 'loot'" [loading]="now.kind === 'opening'"
+        (opened)="open()" (finished)="dialog.close()" />
+      @if (now.kind === 'loot' && (now.lost.length || now.achievements.length)) {
+        <aside class="chest-dialog__notice" aria-live="polite">
+          @if (now.lost.length) {
+            <p>Lager voll:
+              @for (loss of now.lost; track loss.key) { <span>{{ loss.amount }} {{ loss.name }} nicht eingelagert</span> }
+            </p>
+          }
+          @for (achievement of now.achievements; track achievement.key) { <p>Erfolg: {{ achievement.title }}</p> }
+        </aside>
       }
-
-      @let now = state();
-      @if (now.kind === 'opening') {
-        <p>Die Truhe geht auf …</p>
-      }
-      @if (now.kind === 'claimed') {
-        <p>Abgeholt.</p>
-      }
-      @if (now.kind === 'locked' || now.kind === 'failed') {
-        <p>{{ now.text }}</p>
-      }
-      @if (now.kind === 'loot') {
-        @if (now.tiles.length) {
-          <ul class="chest-dialog__loot" [class.chest-dialog__loot--many]="now.tiles.length > 3" aria-label="Beute">
-            @for (gain of now.tiles; track gain.key) {
-              <li class="chest-dialog__tile">
-                @if (gain.imageUrl; as url) {
-                  <img [src]="url" alt="" />
-                }
-                <strong>{{ gain.amount }}</strong>
-                <span>{{ gain.name }}</span>
-              </li>
-            }
-          </ul>
-        } @else if (now.lost.length === 0) {
-          <p>Diesmal gibt es nichts Neues.</p>
-        }
-        @if (now.lost.length) {
-          <p class="chest-dialog__lost">
-            Lager voll, nicht eingelagert:
-            @for (loss of now.lost; track loss.key) {
-              <span>{{ loss.amount }} {{ loss.name }}</span>
-            }
-          </p>
-        }
-        @for (achievement of now.achievements; track achievement.key) {
-          <p>Erfolg: {{ achievement.title }}</p>
-        }
-      }
-    </div>
-
-    <qst-main-button
-      class="chest-dialog__done"
-      [text]="state().kind === 'loot' ? 'Weiter' : 'OK'"
-      (pressed)="dialog.close()"
-    />
+      <qst-round-button class="chest-dialog__close" icon="close" label="Schließen" (pressed)="dialog.close()" />
+    } @else {
+      <section class="chest-dialog__status">
+        <h2>{{ chest.name }}</h2>
+        @if (chest.pictureUrl; as url) { <img [src]="url" alt="" /> }
+        @if (now.kind === 'claimed') { <p>Abgeholt.</p> }
+        @if (now.kind === 'locked' || now.kind === 'failed') { <p>{{ now.text }}</p> }
+        <qst-main-button text="OK" (pressed)="dialog.close()" />
+      </section>
+    }
   }
 </dialog>

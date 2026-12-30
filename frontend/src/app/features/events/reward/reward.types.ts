@@ -16,10 +16,11 @@ export function isRewardConfig(config: unknown): config is RewardConfig {
     return false;
   }
 
-  const { card_id: cardId, reward_id: rewardId, choice } = config as Record<string, unknown>;
+  const { card_id: cardId, reward_id: rewardId, choice, presentation } = config as Record<string, unknown>;
   if (FIELDS.filter((field: string) => (config as Record<string, unknown>)[field] !== undefined).length > 1) {
     return false;
   }
+  if (presentation !== undefined && presentation !== 'chest' && presentation !== 'booster' && presentation !== 'spotlight') return false;
   if (cardId !== undefined && !isId(cardId)) return false;
   if (rewardId !== undefined && !isId(rewardId)) return false;
   if (choice === undefined) return true;

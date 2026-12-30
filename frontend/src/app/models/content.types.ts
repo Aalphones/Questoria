@@ -676,6 +676,8 @@ export interface ImageSearchConfig {
 
 /** Die Konfiguration eines `reward`-Events (Abschnitt 5.2, inline). */
 export interface RewardConfig {
+  /** Rein visuelle Präsentation; keinerlei Änderung der Vergabe. */
+  presentation?: 'chest' | 'booster' | 'spotlight';
   /** Karten-ID, die beim erfolgreichen Abschluss einmal in die Sammlung kommt. */
   card_id?: string;
   /** Paket, das beim erfolgreichen Abschluss gebucht wird (nur Version 2). */

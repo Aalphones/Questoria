@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, afterNextRender, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, afterNextRender, computed, effect, inject, input, untracked } from '@angular/core';
 import type { MissionData } from '../../../models/dynamic-data.types';
 import type { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
 import { MainButton } from '../../../ui/main-button/main-button';
 import { EpisodeRun } from '../../episode/episode-run';
+import { StagePause } from '../../episode/stage-pause';
 import type { DisplayData, Face } from './presentation';
 
 @Component({
@@ -21,8 +22,10 @@ export class DataStep implements OnInit {
   private readonly finish = this.run.bindFinish();
   private readonly content = inject(ContentService);
   private readonly destroy = inject(DestroyRef);
+  private readonly menu = inject(StagePause);
   protected readonly narration = inject(NarrationService);
   protected readonly phase = this.run.cursor()?.phase;
+  private wasPaused = false;
   protected readonly display = computed(() => {
     const config = this.config();
     return 'presentation' in config ? config.presentation : null;
@@ -45,6 +48,26 @@ export class DataStep implements OnInit {
       (element.querySelector('button') ?? element.querySelector<HTMLElement>('[tabindex]'))?.focus();
       if (face.sound || this.narration.mode() === 'listen') this.speak(face);
     });
+    effect(onCleanup => {
+      const paused = this.menu.isOpen();
+      const config = this.display();
+      if (paused) {
+        this.narration.pause();
+        this.wasPaused = true;
+        return;
+      }
+      if (this.wasPaused) {
+        this.wasPaused = false;
+        this.narration.resume();
+      }
+      // Die bestehende gespeicherte Frist bleibt erhalten; die Aufdeckung selbst
+      // darf nicht unter dem geöffneten Pausenmenü stattfinden.
+      if (this.phase === 'covered' && config?.trigger === 'delay') {
+        const due = untracked(() => this.run.cursor()?.due ?? Date.now());
+        const timer = setTimeout(() => this.uncover(), Math.max(0, due - Date.now()));
+        onCleanup(() => clearTimeout(timer));
+      }
+    });
     this.destroy.onDestroy(() => this.narration.stop());
   }
 
@@ -55,11 +78,7 @@ export class DataStep implements OnInit {
       return;
     }
     const { trigger, step, delay_ms: delay } = config.presentation;
-    if (this.phase === 'covered' && trigger === 'delay') {
-      const due = this.run.cursor()?.due ?? Date.now();
-      const timer = setTimeout(() => this.uncover(), Math.max(0, due - Date.now()));
-      this.destroy.onDestroy(() => clearTimeout(timer));
-    } else if (!this.phase || this.phase === 'playing') {
+    if (!this.phase || this.phase === 'playing') {
       const blocked = trigger === 'successful_interaction' && !this.run.succeeded(step ?? -1);
       const covered = trigger === 'confirmation' || trigger === 'delay';
       this.run.present(blocked ? 'blocked' : covered ? 'covered' : 'visible', config.draw,
@@ -87,10 +106,10 @@ export class DataStep implements OnInit {
   }
 
   protected uncover(): void {
-    if (!this.destroy.destroyed && this.phase === 'covered') this.run.present('visible');
+    if (!this.destroy.destroyed && !this.menu.isOpen() && this.phase === 'covered') this.run.present('visible');
   }
 
   protected next(): void {
-    this.finish({ kind: 'story' });
+    if (!this.menu.isOpen()) this.finish({ kind: 'story' });
   }
 }

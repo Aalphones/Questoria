@@ -59,6 +59,7 @@
         "/card_id": "ID aus cards.cards[].id. Ohne ID nur Sterne.",
         "/reward_id": "Objekt-ID einer reward-Definition mit package. Nur eine Vergabeart je Schritt.",
         "/choice": "Freigegebene Auswahl aus card_ids und reward_ids. Nur eine Vergabeart je Schritt.",
+        "/presentation": "Optionale reine Anzeige: chest (Truhe), booster (Kartenpack), spotlight (direkte Anzeige). Keine neue Vergabe, kein Kauf.",
         "/package": "Objekt-ID beim Anlegen über local_id referenzieren, zum Ersetzen object_id angeben. Kein config ergänzen.",
         "/package/image_asset_id": "Bild der Rolle answer einsetzen.",
         "/package/feedback_asset_id": "Gesprochenes Feedback der Rolle voice einsetzen."

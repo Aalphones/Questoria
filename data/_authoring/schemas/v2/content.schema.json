@@ -2008,6 +2008,7 @@
     "reward_config": {
       "type": "object",
       "properties": {
+        "presentation": { "enum": ["chest", "booster", "spotlight"] },
         "card_id": {
           "$ref": "#/$defs/id"
         },

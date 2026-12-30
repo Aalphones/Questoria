@@ -2,18 +2,16 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, un
 
 import { RewardConfig } from '../../../models/content.types';
 import { EventContext } from '../../../models/event-runtime.types';
-import type { PendingReward } from '../../../models/game-state.types';
 import type { Label } from '../../../models/world-actions.types';
 import type { Award } from '../../../services/award.rules';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
-import { MainButton } from '../../../ui/main-button/main-button';
-import { ReadAloudButton } from '../../../ui/read-aloud-button/read-aloud-button';
+import { RewardStage, type RewardTile, type RewardPresentation } from '../../../ui/reward-stage/reward-stage';
 import { EpisodeRun } from '../../episode/episode-run';
 
 @Component({
   selector: 'qst-reward',
-  imports: [MainButton, ReadAloudButton],
+  imports: [RewardStage],
   templateUrl: './reward.html',
   styleUrl: './reward.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,45 +36,28 @@ export class Reward {
     return null;
   });
 
-  private labelOf(award: Pick<PendingReward, 'kind' | 'id'>): Label {
-    const group = award.kind === 'card' ? 'cards' : 'rewards';
-    const labels = this.rules()?.labels?.[group];
-    return labels && Object.hasOwn(labels, award.id) ? labels[award.id] : { name: award.id };
-  }
+  protected readonly presentation = computed<RewardPresentation>(() =>
+    this.config().presentation ?? (this.award()?.kind === 'package' ? 'chest' : 'spotlight'));
 
-  protected readonly label = computed<Label | null>(() => {
+  protected readonly tiles = computed<readonly RewardTile[]>(() => {
     const award = this.award();
-    return award ? this.labelOf(award) : null;
-  });
-
-  protected readonly imageUrl = computed<string | null>(() => {
-    const image = this.label()?.image;
-    return image ? this.content.assetUrl(this.context(), image) : null;
-  });
-
-  /** Was in dieser Mission schon vorgemerkt ist. Gebucht wird alles gemeinsam beim erfolgreichen Abschluss. */
-  protected readonly pendingNames = computed<readonly string[]>(() =>
-    this.run.pending().map((entry: PendingReward) => this.labelOf(entry).name),
-  );
-
-  protected readonly heading = computed(() => {
-    const award = this.award();
-    if (award === undefined) return 'Entdeckung …';
-    if (award?.kind === 'card') return 'Sammelkarte entdeckt!';
-    if (award?.kind === 'package') return 'Schatz gefunden!';
-    return 'Alles entdeckt';
-  });
-
-  protected readonly message = computed<string>(() => {
-    const award = this.award();
-    const label = this.label();
-    if (award === undefined) return '';
-    if (!award || !label) {
-      return this.config().choice
-        ? 'Aus dieser Auswahl hast du schon alles. Diesmal gibt es nichts Neues.'
-        : 'Weiter zum nächsten Schritt.';
-    }
-    return `${label.name}. Der Fund wird beim Missionsabschluss gutgeschrieben.`;
+    const rules = this.rules();
+    if (!award || !rules) return [];
+    const tile = (group: string, id: string, amount: string): RewardTile => {
+      const labels = rules.labels?.[group];
+      const label: Label = labels && Object.hasOwn(labels, id) ? labels[id] : { name: id };
+      return { key: group + ':' + id, name: label.name, amount, card: group === 'cards',
+        imageUrl: label.image ? this.content.assetUrl(this.context(), label.image) : null };
+    };
+    if (award.kind === 'card') return [tile('cards', award.id, '×1')];
+    const grant = rules.rewards?.[award.id];
+    if (!grant) return [];
+    return [
+      ...(['resources', 'items'] as const).flatMap((group) => Object.entries(grant[group] ?? {})
+        .filter(([, amount]) => amount > 0).map(([id, amount]) => tile(group, id, '+' + amount))),
+      ...(['cards', 'blueprints', 'medals', 'unlockedAreas', 'unlockedMissions'] as const)
+        .flatMap((group) => [...new Set(grant[group] ?? [])].map((id) => tile(group, id, '×1'))),
+    ];
   });
 
   /** Die Wahl steht vor der Anzeige im Spielstand, ein Neuladen zeigt dieselbe. */
@@ -85,17 +66,6 @@ export class Reward {
     const rules = this.rules();
     if (!choice || !rules) return;
     untracked(() => this.run.offerAward(choice, rules));
-  });
-
-  /** Wie bei jedem Story-Text: im Vorlesemodus spricht die Computerstimme von allein. */
-  private readonly speakMessage = effect(() => {
-    const message = this.message();
-    if (!message) return;
-    untracked(() => {
-      if (this.narration.mode() === 'listen') {
-        this.narration.speak(message);
-      }
-    });
   });
 
   protected finish(): void {

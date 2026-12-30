@@ -189,6 +189,7 @@ export interface MissionRule {
   readonly unlocks?: Pick<RewardPackage, 'unlockedAreas' | 'unlockedMissions'>;
   /** Vergabestellen nach Schritt. */
   readonly awards?: Readonly<Record<string, AwardSource>>;
+  readonly rewardPresentations?: Readonly<Record<string, 'chest' | 'booster' | 'spotlight'>>;
   /** Kletterlevel nach Schritt. */
   readonly climbs?: Readonly<Record<string, ClimbRule>>;
   /** Wiederholbare Runner-Fundstücke je Schritt: Einzel- und Gesamtobergrenze der authored Strecke. */

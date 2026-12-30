@@ -27,7 +27,7 @@
               <span class="tile__seal" aria-label="Verdeckt">?</span>
             } @else {
               @if (item.image; as image) { <img [src]="url(image)" alt="" /> }
-              <span>{{ narration.textFor(item.text, item.simple) }}</span>
+              @if (item.text) { <span>{{ narration.textFor(item.text, item.simple) }}</span> }
             }
           </div>
         }
@@ -41,7 +41,7 @@
       @if (display()?.trigger === 'confirmation') {
         <qst-main-button [text]="side.button ?? 'Aufdecken'" icon="next" (pressed)="uncover()" />
       } @else if (display()?.trigger === 'delay') {
-        <span class="wait" role="status">Gleich wird aufgedeckt …</span>
+        <span class="wait" role="status" aria-label="Wird aufgedeckt"><span aria-hidden="true">✦</span></span>
       }
     } @else {
       <qst-main-button [text]="phase === 'blocked' ? 'Weiter' : side.button ?? 'Weiter'" icon="next" (pressed)="next()" />

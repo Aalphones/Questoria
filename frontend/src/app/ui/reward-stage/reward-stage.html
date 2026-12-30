@@ -1,0 +1,74 @@
+<div class="stage" [class.stage--open]="isOpen()" [class.stage--summary]="summary()">
+  <div class="stage__rays" aria-hidden="true"></div>
+  @if (presentation() === 'chest') {
+    <button class="stage__object stage__chest" type="button" aria-label="Schatztruhe öffnen"
+      [disabled]="isOpen() || loading()" (click)="open()">
+      <svg viewBox="0 0 360 265" aria-hidden="true">
+        <ellipse cx="180" cy="244" rx="150" ry="15" fill="#030b13" opacity=".6"/>
+        <path d="M37 134 L82 111 L323 118 L278 144 Z" fill="#eabf56"/>
+        <path class="chest__inside" d="M47 132 L85 117 L304 128 L273 144 Z" fill="#fff5a2"/>
+        <g class="chest__lid">
+          <path d="M35 134 L35 102 Q37 42 100 40 L262 40 Q325 42 325 104 L325 133 L278 151 L278 112 Q278 69 236 69 L102 69 Q63 69 63 110 L63 140 Z" fill="#81502d" stroke="#38231d" stroke-width="4"/>
+          <path d="M35 102 Q37 42 100 40 L262 40 Q325 42 325 104 L278 119 Q278 69 236 69 L102 69 Q63 69 63 110 Z" fill="#ba7736"/>
+          <path d="M35 102 L82 90 L82 61 L69 48 L48 69 Z M270 42 Q325 57 325 104 L303 111 Q302 71 282 63 Z" fill="#e8b44e"/>
+          <path d="M35 133 L35 108 L278 119 L278 150 Z" fill="#af6c31" stroke="#38231d" stroke-width="3"/>
+          <path d="M35 119 L278 131 L325 115" fill="none" stroke="#f4c864" stroke-width="9"/>
+          <rect x="144" y="126" width="31" height="27" rx="5" fill="#f3c665" stroke="#6b4021" stroke-width="3"/>
+        </g>
+        <path d="M35 137 L278 151 L325 133 L325 215 L279 241 L35 220 Z" fill="#85502b" stroke="#38231d" stroke-width="4"/>
+        <path d="M35 137 L278 151 L278 241 L35 220 Z" fill="#aa6833" stroke="#38231d" stroke-width="3"/>
+        <path d="M37 157 L277 174 M37 190 L277 209" stroke="#694126" stroke-width="3" opacity=".8"/>
+        <path d="M35 137 L278 151 L325 133 M35 220 L279 241 L325 215" fill="none" stroke="#e8b44e" stroke-width="10" stroke-linejoin="round"/>
+        <path d="M52 140 L52 222 M255 150 L255 239 M309 143 L309 224" stroke="#f2bc57" stroke-width="12"/>
+        <rect x="140" y="145" width="38" height="42" rx="6" fill="#e9b64d" stroke="#684422" stroke-width="4"/>
+        <path d="M156 159 a5 5 0 1 1 8 4 l2 10 h-12 l3 -10 a5 5 0 0 1 -1 -4" fill="#573519"/>
+      </svg>
+    </button>
+  } @else if (presentation() === 'booster' && (!isOpen() || !canReveal())) {
+    <button class="stage__object stage__pack" type="button" aria-label="Kartenpack öffnen"
+      [disabled]="isOpen() || loading()" (click)="open()">
+      <span class="pack__seal"></span>
+      <span class="pack__wrapper"><span class="pack__star">✦</span><strong>Questoria</strong><small>✦ ✦ ✦</small></span>
+    </button>
+  }
+  @if (!isOpen()) {
+    <button type="button" class="stage__primary" [disabled]="loading()" (click)="open()">Öffnen</button>
+  } @else if (!canReveal()) {
+    @if (animationDone()) { <p role="status">…</p> }
+  } @else if (!summary()) {
+    @if (current(); as card) {
+    <div class="stage__turn">
+      <p class="stage__counter">{{ index() + 1 }} / {{ cards().length }}</p>
+      <button type="button" class="stage__flip" [class.stage__flip--front]="revealed()" [disabled]="revealed()"
+        [attr.aria-label]="revealed() ? card.name : 'Karte umdrehen'" (click)="flip()">
+        <span class="stage__face stage__back">✦</span>
+        @if (revealed()) {
+          <span class="stage__face stage__front">
+            @if (card.imageUrl; as url) { <img [src]="url" alt="" /> }
+            <strong>{{ card.name }}</strong>
+          </span>
+        }
+      </button>
+      <div class="stage__actions">
+        <button class="stage__secondary" type="button" (click)="showAll()">Alle aufdecken</button>
+        @if (revealed()) { <button class="stage__primary" type="button" (click)="next()">Weiter</button> }
+      </div>
+    </div>
+    }
+  } @else if (summary()) {
+    <div class="stage__loot">
+      <h2>{{ tiles().length ? 'Dein Fund' : 'Alles entdeckt' }}</h2>
+      <ul class="stage__tiles" aria-label="Belohnungen">
+        @for (tile of tiles(); track tile.key; let i = $index) {
+          <li [style.--delay]="i < 9 ? i * 70 + 'ms' : '0ms'">
+            @if (tile.imageUrl; as url) { <img [src]="url" alt="" /> }
+            @else { <span aria-hidden="true" class="stage__symbol">{{ tile.card ? '✦' : '◆' }}</span> }
+            <strong>{{ tile.amount }}</strong><span>{{ tile.name }}</span>
+          </li>
+        }
+      </ul>
+      @if (preview()) { <small>Gutschrift beim Missionsabschluss</small> }
+    </div>
+    <button class="stage__primary" type="button" (click)="finished.emit()">Mitnehmen</button>
+  }
+</div>

@@ -2,36 +2,40 @@
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--size-frame-gap);
+  position: relative;
+  block-size: 100%;
+  min-block-size: 0;
   min-inline-size: 0;
 }
 .panel {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
   box-sizing: border-box;
-  align-self: safe center;
-  justify-self: center;
-  inline-size: min(58rem, 100%);
-  max-block-size: 100%;
+  display: grid;
+  align-content: safe center;
+  justify-items: center;
+  container-type: size;
+  inline-size: 100%;
+  block-size: 100%;
   overflow: auto;
   touch-action: pan-y;
   overscroll-behavior: contain;
   min-block-size: 0;
-  padding: var(--space-4);
-  border-radius: var(--look-radius);
+  padding: max(3.2rem, env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) var(--space-2) max(1rem,env(safe-area-inset-left));
+  border-radius: 0;
   text-align: center;
-  background: var(--look-paper);
-  color: var(--look-on-paper);
-  box-shadow: var(--shadow-lg);
+  background: radial-gradient(ellipse at center, #152e3470, #10282ba0);
+  color: #fff7ec;
   overflow-wrap: anywhere;
 }
-.back { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; z-index: -1; opacity: .35; }
+.back { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; z-index: -1; }
 .items {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
   gap: var(--space-4);
+  inline-size: min(100%, 70rem);
+  min-inline-size: 0;
 }
 /* Bezugsfläche eines Bildstapels: Das Seitenverhältnis kommt aus dem Content, die Höhe bleibt begrenzt. */
 .stage {
@@ -40,8 +44,9 @@
   margin-inline: auto;
   margin-block-end: var(--space-4);
   /* Prozent nur als Obergrenze: Das Feld richtet sich nach seinem Inhalt, eine Breite in Prozent ergäbe null. */
-  inline-size: calc(var(--size-layered-stage-block) * var(--stage-ratio));
+  inline-size: min(100cqw, calc(100cqh * var(--stage-ratio)));
   max-inline-size: 100%;
+  max-block-size: 100%;
   aspect-ratio: var(--stage-ratio);
   border-radius: var(--radius-md);
 }
@@ -71,7 +76,7 @@
   box-shadow: var(--shadow-md);
   overflow: hidden;
   overflow-wrap: anywhere;
-  img { max-inline-size: 100%; max-block-size: 12rem; object-fit: contain; }
+  img { max-inline-size: 100%; max-block-size: min(48cqh, 14rem); object-fit: contain; }
 }
 [data-layout='cards'] .tile { min-block-size: 10rem; }
 .tile--hidden {
@@ -137,10 +142,29 @@
 @keyframes pop { from { transform: scale(.75); } 75% { transform: scale(1.05); } }
 
 @media (max-width: 600px), (max-height: 480px) {
-  .panel { padding: var(--space-2); }
+  .panel { padding: 3.2rem .5rem .5rem; }
   .items { gap: var(--space-2); }
   .tile { padding: var(--space-2); }
   .tile img { max-block-size: min(8rem, 24dvh); }
   [data-layout='cards'] .tile { min-block-size: min(7rem, 24dvh); }
   .actions { justify-content: flex-start; }
 }
+
+/* Ein Einzelbild steht im Mittelpunkt, nicht in einem kleinen Textkärtchen. */
+[data-layout='single'] .tile {
+  max-inline-size: min(100%, 45rem);
+  gap: var(--space-2);
+  background: #102a2caa;
+  color: #fff7ec;
+  box-shadow: 0 .4rem 1rem #0005;
+  img { max-block-size: min(65cqh, 30rem); }
+}
+.actions {
+  min-block-size: 52px;
+  padding: .3rem max(.7rem, env(safe-area-inset-right)) max(.4rem, env(safe-area-inset-bottom)) max(.7rem, env(safe-area-inset-left));
+  background: linear-gradient(180deg, #102a2c20, #102a2ce0);
+}
+.wait { display: grid; place-items: center; min-inline-size: 44px; min-block-size: 44px; }
+.wait span { animation: waiting 1.15s ease-in-out infinite alternate; color: var(--look-primary); }
+@keyframes waiting { to { opacity: .5; transform: scale(.85); } }
+@media(prefers-reduced-motion: reduce) { .wait span { animation: none; } }

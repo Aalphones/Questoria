@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   ElementRef,
   inject,
   input,
@@ -19,6 +20,7 @@ import { ProgressService } from '../../../services/progress.service';
 import { WorldActions } from '../../../services/world-actions';
 import { MainButton } from '../../../ui/main-button/main-button';
 import { RoundButton } from '../../../ui/round-button/round-button';
+import { RewardStage, type RewardTile, type RewardPresentation } from '../../../ui/reward-stage/reward-stage';
 
 export interface ChestTarget {
   readonly episodeId: string;
@@ -28,22 +30,15 @@ export interface ChestTarget {
   readonly lockReason: string | null;
 }
 
-interface ChestTile {
-  readonly key: string;
-  readonly name: string;
-  readonly amount: string;
-  readonly imageUrl: string | null;
-}
-
 interface ChestLoot {
-  readonly tiles: readonly ChestTile[];
+  readonly tiles: readonly RewardTile[];
   /** Was nicht ins Lager passte. */
-  readonly lost: readonly ChestTile[];
+  readonly lost: readonly RewardTile[];
   readonly achievements: readonly Achievement[];
 }
 
 type ChestState =
-  | { readonly kind: 'opening' | 'claimed' }
+  | { readonly kind: 'ready' | 'opening' | 'claimed' }
   | { readonly kind: 'locked' | 'failed'; readonly text: string }
   | ({ readonly kind: 'loot' } & ChestLoot);
 
@@ -57,7 +52,7 @@ const PIECES = ['blueprints', 'medals', 'cards'] as const;
  */
 @Component({
   selector: 'qst-chest-dialog',
-  imports: [MainButton, RoundButton],
+  imports: [MainButton, RoundButton, RewardStage],
   templateUrl: './chest-dialog.html',
   styleUrl: './chest-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -76,6 +71,15 @@ export class ChestDialog {
 
   protected readonly target = signal<ChestTarget | null>(null);
   protected readonly state = signal<ChestState>({ kind: 'opening' });
+  protected readonly presentation = computed<RewardPresentation>(() => {
+    const target = this.target();
+    const world = this.world();
+    return target ? this.content.rulesFor(world.world_id, world.release_id)?.missions?.[target.episodeId]?.rewardPresentations?.['0'] ?? 'chest' : 'chest';
+  });
+  protected readonly tiles = computed(() => {
+    const state = this.state();
+    return state.kind === 'loot' ? state.tiles : [];
+  });
   /** Zählt die Öffnungen, damit eine späte Antwort keine andere Truhe beschreibt. */
   private turn = 0;
 
@@ -89,10 +93,17 @@ export class ChestDialog {
     } else if (this.progress.isEpisodeCompleted(this.themeId(), target.episodeId)) {
       this.state.set({ kind: 'claimed' });
     } else {
-      this.state.set({ kind: 'opening' });
-      void this.claim(target.episodeId, this.turn);
+      this.state.set({ kind: 'ready' });
+      if (this.presentation() === 'spotlight') this.open();
     }
     dialog.showModal();
+  }
+
+  protected open(): void {
+    const target = this.target();
+    if (!target || this.state().kind !== 'ready') return;
+    this.state.set({ kind: 'opening' });
+    void this.claim(target.episodeId, this.turn);
   }
 
   protected end(): void {
@@ -153,13 +164,14 @@ export class ChestDialog {
     after: WorldProgress,
   ): Pick<ChestLoot, 'tiles' | 'lost'> {
     const rules: WorldRules | undefined = this.content.rulesFor(world.world_id, world.release_id);
-    const tile = (group: string, id: string, amount: string): ChestTile => {
+    const tile = (group: string, id: string, amount: string): RewardTile => {
       const label = rules?.labels?.[group]?.[id];
 
       return {
         key: `${group}:${id}`,
         name: label?.name ?? id,
         amount,
+        card: group === 'cards',
         imageUrl: label?.image ? this.content.assetUrl(world, label.image) : null,
       };
     };

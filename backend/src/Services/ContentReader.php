@@ -139,6 +139,13 @@ final readonly class ContentReader
                     static fn (array $event): mixed => $event['type'] === 'reward' ? self::award($event['config']) : null,
                     $row['events'],
                 ), static fn (mixed $award): bool => $award !== null);
+                $presentations = array_filter(array_map(
+                    static fn (array $event): mixed => $event['type'] === 'reward' ? ($event['config']['presentation'] ?? null) : null,
+                    $row['events'],
+                ), static fn (mixed $style): bool => in_array($style, ['chest', 'booster', 'spotlight'], true));
+                if ($presentations) {
+                    $result[$kind][$id]['rewardPresentations'] = (object) $presentations;
+                }
                 $climbs = array_filter($row['events'], static fn (array $event): bool => $event['type'] === ClimbRules::TYPE);
                 $result[$kind][$id]['climbs'] = (object) array_map(static function (array $event) use ($levels): array {
                     $rule = ClimbRules::rule($event, $levels);
