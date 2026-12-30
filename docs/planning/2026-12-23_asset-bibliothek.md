@@ -1,7 +1,7 @@
 # Gemeinsame Asset-Bibliothek
 
 **Stand:** im gemeinsamen technischen Paket umgesetzt; freischalten durch normalen Rollout.
-**Ziel:** Medien finden, sicher übernehmen und als nachvollziehbare Varianten dauerhaft erhalten. 
+**Ziel:** Medien finden, sicher übernehmen und als nachvollziehbare Varianten dauerhaft erhalten.
 
 ## Datenhaltung und Rechte
 
