@@ -8511,6 +8511,434 @@
       ],
       "examples": [
         {
+          "theme_id": "berglabor",
+          "title": "Bergabenteuer",
+          "subject": "Bergfahrt",
+          "art_style": "Original cheerful miniature countryside and vehicles with clear silhouettes, side-view camera, colorful hills.",
+          "schema_version": 2,
+          "world_type": "single_game",
+          "single_game": {
+            "kind": "hill_climb",
+            "config": {
+              "question": "Wiesenweg",
+              "garage_id": "bergflotte",
+              "track": [
+                {
+                  "x": 0,
+                  "y": 0
+                },
+                {
+                  "x": 20,
+                  "y": 0
+                },
+                {
+                  "x": 40,
+                  "y": 3
+                },
+                {
+                  "x": 58,
+                  "y": 1
+                },
+                {
+                  "x": 82,
+                  "y": 5
+                },
+                {
+                  "x": 100,
+                  "y": 2
+                },
+                {
+                  "x": 120,
+                  "y": 5
+                },
+                {
+                  "x": 140,
+                  "y": 0
+                }
+              ],
+              "goal": 120,
+              "max_ticks": 10800,
+              "vehicle_label": "Blauer Traktor",
+              "vehicle_kind": "wheeled",
+              "coins": [
+                {
+                  "x": 14,
+                  "y": 1.2,
+                  "value": 5
+                },
+                {
+                  "x": 26,
+                  "y": 1.2,
+                  "value": 5
+                },
+                {
+                  "x": 45,
+                  "y": 1.2,
+                  "value": 5
+                },
+                {
+                  "x": 65,
+                  "y": 1.2,
+                  "value": 5
+                },
+                {
+                  "x": 84,
+                  "y": 1.2,
+                  "value": 5
+                },
+                {
+                  "x": 104,
+                  "y": 1.2,
+                  "value": 5
+                },
+                {
+                  "x": 121,
+                  "y": 1.2,
+                  "value": 5
+                },
+                {
+                  "x": 133,
+                  "y": 1.2,
+                  "value": 5
+                }
+              ],
+              "initial_coins": 45,
+              "allow_upgrades": true,
+              "initial_upgrades": {
+                "engine": 0,
+                "tires": 0,
+                "nitro": 1
+              },
+              "mode": "endless"
+            },
+            "tracks": [
+              {
+                "id": "feldweg",
+                "label": "Steiler Feldweg",
+                "config": {
+                  "question": "Steiler Feldweg",
+                  "garage_id": "bergflotte",
+                  "track": [
+                    {
+                      "x": 0,
+                      "y": 0
+                    },
+                    {
+                      "x": 20,
+                      "y": 0
+                    },
+                    {
+                      "x": 38,
+                      "y": 6
+                    },
+                    {
+                      "x": 44,
+                      "y": 7
+                    },
+                    {
+                      "x": 49,
+                      "y": 3
+                    },
+                    {
+                      "x": 68,
+                      "y": 2
+                    },
+                    {
+                      "x": 92,
+                      "y": 12
+                    },
+                    {
+                      "x": 100,
+                      "y": 12
+                    },
+                    {
+                      "x": 106,
+                      "y": 7
+                    },
+                    {
+                      "x": 127,
+                      "y": 4
+                    },
+                    {
+                      "x": 148,
+                      "y": 10
+                    },
+                    {
+                      "x": 172,
+                      "y": 3
+                    },
+                    {
+                      "x": 205,
+                      "y": 12
+                    },
+                    {
+                      "x": 220,
+                      "y": 9
+                    }
+                  ],
+                  "goal": 220,
+                  "max_ticks": 10800,
+                  "vehicle_label": "Blauer Traktor",
+                  "vehicle_kind": "wheeled",
+                  "coins": [
+                    {
+                      "x": 12,
+                      "y": 1.2,
+                      "value": 5
+                    },
+                    {
+                      "x": 23,
+                      "y": 1.2,
+                      "value": 5
+                    },
+                    {
+                      "x": 36,
+                      "y": 1.2,
+                      "value": 5
+                    },
+                    {
+                      "x": 47,
+                      "y": 1.2,
+                      "value": 5
+                    },
+                    {
+                      "x": 63,
+                      "y": 1.2,
+                      "value": 5
+                    },
+                    {
+                      "x": 82,
+                      "y": 1.2,
+                      "value": 5
+                    },
+                    {
+                      "x": 103,
+                      "y": 1.2,
+                      "value": 5
+                    },
+                    {
+                      "x": 127,
+                      "y": 1.2,
+                      "value": 5
+                    },
+                    {
+                      "x": 148,
+                      "y": 1.2,
+                      "value": 5
+                    },
+                    {
+                      "x": 169,
+                      "y": 1.2,
+                      "value": 5
+                    },
+                    {
+                      "x": 195,
+                      "y": 1.2,
+                      "value": 5
+                    },
+                    {
+                      "x": 211,
+                      "y": 1.2,
+                      "value": 5
+                    }
+                  ],
+                  "initial_coins": 45,
+                  "allow_upgrades": true,
+                  "initial_upgrades": {
+                    "engine": 0,
+                    "tires": 0,
+                    "nitro": 1
+                  },
+                  "mode": "endless"
+                },
+                "unlock": {
+                  "track_id": "default",
+                  "distance": 100
+                }
+              },
+              {
+                "id": "bergpass",
+                "label": "Bergpass",
+                "config": {
+                  "question": "Bergpass",
+                  "garage_id": "bergflotte",
+                  "track": [
+                    {
+                      "x": 0,
+                      "y": 0
+                    },
+                    {
+                      "x": 35,
+                      "y": 3
+                    },
+                    {
+                      "x": 55,
+                      "y": 16
+                    },
+                    {
+                      "x": 70,
+                      "y": 22
+                    },
+                    {
+                      "x": 82,
+                      "y": 12
+                    },
+                    {
+                      "x": 105,
+                      "y": 15
+                    },
+                    {
+                      "x": 126,
+                      "y": 30
+                    },
+                    {
+                      "x": 148,
+                      "y": 33
+                    },
+                    {
+                      "x": 170,
+                      "y": 15
+                    },
+                    {
+                      "x": 193,
+                      "y": 24
+                    },
+                    {
+                      "x": 217,
+                      "y": 38
+                    },
+                    {
+                      "x": 236,
+                      "y": 28
+                    },
+                    {
+                      "x": 263,
+                      "y": 42
+                    },
+                    {
+                      "x": 290,
+                      "y": 22
+                    },
+                    {
+                      "x": 320,
+                      "y": 48
+                    },
+                    {
+                      "x": 350,
+                      "y": 36
+                    },
+                    {
+                      "x": 365,
+                      "y": 35
+                    }
+                  ],
+                  "goal": 350,
+                  "max_ticks": 10800,
+                  "vehicle_label": "Blauer Traktor",
+                  "vehicle_kind": "wheeled",
+                  "coins": [
+                    {
+                      "x": 20,
+                      "y": 1.2,
+                      "value": 5
+                    },
+                    {
+                      "x": 42,
+                      "y": 1.2,
+                      "value": 5
+                    },
+                    {
+                      "x": 61,
+                      "y": 1.2,
+                      "value": 5
+                    },
+                    {
+                      "x": 83,
+                      "y": 1.2,
+                      "value": 5
+                    },
+                    {
+                      "x": 115,
+                      "y": 1.2,
+                      "value": 5
+                    },
+                    {
+                      "x": 137,
+                      "y": 1.2,
+                      "value": 5
+                    },
+                    {
+                      "x": 160,
+                      "y": 1.2,
+                      "value": 5
+                    },
+                    {
+                      "x": 182,
+                      "y": 1.2,
+                      "value": 5
+                    },
+                    {
+                      "x": 210,
+                      "y": 1.2,
+                      "value": 5
+                    },
+                    {
+                      "x": 230,
+                      "y": 1.2,
+                      "value": 5
+                    },
+                    {
+                      "x": 252,
+                      "y": 1.2,
+                      "value": 5
+                    },
+                    {
+                      "x": 282,
+                      "y": 1.2,
+                      "value": 5
+                    },
+                    {
+                      "x": 312,
+                      "y": 1.2,
+                      "value": 5
+                    },
+                    {
+                      "x": 332,
+                      "y": 1.2,
+                      "value": 5
+                    },
+                    {
+                      "x": 349,
+                      "y": 1.2,
+                      "value": 5
+                    }
+                  ],
+                  "initial_coins": 45,
+                  "allow_upgrades": true,
+                  "initial_upgrades": {
+                    "engine": 0,
+                    "tires": 0,
+                    "nitro": 1
+                  },
+                  "mode": "endless"
+                },
+                "unlock": {
+                  "track_id": "feldweg",
+                  "distance": 220
+                }
+              }
+            ],
+            "rewards": {
+              "win": [
+                "berggewinn"
+              ],
+              "loss": [
+                "bergfahrt"
+              ]
+            }
+          }
+        },
+        {
           "theme_id": "rallygarten",
           "title": "Rallygarten",
           "subject": "Micro Rally",
