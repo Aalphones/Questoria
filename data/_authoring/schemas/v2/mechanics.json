@@ -12155,6 +12155,232 @@
             }
           ]
         },
+        "management_market": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "management_market",
+                "active_map_id": "karte",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "strategy_simulation",
+                    "config": {
+                      "id": "market_lab",
+                      "title": "Filialmarkt",
+                      "instruction": "Passe den Preis an. Gewinne Gäste und begleiche Lizenzgebühren.",
+                      "columns": 10,
+                      "rows": 7,
+                      "duration_ticks": 1200,
+                      "blocked": [],
+                      "resources": [
+                        {
+                          "id": "cash",
+                          "label": "Kasse",
+                          "initial": 10000,
+                          "capacity": 100000
+                        },
+                        {
+                          "id": "ingredients",
+                          "label": "Zutaten",
+                          "initial": 100,
+                          "capacity": 1000
+                        }
+                      ],
+                      "buildings": [
+                        {
+                          "id": "attraction",
+                          "label": "Rundfahrt",
+                          "width": 1,
+                          "height": 1,
+                          "health": 100,
+                          "build_ticks": 20,
+                          "costs": []
+                        },
+                        {
+                          "id": "snackbar",
+                          "label": "Imbiss",
+                          "width": 1,
+                          "height": 1,
+                          "health": 100,
+                          "build_ticks": 20,
+                          "costs": []
+                        }
+                      ],
+                      "units": [],
+                      "starting_buildings": [
+                        {
+                          "id": "park",
+                          "type": "attraction",
+                          "side": "player",
+                          "x": 4,
+                          "y": 2
+                        },
+                        {
+                          "id": "cafe",
+                          "type": "snackbar",
+                          "side": "player",
+                          "x": 7,
+                          "y": 2
+                        }
+                      ],
+                      "starting_units": [],
+                      "protect": "park",
+                      "goal": {
+                        "kind": "management",
+                        "metric": "served",
+                        "amount": 20
+                      },
+                      "management": {
+                        "currency": "cash",
+                        "exit": {
+                          "x": 0,
+                          "y": 4
+                        },
+                        "profiles": [
+                          {
+                            "id": "family",
+                            "label": "Familie",
+                            "budget": 1000,
+                            "patience_ticks": 1200,
+                            "move_ticks": 1,
+                            "min_bind_ticks": 20,
+                            "max_visits": 1,
+                            "needs": [
+                              {
+                                "id": "fun",
+                                "initial": 100,
+                                "max": 100,
+                                "rate": 1,
+                                "weight": 3
+                              },
+                              {
+                                "id": "food",
+                                "initial": 100,
+                                "max": 100,
+                                "rate": 1,
+                                "weight": 3
+                              }
+                            ],
+                            "no_offer": "leave",
+                            "group_policy": "together",
+                            "prefer": [
+                              "ride"
+                            ]
+                          }
+                        ],
+                        "arrivals": [
+                          {
+                            "id": "families",
+                            "profile": "family",
+                            "entry": {
+                              "x": 0,
+                              "y": 3
+                            },
+                            "start_tick": 1,
+                            "every_ticks": 10,
+                            "groups": 90,
+                            "size": 1,
+                            "site": "branch"
+                          }
+                        ],
+                        "offers": [
+                          {
+                            "id": "ride",
+                            "label": "Rundfahrt",
+                            "site": "park",
+                            "entry": {
+                              "x": 4,
+                              "y": 3
+                            },
+                            "price": 100,
+                            "capacity": 10,
+                            "servers": 4,
+                            "max_queue": 100,
+                            "duration_ticks": 5,
+                            "min_batch": 9,
+                            "departure_ticks": 1,
+                            "tags": [
+                              "ride"
+                            ],
+                            "fulfill": [
+                              {
+                                "need": "fun",
+                                "amount": 100
+                              }
+                            ],
+                            "quality": 90
+                          }
+                        ],
+                        "max_active": 100,
+                        "analytics": {
+                          "detail": "statistical",
+                          "period_ticks": 100,
+                          "backlog_groups": 1000
+                        },
+                        "market": {
+                          "period_ticks": 100,
+                          "competitors": [
+                            {
+                              "id": "rival",
+                              "label": "Eckladen",
+                              "arrival": "families",
+                              "price": 200,
+                              "quality": 60,
+                              "capital": 1000,
+                              "cost": 50,
+                              "capacity": 8
+                            }
+                          ],
+                          "franchises": [
+                            {
+                              "id": "license",
+                              "label": "Lizenz",
+                              "offers": [
+                                "ride"
+                              ],
+                              "royalty_percent": 10,
+                              "period_fee": 20
+                            }
+                          ],
+                          "managers": [
+                            {
+                              "id": "manager",
+                              "label": "Filialleitung",
+                              "site": "branch",
+                              "offer": "ride",
+                              "budget": 20,
+                              "adjust_cost": 5,
+                              "every_ticks": 20,
+                              "min_price": 50,
+                              "max_price": 300,
+                              "step": 10,
+                              "target_queue": 5
+                            }
+                          ]
+                        }
+                      },
+                      "operations": {
+                        "sites": [
+                          {
+                            "id": "branch",
+                            "label": "Filiale",
+                            "buildings": [
+                              "park"
+                            ],
+                            "demand": 100
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
         "management_analytics": {
           "operations": [
             {

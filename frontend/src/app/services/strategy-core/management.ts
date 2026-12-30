@@ -1,3 +1,4 @@
+import {isMarketConfig,initialMarket,cloneMarket,marketTakes,accrueFranchise,readMarket,type ManagementMarketConfig,type ManagementMarketState} from './management-market';
 import {initialAnalytics,cloneAnalytics,analyticsPeriod,demandGroups,readAnalytics,type ManagementAnalytics,type ManagementAnalyticsConfig} from './management-analytics';
 import {civilGround} from './operations.shared';
 import type {Material} from '../../models/economy.types';
@@ -26,7 +27,7 @@ export interface ManagementOffer {
 }
 export interface ManagementContract {id:string;label:string;direction:'income'|'cost';amount:number;due_tick:number;requires_served?:number}
 export interface ManagementConfig {
-  analytics?:ManagementAnalyticsConfig;currency:string;profiles:VisitorProfile[];arrivals:VisitorArrival[];offers:ManagementOffer[];
+  market?:ManagementMarketConfig;analytics?:ManagementAnalyticsConfig;currency:string;profiles:VisitorProfile[];arrivals:VisitorArrival[];offers:ManagementOffer[];
   tickets?:ManagementTicket[];reservations?:ManagementReservation[];contracts?:ManagementContract[];
   max_active?:number;decision_ticks?:number;path_capacity?:number;zones?:{id:string;cells:Cell[]}[];exit:Cell;
 }
@@ -50,7 +51,7 @@ export interface ManagementOfferState {open:boolean;price:number;served:number;l
 export interface ManagementEntry {ref:string;tick:number;kind:'income'|'expense'|'refund'|'obligation'|'release';amount:number;site:string}
 export interface ManagementRefund {site:string;materials:Material[]}
 export interface ManagementState {
-  analytics?:ManagementAnalytics;version:1;nextId:number;nextGroup:number;nextJob:number;arrivals:Record<string,number>;visitors:Visitor[];jobs:ServiceJob[];
+  market?:ManagementMarketState;analytics?:ManagementAnalytics;version:1;nextId:number;nextGroup:number;nextJob:number;arrivals:Record<string,number>;visitors:Visitor[];jobs:ServiceJob[];
   offers:Record<string,ManagementOfferState>;tickets:Record<string,ManagementBooking>;reservations:Record<string,number>;
   contracts:Record<string,'open'|'done'|'blocked'>;refunds:ManagementRefund[];ledger:ManagementEntry[];
   arrived:number;departed:number;denied:number;served:number;revenue:number;expenses:number;refunded:number;satisfaction:number;ledgerCount:number;
@@ -119,19 +120,20 @@ export function isManagementConfig(c:C):boolean{
   if(d.analytics){const a=d.analytics;if(!object(a)||!integer(a.period_ticks,20,6000)||!integer(a.backlog_groups??1000,1,10000)||!integer(a.reputation_weight??0,0,100)||a.detail&&!['individual','grouped','statistical'].includes(a.detail)||
     a.windows!==undefined&&!rows<NonNullable<ManagementAnalyticsConfig['windows']>[number]>(a.windows,0,24,w=>integer(w.start_tick,0,c.duration_ticks)&&integer(w.end_tick,w.start_tick,c.duration_ticks)&&integer(w.percent,0,300)&&(!w.arrival||d.arrivals.some(x=>x.id===w.arrival)))||
     a.campaigns!==undefined&&(!rows<NonNullable<ManagementAnalyticsConfig['campaigns']>[number]>(a.campaigns,0,12,w=>id(w.id)&&text(w.label)&&integer(w.cost,1,10000000)&&integer(w.duration_ticks,20,6000)&&integer(w.boost_percent,1,200)&&(!w.arrival||d.arrivals.some(x=>x.id===w.arrival)))||!unique(a.campaigns)))return false;}
+  if(!isMarketConfig(c,d))return false;
   if(d.arrivals.some(a=>!d.offers.some(o=>pathTo(a.entry,o.entry,p=>startPassable(c,p),c.columns*c.rows))))return false;
   if((c.goal.kind as string)==='management'){const g=c.goal as {metric?:string;amount?:number;resource?:string;destination?:string};return !g.resource&&!g.destination&&['served','revenue','arrived','contracts','satisfaction'].includes(g.metric??'')&&integer(g.amount,1,g.metric==='satisfaction'?100:10000000);}
   return true;
 }
 export function initialManagement(c:C):ManagementState{
   const d=c.management!;
-  return {...(d.analytics?{analytics:initialAnalytics(d.arrivals.map(a=>a.id),d.offers.map(o=>o.id))}:{}),version:1,nextId:1,nextGroup:1,nextJob:1,arrivals:Object.fromEntries(d.arrivals.map(a=>[a.id,0])),visitors:[],jobs:[],
+  return {...(d.market?{market:initialMarket(d.market)}:{}),...(d.analytics?{analytics:initialAnalytics(d.arrivals.map(a=>a.id),d.offers.map(o=>o.id))}:{}),version:1,nextId:1,nextGroup:1,nextJob:1,arrivals:Object.fromEntries(d.arrivals.map(a=>[a.id,0])),visitors:[],jobs:[],
     offers:Object.fromEntries(d.offers.map(o=>[o.id,{open:o.open??true,price:o.price,served:0,lastWait:0,blocked:null}])),
     tickets:Object.fromEntries((d.tickets??[]).map(t=>[t.id,{sold:0,used:0}])),reservations:Object.fromEntries((d.reservations??[]).map(r=>[r.id,0])),
     contracts:Object.fromEntries((d.contracts??[]).map(r=>[r.id,'open'])),refunds:[],ledger:[],arrived:0,departed:0,denied:0,served:0,revenue:0,expenses:0,refunded:0,satisfaction:0,ledgerCount:0};
 }
 function clone(m:ManagementState):ManagementState{
-  return {...m,...(m.analytics?{analytics:cloneAnalytics(m.analytics)}:{}),arrivals:{...m.arrivals},visitors:m.visitors.map(v=>({...v,needs:[...v.needs],tickets:v.tickets.map(t=>({...t})),zones:[...v.zones]})),
+  return {...m,...(m.market?{market:cloneMarket(m.market)}:{}),...(m.analytics?{analytics:cloneAnalytics(m.analytics)}:{}),arrivals:{...m.arrivals},visitors:m.visitors.map(v=>({...v,needs:[...v.needs],tickets:v.tickets.map(t=>({...t})),zones:[...v.zones]})),
     jobs:m.jobs.map(j=>({...j,visitors:[...j.visitors],materials:j.materials.map(r=>({...r}))})),offers:Object.fromEntries(Object.entries(m.offers).map(([k,o])=>[k,{...o}])),
     tickets:Object.fromEntries(Object.entries(m.tickets).map(([k,t])=>[k,{...t}])),reservations:{...m.reservations},contracts:{...m.contracts},refunds:[...m.refunds],ledger:[...m.ledger]};
 }
@@ -214,6 +216,7 @@ function spawn(c:C,s:S,d:ManagementConfig,m:ManagementState):void{
     m.arrivals[arrival.id]=done+1;
     const groups=a&&conf?demandGroups(a,conf,arrival.id,s.tick,arrival.size,!!arrival.reservation,c.operations?.sites?.find(site=>site.id===arrival.site)?.demand??100):1;
     for(let n=0;n<groups;n++){
+      if(marketTakes(c,d,s,m,arrival))continue;
       const statistical=!!a&&conf?.detail==='statistical'&&!arrival.reservation;
       if(canAdmit(arrival)&&(!statistical||!a!.pending.length)){admit(arrival);continue;}
       if(statistical&&a!.pending.reduce((sum,p)=>sum+p.groups,0)<(conf!.backlog_groups??1000)){
@@ -349,6 +352,7 @@ function completeJob(c:C,s:S,d:ManagementConfig,m:ManagementState,job:ServiceJob
     v.phase='seek';v.target=null;v.avoidOffer=null;v.visits++;v.nextDecision=s.tick+1;v.idleSince=s.tick;v.reason='served';
     m.served+=v.size;m.satisfaction+=(offer.quality??50)*v.size;
   }
+  accrueFranchise(d,m,offer.id,job.paid);
   m.revenue+=job.paid;m.offers[offer.id].served+=job.places;
   if(m.analytics&&d.analytics){const a=m.analytics;a.offers[offer.id].served+=job.places;a.offers[offer.id].revenue+=job.paid;a.reputation=Math.floor(m.satisfaction/Math.max(1,m.served));}
   journal(m,{ref:'service-'+job.id,tick:s.tick,kind:'income',amount:job.paid,site:offer.site});
@@ -427,6 +431,29 @@ function contract(c:C,s:StrategyState,d:ManagementConfig,m:ManagementState,key:s
   m.contracts[key]='done';journal(m,{ref:'contract-'+key,tick:s.tick,kind:row.direction==='income'?'income':'expense',amount:row.amount,site:key});
   return {...s,resources:{...s.resources,[d.currency]:(s.resources[d.currency]??0)+(row.direction==='income'?row.amount:-row.amount)}};
 }
+function setOffer(m:ManagementState,o:ManagementOffer,open:boolean,price:number):boolean{
+  if(m.jobs.some(j=>j.offer===o.id)&&price!==m.offers[o.id].price)return false;
+  m.offers[o.id]={...m.offers[o.id],open,price:o.ticket_sale?o.price:price};return true;
+}
+function advanceMarket(s:S,d:ManagementConfig,m:ManagementState):StrategyState{
+  const state=m.market,conf=d.market;if(!state||!conf)return s;
+  let cash=s.resources[d.currency]??0;
+  const period=Math.floor(s.tick/conf.period_ticks);
+  if(period!==state.period){state.period=period;for(const x of Object.values(state.competitors))x.periodServed=0;}
+  for(const agreement of conf.franchises??[]){
+    const f=state.franchises[agreement.id];if(period>f.period){f.due+=(period-f.period)*agreement.period_fee;f.period=period;}
+    const paid=Math.min(cash,f.due);if(paid){f.due-=paid;f.paid+=paid;cash-=paid;m.expenses+=paid;journal(m,{ref:'franchise-'+agreement.id+'-'+s.tick,tick:s.tick,kind:'expense',amount:paid,site:agreement.id});}
+  }
+  for(const manager of conf.managers??[]){
+    const r=state.managers[manager.id];if(s.tick<r.next)continue;r.next=s.tick+manager.every_ticks;
+    const o=d.offers.find(o=>o.id===manager.offer)!;const current=m.offers[o.id];
+    if(!current.open||!active(s,o)||r.spent+manager.adjust_cost>manager.budget||cash<manager.adjust_cost)continue;
+    const waiting=queueSize(m,o),price=Math.max(manager.min_price,Math.min(manager.max_price,current.price+(waiting>manager.target_queue?manager.step:waiting<manager.target_queue?-manager.step:0)));
+    if(price===current.price||!setOffer(m,o,true,price))continue;
+    r.spent+=manager.adjust_cost;r.changes++;cash-=manager.adjust_cost;m.expenses+=manager.adjust_cost;journal(m,{ref:'manager-'+manager.id+'-'+s.tick,tick:s.tick,kind:'expense',amount:manager.adjust_cost,site:o.site});
+  }
+  return cash===(s.resources[d.currency]??0)?s:{...s,resources:{...s.resources,[d.currency]:cash}};
+}
 export function advanceManagement(c:C,s:S,adapter:ManagementAdapter=defaultManagementAdapter):S{
   const d=c.management;if(!d||!s.management)return s;
   const m=clone(s.management);
@@ -436,6 +463,7 @@ export function advanceManagement(c:C,s:S,adapter:ManagementAdapter=defaultManag
   spawn(c,s,d,m);advanceVisitors(c,{...next,management:m},d,m,adapter);
   next=startJobs(c,{...next,management:m},d,m,adapter);
   for(const row of d.contracts??[]){const result=contract(c,next,d,m,row.id);if(result)next=result;}
+  next=advanceMarket(next,d,m);
   if(period){period.served+=m.served-before.served;period.revenue+=m.revenue-before.revenue;period.expense+=m.expenses-before.expense;period.refund+=m.refunded-before.refund;}
   return {...next,management:m};
 }
@@ -451,8 +479,7 @@ export function managementCommand(c:C,s:S,cmd:ManagementCommand,adapter:Manageme
   }
   if(cmd.kind==='management_offer'){
     const o=d.offers.find(o=>o.id===cmd.offer);if(!o||typeof cmd.open!=='boolean'||!integer(cmd.price,0,100000))return {ok:false,reason:'unknown'};
-    if(m.jobs.some(j=>j.offer===o.id)&&cmd.price!==m.offers[o.id].price)return {ok:false,reason:'service_active'};
-    m.offers[o.id]={...m.offers[o.id],open:cmd.open,price:o.ticket_sale?o.price:cmd.price};return {ok:true,state:{...s,management:m}};
+    if(!setOffer(m,o,cmd.open,cmd.price))return {ok:false,reason:'service_active'};return {ok:true,state:{...s,management:m}};
   }
   if(cmd.kind==='management_cancel'){
     const job=m.jobs.find(j=>j.id===cmd.job);if(!job)return {ok:false,reason:'unknown'};
@@ -477,6 +504,7 @@ export function managementWaits(c:C,s:S,adapter:ManagementAdapter=defaultManagem
 export function readManagement(value:unknown,c?:C):value is ManagementState{
   if(!object(value)||value['version']!==1)return false;
   const m=value as unknown as ManagementState;
+  if(m.market?!readMarket(m.market,c?.management?.market)||!!c&&!c.management?.market:!!c?.management?.market)return false;
   if(m.analytics?!readAnalytics(m.analytics,c?.management?.arrivals.map(a=>a.id),c?.management?.offers.map(o=>o.id),c?.management?.analytics?.campaigns?.map(c=>c.id)):!!c?.management?.analytics)return false;
   const nat=(n:unknown,max=1000000000)=>integer(n,0,max);
   if(![m.nextId,m.nextGroup,m.nextJob].every(n=>integer(n,1,10000000))||
@@ -499,7 +527,7 @@ export function readManagement(value:unknown,c?:C):value is ManagementState{
   if(!rows<ManagementEntry>(m.ledger,0,120,r=>typeof r.ref==='string'&&r.ref.length<=100&&nat(r.tick,6000)&&['income','expense','refund','obligation','release'].includes(r.kind)&&nat(r.amount,10000000)&&id(r.site))||
     !rows<ManagementRefund>(m.refunds,0,160,r=>id(r.site)&&rows<Material>(r.materials,1,6,p=>id(p.resource_id)&&integer(p.amount,1,10000000)))||m.ledgerCount<m.ledger.length)return false;
   if(c&&m.analytics){const d=c.management!;const pending=m.analytics.pending.reduce((n,p)=>n+p.groups*(d.arrivals.find(a=>a.id===p.arrival)?.size??0),0);
-    if(m.analytics.demand!==m.arrived+m.denied+pending||m.analytics.pending.some(p=>d.arrivals.find(a=>a.id===p.arrival)?.reservation)||m.analytics.pending.reduce((n,p)=>n+p.groups,0)>(d.analytics?.backlog_groups??1000))return false;}
+    if(m.analytics.demand!==m.arrived+m.denied+pending+(m.market?.external??0)||m.analytics.pending.some(p=>d.arrivals.find(a=>a.id===p.arrival)?.reservation)||m.analytics.pending.reduce((n,p)=>n+p.groups,0)>(d.analytics?.backlog_groups??1000))return false;}
   if(c){const d=c.management;if(!d||m.visitors.length>(d.max_active??100)||
     m.visitors.some(v=>!d.profiles.some(p=>p.id===v.profile&&p.needs.length===v.needs.length&&p.needs.every((n,i)=>v.needs[i]<=n.max))||
       v.target&&!d.offers.some(o=>o.id===v.target)||v.tickets.some(t=>!d.tickets?.some(x=>x.id===t.id)))||

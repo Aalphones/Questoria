@@ -10,6 +10,7 @@
       <button (click)="section.set('offers')" [attr.aria-pressed]="section()==='offers'" aria-label="Stationen">🎡</button>
       <button (click)="section.set('tickets')" [attr.aria-pressed]="section()==='tickets'" aria-label="Tickets und Reservierungen">🎟</button>
       <button (click)="section.set('finance')" [attr.aria-pressed]="section()==='finance'" aria-label="Finanzen und Verträge">◈</button>
+      @if(model().market){<button (click)="section.set('market')" [attr.aria-pressed]="section()==='market'" aria-label="Markt und Filialen">◉</button>}
       @if(model().analytics){<button (click)="section.set('demand')" [attr.aria-pressed]="section()==='demand'" aria-label="Nachfrage und Werbung">▥</button>}
     </nav>
     @if(section()==='offers'){
@@ -40,6 +41,13 @@
         @for(t of data().tickets??[];track t.id){<div class="ticket"><i>🎟</i><strong>{{t.label}}</strong><span>{{model().tickets[t.id].sold}}/{{t.quota}} · ✓ {{model().tickets[t.id].used}}</span><progress [value]="model().tickets[t.id].sold" [max]="t.quota"></progress></div>}
         @for(r of data().reservations??[];track r.id){<div class="ticket"><i>◷</i><strong>{{offerLabel(r.offer)}}</strong><span>{{model().reservations[r.id]}}/{{r.places}}</span><progress [value]="model().reservations[r.id]" [max]="r.places"></progress></div>}
       </div>
+    }@else if(section()==='market'){
+      @if(model().market;as m){
+        <div class="finance"><span><small>Nachfrageanteil</small><strong>{{marketShare()}}%</strong><progress [value]="marketShare()" max="100"></progress></span><span><small>Eigene Nachfrage</small><strong>{{m.player}}</strong></span><span><small>Konkurrenz</small><strong>{{m.external}}</strong></span></div>
+        <div class="finance">@for(r of data().market?.competitors??[];track r.id){<span><small>{{r.label}}</small><strong>♟ {{m.competitors[r.id].served}}</strong><small>◈ {{money(m.competitors[r.id].revenue)}} extern</small><progress [value]="m.competitors[r.id].periodServed" [max]="r.capacity"></progress></span>}</div>
+        <div class="finance">@for(r of data().market?.franchises??[];track r.id){<span><small>{{r.label}} · {{r.royalty_percent}}%</small><strong>−{{money(m.franchises[r.id].paid)}}</strong><small>{{money(m.franchises[r.id].due)}} offen</small></span>}</div>
+        <div class="finance">@for(r of data().market?.managers??[];track r.id){<span><small>{{r.label}} · {{offerLabel(r.offer)}}</small><strong>◈ {{money(model().offers[r.offer].price)}}</strong><small>{{m.managers[r.id].changes}} Änderungen · {{money(r.budget-m.managers[r.id].spent)}} Budget</small></span>}</div>
+      }
     }@else if(section()==='demand'){
       @if(model().analytics;as a){
         <div class="finance"><span><small>Nachfrage</small><strong>{{a.demand}}</strong></span><span><small>Einlass</small><strong>{{model().arrived}}</strong></span><span><small>Reputation</small><strong>{{a.reputation}}%</strong><progress [value]="a.reputation" max="100"></progress></span><span><small>Kein Einlass</small><strong>{{model().denied}}</strong></span></div>

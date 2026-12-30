@@ -14,7 +14,7 @@ export class ManagementPanel{
   readonly adapter=input<ManagementAdapter>();
   readonly order=output<ManagementOrder>();
   private readonly content=inject(ContentService);
-  protected readonly section=signal<'offers'|'finance'|'tickets'|'demand'>('offers');
+  protected readonly section=signal<'offers'|'finance'|'tickets'|'demand'|'market'>('offers');
   protected readonly selected=signal<string|null>(null);
   protected readonly data=computed(()=>this.config().management!);
   protected readonly model=computed(()=>this.state().management!);
@@ -22,6 +22,7 @@ export class ManagementPanel{
   protected readonly offer=computed(()=>this.data().offers.find(o=>o.id===this.selected())??this.data().offers[0]);
   protected readonly jobs=computed(()=>this.model().jobs.filter(j=>j.offer===this.offer()?.id));
   protected readonly pendingCount=computed(()=>this.model().analytics?.pending.reduce((n,p)=>n+p.groups,0)??0);
+  protected readonly marketShare=computed(()=>{const m=this.model().market;return m&&m.player+m.external?Math.round(m.player/(m.player+m.external)*100):0;});
   protected readonly guestCount=computed(()=>this.model().visitors.reduce((n,v)=>n+v.size,0));
   protected readonly metric=computed(()=>{const goal=this.config().goal as {metric?:ManagementMetric};return managementMetric(this.state(),goal.metric??'served');});
   protected url(name:string|undefined):string|null{return name?this.content.assetUrl(this.context(),name):null;}

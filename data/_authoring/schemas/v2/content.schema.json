@@ -24956,6 +24956,198 @@
     "strategy_management_config": {
       "type": "object",
       "properties": {
+        "market": {
+          "type": "object",
+          "properties": {
+            "period_ticks": {
+              "type": "integer",
+              "minimum": 20,
+              "maximum": 6000
+            },
+            "competitors": {
+              "type": "array",
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "arrival": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                  },
+                  "price": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000
+                  },
+                  "quality": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "capacity": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000
+                  },
+                  "capital": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000000
+                  },
+                  "cost": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000
+                  }
+                },
+                "required": [
+                  "id",
+                  "label",
+                  "arrival",
+                  "price",
+                  "quality",
+                  "capacity",
+                  "capital",
+                  "cost"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "franchises": {
+              "type": "array",
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "offers": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 24,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                    }
+                  },
+                  "royalty_percent": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "period_fee": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  }
+                },
+                "required": [
+                  "id",
+                  "label",
+                  "offers",
+                  "royalty_percent",
+                  "period_fee"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "managers": {
+              "type": "array",
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "site": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                  },
+                  "offer": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                  },
+                  "budget": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000000
+                  },
+                  "adjust_cost": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000
+                  },
+                  "every_ticks": {
+                    "type": "integer",
+                    "minimum": 20,
+                    "maximum": 6000
+                  },
+                  "min_price": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  "max_price": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  "step": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000
+                  },
+                  "target_queue": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 160
+                  }
+                },
+                "required": [
+                  "id",
+                  "label",
+                  "site",
+                  "offer",
+                  "budget",
+                  "adjust_cost",
+                  "every_ticks",
+                  "min_price",
+                  "max_price",
+                  "step",
+                  "target_queue"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "period_ticks"
+          ],
+          "additionalProperties": false
+        },
         "analytics": {
           "type": "object",
           "properties": {

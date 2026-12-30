@@ -25,6 +25,7 @@ final class StrategyManagementRules
         $profiles = VariantRules::unique($management['profiles'], 'id', "$where/profiles");
         $arrivals = VariantRules::unique($management['arrivals'], 'id', "$where/arrivals");
         $offers = VariantRules::unique($management['offers'], 'id', "$where/offers");
+        StrategyMarketRules::check($config, "$where/market", $arrivals, $offers);
         $tickets = VariantRules::unique($management['tickets'] ?? [], 'id', "$where/tickets");
         $reservations = VariantRules::unique($management['reservations'] ?? [], 'id', "$where/reservations");
         $zones = VariantRules::unique($management['zones'] ?? [], 'id', "$where/zones");
