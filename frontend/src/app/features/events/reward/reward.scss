@@ -15,6 +15,9 @@
     inline-size: min(100%, var(--size-document-inline));
     max-block-size: 100%;
     overflow: auto;
+    touch-action: pan-y;
+    overscroll-behavior: contain;
+    min-block-size: 0;
     position: relative;
     padding: var(--space-8) var(--space-6);
     border-radius: var(--look-radius);
@@ -145,4 +148,14 @@
 @media (prefers-reduced-motion: reduce) {
   .reward__pedestal, .reward__halo, .reward__spark { animation: none; }
   .reward__spark { display: none; }
+}
+
+@media (max-width: 600px), (max-height: 480px) {
+  .reward {
+    &__card { padding: var(--space-3); gap: var(--space-2); }
+    &__title { font-size: clamp(1.25rem, 5vw, var(--font-size-title)); }
+    &__image { max-block-size: min(var(--size-reward-image), 30dvh); }
+    &__pedestal { padding: var(--space-1); }
+    &__message { gap: var(--space-2); p { font-size: var(--font-size-body); } }
+  }
 }

@@ -114,6 +114,8 @@
     align-self: stretch;
     min-inline-size: 0;
     overflow: auto;
+    touch-action: pan-y;
+    overscroll-behavior: contain;
     padding: var(--space-2);
     border: 0;
     border-radius: var(--look-radius);
@@ -123,8 +125,6 @@
     font-size: var(--font-size-frame-text);
     text-align: start;
     overflow-wrap: anywhere;
-    cursor: pointer;
-
     &:focus-visible {
       @include frame.focus;
     }
@@ -236,4 +236,24 @@
 @media (prefers-reduced-motion: reduce) {
   .dialog__figure--talking qst-image-slot, .dialog__utterance { animation: none; }
   .dialog__figure { translate: none; transition: none; }
+}
+
+/* Mobile: Only explicit navigation advances the story; keep the text scrollable. */
+@media (pointer: coarse), (max-width: 600px) {
+  .dialog {
+    &__advance { display: none; }
+    &__controls {
+      inset-inline: max(var(--size-frame-inline), env(safe-area-inset-left)) max(var(--size-frame-inline), env(safe-area-inset-right));
+      inset-block-end: max(var(--size-frame-block-end), env(safe-area-inset-bottom));
+      justify-content: space-between;
+      gap: var(--space-1);
+      padding: var(--space-1);
+    }
+    &__nav { min-inline-size: 44px; min-block-size: 44px; }
+    &__bubble {
+      --bubble-top: max(var(--size-frame-menu-block-start), 12%);
+      max-block-size: max(3.2rem, calc(100% - var(--bubble-top) - 5.5rem - env(safe-area-inset-bottom)));
+    }
+    &__position { min-inline-size: 2rem; }
+  }
 }

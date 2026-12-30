@@ -1,6 +1,6 @@
 :host {
   display: grid;
-  grid-template-rows: 1fr auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--size-frame-gap);
   min-inline-size: 0;
@@ -15,6 +15,9 @@
   inline-size: min(58rem, 100%);
   max-block-size: 100%;
   overflow: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  min-block-size: 0;
   padding: var(--space-4);
   border-radius: var(--look-radius);
   text-align: center;
@@ -87,39 +90,6 @@
   color: var(--look-on-primary);
   border: .25rem double currentColor;
 }
-.panel__uncover {
-  display: grid;
-  position: absolute;
-  inset: 0;
-  place-items: end center;
-  padding: var(--space-3);
-  z-index: 1;
-  background: transparent;
-  border: 0;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  span {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-block-size: var(--size-frame-side);
-    padding-inline: var(--space-4);
-    border-radius: var(--look-radius);
-    background: var(--look-primary);
-    color: var(--look-on-primary);
-    box-shadow: var(--shadow-md);
-    font-weight: 700;
-  }
-  &:focus-visible { outline: .18rem solid currentColor; outline-offset: -.3rem; }
-}
-.panel--covered:has(.panel__uncover) {
-  padding-block-end: calc(var(--size-frame-side) + var(--space-5));
-}
-.panel--covered:has(.panel__uncover):hover .tile__seal {
-  translate: 0 -.22rem;
-  transition: translate var(--duration-enter) var(--easing-standard);
-}
 .panel--revealed .items[data-animation='flip'] { animation: none; }
 .panel--revealed .items[data-animation='flip'] .tile {
   animation: cardReveal var(--duration-map-view) var(--easing-standard) both;
@@ -165,3 +135,12 @@
 @keyframes flip { from { transform: rotateY(90deg); } }
 @keyframes spin { from { transform: rotate(1turn) scale(.25); } }
 @keyframes pop { from { transform: scale(.75); } 75% { transform: scale(1.05); } }
+
+@media (max-width: 600px), (max-height: 480px) {
+  .panel { padding: var(--space-2); }
+  .items { gap: var(--space-2); }
+  .tile { padding: var(--space-2); }
+  .tile img { max-block-size: min(8rem, 24dvh); }
+  [data-layout='cards'] .tile { min-block-size: min(7rem, 24dvh); }
+  .actions { justify-content: flex-start; }
+}

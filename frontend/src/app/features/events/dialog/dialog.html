@@ -27,7 +27,7 @@
 <button type="button" class="dialog__advance" aria-label="Weiter" (click)="next()"></button>
 
 <div class="dialog__bubble" [class.dialog__bubble--right]="isSpeakingRight()" [style.--bubble-drop]="bubbleDrop()">
-  <button type="button" class="dialog__line" (click)="next()">
+  <div class="dialog__line" tabindex="0">
     <span class="dialog__copy" aria-live="polite">
       @for (step of [lineProgress().current]; track step) {
         <span class="dialog__utterance">
@@ -36,9 +36,7 @@
         </span>
       }
     </span>
-    <span class="dialog__cue" aria-hidden="true">{{ atEnd() ? '✓' : '▸' }}</span>
-    <span class="visually-hidden">Weiter</span>
-  </button>
+  </div>
   @if (lineText(); as line) {
     <qst-read-aloud-button [text]="line" [audioUrl]="audioUrl()" [replay]="true" />
   }
