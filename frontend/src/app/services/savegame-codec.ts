@@ -163,12 +163,12 @@ function readInteraction(value: unknown) {
         return [key, readClimb(field)] as const;
       case 'placements':
         return [key, dictionary(field, id)] as const;
-      case 'matchedPairs':
       case 'firstMultiPick':
         check(Array.isArray(field) && field.length<=12 &&
           field.every(index=>typeof index==='number'&&Number.isInteger(index)&&index>=0&&index<12) &&
           new Set(field).size===field.length);
         return [key,field.map(count)] as const;
+      case 'matchedPairs':
       case 'pickedIndexes':
       case 'foundIndexes':
       case 'exploredTargets':
