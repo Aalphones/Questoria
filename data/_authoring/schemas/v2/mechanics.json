@@ -1305,7 +1305,7 @@
     "interaction_scene": {
       "since": 2,
       "placement": "inline",
-      "summary": "Mitmach- und Prozessszenen: Werkzeuge antippen, verschieben, halten oder streichen; Zustände, lokale Masken, mehrstufige Zutaten/Rezepte und animierte Reaktionen.",
+      "summary": "Mitmach- und Prozessszenen: Werkzeuge antippen, verschieben, halten oder streichen; Zustände, lokale Masken, mehrstufige Zutaten/Rezepte und animierte Reaktionen. Wiederverwendbare Motion-Rezepte für dekorative Ebenen und lokales Aktionsfeedback.",
       "combines": [
         "Belohnungen und Dialog/Erzählung als separate Events, Prozess- und freie Pflegeszenen nutzen dieselbe Runtime."
       ],
@@ -1314,7 +1314,8 @@
         "gesture stroke zählt eindeutige Zellen einer 6×6-Maske. goal 1–36, sonst 28. Masken der identischen Fläche können beim Spülen lokal entfernt werden. Andere Gesten zählen erfolgreiche Kontakte; hold zählt je 180ms; goal 1–20.",
         "after benennt abgeschlossene Aktionen, requires Mindestzustände; changes sind atomare add/set-Regeln mit Variablen-Grenzen, dadurch Zutatenverbrauch und alternative Prozesse. Kein Skriptcode.",
         "Reaktion/idle: bis zu 24 eigene Sprite-Frames in gleicher Box. attachments folgen optionalen benannten Frame-Ankern. Auswahl+Anwenden erreichbar ohne Drag; Hilfe, Undo; optional Überspringen und freier Abschluss ohne Wertung. Nur objektive Prozesse können optional scored:true ohne Überspringen nutzen; Hilfe und Motorik bleiben straflos.",
-        "Ausgaben action_ids (Textliste, Content-Reihenfolge), finished_actions, state_values (Zahlenliste, variables-Reihenfolge), solved und skipped stehen mit outputs zur Verfügung. Optional dauerhafte weltweite Begleiterinstanz außerhalb des Missionslaufs und Buchseiten-Einbettung sind noch nicht Teil dieses Eventtyps."
+        "Ausgaben action_ids (Textliste, Content-Reihenfolge), finished_actions, state_values (Zahlenliste, variables-Reihenfolge), solved und skipped stehen mit outputs zur Verfügung. Optional dauerhafte weltweite Begleiterinstanz außerhalb des Missionslaufs und Buchseiten-Einbettung sind noch nicht Teil dieses Eventtyps.",
+        "V2: motion_id auf einer dekorativen, nicht mit Trefferbereichen überlappenden Ebene (keine attachments) animiert nur deren Bild. motion_id auf einer Aktion animiert das kurze visuelle Erfolgszeichen. get_animation_recipe/search_animation_recipes liefern registrierte oder built-in Rezepte. Pause und reduzierte Bewegung werden beachtet, Masken und Trefferbereiche bleiben unverändert."
       ],
       "examples": {
         "waschanlage": {
@@ -1345,6 +1346,15 @@
                               "y": 0.2,
                               "width": 0.76,
                               "height": 0.68
+                            },
+                            {
+                              "id": "flag",
+                              "sprite": "flag.png",
+                              "x": 0.01,
+                              "y": 0.01,
+                              "width": 0.1,
+                              "height": 0.12,
+                              "motion_id": "builtin_float"
                             }
                           ]
                         }
@@ -1383,7 +1393,8 @@
                             "height": 0.3
                           },
                           "gesture": "stroke",
-                          "effect": "foam"
+                          "effect": "foam",
+                          "motion_id": "builtin_wobble"
                         },
                         {
                           "id": "rinse",
@@ -3853,7 +3864,7 @@
     "reward": {
       "since": 1,
       "placement": "inline",
-      "summary": "Vollbild-Belohnung: Schatztruhe öffnen, Booster-Karten einzeln aufdecken oder Spotlight anzeigen; sichere bestehende Vergabe beim Missionsabschluss.",
+      "summary": "Vollbild-Belohnung: Schatztruhe öffnen, Booster-Karten einzeln aufdecken oder Spotlight anzeigen; sichere bestehende Vergabe beim Missionsabschluss. Optional wiederverwendbares Motion-Rezept für aufgedeckte Belohnungsbilder.",
       "combines": [
         "card_id oder reward_id aus einem Pool mit {\"$content\": {\"kind\": \"card\" bzw. \"reward\", \"id\"}} lesen.",
         "choice zieht aus card_ids und reward_ids (zusammen höchstens 50). pick random wählt aus Lauf, Schritt und Runde, listed nimmt den ersten Treffer der Liste. exclude_owned schließt vorhandene Karten und Pakete aus.",
@@ -3866,7 +3877,8 @@
         "Die Wahl aus choice wird gesichert, bevor sie angezeigt wird. Neuladen, Wiederholung und Gerätewechsel zeigen dieselbe Vergabe.",
         "Ist die Auswahl erschöpft, schließt der Schritt ohne Vergabe ab und zeigt eine entsprechende Meldung.",
         "Karte und Paket stehen nur im Content. Ein abweichender Wert aus dem Browser wird abgelehnt.",
-        "V2: presentation ermöglicht chest (Schatztruhe), booster (Kartenpack) oder spotlight (direkte Einzelansicht). Ohne Angabe öffnet ein Paket eine Truhe, eine einzelne Karte erscheint direkt. Booster nutzt die tatsächlichen card_ids des vergebenen Pakets. Keine neue Zufallsziehung, kein Bezahlen."
+        "V2: presentation ermöglicht chest (Schatztruhe), booster (Kartenpack) oder spotlight (direkte Einzelansicht). Ohne Angabe öffnet ein Paket eine Truhe, eine einzelne Karte erscheint direkt. Booster nutzt die tatsächlichen card_ids des vergebenen Pakets. Keine neue Zufallsziehung, kein Bezahlen.",
+        "V2: motion_id (z. B. builtin_wobble) animiert nur aufgedeckte Bilder/Symbole; keine Änderung von Truhenöffnung, Kartenauswahl, Trefferflächen oder Vergabe. Registrierte Rezepte zuvor in den Weltentwurf importieren."
       ],
       "examples": {
         "minimal": {
@@ -3882,7 +3894,8 @@
                   {
                     "type": "reward",
                     "config": {
-                      "card_id": "kompass"
+                      "card_id": "kompass",
+                      "motion_id": "builtin_wobble"
                     }
                   }
                 ]

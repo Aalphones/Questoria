@@ -1,3 +1,4 @@
+import {motionId} from '../../../services/motion/motion';
 import { RewardConfig } from '../../../models/content.types';
 
 const FIELDS = ['card_id', 'reward_id', 'choice'];
@@ -20,6 +21,7 @@ export function isRewardConfig(config: unknown): config is RewardConfig {
   if (FIELDS.filter((field: string) => (config as Record<string, unknown>)[field] !== undefined).length > 1) {
     return false;
   }
+  if ((config as Record<string,unknown>)['motion_id'] !== undefined && !motionId((config as Record<string,unknown>)['motion_id'])) return false;
   if (presentation !== undefined && presentation !== 'chest' && presentation !== 'booster' && presentation !== 'spotlight') return false;
   if (cardId !== undefined && !isId(cardId)) return false;
   if (rewardId !== undefined && !isId(rewardId)) return false;

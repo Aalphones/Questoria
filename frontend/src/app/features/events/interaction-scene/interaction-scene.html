@@ -1,4 +1,4 @@
-<section class="panel" [style.--scene-bg]="'url(' + url(scene().background) + ')'">
+<section class="panel" [class.panel--paused]="presentationPaused()" [style.--scene-bg]="'url(' + url(scene().background) + ')'">
     <header class="task-hud">
       @if (action(); as active) {
         <button type="button" class="task-label" (click)="promptOpen.set(!promptOpen())" [attr.aria-expanded]="promptOpen()" [attr.aria-label]="active.prompt">{{ active.label }} <span aria-hidden="true">ⓘ</span></button>
@@ -19,7 +19,7 @@
       <img class="layer" [src]="url(layerSprite(layer))" alt=""
         [style.left.%]="100 * layerPosition(layer).x" [style.top.%]="100 * layerPosition(layer).y"
         [style.width.%]="100 * layer.width" [style.height.%]="100 * layer.height"
-        [style.z-index]="layer.z ?? 0" [draggable]="false">
+        [style.z-index]="layer.z ?? 0" [qstMotion]="layer.motion_id" [motionCatalog]="context().motionCatalog" [draggable]="false">
     }
     @for (a of sceneActions(); track a.id) {
       @if (a.gesture === 'stroke' && (a.effect || a.mask)) {
@@ -65,7 +65,7 @@
     @if (feedback(); as fx) {
       @for (f of [fx]; track f.stamp) {
         <div class="action-feedback" [style.left.%]="f.x*100" [style.top.%]="f.y*100">
-          <span>✓</span><strong class="sr-only">{{ f.label }}</strong>
+          <span [qstMotion]="f.motion" [motionCatalog]="context().motionCatalog">✓</span><strong class="sr-only">{{ f.label }}</strong>
         </div>
       }
     }

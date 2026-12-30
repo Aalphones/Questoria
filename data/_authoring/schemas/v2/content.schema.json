@@ -2798,6 +2798,9 @@
         },
         "choice": {
           "$ref": "#/$defs/reward_choice"
+        },
+        "motion_id": {
+          "$ref": "#/$defs/motionId"
         }
       },
       "required": [],
@@ -7754,7 +7757,8 @@
                   },
                   "choice": {
                     "$ref": "#/$defs/reward_choice"
-                  }
+                  },
+                  "motion_id": {"$ref": "#/$defs/motionId"}
                 },
                 "required": [],
                 "not": {
@@ -15481,6 +15485,9 @@
                         "anchor"
                       ],
                       "additionalProperties": false
+                    },
+                    "motion_id": {
+                      "$ref": "#/$defs/motionId"
                     }
                   },
                   "required": [
@@ -15921,6 +15928,9 @@
               },
               "sound_asset_id": {
                 "$ref": "#/$defs/relativeMedia"
+              },
+              "motion_id": {
+                "$ref": "#/$defs/motionId"
               }
             },
             "required": [

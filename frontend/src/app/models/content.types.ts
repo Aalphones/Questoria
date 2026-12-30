@@ -693,6 +693,8 @@ export interface ImageSearchConfig {
 
 /** Die Konfiguration eines `reward`-Events (Abschnitt 5.2, inline). */
 export interface RewardConfig {
+  /** Optional purely visual recipe on the revealed award artwork. */
+  motion_id?: string;
   /** Rein visuelle Präsentation; keinerlei Änderung der Vergabe. */
   presentation?: 'chest' | 'booster' | 'spotlight';
   /** Karten-ID, die beim erfolgreichen Abschluss einmal in die Sammlung kommt. */

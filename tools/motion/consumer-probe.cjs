@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const esbuild=require('../../frontend/node_modules/esbuild');
+const result=esbuild.buildSync({stdin:{contents:`export * from './services/motion/motion';export * from './features/events/interaction-scene/interaction-scene.types';export * from './features/events/reward/reward.types';`,resolveDir:path.join(__dirname,'../../frontend/src/app'),loader:'ts'},bundle:true,write:false,platform:'node',format:'cjs'});
+const mod={exports:{}};new Function('module','exports',result.outputFiles[0].text)(mod,mod.exports);
+const {resolveMotion,sampleMotion,isInteractionConfig,isRewardConfig}=mod.exports;
+const m=require('../../data/_authoring/schemas/v2/mechanics.json').mechanics;
+const interaction=m.interaction_scene.examples.waschanlage.operations[0].definition.events[0].config;
+const reward=m.reward.examples.minimal.operations[0].definition.events[0].config;
+assert(isInteractionConfig(interaction));assert(isRewardConfig(reward));
+const invalid=structuredClone(interaction);invalid.scenes[0].layers[0].motion_id='builtin_float';assert(!isInteractionConfig(invalid));
+assert(!isRewardConfig({...reward,motion_id:'javascript:alert()'}));
+assert.notEqual(sampleMotion(resolveMotion(interaction.scenes[0].layers[1].motion_id),700).y,0);
+const recipe=resolveMotion(reward.motion_id);assert.notEqual(sampleMotion(recipe,400).rotation,0);
+assert.deepEqual(sampleMotion(recipe,400,true),{x:0,y:0,rotation:0,scale:1,opacity:1,brightness:1});
+assert.deepEqual(sampleMotion(recipe,10000),{x:0,y:0,rotation:0,scale:1,opacity:1,brightness:1});
+console.log('PASS: shared motion recipe examples, actual guard checks, reduced motion and finite recipe completion.');

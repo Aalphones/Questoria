@@ -1,3 +1,4 @@
+import {motionId} from '../../../services/motion/motion';
 export interface Region {
   readonly x: number;
   readonly y: number;
@@ -17,6 +18,7 @@ export interface StateVariable {
 export interface SceneLayer extends Region {
   readonly id: string;
   readonly sprite: string;
+  readonly motion_id?: string;
   readonly when?: Condition;
   readonly z?: number;
   readonly idle?: Clip;
@@ -67,6 +69,7 @@ export interface Action {
   readonly mask_remove?: readonly string[];
   readonly mask?: { readonly sprite: string };
   readonly effect?: 'clean' | 'foam' | 'water' | 'sparkle' | 'dust' | 'feed';
+  readonly motion_id?: string;
   readonly success?: string;
   readonly feedback_asset_id?: string;
   readonly sound_asset_id?: string;
@@ -132,7 +135,7 @@ export function isInteractionConfig(value: unknown): value is InteractionConfig 
       !tools.every(tool => string(tool['label']) && (tool['sprite'] === undefined || string(tool['sprite']))) ||
       !scenes.every(scene => string(scene['label']) && string(scene['background']) &&
         unique(scene['layers'], 16) && scene['layers'].every(layer => region(layer) && string(layer['sprite']) &&
-          (layer['when'] === undefined || condition(layer['when'])) && (layer['idle'] === undefined || clip(layer['idle']))))) return false;
+          (layer['motion_id'] === undefined || motionId(layer['motion_id'])) && (layer['when'] === undefined || condition(layer['when'])) && (layer['idle'] === undefined || clip(layer['idle']))))) return false;
   for (const scene of scenes) {
     if (!Array.isArray(scene['layers'])) return false;
     for (const layer of scene['layers']) {
@@ -145,7 +148,7 @@ export function isInteractionConfig(value: unknown): value is InteractionConfig 
   }
   for (const action of actions) {
     const scene = scenes.find(item => action['scene'] === item.id);
-    if (!scene || (action['mask'] !== undefined && (!record(action['mask']) || !string(action['mask']['sprite']))) || !string(action['label']) || !string(action['prompt']) || !tools.some(t => t.id === action['tool']) ||
+    if (!scene || (action['motion_id'] !== undefined && !motionId(action['motion_id'])) || (action['mask'] !== undefined && (!record(action['mask']) || !string(action['mask']['sprite']))) || !string(action['label']) || !string(action['prompt']) || !tools.some(t => t.id === action['tool']) ||
         !region(action['zone']) || !['tap', 'drop', 'stroke', 'hold'].includes(String(action['gesture'])) ||
         (action['goal'] !== undefined && !integer(action['goal'], 1, action['gesture'] === 'stroke' ? 36 : 20)) ||
         (action['after'] !== undefined && (!Array.isArray(action['after']) || !action['after'].every(a =>
@@ -158,6 +161,17 @@ export function isInteractionConfig(value: unknown): value is InteractionConfig 
         (action['next_scene'] !== undefined && !scenes.some(s => s.id === action['next_scene'])) ||
         (action['reaction'] !== undefined && (!record(action['reaction']) || !clip(action['reaction']) ||
           !Array.isArray(scene['layers']) || !scene['layers'].some(layer => layer.id === (action['reaction'] as Record<string, unknown>)['layer'])))) return false;
+  }
+  for (const scene of scenes) {
+    const layers=scene['layers'];
+    if(!Array.isArray(layers)) return false;
+    for(const layer of layers){
+      if(layer.motion_id===undefined)continue;
+      if(layer.attachment || layers.some(other=>other.attachment?.layer===layer.id) ||
+        actions.some(a=>a['scene']===scene.id && region(a['zone']) &&
+          layer.x<a['zone'].x+a['zone'].width && layer.x+layer.width>a['zone'].x &&
+          layer.y<a['zone'].y+a['zone'].height && layer.y+layer.height>a['zone'].y))return false;
+    }
   }
   for (const action of actions) {
     if (action['mask_remove'] !== undefined && (!Array.isArray(action['mask_remove']) ||

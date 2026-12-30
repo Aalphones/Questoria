@@ -100,3 +100,5 @@ footer button {touch-action:manipulation;}
   background:radial-gradient(ellipse at 34% 45%,#715039a8 9%,#8d71577a 27%,transparent 55%),
     radial-gradient(ellipse at 70% 78%,#70553fb0 15%,#9f81583b 36%,transparent 61%);
 }
+
+.panel--paused .action-feedback,.panel--paused .particle{animation-play-state:paused;}

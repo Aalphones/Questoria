@@ -1,3 +1,4 @@
+import {MotionPresenter} from '../../../services/motion/motion-presenter';
 import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { pulseHaptic } from '../../../services/haptics';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef,
@@ -17,7 +18,7 @@ import { addProgress, available, inZone, percent, requirement, restoreState, sol
 
 @Component({
   selector: 'qst-interaction-scene',
-  imports:[SolvedTransition],
+  imports:[SolvedTransition,MotionPresenter],
   templateUrl: './interaction-scene.html',
   styleUrl: './interaction-scene.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,7 +52,7 @@ export class InteractionScene {
   protected readonly touching = signal<Action | null>(null);
   protected readonly reaction = signal<{ action: Action; time: number } | null>(null);
   protected readonly time = signal(0);
-  protected readonly feedback = signal<{ x:number; y:number; label:string; stamp:number } | null>(null);
+  protected readonly feedback = signal<{ x:number; y:number; label:string; stamp:number; motion?:string } | null>(null);
   protected readonly holdingProgress = computed(() => {
     const action = this.touching();
     return action ? percent(action, this.state()) : 0;
@@ -60,7 +61,10 @@ export class InteractionScene {
     const p = this.cursor();
     return p && (this.touching() ?? this.findAction(p.x,p.y));
   });
-  private feedbackTimer?: ReturnType<typeof setTimeout>;
+  private feedbackRemaining=1400;
+  private feedbackStamp=0;
+  protected readonly presentationPaused=computed(()=>this.pause.isOpen()||this.hidden());
+  private readonly hidden=signal(false);
   private dragTool = false;
   private gestureHistory=false;
   private strokeAnchor: {x:number;y:number} | null = null;
@@ -110,6 +114,14 @@ export class InteractionScene {
 
   constructor() {
     this.run.trackInteraction({ interactionScene: this.saved, mistakes: this.mistakes });
+    effect(cleanup=>{
+      const feedback=this.feedback(),paused=this.presentationPaused();
+      if(!feedback)return;
+      if(feedback.stamp!==this.feedbackStamp){this.feedbackStamp=feedback.stamp;this.feedbackRemaining=1400;}
+      if(paused)return;
+      const start=performance.now(),timer=setTimeout(()=>{this.feedback.set(null);this.notice.set('');},this.feedbackRemaining);
+      cleanup(()=>{clearTimeout(timer);this.feedbackRemaining=Math.max(0,this.feedbackRemaining-(performance.now()-start));});
+    });
     effect(() => {
       const action = this.action();
       if (this.pause.isOpen()) {
@@ -148,12 +160,12 @@ export class InteractionScene {
       frame = requestAnimationFrame(tick);
       this.destroy.onDestroy(() => cancelAnimationFrame(frame));
     });
-    const interrupt=()=>{if(document.hidden)this.stopTouch();};
+    const interrupt=()=>{this.hidden.set(document.hidden);if(document.hidden)this.stopTouch();};
+    interrupt();
     document.addEventListener('visibilitychange',interrupt);
     this.destroy.onDestroy(() => {
       document.removeEventListener('visibilitychange',interrupt);this.stopTouch();
       clearInterval(this.holdTimer);
-      clearTimeout(this.feedbackTimer);
       this.stopSound?.();
       this.narration.stop();
     });
@@ -425,9 +437,7 @@ export class InteractionScene {
     this.reaction.set({ action, time: now });
     const clip = action.reaction;
     this.reactionTimeout = now + Math.max(850, (clip?.frame_ms ?? 140)*(clip?.frames.length ?? 1));
-    this.feedback.set({x:point.x,y:point.y,label:action.label,stamp:now});
-    clearTimeout(this.feedbackTimer);
-    this.feedbackTimer = setTimeout(() => {this.feedback.set(null);this.notice.set('');}, 1400);
+    this.feedback.set({x:point.x,y:point.y,label:action.label,stamp:now,motion:action.motion_id});
     this.notice.set(action.success ?? '');
     this.stopSound?.();
     if (action.success && this.narration.mode() === 'listen' && this.narration.soundOn()) {

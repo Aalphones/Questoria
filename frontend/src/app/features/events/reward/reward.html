@@ -1,5 +1,5 @@
 @if (award() !== undefined) {
-  <qst-reward-stage [presentation]="presentation()" [tiles]="tiles()" [preview]="!!award()" (finished)="finish()" />
+  <qst-reward-stage [presentation]="presentation()" [tiles]="tiles()" [preview]="!!award()" [motionId]="config().motion_id" [motionCatalog]="context().motionCatalog" (finished)="finish()" />
 } @else {
   <p role="status">…</p>
 }

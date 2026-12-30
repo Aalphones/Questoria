@@ -82,8 +82,8 @@ final class MotionRules
                 if(is_array($value)){$walk($value,"$path/$key");}
             }
         };
-        foreach($objects['mission']??[] as $id=>$mission){foreach($mission['events']??[] as $i=>$event){if(in_array($event['type'],['storybook','strategy_simulation'],true)){$walk($event['config'],"/mission/$id/events/$i/config");}}}
-        foreach(['storybook','strategy_simulation'] as $kind){foreach($objects[$kind]??[] as $id=>$event){$walk($event['config']??$event,"/$kind/$id");}}
+        foreach($objects['mission']??[] as $id=>$mission){foreach($mission['events']??[] as $i=>$event){if(in_array($event['type'],['storybook','strategy_simulation','interaction_scene','reward'],true)){$walk($event['config'],"/mission/$id/events/$i/config");}}}
+        foreach(['storybook','strategy_simulation','interaction_scene','reward'] as $kind){foreach($objects[$kind]??[] as $id=>$event){$walk($event['config']??$event,"/$kind/$id");}}
         $single=$objects['world'][$world]['single_game']??null;
         if(($single['kind']??null)==='strategy_simulation'){$walk($single['config'],"/world/$world/single_game/config");}
     }

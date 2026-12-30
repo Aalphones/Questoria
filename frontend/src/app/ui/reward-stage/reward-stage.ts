@@ -1,3 +1,5 @@
+import {MotionPresenter} from '../../services/motion/motion-presenter';
+import type {MotionCatalog} from '../../services/motion/motion';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { pulseHaptic } from '../../services/haptics';
 import { GameSound } from '../../services/game-sound.service';
@@ -17,7 +19,7 @@ export interface RewardTile {
 /** Pure presentation of an existing grant. Emits intent, never calculates or books rewards. */
 @Component({
   selector: 'qst-reward-stage',
-  imports: [ReadAloudButton],
+  imports: [ReadAloudButton,MotionPresenter],
   templateUrl: './reward-stage.html',
   styleUrl: './reward-stage.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,6 +36,8 @@ export class RewardStage {
   readonly ready = input(true);
   readonly loading = input(false);
   readonly preview = input(false);
+  readonly motionId = input<string|undefined>();
+  readonly motionCatalog = input<MotionCatalog|undefined>();
   readonly opened = output<void>();
   readonly finished = output<void>();
 
