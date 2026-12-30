@@ -2228,6 +2228,24 @@ Geldbestand; Waren müssen intern über echte Logistikrouten transportiert
 werden. Ziel `population` mit `amount` zählt tatsächliche Bewohner.
 MCP-Beispiel `civic_lab` nutzt wiederverwendbare Rastermedien.
 
+Optionales `economy` über `civic` und `logistics`: `jobs` je Gebäudetyp
+mit `slots`, `minimum`, `initial`, Rollen construction/recipe/production/
+training/research/transport/service. Zuweisung aus tatsächlicher Bevölkerung,
+Engpässe stoppen betroffene Arbeit, laufende Aufträge behalten Restzeit.
+`tiers` definiert bis fünf Wohnstufen auf demselben Wohngebäude, lokale
+`needs`, `capacity`, `tax` sowie erforderliche `services` (Gebäudetyp/Radien).
+`promotion_cycles`/`demotion_cycles` verzögern Stufenwechsel. `maintenance`
+bucht periodische globale Kosten; unbezahlt pausiert Arbeit. `suppliers`
+haben echte Kasse und pro Ware Lagerkapazität/Startmenge; `prices` verknüpft
+bestehende Angebote, Handelspartner und Min-/Max-Preis. Marktpreis sinkt
+linear mit Bestand beim Partner; tatsächlicher Tausch bezahlt beide Seiten.
+`logistics.plans`: Reihenfolge aus 2–8 Stopps, `site` eigene Start-ID,
+`resource_id`/`amount` für die Fahrt zum nächsten Stopp, `reserve` am
+Quellort und `wait_ticks` vor Abfahrt. `active` startet die Route automatisch;
+sonst kann Spieler sie aktivieren. Nur echte Ankunft schaltet nächsten Stopp
+frei. `track_production` aktiviert kumulative tatsächlich erzeugte Mengen.
+Beispiel `economy_lab` demonstriert Personaleinsatz, Markt, gestufte Versorgung.
+
 Für `card_duel` sind die neuen eigenständigen Profile `gwent`, `pokemon`,
 `lorcana` und `snap` vorgesehen (eigene Weltthemen und Medien, keine
 nachgebauten kommerziellen Karten). Zu passenden Zonen, Deckgrenzen,

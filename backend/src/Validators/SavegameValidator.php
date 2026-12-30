@@ -191,7 +191,7 @@ final class SavegameValidator
         $id = static fn (mixed $v): bool => is_string($v) && preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/D', $v) === 1
             && !in_array($v, ['constructor', 'prototype'], true);
         if (!is_array($value)
-            || array_diff(array_keys($value), ['version', 'definition', 'tick', 'sequence', 'nextId', 'phase', 'view', 'resources', 'structures', 'troops', 'bolts', 'history', 'research', 'logistics', 'civic', 'scenario']) !== []
+            || array_diff(array_keys($value), ['version', 'definition', 'tick', 'sequence', 'nextId', 'phase', 'view', 'resources', 'structures', 'troops', 'bolts', 'history', 'research', 'logistics', 'civic', 'scenario', 'economy']) !== []
             || ($value['version'] ?? null) !== 1 || !$id($value['definition'] ?? null)
             || !$int($value['tick'] ?? null, 0, 6000) || !$int($value['sequence'] ?? null, 0, 128)
             || !$int($value['nextId'] ?? null, 1, 1000000)
@@ -279,7 +279,7 @@ final class SavegameValidator
             $balances = static fn (mixed $v): bool => is_array($v) && count($v) <= 6
                 && array_all(array_keys($v), static fn (mixed $key): bool => $id((string) $key))
                 && array_all($v, static fn (mixed $n): bool => $int($n, 0, 100000));
-            if (!is_array($logistics) || array_diff(array_keys($logistics), ['sites', 'routes', 'carriers', 'delivered', 'nextCarrier']) !== []
+            if (!is_array($logistics) || array_diff(array_keys($logistics), ['sites', 'routes', 'carriers', 'delivered', 'nextCarrier', 'produced', 'routeCursor']) !== []
                 || !is_array($logistics['sites'] ?? null) || count($logistics['sites']) > 40
                 || !is_array($logistics['delivered'] ?? null) || count($logistics['delivered']) > 40
                 || !is_array($logistics['routes'] ?? null) || !array_is_list($logistics['routes']) || count($logistics['routes']) > 12
@@ -297,12 +297,21 @@ final class SavegameValidator
                     $fail();
                 }
             }
+            if (array_key_exists('routeCursor', $logistics) && !$int($logistics['routeCursor'], 0, 12)) { $fail(); }
+            if (array_key_exists('produced', $logistics)) {
+                if (!is_array($logistics['produced']) || count($logistics['produced']) > 148) { $fail(); }
+                foreach ($logistics['produced'] as $key => $stock) { if (!$id((string) $key) || !$balances($stock)) { $fail(); } }
+            }
             $routes = $carriers = $cargoRoutes = [];
             foreach ($logistics['routes'] as $route) {
                 if (!is_array($route) || !$id($route['id'] ?? null) || isset($routes[$route['id']])
                     || !$id($route['source'] ?? null) || !$id($route['target'] ?? null) || $route['source'] === $route['target']
                     || !$id($route['resource_id'] ?? null) || !$int($route['amount'] ?? null, 1, 100000)) {
                     $fail();
+                }
+                if (array_key_exists('plan', $route)) {
+                    $plan = $route['plan'];
+                    if (!is_array($plan) || !$id($plan['id'] ?? null) || !$int($plan['leg'] ?? null, 0, 7) || !$int($plan['readyAt'] ?? null, 0, 7200) || !(array_key_exists('x', $plan) && array_key_exists('y', $plan) && ($plan['x'] === null && $plan['y'] === null || $int($plan['x'], 0, 19) && $int($plan['y'], 0, 19)))) { $fail(); }
                 }
                 $routes[$route['id']] = true;
             }
@@ -335,6 +344,20 @@ final class SavegameValidator
                 }
             }
         }
+        $economy = $value['economy'] ?? null;
+        if (array_key_exists('economy', $value)) {
+            if ($civic === null || !is_array($economy) || array_diff(array_keys($economy), ['jobs', 'tiers', 'maintenance', 'suppliers']) !== []) { $fail(); }
+            foreach (['jobs', 'tiers', 'maintenance', 'suppliers'] as $part) {
+                if (!is_array($economy[$part] ?? null) || count($economy[$part]) > ($part === 'suppliers' ? 12 : 40)) { $fail(); }
+                foreach ($economy[$part] as $key => $v) {
+                    if (!$id((string) $key) || !is_array($v)) { $fail(); }
+                    if ($part === 'jobs' && !$int($v['workers'] ?? null, 0, 100)) { $fail(); }
+                    if ($part === 'tiers' && (!$int($v['level'] ?? null, 0, 4) || !$int($v['good'] ?? null, 0, 20) || !$int($v['bad'] ?? null, 0, 20))) { $fail(); }
+                    if ($part === 'maintenance' && (!$int($v['next'] ?? null, 0, 7200) || !is_bool($v['paid'] ?? null))) { $fail(); }
+                    if ($part === 'suppliers' && (!$int($v['cash'] ?? null, 0, 100000) || !$balances($v['stock'] ?? null))) { $fail(); }
+                }
+            }
+        }
         foreach ($value['history'] as $index => $entry) {
             if (!is_array($entry) || ($entry['seq'] ?? null) !== $index + 1
                 || !$int($entry['tick'] ?? null, 0, $value['tick'])
@@ -347,6 +370,10 @@ final class SavegameValidator
                     || array_diff(array_keys($entry), ['kind', 'seq', 'type', 'tick']) !== []) {
                     $fail();
                 }
+            } elseif ($kind === 'workforce') {
+                if ($economy === null || !$id($entry['site'] ?? null) || !$int($entry['workers'] ?? null, 0, 100)) { $fail(); }
+            } elseif ($kind === 'itinerary') {
+                if ($logistics === null || !$id($entry['plan'] ?? null)) { $fail(); }
             } elseif ($kind === 'trade') {
                 if ($civic === null || !$id($entry['offer'] ?? null) || !$id($entry['site'] ?? null) || array_diff(array_keys($entry), ['kind', 'seq', 'offer', 'site', 'tick']) !== []) {
                     $fail();

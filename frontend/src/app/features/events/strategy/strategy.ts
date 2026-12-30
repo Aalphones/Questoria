@@ -1,4 +1,6 @@
 import {scenarioCellBlocked} from '../../../services/strategy-core/scenario';
+import {effectiveHousing, housingServicesReady, jobFor, marketPrice, supplierLabel, tierLabel, workforce} from '../../../services/strategy-core/economy';
+import type {RoutePlan} from '../../../services/strategy-core/logistics';
 import {housingFor, population, tradeReason, type TradeOffer} from '../../../services/strategy-core/civic';
 import { reservedInbound, siteRecipeStatus, logisticsRouteStatus, type DeliveryRoute, type LocalStorage } from '../../../services/strategy-core/logistics';
 import { pulseHaptic } from '../../../services/haptics';
@@ -22,7 +24,7 @@ import { StagePause } from '../../episode/stage-pause';
 @Component({
   selector: 'qst-strategy',
   templateUrl: './strategy.html',
-  styleUrls: ['./strategy.scss','./strategy-board.scss','./strategy-mobile.scss','./strategy-research.scss','./strategy-logistics.scss','./strategy-civic.scss'],
+  styleUrls: ['./strategy.scss','./strategy-board.scss','./strategy-mobile.scss','./strategy-research.scss','./strategy-logistics.scss','./strategy-civic.scss','./strategy-economy.scss'],
   host: { class: 'episode-stage-fill' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -225,13 +227,27 @@ export class Strategy {
   protected storageFor(b:Structure|Troop):LocalStorage[]{return this.config().buildings.find(d=>d.id===b.type)?.storage??[];}
   protected residents():number{const s=this.state();return s?population(s):0;}
   protected household(b:Structure){return this.state()?.civic?.homes[b.id];}
-  protected homeCapacity(b:Structure):number{return housingFor(this.config(),b)?.capacity??0;}
-  protected homeNeeds(b:Structure){return housingFor(this.config(),b)?.needs??[];}
+  private housingDetails(b:Structure){const d=housingFor(this.config(),b),s=this.state();return d&&s?effectiveHousing(this.config(),s,b,d):d;}
+  protected homeCapacity(b:Structure):number{return this.housingDetails(b)?.capacity??0;}
+  protected homeNeeds(b:Structure){return this.housingDetails(b)?.needs??[];}
+  protected homeTier(b:Structure):string{const s=this.state();return s?tierLabel(this.config(),s,b):'';}
+  protected hasServices(b:Structure):boolean{const s=this.state();return !s||housingServicesReady(this.config(),s,b);}
+  protected jobsFor(b:Structure){return jobFor(this.config(),b);}
+  protected workersAt(b:Structure):number{return this.state()?.economy?.jobs[b.id]?.workers??0;}
+  protected freeWorkers():number{const s=this.state();return s?workforce(s).free:0;}
+  protected maintaining(b:Structure):boolean{return this.state()?.economy?.maintenance[b.id]?.paid!==false;}
+  protected changeWorkers(b:Structure,delta:number):void{const s=this.state();if(!s||this.paused()||this.stage.isOpen())return;if(this.writing()){this.queueInput(()=>this.changeWorkers(b,delta));return;}this.apply({kind:'workforce',seq:s.sequence+1,site:b.id,workers:this.workersAt(b)+delta});}
+  protected priceFor(o:TradeOffer):number{const s=this.state();return s?marketPrice(this.config(),s,o):o.price;}
+  protected supplierName(o:TradeOffer):string{return supplierLabel(this.config(),o);}
+  protected routePlans(){return (this.config().logistics?.plans??[]).filter(p=>!this.state()?.logistics?.routes.some(r=>r.plan?.id===p.id));}
+  protected startPlan(p:RoutePlan):void{const s=this.state();if(!s||this.paused()||this.stage.isOpen())return;if(this.writing()){this.queueInput(()=>this.startPlan(p));return;}this.apply({kind:'itinerary',seq:s.sequence+1,plan:p.id});}
+  protected idlePlanRoutes(){const l=this.state()?.logistics;return l?.routes.filter(r=>!!r.plan&&r.plan.x!==null&&r.plan.y!==null&&!l.carriers.some(p=>p.route===r.id))??[];}
+  protected routePlanStops(r:DeliveryRoute):number{return this.config().logistics?.plans?.find(p=>p.id===r.plan?.id)?.stops.length??0;}
   protected totalNeed(b:Structure,n:number):number{return n*Math.max(1,this.household(b)?.residents??0);}
   protected tradeOffers(b:Structure):TradeOffer[]{return b.side==='player'?this.config().civic?.offers.filter(o=>o.market===b.type)??[]:[];}
   protected tradesLeft(o:TradeOffer):number{return o.lots-(this.state()?.civic?.trades[o.id]??0);}
   protected tradeStatus(b:Structure,o:TradeOffer):string{const s=this.state();return s?tradeReason(this.config(),s,o,b.id)??'':'';}
-  protected tradeStatusLabel(b:Structure,o:TradeOffer):string{return ({contract_done:'Erfüllt',wallet_full:'Kasse voll',storage_full:'Lager voll',insufficient:'Vorrat fehlt',unavailable:'Nicht bereit'} as Record<string,string>)[this.tradeStatus(b,o)]??'Tauschen';}
+  protected tradeStatusLabel(b:Structure,o:TradeOffer):string{return ({supplier_stock:'Händler ohne Ware',supplier_storage:'Händlerlager voll',supplier_cash:'Händlerkasse',contract_done:'Erfüllt',wallet_full:'Kasse voll',storage_full:'Lager voll',insufficient:'Vorrat fehlt',unavailable:'Nicht bereit'} as Record<string,string>)[this.tradeStatus(b,o)]??'Tauschen';}
   protected executeTrade(b:Structure,o:TradeOffer):void{const s=this.state();if(!s||this.paused()||this.stage.isOpen())return;if(this.writing()){this.queueInput(()=>this.executeTrade(b,o));return;}if(this.tradeStatus(b,o))return;this.apply({kind:'trade',seq:s.sequence+1,site:b.id,offer:o.id});}
   protected stockAmount(b:Structure,key:string):number{return this.state()?.logistics?.sites[b.id]?.stock[key]??0;}
   protected stockReserved(b:Structure,key:string):number{const l=this.state()?.logistics;return l?reservedInbound(l,b.id,key):0;}
@@ -348,7 +364,7 @@ export class Strategy {
   private apply(cmd:Command):void{
     const s=this.state();if(!s||this.writing()||this.paused()||this.stage.isOpen()||this.fault())return;
     const result=command(this.config(),s,cmd);
-    if(!result.ok){this.notice.set(({terrain:'Hier ist kein Baugrund.',occupied:'Feld belegt.',insufficient:'Vorrat fehlt.',route:'Kein freier Weg.',unavailable:'Gebäude noch nicht bereit.',limit:'Einheitenlimit erreicht.',research_locked:'Forschung fehlt.',facility:'Forschungsgebäude fehlt.',queue:'Warteschlange voll.',already:'Schon eingereiht.'} as Record<string,string>)[result.reason]??'Befehl nicht möglich.');return;}
+    if(!result.ok){this.notice.set(({terrain:'Hier ist kein Baugrund.',occupied:'Feld belegt.',insufficient:'Vorrat fehlt.',route:'Kein freier Weg.',unavailable:'Gebäude noch nicht bereit.',limit:'Einheitenlimit erreicht.',workforce:'Keine freien Arbeitskräfte.',research_locked:'Forschung fehlt.',facility:'Forschungsgebäude fehlt.',queue:'Warteschlange voll.',already:'Schon eingereiht.'} as Record<string,string>)[result.reason]??'Befehl nicht möglich.');return;}
     pulseHaptic(12,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);
     this.notice.set('');if(cmd.kind==='route'){this.shipping.set(null);this.routesOpen.set(true);}if(cmd.kind==='move'||cmd.kind==='build')this.markOrder(cmd);if(cmd.kind==='build')this.buildKind.set(null);
     void this.save(result.state);

@@ -1,4 +1,6 @@
 import {scenarioCellBlocked} from './scenario';
+import {prepareRecipe, remainingCapacity} from './economic-primitives';
+import {canWork, carrierCapacity, economyWorkStatus} from './economy';
 import type { Material } from '../../models/economy.types';
 import type { DataObject } from '../../models/dynamic-data.types';
 import { aggregate } from '../material.rules';
@@ -9,20 +11,24 @@ import type { StrategyConfig, StrategyState, Structure } from './simulation';
 export interface LocalStorage {resource_id:string;capacity:number}
 export interface LocalRecipe {inputs:Material[];outputs:Material[];duration_ticks:number}
 export interface RouteDefinition {source:string;target:string;resource_id:string;amount:number}
-export interface LogisticsConfig {step_ticks:number;max_carriers:number;carrier_sprite_asset_id?:string;starting_routes?:RouteDefinition[]}
+export interface PlanStop {site:string;resource_id:string;amount:number;reserve:number;wait_ticks:number}
+export interface RoutePlan {id:string;active:boolean;stops:PlanStop[]}
+export interface PlanProgress extends DataObject {id:string;leg:number;readyAt:number;x:number|null;y:number|null}
+export interface LogisticsConfig {step_ticks:number;max_carriers:number;carrier_sprite_asset_id?:string;starting_routes?:RouteDefinition[];plans?:RoutePlan[];track_production?:boolean}
 export interface SiteStock extends DataObject {stock:Balances;remaining:number}
-export interface DeliveryRoute extends DataObject {id:string;source:string;target:string;resource_id:string;amount:number}
+export type DeliveryRoute = DataObject & {id:string;source:string;target:string;resource_id:string;amount:number;plan?:PlanProgress};
 export interface Carrier extends DataObject {
   id:number;route:string;source:string;target:string;resource_id:string;amount:number;
   x:number;y:number;nextMove:number;returning:boolean;stalled:boolean;
 }
-export interface LogisticsState extends DataObject {
+export type LogisticsState = DataObject & {
   sites:Record<string,SiteStock>;routes:DeliveryRoute[];carriers:Carrier[];
-  delivered:Record<string,Balances>;nextCarrier:number;
-}
+  delivered:Record<string,Balances>;nextCarrier:number;produced?:Record<string,Balances>;routeCursor?:number;
+};
 export type LogisticsCommand =
   | {kind:'route';seq:number;source:string;target:string;resource_id:string;amount:number}
-  | {kind:'cancel_route';seq:number;route:string};
+  | {kind:'cancel_route';seq:number;route:string}
+  | {kind:'itinerary';seq:number;plan:string};
 export const MAX_ROUTES=12;
 export const MAX_CARRIERS=12;
 const integer=(v:unknown,min:number,max:number):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=min&&v<=max;
@@ -43,7 +49,7 @@ export function isLogisticsConfig(c:StrategyConfig):boolean {
   const hasSites=c.buildings.some(b=>b.storage!==undefined||b.recipe!==undefined)||c.starting_buildings.some(b=>b.stock!==undefined);
   if(!c.logistics)return !hasSites&&c.goal.kind!=='delivery'&&c.goal.destination===undefined;
   const l=c.logistics;
-  if(!object(l)||!integer(l.step_ticks,1,200)||!integer(l.max_carriers,1,MAX_CARRIERS)||
+  if(!object(l)||(l.track_production!==undefined&&typeof l.track_production!=='boolean')||!integer(l.step_ticks,1,200)||!integer(l.max_carriers,1,MAX_CARRIERS)||
     (l.carrier_sprite_asset_id!==undefined&&(typeof l.carrier_sprite_asset_id!=='string'||!/^[-a-zA-Z0-9_][a-zA-Z0-9_.-]*\.(png|webp|svg|jpe?g|avif)$/i.test(l.carrier_sprite_asset_id))))return false;
   for(const b of c.buildings){
     if(b.storage!==undefined&&(!rows<LocalStorage>(b.storage,1,6,r=>known(c,r.resource_id)&&integer(r.capacity,1,100000))||new Set(b.storage.map(r=>r.resource_id)).size!==b.storage.length))return false;
@@ -63,6 +69,7 @@ export function isLogisticsConfig(c:StrategyConfig):boolean {
     return !!a&&!!b&&a.id!==b.id&&known(c,r.resource_id)&&integer(r.amount,1,Math.min(cap(a.type),cap(b.type)));
   };
   if(l.starting_routes!==undefined&&(!rows<RouteDefinition>(l.starting_routes,0,MAX_ROUTES,routeValid)||new Set(l.starting_routes.map(r=>JSON.stringify([r.source,r.target,r.resource_id]))).size!==l.starting_routes.length))return false;
+  if(l.plans!==undefined&&(!rows<RoutePlan>(l.plans,1,MAX_ROUTES,p=>id(p.id)&&typeof p.active==='boolean'&&rows<PlanStop>(p.stops,2,8,stop=>id(stop.site)&&integer(stop.reserve,0,100000)&&integer(stop.wait_ticks,0,1200))&&p.stops.every((stop,i)=>{const target=p.stops[(i+1)%p.stops.length].site;const source=c.starting_buildings.find(b=>b.id===stop.site&&b.side==='player');return routeValid({source:stop.site,target,resource_id:stop.resource_id,amount:stop.amount})&&!!source&&stop.amount+stop.reserve<=(c.buildings.find(b=>b.id===source.type)?.storage?.find(r=>r.resource_id===stop.resource_id)?.capacity??0);}))||new Set(l.plans.map(p=>p.id)).size!==l.plans.length||(l.starting_routes?.length??0)+l.plans.filter(p=>p.active).length>MAX_ROUTES))return false;
   if(c.goal.kind==='delivery'){
     const target=c.starting_buildings.find(b=>b.id===c.goal.destination&&b.side==='player');
     return !!target&&known(c,c.goal.resource??'')&&integer(c.goal.amount,1,100000)&&!!c.buildings.find(d=>d.id===target.type)?.storage?.some(r=>r.resource_id===c.goal.resource);
@@ -71,11 +78,14 @@ export function isLogisticsConfig(c:StrategyConfig):boolean {
 }
 export function initialLogistics(c:StrategyConfig):LogisticsState {
   return {sites:Object.fromEntries(c.starting_buildings.filter(b=>b.side==='player'&&c.buildings.find(d=>d.id===b.type)?.storage).map(b=>[b.id,{stock:Object.fromEntries(aggregate(b.stock??[])!),remaining:0}])),
-    routes:(c.logistics?.starting_routes??[]).map((r,i)=>({...r,id:'start-'+i})),carriers:[],delivered:{},nextCarrier:1};
+    routes:[...(c.logistics?.starting_routes??[]).map((r,i)=>({...r,id:'start-'+i})),...(c.logistics?.plans??[]).filter(p=>p.active).map((p,i)=>planRoute(p,'plan-'+i,0,p.stops[0].wait_ticks))],carriers:[],delivered:{},nextCarrier:1,...(c.economy||c.logistics?.track_production?{produced:{}}:{}),...(c.economy||c.logistics?.plans?.length?{routeCursor:0}:{})};
 }
+function planRoute(p:RoutePlan,id:string,leg=0,readyAt=0,x:number|null=null,y:number|null=null):DeliveryRoute{const a=p.stops[leg],b=p.stops[(leg+1)%p.stops.length];return {id,source:a.site,target:b.site,resource_id:a.resource_id,amount:a.amount,plan:{id:p.id,leg,readyAt,x,y}};}
+function planStop(c:StrategyConfig,r:DeliveryRoute):PlanStop|undefined{return r.plan?c.logistics?.plans?.find(p=>p.id===r.plan!.id)?.stops[r.plan.leg]:undefined;}
 function clone(l:LogisticsState):LogisticsState {
-  return {...l,sites:Object.fromEntries(Object.entries(l.sites).map(([k,v])=>[k,{...v,stock:{...v.stock}}])),routes:l.routes.map(r=>({...r})),carriers:l.carriers.map(p=>({...p})),delivered:Object.fromEntries(Object.entries(l.delivered).map(([k,v])=>[k,{...v}]))};
+  return {...l,sites:Object.fromEntries(Object.entries(l.sites).map(([k,v])=>[k,{...v,stock:{...v.stock}}])),routes:l.routes.map(r=>({...r,...(r.plan?{plan:{...r.plan}}:{})})),carriers:l.carriers.map(p=>({...p})),delivered:Object.fromEntries(Object.entries(l.delivered).map(([k,v])=>[k,{...v}])),...(l.produced?{produced:Object.fromEntries(Object.entries(l.produced).map(([k,v])=>[k,{...v}]))}:{})};
 }
+export function recordProduction(l:LogisticsState,site:string,key:string,amount:number):LogisticsState{if(!l.produced||amount<=0)return l;const current=l.produced[site]??{};return {...l,produced:{...l.produced,[site]:{...current,[key]:Math.min(100000,(current[key]??0)+amount)}}};}
 export function reservedInbound(l:LogisticsState,site:string,key:string):number{
   return l.carriers.filter(p=>(p.returning?p.source:p.target)===site&&p.resource_id===key).reduce((n,p)=>n+p.amount,0);
 }
@@ -84,17 +94,15 @@ function reservedOutput(c:StrategyConfig,b:Structure,site:SiteStock,key:string):
 }
 export function freeSpace(c:StrategyConfig,l:LogisticsState,b:Structure,key:string):number{
   const site=l.sites[b.id]??emptyStock();
-  return capacity(c,b,key)-(site.stock[key]??0)-reservedInbound(l,b.id,key)-reservedOutput(c,b,site,key);
+  return remainingCapacity(capacity(c,b,key),site.stock[key]??0,reservedInbound(l,b.id,key)+reservedOutput(c,b,site,key));
 }
-export function siteRecipeStatus(c:StrategyConfig,s:StrategyState,b:Structure):'running'|'ingredients'|'full'|'ready'|'none'{
+export function siteRecipeStatus(c:StrategyConfig,s:StrategyState,b:Structure):'running'|'ingredients'|'full'|'ready'|'none'|'workers'|'maintenance'{
   const r=recipe(c,b),l=s.logistics,site=l?.sites[b.id];
   if(!r||!site||!l||b.ready>s.tick)return 'none';
+  const work=economyWorkStatus(c,s,b,'recipe');if(work!=='ready')return work;
   if(site.remaining>0)return 'running';
-  const paid=debit(site.stock,r.inputs,key=>known(c,key));
-  if(!paid.ok)return 'ingredients';
-  for(const [key,amount] of aggregate(r.outputs)!){
-    if(capacity(c,b,key)-(paid.resources[key]??0)-reservedInbound(l,b.id,key)<amount)return 'full';
-  }
+  const prepared=prepareRecipe(site.stock,r.inputs,r.outputs,key=>capacity(c,b,key),key=>reservedInbound(l,b.id,key),key=>known(c,key));
+  if(!prepared.ok)return prepared.reason==='full'?'full':'ingredients';
   return 'ready';
 }
 export function logisticsCommand(c:StrategyConfig,s:StrategyState,cmd:LogisticsCommand):{ok:true;logistics:LogisticsState}|{ok:false;reason:string}{
@@ -104,6 +112,8 @@ export function logisticsCommand(c:StrategyConfig,s:StrategyState,cmd:LogisticsC
     if(!l.routes.some(r=>r.id===cmd.route))return {ok:false,reason:'route'};
     l.routes=l.routes.filter(r=>r.id!==cmd.route);
     for(const p of l.carriers)if(p.route===cmd.route)p.returning=true;
+  }else if(cmd.kind==='itinerary'){
+    const plan=c.logistics.plans?.find(p=>p.id===cmd.plan);if(!plan||l.routes.some(r=>r.plan?.id===plan.id)||l.routes.length>=MAX_ROUTES||!plan.stops.every(stop=>ready(s,own(s,stop.site))))return {ok:false,reason:'route'};l.routes.push(planRoute(plan,'route-'+cmd.seq,0,s.tick+plan.stops[0].wait_ticks));
   }else{
     const a=own(s,cmd.source),b=own(s,cmd.target);
     if(!ready(s,a)||!ready(s,b)||a.id===b.id||!known(c,cmd.resource_id)||!integer(cmd.amount,1,Math.min(capacity(c,a,cmd.resource_id),capacity(c,b,cmd.resource_id))))return {ok:false,reason:'route'};
@@ -125,8 +135,11 @@ function borders(c:StrategyConfig,s:StrategyState,b:Structure):Cell[]{
 function routeTo(c:StrategyConfig,s:StrategyState,start:Cell,target:Structure):Cell[]|null{
   return pathBetween([start],borders(c,s,target),p=>passable(c,s,p),c.columns*c.rows)?.slice(1)??null;
 }
-function departure(c:StrategyConfig,s:StrategyState,a:Structure,b:Structure):Cell|null{
-  return pathBetween(borders(c,s,a),borders(c,s,b),p=>passable(c,s,p),c.columns*c.rows)?.[0]??null;
+function departure(c:StrategyConfig,s:StrategyState,a:Structure,b:Structure,route?:DeliveryRoute):Cell|null{
+  const start=borders(c,s,a),p=route?.plan;
+  const prior=p&&p.x!==null&&p.y!==null?start.find(cell=>cell.x===p.x&&cell.y===p.y):undefined;
+  if(p&&p.x!==null&&p.y!==null&&!prior)return null;
+  return pathBetween(prior?[prior]:start,borders(c,s,b),p=>passable(c,s,p),c.columns*c.rows)?.[0]??null;
 }
 export function logisticsRouteStatus(c:StrategyConfig,s:StrategyState,r:DeliveryRoute):'moving'|'returning'|'blocked'|'source'|'full'|'waiting'|'ready' {
   const l=s.logistics!;
@@ -134,25 +147,27 @@ export function logisticsRouteStatus(c:StrategyConfig,s:StrategyState,r:Delivery
   if(cargo)return cargo.stalled?'blocked':cargo.returning?'returning':'moving';
   const a=own(s,r.source),b=own(s,r.target);
   if(!ready(s,a)||!ready(s,b))return 'waiting';
-  if((l.sites[a.id]?.stock[r.resource_id]??0)<r.amount)return 'source';
+  if(r.plan&&r.plan.readyAt>s.tick)return 'waiting';
+  if((l.sites[a.id]?.stock[r.resource_id]??0)<r.amount+(planStop(c,r)?.reserve??0))return 'source';
   if(freeSpace(c,l,b,r.resource_id)<r.amount)return 'full';
-  if(l.carriers.length>=c.logistics!.max_carriers)return 'waiting';
-  return departure(c,s,a,b)?'ready':'blocked';
+  if(l.carriers.length>=carrierCapacity(c,s))return 'waiting';
+  return departure(c,s,a,b,r)?'ready':'blocked';
 }
 /** One deterministic simulation tick. Loading consumes source stock and
  * reserves destination space in the same transaction. Cargo belongs to the
  * visible carrier until deposit or destruction; it is never credited twice. */
 export function advanceLogistics(c:StrategyConfig,s:StrategyState):LogisticsState|undefined{
   if(!s.logistics||!c.logistics)return undefined;
-  const l=clone(s.logistics);
+  let l=clone(s.logistics);
   for(const key of Object.keys(l.sites))if(!own(s,key))delete l.sites[key];
   for(const key of Object.keys(l.delivered))if(!own(s,key)&&key!==c.goal.destination)delete l.delivered[key];
   for(const b of s.structures)if(b.side==='player'&&storage(c,b).length&&!l.sites[b.id])l.sites[b.id]=emptyStock();
   l.routes=l.routes.filter(r=>own(s,r.source)&&own(s,r.target));
-  for(const p of l.carriers){
+  for(const [index,p] of l.carriers.entries()){
     if(!p.returning&&!own(s,p.target))p.returning=true;
     const dest=own(s,p.returning?p.source:p.target);
     if(!dest){p.amount=0;continue;} // both sites destroyed, cargo lost
+    if(index>=carrierCapacity(c,s)){p.stalled=true;continue;}
     if(p.nextMove>s.tick)continue;
     p.nextMove=s.tick+c.logistics.step_ticks;
     const path=routeTo(c,s,p,dest);
@@ -167,36 +182,39 @@ export function advanceLogistics(c:StrategyConfig,s:StrategyState):LogisticsStat
     if(!p.returning){
       const delivered=l.delivered[dest.id]??{};
       l.delivered[dest.id]={...delivered,[p.resource_id]:Math.min(100000,(delivered[p.resource_id]??0)+p.amount)};
+      const route=l.routes.find(r=>r.id===p.route),plan=c.logistics?.plans?.find(v=>v.id===route?.plan?.id);
+      if(route?.plan&&plan){const leg=(route.plan.leg+1)%plan.stops.length;const next=planRoute(plan,route.id,leg,s.tick+plan.stops[leg].wait_ticks,p.x,p.y);l.routes=l.routes.map(r=>r.id===route.id?next:r);}
     }
     p.amount=0;
   }
   l.carriers=l.carriers.filter(p=>p.amount>0);
   for(const b of s.structures){
     const r=recipe(c,b),site=l.sites[b.id];
-    if(!r||!site||b.ready>s.tick)continue;
+    if(!r||!site||b.ready>s.tick||!canWork(c,s,b,'recipe'))continue;
     if(site.remaining>0){
       site.remaining--;
       if(site.remaining===0){
         const stock={...site.stock};
-        for(const [key,n] of aggregate(r.outputs)!)stock[key]=(stock[key]??0)+n;
+        for(const [key,n] of aggregate(r.outputs)!){stock[key]=(stock[key]??0)+n;l=recordProduction(l,b.id,key,n);}
         site.stock=stock;
       }
     }else if(siteRecipeStatus(c,{...s,logistics:l},b)==='ready'){
-      const paid=debit(site.stock,r.inputs,key=>known(c,key));
+      const paid=prepareRecipe(site.stock,r.inputs,r.outputs,key=>capacity(c,b,key),key=>reservedInbound(l,b.id,key),key=>known(c,key));
       if(paid.ok){site.stock=paid.resources;site.remaining=r.duration_ticks;}
     }
   }
-  for(const r of l.routes){
-    if(l.carriers.length>=c.logistics.max_carriers)break;
-    if(l.carriers.some(p=>p.route===r.id))continue;
+  const ordered=l.routeCursor===undefined?l.routes:[...l.routes.slice(l.routeCursor%Math.max(1,l.routes.length)),...l.routes.slice(0,l.routeCursor%Math.max(1,l.routes.length))];
+  for(const r of ordered){
+    if(l.carriers.length>=carrierCapacity(c,s))break;
+    if(l.carriers.some(p=>p.route===r.id)||r.plan&&r.plan.readyAt>s.tick)continue;
     const a=own(s,r.source),b=own(s,r.target);
     if(!ready(s,a)||!ready(s,b)||freeSpace(c,l,b,r.resource_id)<r.amount)continue;
-    const site=l.sites[a.id];if(!site||(site.stock[r.resource_id]??0)<r.amount)continue;
-    const start=departure(c,s,a,b);if(!start)continue;
+    const site=l.sites[a.id];if(!site||(site.stock[r.resource_id]??0)<r.amount+(planStop(c,r)?.reserve??0))continue;
+    const start=departure(c,s,a,b,r);if(!start)continue;
     const paid=debit(site.stock,[{resource_id:r.resource_id,amount:r.amount}],key=>known(c,key));
     if(!paid.ok)continue;
     site.stock=paid.resources;
-    l.carriers.push({id:l.nextCarrier++,route:r.id,source:a.id,target:b.id,resource_id:r.resource_id,amount:r.amount,...start,nextMove:s.tick+c.logistics.step_ticks,returning:false,stalled:false});
+    l.carriers.push({id:l.nextCarrier++,route:r.id,source:a.id,target:b.id,resource_id:r.resource_id,amount:r.amount,...start,nextMove:s.tick+c.logistics.step_ticks,returning:false,stalled:false});if(l.routeCursor!==undefined)l.routeCursor=(l.routes.indexOf(r)+1)%Math.max(1,l.routes.length);
   }
   return l;
 }
@@ -206,9 +224,11 @@ export function readLogistics(value:unknown,c?:StrategyConfig):value is Logistic
   const balances=(x:unknown)=>object(x)&&Object.keys(x).length<=6&&Object.entries(x).every(([k,n])=>id(k)&&integer(n,0,100000)&&(!c||known(c,k)));
   if(!object(l.sites)||Object.keys(l.sites).length>40||!Object.entries(l.sites).every(([key,v])=>id(key)&&object(v)&&balances(v.stock)&&integer(v.remaining,0,1200))||
     !object(l.delivered)||Object.keys(l.delivered).length>40||!Object.entries(l.delivered).every(([key,v])=>id(key)&&balances(v))||
-    !rows<DeliveryRoute>(l.routes,0,MAX_ROUTES,r=>id(r.id)&&id(r.source)&&id(r.target)&&r.source!==r.target&&id(r.resource_id)&&integer(r.amount,1,100000))||
+    !rows<DeliveryRoute>(l.routes,0,MAX_ROUTES,r=>id(r.id)&&id(r.source)&&id(r.target)&&r.source!==r.target&&id(r.resource_id)&&integer(r.amount,1,100000)&&(r.plan===undefined||object(r.plan)&&id(r.plan.id)&&integer(r.plan.leg,0,7)&&integer(r.plan.readyAt,0,7200)&&(r.plan.x===null&&r.plan.y===null||integer(r.plan.x,0,19)&&integer(r.plan.y,0,19))))||
     !rows<Carrier>(l.carriers,0,MAX_CARRIERS,p=>integer(p.id,1,1000000)&&id(p.route)&&id(p.source)&&id(p.target)&&id(p.resource_id)&&integer(p.amount,1,100000)&&integer(p.x,0,19)&&integer(p.y,0,19)&&integer(p.nextMove,0,6200)&&typeof p.returning==='boolean'&&typeof p.stalled==='boolean')||
     !integer(l.nextCarrier,1,1000000)||new Set(l.routes.map(r=>r.id)).size!==l.routes.length||new Set(l.carriers.map(p=>p.id)).size!==l.carriers.length||
     l.carriers.some(p=>p.id>=l.nextCarrier)||new Set(l.carriers.map(p=>p.route)).size!==l.carriers.length)return false;
+  if(l.routeCursor!==undefined&&!integer(l.routeCursor,0,MAX_ROUTES))return false;
+  if(l.produced!==undefined&&(!object(l.produced)||Object.keys(l.produced).length>148||!Object.entries(l.produced).every(([key,v])=>id(key)&&balances(v))))return false;
   return !c||!!c.logistics&&l.carriers.length<=c.logistics.max_carriers;
 }

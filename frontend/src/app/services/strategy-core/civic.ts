@@ -1,3 +1,4 @@
+import {canWork, effectiveHousing, housingServicesReady, marketPrice, processHousingTier, settleSupplier, supplierTradeReason} from './economy';
 import type {Material} from '../../models/economy.types';
 import type {DataObject} from '../../models/dynamic-data.types';
 import {aggregate} from '../material.rules';
@@ -37,33 +38,35 @@ export function initialCivic(c:StrategyConfig):CivicState{
 export function population(s:StrategyState):number{return Object.values(s.civic?.homes??{}).reduce((n,h)=>n+h.residents,0);}
 /** Local consumption is atomic per household per cycle; every supplied cycle
  * raises happiness and permits one new resident, prolonged shortages reduce both. */
-export function advanceCivic(c:StrategyConfig,s:StrategyState):Pick<StrategyState,'civic'|'logistics'>{
-  if(!s.civic||!c.civic||!s.logistics)return {civic:s.civic,logistics:s.logistics};
-  const homes:Record<string,Household>={},sites={...s.logistics.sites};
+export function advanceCivic(c:StrategyConfig,s:StrategyState):Pick<StrategyState,'civic'|'logistics'|'economy'|'resources'>{
+  if(!s.civic||!c.civic||!s.logistics)return {civic:s.civic,logistics:s.logistics,economy:s.economy,resources:s.resources};
+  const homes:Record<string,Household>={},sites={...s.logistics.sites};let economy=s.economy,resources=s.resources;
   for(const b of s.structures){
-    const d=housingFor(c,b);if(!d||b.ready>s.tick)continue;
+    const base=housingFor(c,b);if(!base||b.ready>s.tick)continue;const d=effectiveHousing(c,{...s,economy},b,base);
     const h={...(s.civic.homes[b.id]??{residents:0,happiness:50,nextCycle:s.tick+c.civic.cycle_ticks})};
     if(h.nextCycle<=s.tick){
-      h.nextCycle=s.tick+c.civic.cycle_ticks;
+      h.nextCycle=s.tick+c.civic.cycle_ticks;const consumedResidents=h.residents;
       const site=sites[b.id];const payment=site&&debit(site.stock,d.needs.map(m=>({...m,amount:m.amount*Math.max(1,h.residents)})),k=>known(c,k));
-      if(payment&&payment.ok){sites[b.id]={...site,stock:payment.resources};h.happiness=Math.min(100,h.happiness+25);if(h.happiness>=75)h.residents=Math.min(d.capacity,h.residents+1);}
+      const supplied=!!payment&&payment.ok&&housingServicesReady(c,{...s,economy},b);
+      if(supplied&&payment.ok){sites[b.id]={...site,stock:payment.resources};h.happiness=Math.min(100,h.happiness+25);if(h.happiness>=75)h.residents=Math.min(d.capacity,h.residents+1);}
       else{h.happiness=Math.max(0,h.happiness-25);if(h.happiness<=25)h.residents=Math.max(0,h.residents-1);}
+      const next=processHousingTier(c,{...s,economy,resources},b,h,supplied,consumedResidents);economy=next.economy;resources=next.resources;
     }
     homes[b.id]=h;
   }
-  return {civic:{...s.civic,homes},logistics:{...s.logistics,sites}};
+  return {civic:{...s.civic,homes},logistics:{...s.logistics,sites},economy,resources};
 }
 export function tradeReason(c:StrategyConfig,s:StrategyState,offer:TradeOffer,site:string):string|null{
   if(!c.civic||!s.civic||!s.logistics||s.phase!=='active')return 'unavailable';
   const b=s.structures.find(b=>b.id===site&&b.side==='player'&&b.type===offer.market&&b.ready<=s.tick);
-  if(!b||!s.logistics.sites[b.id])return 'unavailable';
+  if(!b||!s.logistics.sites[b.id]||!canWork(c,s,b,'service'))return 'unavailable';
   if((s.civic.trades[offer.id]??0)>=offer.lots)return 'contract_done';
-  const money=s.resources[c.civic.currency]??0;
+  const supplierReason=supplierTradeReason(c,s,offer);if(supplierReason)return supplierReason;const price=marketPrice(c,s,offer),money=s.resources[c.civic.currency]??0;
   if(offer.direction==='export'){
     if((s.logistics.sites[b.id].stock[offer.resource_id]??0)<offer.amount)return 'insufficient';
-    return money+offer.price>c.resources.find(r=>r.id===c.civic!.currency)!.capacity?'wallet_full':null;
+    return money+price>c.resources.find(r=>r.id===c.civic!.currency)!.capacity?'wallet_full':null;
   }
-  if(money<offer.price)return 'insufficient';
+  if(money<price)return 'insufficient';
   return freeSpace(c,s.logistics,b,offer.resource_id)<offer.amount?'storage_full':null;
 }
 export function tradeCommand(c:StrategyConfig,s:StrategyState,cmd:TradeCommand):{ok:true;state:StrategyState}|{ok:false;reason:string}{
@@ -71,8 +74,8 @@ export function tradeCommand(c:StrategyConfig,s:StrategyState,cmd:TradeCommand):
   const reason=tradeReason(c,s,o,cmd.site);if(reason)return {ok:false,reason};
   const site=s.logistics.sites[cmd.site],direction=o.direction==='import'?1:-1;
   const stock={...site.stock,[o.resource_id]:(site.stock[o.resource_id]??0)+direction*o.amount};
-  const money=c.civic.currency;
-  return {ok:true,state:{...s,resources:{...s.resources,[money]:s.resources[money]-direction*o.price},logistics:{...s.logistics,sites:{...s.logistics.sites,[cmd.site]:{...site,stock}}},civic:{...s.civic,trades:{...s.civic.trades,[o.id]:(s.civic.trades[o.id]??0)+1}}}};
+  const money=c.civic.currency,price=marketPrice(c,s,o);
+  return {ok:true,state:{...s,...(s.economy?{economy:settleSupplier(c,s,o)}:{}),resources:{...s.resources,[money]:s.resources[money]-direction*price},logistics:{...s.logistics,sites:{...s.logistics.sites,[cmd.site]:{...site,stock}}},civic:{...s.civic,trades:{...s.civic.trades,[o.id]:(s.civic.trades[o.id]??0)+1}}}};
 }
 export function readCivic(value:unknown,c?:StrategyConfig):value is CivicState{
   if(!obj(value)||!obj(value['homes'])||!obj(value['trades'])||Object.keys(value['homes']).length>40||Object.keys(value['trades']).length>12)return false;

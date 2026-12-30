@@ -7,6 +7,7 @@
       <div class="counter"><i>◷</i><b>{{seconds()}}</b><small>s</small></div>
       @if(protectedEntity();as base){<div class="counter base-health" aria-label="Hauptgebäude Gesundheit"><i>⛨</i><meter [value]="hp(base)" max="100"></meter></div>}
       @if(!config().scenario&&config().goal.kind==='delivery'){<div class="counter delivery-goal" [attr.aria-label]="resourceLabel(config().goal.resource!)+' geliefert '+goalDelivered()+' von '+config().goal.amount"><i>▣</i><b>{{goalDelivered()}}/{{config().goal.amount}}</b></div>}
+      @if(config().economy){<div class="counter" [attr.aria-label]="'Freie Arbeitskräfte '+freeWorkers()"><i>⚒</i><b>{{freeWorkers()}}</b></div>}
       @if(config().civic){<div class="counter" [attr.aria-label]="'Einwohner '+residents()"><i>♟</i><b>{{residents()}}@if(config().goal.kind==='population'){/{{config().goal.amount}}}</b></div>}
       @if(!config().scenario&&config().goal.kind==='defeat'){<div class="counter"><i>◆</i><b>{{opponents()}}</b></div>}
       @if(scenarioProgress();as progress){<div class="counter" [title]="scenarioTitle()"><i>{{progress.complete?'✓':'◎'}}</i><b>{{progress.value}}</b></div>}
@@ -25,7 +26,8 @@
               [style.left.%]="b.x/config().columns*100" [style.top.%]="b.y/config().rows*100" [style.width.%]="width(b)/config().columns*100" [style.height.%]="height(b)/config().rows*100" (click)="pointerEntity($event,b.id)" [attr.aria-label]="name(b.type)">
               @if(sprite(b.type);as src){<img [src]="src" alt="">}@else{<span class="structure-art">{{symbol(b)}}</span>}
               <span class="entity-label">{{name(b.type)}}</span><span class="health"><i [style.width.%]="hp(b)"></i></span>
-              @if(household(b);as home){<span class="home-badge" [class.unhappy]="home.happiness<50" [attr.aria-label]="home.residents+' Einwohner, Zufriedenheit '+home.happiness+' Prozent'">{{home.happiness>=75?'☺':home.happiness>=50?'•':'!'}} {{home.residents}}</span>}
+              @if(jobsFor(b);as job){@if(workersAt(b)<job.minimum){<span class="build-progress" aria-label="Personal fehlt">⚒</span>}}
+                      @if(household(b);as home){<span class="home-badge" [class.unhappy]="home.happiness<50" [attr.aria-label]="home.residents+' Einwohner, Zufriedenheit '+home.happiness+' Prozent'">{{home.happiness>=75?'☺':home.happiness>=50?'•':'!'}} {{home.residents}}</span>}
               @if(b.ready>s.tick||b.training){<span class="build-progress">⏳</span>}
             </button>
           }
@@ -42,6 +44,7 @@
               <small>{{p.stalled?'Ⅱ':p.returning?'↶':'◈'}} {{p.amount}} {{resourceLabel(p.resource_id)}}</small>
             </span>
           }
+          @for(r of idlePlanRoutes();track r.id){<span class="logistics-carrier waiting" [style.left.%]="(r.plan!.x!+.5)/config().columns*100" [style.top.%]="(r.plan!.y!+.5)/config().rows*100">@if(carrierSprite();as src){<img [src]="src" alt="">}<small>◷</small></span>}
           @if(orderMarker();as marker){<span class="order-marker" aria-hidden="true" [style.left.%]="(marker.x+.5)/config().columns*100" [style.top.%]="(marker.y+.5)/config().rows*100"></span>}
           @for(impact of impacts();track impact.id){<span class="impact" [style.left.%]="(impact.x+.5)/config().columns*100" [style.top.%]="(impact.y+.5)/config().rows*100"></span>}
           @for(p of s.bolts;track p.id){<span class="bolt" [class.enemy]="p.side==='enemy'" [style.left.%]="boltX(p)/config().columns*100" [style.top.%]="boltY(p)/config().rows*100"></span>}
@@ -63,8 +66,9 @@
       @if(routesOpen()){
         <div class="dock-title"><strong>⇄ Warenrouten</strong><button (click)="toggleRoutes()" aria-label="Routen schließen">×</button></div>
         <div class="route-list">
+          @for(p of routePlans();track p.id){<button class="plan-start" [disabled]="paused()" (click)="startPlan(p)">＋ @for(stop of p.stops;track $index){ {{siteName(stop.site)}} ↪ }</button>}
           @for(r of state()?.logistics?.routes??[];track r.id){
-            <div class="route-card"><span><strong>{{siteName(r.source)}} → {{siteName(r.target)}}</strong><small>◈ {{r.amount}} {{resourceLabel(r.resource_id)}}</small></span><i [attr.aria-label]="routeStatusLabel(r)" [title]="routeStatusLabel(r)">{{routeStatus(r)}}</i><button type="button" [disabled]="paused()" (click)="cancelRoute(r)" aria-label="Route abbrechen">×</button></div>
+            <div class="route-card"><span><strong>{{siteName(r.source)}} → {{siteName(r.target)}}</strong><small>◈ {{r.amount}} {{resourceLabel(r.resource_id)}} @if(r.plan){ · ↪ {{r.plan.leg+1}}/{{routePlanStops(r)}}}</small></span><i [attr.aria-label]="routeStatusLabel(r)" [title]="routeStatusLabel(r)">{{routeStatus(r)}}</i><button type="button" [disabled]="paused()" (click)="cancelRoute(r)" aria-label="Route abbrechen">×</button></div>
           }
           @empty{<p class="route-empty">⇄ Lager auf der Karte wählen</p>}
         </div>
@@ -113,8 +117,10 @@
         }
       }@else if(selectedBuilding();as b){
         <div class="dock-title"><strong>{{name(b.type)}}</strong><button (click)="selected.set(null);clearShipment()" aria-label="Auswahl aufheben">×</button></div>
-        @if(household(b);as home){<div class="household-status"><strong>♟ {{home.residents}}/{{homeCapacity(b)}}</strong><span>☺ <progress [value]="home.happiness" max="100" aria-label="Zufriedenheit"></progress></span><small>◷ {{secondsFor(home.nextCycle-(state()?.tick??0))}}s</small><div class="need-row">@for(n of homeNeeds(b);track n.resource_id){<span [class.missing]="stockAmount(b,n.resource_id)<totalNeed(b,n.amount)">{{stockAmount(b,n.resource_id)}}/{{totalNeed(b,n.amount)}} {{resourceLabel(n.resource_id)}}</span>}</div></div>}
-        @if(tradeOffers(b).length){<div class="trade-list">@for(o of tradeOffers(b);track o.id){<button class="trade-card" [disabled]="paused()||!!tradeStatus(b,o)" (click)="executeTrade(b,o)" [attr.aria-label]="(o.direction==='export'?'Verkaufen ':'Kaufen ')+o.amount+' '+resourceLabel(o.resource_id)+' für '+o.price+' '+resourceLabel(config().civic!.currency)+'; '+tradeStatusLabel(b,o)"><strong>{{o.direction==='export'?'↗':'↘'}} {{o.amount}} {{resourceLabel(o.resource_id)}}</strong><b>{{o.direction==='export'?'+':'−'}}{{o.price}} {{resourceLabel(config().civic!.currency)}}</b><small>{{tradesLeft(o)}}/{{o.lots}} · {{tradeStatusLabel(b,o)}}</small></button>}</div>}
+        @if(jobsFor(b);as job){<div class="workforce-card"><button [disabled]="paused()||workersAt(b)===0" (click)="changeWorkers(b,-1)" aria-label="Arbeitskraft abziehen">−</button><span><b>⚒ {{workersAt(b)}}/{{job.slots}}</b><small>{{workersAt(b) < job.minimum ?'Personal fehlt':'✓ Bereitschaft'}}</small></span><button [disabled]="paused()||freeWorkers()===0||workersAt(b)>=job.slots" (click)="changeWorkers(b,1)" aria-label="Arbeitskraft zuweisen">＋</button></div>}
+        @if(!maintaining(b)){<small class="economy-warn">◈ Unterhalt fehlt</small>}
+        @if(household(b);as home){<div class="household-status"><strong>♟ {{home.residents}}/{{homeCapacity(b)}} @if(homeTier(b)){<small>{{homeTier(b)}}</small>}</strong><span>☺ <progress [value]="home.happiness" max="100" aria-label="Zufriedenheit"></progress></span><small>◷ {{secondsFor(home.nextCycle-(state()?.tick??0))}}s</small><div class="need-row">@if(!hasServices(b)){<span class="missing">✚ Dienst fehlt</span>}@for(n of homeNeeds(b);track n.resource_id){<span [class.missing]="stockAmount(b,n.resource_id)<totalNeed(b,n.amount)">{{stockAmount(b,n.resource_id)}}/{{totalNeed(b,n.amount)}} {{resourceLabel(n.resource_id)}}</span>}</div></div>}
+        @if(tradeOffers(b).length){<div class="trade-list">@for(o of tradeOffers(b);track o.id){<button class="trade-card" [disabled]="paused()||!!tradeStatus(b,o)" (click)="executeTrade(b,o)" [attr.aria-label]="(o.direction==='export'?'Verkaufen ':'Kaufen ')+o.amount+' '+resourceLabel(o.resource_id)+' für '+priceFor(o)+' '+resourceLabel(config().civic!.currency)+'; '+tradeStatusLabel(b,o)"><strong>{{o.direction==='export'?'↗':'↘'}} {{o.amount}} {{resourceLabel(o.resource_id)}}</strong><b>{{o.direction==='export'?'+':'−'}}{{priceFor(o)}} {{resourceLabel(config().civic!.currency)}}</b><small>@if(supplierName(o)){ {{supplierName(o)}} · }{{tradesLeft(o)}}/{{o.lots}} · {{tradeStatusLabel(b,o)}}</small></button>}</div>}
         @if(b.side==='player'&&storageFor(b).length){
           <div class="local-stores">
             @for(r of storageFor(b);track r.resource_id){
@@ -125,7 +131,7 @@
               </button>
             }
           </div>
-          @if(siteStatus(b)!=='none'){<div class="recipe-status"><span>{{siteStatus(b)==='ingredients'?'◈ Zutaten fehlen':siteStatus(b)==='full'?'▣ Lager voll':'⚒ Produktion'}}</span><progress [value]="recipeRemaining(b)>0?recipeDuration(b)-recipeRemaining(b):0" [max]="recipeDuration(b)"></progress></div>}
+          @if(siteStatus(b)!=='none'){<div class="recipe-status"><span>{{siteStatus(b)==='ingredients'?'◈ Zutaten fehlen':siteStatus(b)==='full'?'▣ Lager voll':siteStatus(b)==='workers'?'⚒ Personal fehlt':siteStatus(b)==='maintenance'?'◈ Unterhalt fehlt':'⚒ Produktion'}}</span><progress [value]="recipeRemaining(b)>0?recipeDuration(b)-recipeRemaining(b):0" [max]="recipeDuration(b)"></progress></div>}
           @if(shipping();as ship){<div class="shipment-choice"><button (click)="adjustShipment(-1)" aria-label="Menge verringern">−</button><strong>◈ {{ship.amount}}</strong><button (click)="adjustShipment(1)" aria-label="Menge erhöhen">＋</button><button (click)="clearShipment()" aria-label="Route verwerfen">×</button><span>→ Ziellager</span></div>}
         }
         <div class="choices">@for(type of training();track type){<button class="choice" [class.tech-locked]="locked(type,'unit')" [disabled]="paused()||(!locked(type,'unit')&&(writing()||b.side!=='player'||!!b.training||b.ready>(state()?.tick??0)))" (click)="train(type)">@if(sprite(type);as src){<img [src]="src" alt="">}@else{<i>✦</i>}<b>{{name(type)}}</b><small>{{locked(type,'unit')?'🔒 Forschung':costs(type,'unit')}}</small></button>}</div>

@@ -1,6 +1,7 @@
 import {advanceScenario, initialScenario, isScenarioConfig, readScenario, scenarioCellBlocked, scenarioResult, type ScenarioDefinition, type ScenarioState} from './scenario';
+import {advanceEconomy, assignWorkforce, canWork, initialEconomy, isEconomyConfig, readEconomy, reconcileEconomy, type EconomyConfig, type EconomyState, type WorkforceCommand} from './economy';
 import {advanceCivic, initialCivic, isCivicConfig, population, readCivic, tradeCommand, type CivicConfig, type CivicState, type TradeCommand} from './civic';
-import { advanceLogistics, initialLogistics, isLogisticsConfig, logisticsCommand, readLogistics, type LogisticsConfig, type LogisticsState, type LogisticsCommand, type LocalRecipe, type LocalStorage } from './logistics';
+import { advanceLogistics, initialLogistics, isLogisticsConfig, logisticsCommand, readLogistics, recordProduction, type LogisticsConfig, type LogisticsState, type LogisticsCommand, type LocalRecipe, type LocalStorage } from './logistics';
 import type { Material } from '../../models/economy.types';
 import type { DataObject } from '../../models/dynamic-data.types';
 import { aggregate } from '../material.rules';
@@ -28,7 +29,7 @@ export interface StrategySpawn { id: string; type: string; side: 'player' | 'ene
 export interface StrategyConfig {
   id: string; title: string; instruction: string; columns: number; rows: number; duration_ticks: number;
   blocked: Cell[]; resources: StrategyResource[]; buildings: StrategyBuilding[]; units: StrategyUnit[];
-  starting_buildings: StrategySpawn[]; starting_units: StrategySpawn[]; research?:StrategyResearch[]; logistics?:LogisticsConfig; civic?:CivicConfig; scenario?:ScenarioDefinition;
+  starting_buildings: StrategySpawn[]; starting_units: StrategySpawn[]; research?:StrategyResearch[]; logistics?:LogisticsConfig; civic?:CivicConfig; scenario?:ScenarioDefinition; economy?:EconomyConfig;
   protect: string; goal: { kind: 'defeat' | 'stockpile' | 'delivery' | 'population'; resource?: string; amount?: number; destination?:string };
 }
 export interface Structure extends DataObject {
@@ -46,14 +47,14 @@ export interface Bolt extends DataObject {
 export type RecordedCommand = Command & { tick: number };
 export interface StrategyState {
   version: 1; definition: string; tick: number; sequence: number; nextId: number;
-  phase: 'active' | 'won' | 'lost' | 'draw'; view: { zoom:number; x:number; y:number; selected:string|null; build:string|null } | null; resources: Balances; structures: Structure[]; troops: Troop[]; bolts: Bolt[]; history: RecordedCommand[]; research?:ResearchState; logistics?:LogisticsState; civic?:CivicState; scenario?:ScenarioState;
+  phase: 'active' | 'won' | 'lost' | 'draw'; view: { zoom:number; x:number; y:number; selected:string|null; build:string|null } | null; resources: Balances; structures: Structure[]; troops: Troop[]; bolts: Bolt[]; history: RecordedCommand[]; research?:ResearchState; logistics?:LogisticsState; civic?:CivicState; scenario?:ScenarioState; economy?:EconomyState;
 }
 export type Command =
   | { kind: 'build'; seq: number; type: string; x: number; y: number }
   | { kind: 'train'; seq: number; structure: string; type: string }
   | { kind: 'research'; seq:number; type:string }
   | { kind: 'move'; seq: number; troop: string; x: number; y: number }
-  | LogisticsCommand | TradeCommand;
+  | LogisticsCommand | TradeCommand | WorkforceCommand;
 export type Decision = { ok: true; state: StrategyState } | { ok: false; reason: string };
 export const TICK_MS = 50;
 export const MAX_ENTITIES = 40;
@@ -120,14 +121,14 @@ export function isStrategyConfig(value: unknown): value is StrategyConfig {
   };
   if(!technologies.every(acyclic))return false;
   if(c.units.some(u=>u.damage+technologies.reduce((n,t)=>n+(t.unit_damage_bonus?.unit===u.id?t.unit_damage_bonus.amount:0),0)>1000))return false;
-  if (!obj(c.goal)||!isLogisticsConfig(c)||!isCivicConfig(c)||!isScenarioConfig(c)) return false;
+  if (!obj(c.goal)||!isLogisticsConfig(c)||!isCivicConfig(c)||!isScenarioConfig(c)||!isEconomyConfig(c)) return false;
   if(c.scenario||c.goal.kind==='delivery'||c.goal.kind==='population')return true;
   if(c.goal.kind==='defeat')return c.goal.resource===undefined&&c.goal.amount===undefined&&[...c.starting_units,...c.starting_buildings].some(s=>s.side==='enemy')&&(c.starting_units.some(s=>s.side==='player')||c.buildings.some(b=>b.trains?.length));
   return c.goal.kind==='stockpile'&&c.resources.some(r=>r.id===c.goal.resource&&integer(c.goal.amount,1,r.capacity)&&(r.initial>=c.goal.amount!||c.buildings.some(b=>b.produces?.resource_id===r.id)||c.civic?.currency===r.id&&c.civic.offers.some(o=>o.direction==='export')));
 }
 function withoutStock(spawn:StrategySpawn):Omit<StrategySpawn,'stock'>{const {stock,...rest}=spawn;void stock;return rest;}
 export function initialStrategy(c:StrategyConfig):StrategyState {
-  return {version:1,definition:c.id,tick:0,sequence:0,nextId:1,phase:'active',view:null,
+  const s:StrategyState={version:1,definition:c.id,tick:0,sequence:0,nextId:1,phase:'active',view:null,
     resources:Object.fromEntries(c.resources.map(r=>[r.id,r.initial])),
     ...(c.research?.length?{research:{completed:[],queue:[]}}:{}),
     ...(c.logistics?{logistics:initialLogistics(c)}:{}),
@@ -135,6 +136,7 @@ export function initialStrategy(c:StrategyConfig):StrategyState {
     ...(c.scenario?{scenario:initialScenario(c)}:{}),
     structures:c.starting_buildings.map(b=>({...withoutStock(b),hp:c.buildings.find(d=>d.id===b.type)!.health,ready:0,nextProduction:c.buildings.find(d=>d.id===b.type)!.interval_ticks??0,training:null,trainReady:0})),
     troops:c.starting_units.map(u=>({...withoutStock(u),hp:c.units.find(d=>d.id===u.type)!.health,moveReady:0,attackReady:0,targetX:u.x,targetY:u.y})),bolts:[],history:[]};
+  if(c.economy)s.economy=initialEconomy(c,s);return s;
 }
 const known=(c:StrategyConfig,id:string)=>c.resources.some(r=>r.id===id);
 const busy=(c:StrategyConfig,s:StrategyState,p:Cell,except?:string)=>s.structures.some(b=>b.hp>0&&contains(areaOf(c,b),p))||s.troops.some(u=>u.id!==except&&u.hp>0&&distance(u,p)===0);
@@ -168,7 +170,8 @@ export function command(c:StrategyConfig,s:StrategyState,cmd:Command):Decision {
   if(s.phase!=='active'||!integer(cmd.seq,s.sequence+1,s.sequence+1))return deny('sequence');
   if(s.history.length>=MAX_COMMANDS)return deny('limit');
   const history=[...s.history,{...cmd,tick:s.tick}];
-  if(cmd.kind==='route'||cmd.kind==='cancel_route'){const result=logisticsCommand(c,s,cmd);return result.ok?{ok:true,state:{...s,sequence:cmd.seq,history,logistics:result.logistics}}:result;}
+  if(cmd.kind==='route'||cmd.kind==='cancel_route'||cmd.kind==='itinerary'){const result=logisticsCommand(c,s,cmd);return result.ok?{ok:true,state:{...s,sequence:cmd.seq,history,logistics:result.logistics}}:result;}
+  if(cmd.kind==='workforce'){const result=assignWorkforce(c,s,cmd);return result.ok?{ok:true,state:{...s,sequence:cmd.seq,history,economy:result.economy}}:result;}
   if(cmd.kind==='trade'){const result=tradeCommand(c,s,cmd);return result.ok?{ok:true,state:{...result.state,sequence:cmd.seq,history}}:result;}
   if(cmd.kind==='build'){
     const d=c.buildings.find(b=>b.id===cmd.type);
@@ -223,12 +226,15 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
   s.bolts=s.bolts.filter(p=>p.arrives>s.tick);
   for(const e of [...s.structures,...s.troops])e.hp-=health.get(e.id)??0;
   s.structures=s.structures.filter(b=>b.hp>0);s.troops=s.troops.filter(u=>u.hp>0);
+  if(s.economy){const next=advanceEconomy(c,s);s.economy=next.economy;s.resources=next.resources;
+    for(const b of s.structures){if(b.ready>previous.tick&&!canWork(c,s,b,'construction')){b.ready++;b.nextProduction++;}if(b.training&&!canWork(c,s,b,'training'))b.trainReady++;}
+  }
   if(s.logistics)s.logistics=advanceLogistics(c,s)!;
-  if(s.civic){const next=advanceCivic(c,s);s.civic=next.civic;s.logistics=next.logistics;}
+  if(s.civic){const next=advanceCivic(c,s);s.civic=next.civic;s.logistics=next.logistics;if(s.economy){s.economy=next.economy;s.resources=next.resources;s.economy=reconcileEconomy(c,s);}}
   if(s.research?.queue.length){
     const [job,...rest]=s.research.queue;
     const tech=c.research?.find(t=>t.id===job.id);
-    if(tech&&researchUnlocked(s,tech.requires)&&readyResearchFacility(s,tech)){
+    if(tech&&researchUnlocked(s,tech.requires)&&readyResearchFacility(s,tech)&&s.structures.some(b=>b.type===tech.facility&&b.side==='player'&&b.ready<=s.tick&&canWork(c,s,b,'research'))){
       s.research=job.remaining<=1?{completed:[...s.research.completed,job.id],queue:rest}:
         {completed:s.research.completed,queue:[{...job,remaining:job.remaining-1},...rest]};
     }
@@ -236,12 +242,12 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
   for(const b of s.structures){
     const d=c.buildings.find(d=>d.id===b.type)!;
     if(b.ready>s.tick)continue;
-    if(b.side==='player'&&d.produces&&d.interval_ticks&&b.nextProduction<=s.tick){
+    if(b.side==='player'&&d.produces&&d.interval_ticks&&b.nextProduction<=s.tick&&canWork(c,s,b,'production')){
       const resource=c.resources.find(r=>r.id===d.produces!.resource_id)!;
-      s.resources={...s.resources,[resource.id]:Math.min(resource.capacity,(s.resources[resource.id]??0)+d.produces.amount)};
+      const old=s.resources[resource.id]??0,next=Math.min(resource.capacity,old+d.produces.amount);s.resources={...s.resources,[resource.id]:next};if(s.logistics)s.logistics=recordProduction(s.logistics,b.id,resource.id,next-old);
       b.nextProduction=s.tick+d.interval_ticks;
     }
-    if(b.training&&b.trainReady<=s.tick&&s.structures.length+s.troops.length<MAX_ENTITIES){
+    if(b.training&&b.trainReady<=s.tick&&canWork(c,s,b,'training')&&s.structures.length+s.troops.length<MAX_ENTITIES){
       const point=borders(c,b).find(p=>free(c,s,p));
       if(point){
         const type=c.units.find(u=>u.id===b.training)!;
@@ -316,7 +322,9 @@ export function readStrategySnapshot(value:unknown,c?:StrategyConfig):StrategySt
         m.kind==='research'?id(m.type):
         m.kind==='route'?id(m.source)&&id(m.target)&&id(m.resource_id)&&integer(m.amount,1,100000):
         m.kind==='cancel_route'?id(m.route):
+        m.kind==='itinerary'?id(m.plan):
         m.kind==='trade'?id(m.site)&&id(m.offer):
+        m.kind==='workforce'?id(m.site)&&integer(m.workers,0,100):
         m.kind==='move'&&id(m.troop)&&integer(m.x,0,19)&&integer(m.y,0,19))))return null;
     if(v.research!==undefined){
       if(!obj(v.research)||!Array.isArray(v.research.completed)||v.research.completed.length>MAX_RESEARCH||!v.research.completed.every(id)||
@@ -325,9 +333,10 @@ export function readStrategySnapshot(value:unknown,c?:StrategyConfig):StrategySt
       if(keys.length>MAX_RESEARCH||new Set(keys).size!==keys.length)return null;
       if(c&&(!c.research||!keys.every(key=>c.research!.some(t=>t.id===key))||v.research.queue.some(j=>j.remaining>c.research!.find(t=>t.id===j.id)!.duration_ticks)))return null;
     }else if(v.history.some(m=>m.kind==='research')||c?.research?.length)return null;
-    if(v.logistics!==undefined?!readLogistics(v.logistics,c):!!c?.logistics||v.history.some(m=>m.kind==='route'||m.kind==='cancel_route'))return null;
+    if(v.logistics!==undefined?!readLogistics(v.logistics,c):!!c?.logistics||v.history.some(m=>m.kind==='route'||m.kind==='cancel_route'||m.kind==='itinerary'))return null;
     if(v.civic!==undefined?!v.logistics||!readCivic(v.civic,c):!!c?.civic||v.history.some(m=>m.kind==='trade'))return null;
     if(v.scenario!==undefined?!readScenario(v.scenario,c):!!c?.scenario)return null;
+    if(v.economy!==undefined?!v.civic||!readEconomy(v.economy,c):!!c?.economy||v.history.some(m=>m.kind==='workforce'))return null;
     const entity=(e:Structure|Troop)=>id(e.id)&&id(e.type)&&side(e.side)&&integer(e.x,0,19)&&integer(e.y,0,19)&&integer(e.hp,1,10000);
     if(!rows<Structure>(v.structures,0,MAX_ENTITIES,b=>entity(b)&&integer(b.ready,0,7200)&&integer(b.nextProduction,0,7200)&&integer(b.trainReady,0,7200)&&(b.training===null||id(b.training)))||
        !rows<Troop>(v.troops,0,MAX_ENTITIES,u=>entity(u)&&integer(u.moveReady,0,7200)&&integer(u.attackReady,0,7200)&&integer(u.targetX,0,19)&&integer(u.targetY,0,19))||
