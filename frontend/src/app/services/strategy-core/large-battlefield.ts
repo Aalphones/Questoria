@@ -27,7 +27,7 @@ class MinHeap{
   push(n:Node):void{const a=this.data;let i=a.length;a.push(n);while(i>0){const parent=(i-1)>>1;if(!earlier(n,a[parent]))break;a[i]=a[parent];i=parent;}a[i]=n;}
   pop():Node|undefined{const a=this.data,n=a[0],last=a.pop();if(!last||!a.length)return n;let i=0;while(i*2+1<a.length){let child=i*2+1;if(child+1<a.length&&earlier(a[child+1],a[child]))child++;if(!earlier(a[child],last))break;a[i]=a[child];i=child;}a[i]=last;return n;}
 }
-export type LargePath={first:Cell|null;length:number}|null|'defer';
+export type LargePath={first:Cell|null;length:number;goal:Cell}|null|'defer';
 /** Built once for each advancing tick; occupancy is updated synchronously on
  * every move. Scratch arrays and static terrain aren't serialized. The search
  * result depends exclusively on the current tick state and fixed tie order. */
@@ -58,7 +58,7 @@ export class LargeNavigation {
   path(u:Troop,targets:readonly Cell[]):LargePath{
     const owner=this.ids.get(u.id)??-2,start=this.index(u);
     const goals=targets.map(p=>this.index(p)).filter(i=>this.clear(i,owner));if(start<0||goals.length===0)return null;
-    if(goals.includes(start))return {first:null,length:0};
+    if(goals.includes(start))return {first:null,length:0,goal:this.cell(start)};
     if(this.remaining<=0)return 'defer';
     const dest=new Set(goals),points=goals.map(i=>this.cell(i));
     const heuristic=(idx:number)=>{const x=idx%this.w,y=Math.floor(idx/this.w);let best=Infinity;for(const p of points)best=Math.min(best,Math.abs(p.x-x)+Math.abs(p.y-y));return best;};
@@ -67,7 +67,7 @@ export class LargeNavigation {
     const h=heuristic(start);heap.push({idx:start,h,f:h,g:0,order:order++});
     while(heap.length){
       const n=heap.pop()!;if(this.closed[n.idx]===epoch||this.g[n.idx]!==n.g)continue;
-      if(dest.has(n.idx))return {first:this.cell(this.first[n.idx]),length:n.g};
+      if(dest.has(n.idx))return {first:this.cell(this.first[n.idx]),length:n.g,goal:this.cell(n.idx)};
       if(this.remaining<=0)return 'defer';if(expanded>=QUERY_QUOTA)return null;
       this.remaining--;expanded++;this.closed[n.idx]=epoch;
       const x=n.idx%this.w,y=Math.floor(n.idx/this.w),next=[y>0?n.idx-this.w:-1,x+1<this.w?n.idx+1:-1,y+1<this.h?n.idx+this.w:-1,x>0?n.idx-1:-1];
