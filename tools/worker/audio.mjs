@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { makeLoop } from './loop.mjs';
 import { RenderError } from './profile.mjs';
 import { beginRender, findRender, maySubmitRender, rememberOutput, renderPrefix } from './render-ledger.mjs';
 
@@ -140,7 +141,7 @@ export async function audioCapabilities(comfy, run, profileFile = audioProfileFi
   try {
     const encoders = await run('ffmpeg', ['-hide_banner', '-encoders'], { timeout: 5000, windowsHide: true });
     const filters = await run('ffmpeg', ['-hide_banner', '-filters'], { timeout: 5000, windowsHide: true });
-    if (!String(encoders.stdout).includes('libmp3lame') || !['loudnorm', 'acrossfade', 'silenceremove', 'silencedetect'].every(name => String(filters.stdout).includes(name))) {
+    if (!String(encoders.stdout).includes('libmp3lame') || !['loudnorm', 'ebur128', 'volume', 'silenceremove'].every(name => String(filters.stdout).includes(name))) {
       throw new RenderError('audio_workflow_unavailable');
     }
     await run('ffprobe', ['-version'], { timeout: 5000, windowsHide: true });
@@ -242,18 +243,17 @@ export async function audio(comfy, run, job, dir, capability, report, ledger) {
   await writeFile(raw, data);
   const measured = await probeFile(run, raw);
   if (type === 'music' && measured.duration < seconds + 3 - .15) throw new RenderError('audio_duration');
-  if (type === 'music') {
-    // An outro or long silence inside the selected window is not a usable loop.
-    const analysis = await run('ffmpeg', ['-hide_banner','-nostats','-i',raw,'-t',String(seconds+3),
-      '-af','atrim=duration=' + (seconds + 3) + ',silencedetect=noise=-45dB:d=2.5','-f','null','-'], {timeout: 30000, windowsHide:true,maxBuffer:1024*1024});
-    if (/silence_start:/.test(String(analysis.stderr))) throw new RenderError('audio_silent_segment');
-  }
   const target = join(dir, 'audio.mp3');
-  const filter = type === 'music'
-    ? ['-filter_complex', '[0:a]atrim=start=3:end=' + (seconds + 3) + ',asetpts=PTS-STARTPTS[body];[1:a]atrim=start=0:end=3,asetpts=PTS-STARTPTS[head];[body][head]acrossfade=d=3:c1=tri:c2=tri,loudnorm=I=-18:TP=-1.5:LRA=11[out]', '-map', '[out]']
-    : ['-af', 'silenceremove=start_periods=1:start_threshold=-50dB,loudnorm=I=-18:TP=-1.5:LRA=11'];
-  await run('ffmpeg', ['-y', '-v', 'error', '-i', raw, ...(type === 'music' ? ['-i', raw] : []), ...filter, '-vn', '-map_metadata', '-1', '-t', String(seconds),
-    '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '128k', target], { timeout: 75000, windowsHide: true, maxBuffer: 1024 * 1024 });
+  if (type === 'music') {
+    // Schnitt, Überblendung und feste Verstärkung samt Messung an der fertigen Datei.
+    const loop = await makeLoop(run, raw, dir, seconds, target);
+    console.log(`[1/1] Schleife ab ${loop.start.toFixed(1)} s, ${loop.integrated.toFixed(1)} LUFS, Spitze ${loop.peak.toFixed(1)} dBTP, `
+      + `Verstärkung ${loop.gain.toFixed(1)} dB, Naht ${loop.seam.toFixed(1)} dB, Überblendung ${loop.fade.toFixed(1)} dB`);
+  } else {
+    await run('ffmpeg', ['-y', '-v', 'error', '-i', raw, '-af', 'silenceremove=start_periods=1:start_threshold=-50dB,loudnorm=I=-18:TP=-1.5:LRA=11',
+      '-vn', '-map_metadata', '-1', '-t', String(seconds), '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '128k', target],
+    { timeout: 75000, windowsHide: true, maxBuffer: 1024 * 1024 });
+  }
   const final = await probeFile(run, target);
   // MP3 frames include a short encoder delay/padding; reject long, empty, or truncated results.
   if (final.codec !== 'mp3' || final.duration > seconds + .12 || (type === 'music' && final.duration < seconds - .15)) throw new RenderError('audio_duration');

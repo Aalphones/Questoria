@@ -450,14 +450,14 @@ Die Felder stehen in der [Schema-Referenz](JSON_SCHEMA_REFERENCE.md#musik-und-ge
 
 **Erzeugen** lokal nach dem Skill [`audio-erzeugen`](../../.claude/skills/audio-erzeugen/SKILL.md): Musik mit ACE-Step 1.5 (`[instrumental]`, `no vocals`, 60 bis 180 Sekunden), Geräusche mit Stable Audio 3. Sascha hört jede Probe vor dem Einbau.
 
-**Schleife und Pegel**: Bei gewünschter Dauer 60 s möglichst 78 s erzeugen, damit das häufige ACE-Outro außerhalb der Schleife liegt. Nur die ersten 63 s verwenden; bei mehr als 2,5 s Stille in diesem Ausschnitt ist eine Hörprüfung/Korrektur nötig, kein blindes Neurendern. Linearer Crossfade statt Equal-Power-Anhebung für korrelierte Audiosignale:
+**Schleife und Pegel**: 18 s länger erzeugen als die Schleife werden soll, damit Intro und ACE-Outro wegfallen können. Musik bekommt einen festen Verstärkungsfaktor — kein `loudnorm`, es regelt im Verlauf nach und erzeugt an der Naht einen Pegelsprung. Schnitt, Überblendung, Aussteuerung und Messung an der fertigen MP3 macht [`loop.mjs`](../../tools/worker/loop.mjs), das auch der Worker nutzt (aus dem Repo-Stamm, Arbeitsordner vorhanden, hier 60 s):
 
 ```
-ffmpeg -i roh.flac -i roh.flac -filter_complex "[0:a]atrim=start=3:end=63,asetpts=PTS-STARTPTS[body];[1:a]atrim=start=0:end=3,asetpts=PTS-STARTPTS[head];[body][head]acrossfade=d=3:c1=tri:c2=tri,loudnorm=I=-18:TP=-1.5:LRA=11" -ar 44100 -b:a 128k musik.mp3
+node -e "const{execFile}=require('child_process'),{promisify}=require('util');import('./tools/worker/loop.mjs').then(m=>m.makeLoop(promisify(execFile),'roh.flac','arbeit',60,'musik.mp3')).then(console.log)"
 ffmpeg -i roh.mp3 -af "silenceremove=start_periods=1:start_threshold=-50dB,loudnorm=I=-18:TP=-1.5:LRA=11" -ar 44100 -b:a 128k geraeusch.mp3
 ```
 
-Die Schleife danach am Übergang anhören. Für andere Ziellängen den 63-s-Ausschnitt durch Ziellänge plus 3 s ersetzen. Den Übergang wiederholt abhören, Lautheit und True Peak prüfen.
+Den Übergang wiederholt abhören.
 
 ---
 
