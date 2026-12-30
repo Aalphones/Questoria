@@ -7,7 +7,7 @@ import { settle } from './production.rules';
 import { applyPaintBatch, PAINT_BATCH_LIMIT, previewPaintBatch } from './strategy-core/grid-paint';
 import type { Cell } from './strategy-core/grid';
 
-type Item = {readonly index:number; readonly spot?:Cell; readonly id?:string};
+interface Item {readonly index:number; readonly spot?:Cell; readonly id?:string}
 interface Working {
   readonly save:WorldSave;
   readonly effects:readonly WorldEffect[];
