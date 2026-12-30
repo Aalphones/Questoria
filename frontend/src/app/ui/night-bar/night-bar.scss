@@ -72,7 +72,8 @@
 
   &__tail {
     display: flex;
-    flex: 1 0 auto;
+    flex: 1 1 auto;
+    min-inline-size: 0;
     justify-content: flex-end;
   }
 
@@ -83,12 +84,16 @@
     margin: 0;
     padding: 0 0.9em;
     background: var(--night-ink);
+    min-inline-size: 0;
+    overflow-x: auto;
+    scrollbar-width: thin;
     list-style: none;
   }
 
   &__amount {
     display: flex;
     align-items: center;
+    flex: none;
     gap: 0.3em;
     font-variant-numeric: tabular-nums;
 
@@ -135,6 +140,7 @@
       position: absolute;
       inset-block-start: 100%;
       inset-inline-end: 0;
+      max-inline-size: 100%;
       block-size: calc(var(--night-bar) * 0.7);
       border-end-start-radius: 0.5em;
       font-size: 0.85em;

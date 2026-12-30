@@ -11,12 +11,9 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { catchError, map, of } from 'rxjs';
 
-import type { InstalledTheme, MainHub, WorldContext } from '../../models/content.types';
-import { benefitValue, type Benefit, type CostView } from '../../services/base-view.rules';
+import type { WorldContext } from '../../models/content.types';
 import { ContentService } from '../../services/content.service';
 import { legendaryViewOf, type LegendaryNext } from '../../services/legendary-view.rules';
 import { ProgressService } from '../../services/progress.service';
@@ -24,6 +21,8 @@ import { stockItems } from '../../services/stock.rules';
 import { ContentError } from '../../ui/content-error/content-error';
 import { DragScroll } from '../../ui/drag-scroll/drag-scroll';
 import { GameMenu } from '../../ui/game-menu/game-menu';
+import { Icon } from '../../ui/icon/icon';
+import { legendaryBonusChips, type LegendaryBonusChip } from './legendary-card.rules';
 import { NightBar } from '../../ui/night-bar/night-bar';
 import { Toast } from '../../ui/toast/toast';
 import { TrophyIcon } from '../../ui/trophy-icon/trophy-icon';
@@ -37,13 +36,15 @@ interface LegendaryCard {
   readonly imageUrl: string | null;
   readonly level: string;
   readonly next: string;
-  readonly bonuses: string;
+  readonly costs: readonly { readonly name: string; readonly amount: number; readonly imageUrl: string | null }[];
+  readonly complete: boolean;
+  readonly bonuses: readonly (LegendaryBonusChip & { readonly imageUrl: string | null })[];
 }
 
 /** Die Kapitel einer Welt als Hochformatkarten mit Trophäenstand, eine je Etappe (ADR-057). */
 @Component({
   selector: 'qst-chapters',
-  imports: [ContentError, DragScroll, GameMenu, NightBar, RouterLink, Toast, TrophyIcon],
+  imports: [ContentError, DragScroll, GameMenu, Icon, NightBar, RouterLink, Toast, TrophyIcon],
   templateUrl: './chapters.html',
   styleUrl: './chapters.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,20 +60,6 @@ export class Chapters {
   readonly world = input<WorldContext | null>(null);
 
   protected readonly isMenuOpen = signal(false);
-
-  /** Das Logo steht am Galaxie-Eintrag, nicht an der Welt. Ohne Katalog bleibt der Name. */
-  private readonly catalog = toSignal(
-    this.content.getInstalledThemes().pipe(
-      map((hub: MainHub): readonly InstalledTheme[] => hub.installed_themes),
-      catchError(() => of([])),
-    ),
-    { initialValue: [] },
-  );
-  protected readonly logoUrl = computed<string | null>(() => {
-    const theme = this.catalog().find(({ world_id }: InstalledTheme) => world_id === this.themeId());
-
-    return theme?.logo === undefined ? null : this.content.assetUrl(theme, theme.logo);
-  });
 
   private readonly rules = computed(() => {
     const world = this.world();
@@ -147,19 +134,20 @@ export class Chapters {
       buildingId: view.buildingId,
       name: view.name,
       imageUrl: view.image === undefined ? null : this.content.assetUrl(world, view.image),
-      level: `Stufe ${view.level} von ${view.steps.length}`,
+      level: `Stufe ${view.level}/${view.steps.length}`,
+      complete: next === null,
       next: next === null ? 'Alle Stufen gebaut.' : this.nextText(next),
-      bonuses: view.bonuses
-        .map((bonus: Benefit) => `${benefitValue(bonus)} ${bonus.label}`.trim())
-        .join(', '),
+      costs: (next?.costs ?? []).map(({ name, amount, image }) => ({ name, amount, imageUrl: image === undefined ? null : this.content.assetUrl(world, image) })),
+      bonuses: legendaryBonusChips(view.bonuses).map((bonus) => ({
+        ...bonus, imageUrl: bonus.image === undefined ? null : this.content.assetUrl(world, bonus.image),
+      })),
     };
   });
 
-  private nextText({ chapter, costs, blocker }: LegendaryNext): string {
-    const price = costs.map(({ amount, name }: CostView) => `${amount} ${name}`).join(', ');
+  private nextText({ chapter, blocker }: LegendaryNext): string {
     const condition = chapter === null ? blocker?.text : `nach Kapitel „${chapter.name}“`;
 
-    return `Nächste Stufe ${condition ?? ''}: ${price}`;
+    return condition ? `Nächste Stufe ${condition}` : 'Nächste Stufe';
   }
 
   protected readonly notice = effect(() => {

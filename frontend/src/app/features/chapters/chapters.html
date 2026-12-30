@@ -16,34 +16,61 @@
   />
   <qst-game-menu [world]="loadedWorld" [hasTrigger]="false" [(isOpen)]="isMenuOpen" />
 
-  <div class="chapters__logo">
-    @if (logoUrl(); as url) {
-      <img [src]="url" [alt]="loadedWorld.title" />
-    } @else {
-      <span aria-hidden="true">{{ loadedWorld.title }}</span>
-    }
-  </div>
-
   <div class="chapters__body">
     <header class="chapters__intro">
-      <h1 class="chapters__world"><bdi>{{ loadedWorld.title }}</bdi></h1>
-      <p class="chapters__heading">Kapitelauswahl</p>
-      <p class="chapters__done">{{ doneCount() }}/{{ chapters().length }} abgeschlossen</p>
-      <p class="chapters__guide">
-        Spiele die Kapitel zu Ende, um <span class="chapters__highlight">Belohnungen zu erhalten</span>.
-      </p>
+      <div class="chapters__titlebar">
+        <h1 class="chapters__world" [title]="loadedWorld.title"><bdi>{{ loadedWorld.title }}</bdi><span class="chapters__visually-hidden"> – Kapitelauswahl</span></h1>
+        <span class="chapters__done" [attr.aria-label]="doneCount() + ' von ' + chapters().length + ' Kapiteln abgeschlossen'">
+          <qst-icon name="check" /> {{ doneCount() }}/{{ chapters().length }}
+        </span>
+      </div>
       @if (legendary(); as gift) {
-        <a class="chapters__gift" [routerLink]="['/stadt', themeId()]" [queryParams]="{ focus: gift.buildingId }">
-          @if (gift.imageUrl; as url) {
-            <img class="chapters__gift-picture" [src]="url" alt="" />
+        <section class="chapters__gift" aria-label="Legendäres Gebäude">
+          <a class="chapters__gift-link" [routerLink]="['/stadt', themeId()]" [queryParams]="{ focus: gift.buildingId }"
+            [attr.aria-label]="gift.name + ', ' + gift.level + (gift.complete ? ', vollständig ausgebaut' : '') + ', in der Stadt ansehen'">
+            @if (gift.imageUrl; as url) {
+              <img class="chapters__gift-picture" [src]="url" alt="" />
+            }
+            <span class="chapters__gift-name">
+              <strong>{{ gift.name }}</strong>
+              <span class="chapters__gift-level">{{ gift.level }} @if (gift.complete) { <qst-icon name="check" /> <span class="chapters__visually-hidden">Fertig</span> }</span>
+            </span>
+            <qst-icon class="chapters__gift-arrow" name="home" />
+          </a>
+          @if (gift.bonuses.length > 0) {
+            <ul class="chapters__bonuses" aria-label="Aktuelle Boni">
+              @for (bonus of gift.bonuses.slice(0, 4); track bonus.key) {
+                <li class="chapters__bonus" [attr.aria-label]="bonus.detail" [title]="bonus.detail">
+                  @if (bonus.imageUrl; as url) { <img [src]="url" alt="" /> }
+                  @else if (bonus.sign; as sign) { <qst-icon [name]="sign" /> }
+                  <span>{{ bonus.label }} <b>{{ bonus.value }}</b></span>
+                </li>
+              }
+            </ul>
           }
-          <span class="chapters__gift-text">
-            <strong>{{ gift.name }}</strong>
-            <span>{{ gift.level }}</span>
-            <span>{{ gift.next }}</span>
-            <span>{{ gift.bonuses }}</span>
-          </span>
-        </a>
+          <details class="chapters__gift-details">
+            <summary>Details @if (gift.bonuses.length > 4) { <span>+{{ gift.bonuses.length - 4 }}</span> }</summary>
+            <div class="chapters__gift-more">
+              <p>{{ gift.next }}</p>
+              @if (gift.costs.length > 0) {
+                <ul class="chapters__bonuses chapters__costs" aria-label="Kosten der nächsten Stufe">
+                  @for (cost of gift.costs; track $index) {
+                    <li class="chapters__bonus" [attr.aria-label]="cost.amount + ' ' + cost.name" [title]="cost.amount + ' ' + cost.name">
+                      @if (cost.imageUrl; as url) { <img [src]="url" alt="" /> }
+                      <span>{{ cost.name }} <b>{{ cost.amount }}</b></span>
+                    </li>
+                  }
+                </ul>
+              }
+              @if (gift.bonuses.length > 0) {
+                <ul>
+                  @for (bonus of gift.bonuses; track bonus.key) { <li>{{ bonus.detail }}</li> }
+                </ul>
+              }
+              <a [routerLink]="['/stadt', themeId()]" [queryParams]="{ focus: gift.buildingId }">In der Stadt ansehen</a>
+            </div>
+          </details>
+        </section>
       }
     </header>
 

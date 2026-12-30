@@ -3,13 +3,16 @@
 :host {
   @include night.theme;
 
-  --card-block: 42dvh;
+  --card-block: min(66dvh, 37rem);
 
   position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
   block-size: 100%;
+  box-sizing: border-box;
+  padding-block-start: env(safe-area-inset-top);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   overflow: hidden;
   background: var(--night-ground);
 }
@@ -35,7 +38,7 @@ qst-game-menu {
   }
 
   &__shade {
-    background: linear-gradient(transparent 45%, color-mix(in srgb, var(--night-ground) 45%, transparent) 70%, color-mix(in srgb, var(--night-ground) 85%, transparent));
+    background: linear-gradient(transparent 24%, color-mix(in srgb, var(--night-ground) 30%, transparent) 62%, color-mix(in srgb, var(--night-ground) 78%, transparent));
   }
 
   &__bar {
@@ -43,124 +46,244 @@ qst-game-menu {
     z-index: 1;
   }
 
-  &__logo {
-    @include night.caps;
-
+  &__visually-hidden {
     position: absolute;
-    inset-block-start: calc(var(--night-bar) + 3dvh);
-    inset-inline-end: 7vw;
-    display: flex;
-    justify-content: flex-end;
-    max-inline-size: 40vw;
-    color: var(--night-mark);
-    font-size: clamp(1.75rem, 11dvh, 6rem);
-    text-align: center;
-    text-shadow: 0 0.08em 0.3em rgb(0 0 0 / 70%);
-    pointer-events: none;
-
-    img {
-      max-block-size: 30dvh;
-      object-fit: contain;
-      filter: drop-shadow(0 0.3rem 0.8rem rgb(0 0 0 / 55%));
-    }
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
-  // Block und Karten stehen unten bündig.
+  // Die Hintergrundillustration bleibt sichtbar; die Kapitel sind die Hauptaktion.
   &__body {
     position: relative;
-    display: flex;
-    align-items: flex-end;
-    gap: 1vw;
+    display: grid;
+    grid-template-columns: minmax(12rem, min(25vw, 22rem)) minmax(0, 1fr);
+    align-items: end;
+    gap: clamp(0.75rem, 2vw, 2rem);
     min-block-size: 0;
-    padding-block-end: 12dvh;
+    padding: 0 clamp(0.75rem, 4vw, 4rem) max(clamp(0.5rem, 4dvh, 2rem), env(safe-area-inset-bottom));
   }
 
   &__intro {
-    flex: 0 0 30%;
     min-inline-size: 0;
-    padding-inline-start: 6vw;
+    max-block-size: 100%;
+    padding: 0.3rem;
+    overflow: auto;
+    scrollbar-width: thin;
     text-shadow: 0 0.1em 0.5em rgb(0 0 0 / 80%);
+  }
 
-    p {
-      margin: 0;
-    }
+  &__titlebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    margin-block-end: 0.55rem;
   }
 
   &__world {
     @include night.caps;
-
+    min-inline-size: 0;
     margin: 0;
     color: var(--night-mark);
-    font-size: min(9dvh, 4.4vw);
-    overflow-wrap: anywhere;
+    font-size: clamp(0.95rem, 2vw, 1.5rem);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  &__intro &__heading {
-    @include night.caps;
-
-    font-size: min(5.2dvh, 3.4vw);
-  }
-
-  &__intro &__done {
-    @include night.caps;
-
-    display: inline-block;
-    margin-block: 0.5em;
-    padding: 0.2em 0.7em;
+  &__done {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.6rem;
     border-radius: 999px;
     background: var(--night-accent);
     color: var(--night-on-accent);
-    font-size: max(0.875rem, 2.6dvh);
+    font-size: 0.9rem;
+    line-height: 1;
     text-shadow: none;
-  }
 
-  &__intro &__guide {
-    @include night.caps;
-
-    max-inline-size: 18em;
-    font-size: max(0.875rem, 3.4dvh);
-    line-height: 1.1;
-  }
-
-  &__highlight {
-    color: var(--night-mark);
+    qst-icon {
+      inline-size: 0.9rem;
+      block-size: 0.9rem;
+    }
   }
 
   &__gift {
-    @include night.pressable;
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.5rem 0.6rem;
+    border: 1px solid rgb(255 255 255 / 18%);
+    border-radius: 0.75rem;
+    background: color-mix(in srgb, var(--night-ink) 77%, transparent);
+    color: var(--night-white);
+    font-size: 0.9rem;
+    text-shadow: none;
+  }
 
+  &__gift-link {
+    @include night.pressable;
     display: flex;
     align-items: center;
-    gap: 0.6rem;
-    margin-block-start: 0.8em;
-    padding: 0.5em 0.7em;
-    background: var(--night-ink);
-    color: var(--night-white);
-    font-size: max(0.75rem, 2.2dvh);
+    gap: 0.55rem;
+    min-inline-size: 0;
+    color: inherit;
     text-decoration: none;
-    text-shadow: none;
   }
 
   &__gift-picture {
     flex: none;
-    inline-size: 4em;
-    block-size: 4em;
+    inline-size: clamp(3rem, 7vw, 5rem);
+    block-size: clamp(3rem, 7vw, 5rem);
     object-fit: contain;
+    filter: drop-shadow(0 0.15rem 0.2rem rgb(0 0 0 / 45%));
   }
 
-  &__gift-text {
+  &__gift-name {
     display: grid;
+    flex: 1;
+    gap: 0.2rem;
     min-inline-size: 0;
-    line-height: 1.2;
+    line-height: 1.1;
+
+    strong {
+      overflow: hidden;
+      font-size: clamp(1rem, 1.7vw, 1.35rem);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  &__gift-level {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    inline-size: fit-content;
+    padding: 0.17rem 0.42rem;
+    border-radius: 999px;
+    color: var(--night-on-accent);
+    background: var(--night-accent);
+    font-size: 0.8rem;
+    white-space: nowrap;
+
+    qst-icon {
+      inline-size: 0.75rem;
+      block-size: 0.75rem;
+    }
+  }
+
+  &__gift-arrow {
+    flex: none;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    color: var(--night-mark);
+  }
+
+  &__bonuses {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__bonus {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    max-inline-size: 100%;
+    min-inline-size: 0;
+    padding: 0.2rem 0.45rem;
+    border-radius: 0.4rem;
+    background: rgb(255 255 255 / 10%);
+    line-height: 1.15;
+    font-size: 0.8rem;
+
+    qst-icon,
+    img {
+      flex: none;
+      inline-size: 1rem;
+      block-size: 1rem;
+      object-fit: contain;
+      color: var(--night-mark);
+    }
+
+    span {
+      min-inline-size: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    b {
+      color: var(--night-mark);
+    }
+  }
+
+  &__gift-details {
+    font-style: normal;
+    font-size: 0.82rem;
+    line-height: 1.3;
+
+    summary {
+      display: list-item;
+      inline-size: fit-content;
+      min-block-size: 1.75rem;
+      padding-block-start: 0.3rem;
+      cursor: pointer;
+      color: var(--night-white);
+    }
+
+    summary:focus-visible,
+    a:focus-visible {
+      outline: 2px solid currentcolor;
+      outline-offset: 2px;
+    }
+  }
+
+  &__gift-more {
+    max-block-size: min(20dvh, 9rem);
+    overflow: auto;
+    scrollbar-width: thin;
+    padding-inline: 0.1rem;
+    color: var(--night-white);
+
+    p,
+    ul {
+      margin: 0 0 0.45rem;
+    }
+
+    ul {
+      padding-inline-start: 1rem;
+    }
+
+    a {
+      color: var(--night-mark);
+    }
+  }
+
+  &__gift-more &__costs {
+    padding-inline-start: 0;
   }
 
   // Der obere Innenabstand gibt dem Fähnchen Platz, das über die Karte ragt.
   &__rail {
     display: flex;
-    flex: 1;
-    gap: 1vw;
+    align-items: end;
+    gap: clamp(0.6rem, 1vw, 1rem);
     min-inline-size: 0;
-    margin: 0 0 -0.5rem;
+    min-block-size: 0;
+    block-size: 100%;
+    container-type: size;
+    box-sizing: border-box;
+    margin: 0;
     padding: 1.2rem 0.5rem 0.5rem;
     overflow: auto hidden;
     list-style: none;
@@ -173,8 +296,9 @@ qst-game-menu {
   &__item {
     position: relative;
     flex: none;
-    inline-size: calc(var(--card-block) * 2 / 3);
-    block-size: var(--card-block);
+    --actual-card-block: min(var(--card-block), max(1px, 100cqh));
+    inline-size: calc(var(--actual-card-block) * 2 / 3);
+    block-size: var(--actual-card-block);
     scroll-snap-align: start;
   }
 
@@ -214,7 +338,7 @@ qst-game-menu {
     display: grid;
     padding: 0.3em 0.6em;
     background: var(--night-ink);
-    font-size: calc(var(--card-block) * 0.064);
+    font-size: clamp(0.9rem, calc(var(--actual-card-block) * 0.058), 1.75rem);
   }
 
   &__number {
@@ -245,19 +369,19 @@ qst-game-menu {
     padding: 0.2em 0.6em;
     border-radius: 999px;
     background: var(--night-ink);
-    font-size: max(0.8125rem, calc(var(--card-block) * 0.06));
+    font-size: max(0.8125rem, calc(var(--actual-card-block) * 0.06));
   }
 
   &__flag {
     @include night.caps;
 
     position: absolute;
-    inset-block-start: calc(var(--card-block) * -0.035);
-    inset-inline-start: calc(var(--card-block) * 0.03);
+    inset-block-start: calc(var(--actual-card-block) * -0.035);
+    inset-inline-start: calc(var(--actual-card-block) * 0.03);
     padding: 0.2em 0.7em;
     background: var(--night-accent);
     color: var(--night-on-accent);
-    font-size: max(0.8125rem, calc(var(--card-block) * 0.06));
+    font-size: max(0.8125rem, calc(var(--actual-card-block) * 0.06));
     pointer-events: none;
     clip-path: polygon(0.35em 0, 100% 0, calc(100% - 0.35em) 100%, 0 100%);
   }
@@ -268,7 +392,7 @@ qst-game-menu {
     inset-inline-end: 0;
     display: flex;
     justify-content: flex-end;
-    inline-size: calc(var(--card-block) * 0.19);
+    inline-size: calc(var(--actual-card-block) * 0.19);
     aspect-ratio: 1;
     padding: 0.35em;
     background: var(--night-red);
@@ -286,58 +410,75 @@ qst-game-menu {
 
     position: absolute;
     inset-block-start: 0.8em;
-    inset-inline: 0.5em calc(var(--card-block) * 0.15);
+    inset-inline: 0.5em calc(var(--actual-card-block) * 0.15);
     color: var(--night-red);
-    font-size: max(0.75rem, calc(var(--card-block) * 0.048));
+    font-size: max(0.75rem, calc(var(--actual-card-block) * 0.048));
     line-height: 1.1;
     text-shadow: 0 0 0.4em var(--night-ink);
   }
 }
 
-// Hochkant: erst das Logo, dann der Block, darunter die Karten über die ganze Breite.
-@media (orientation: portrait) {
+// Mobile: kompakte Kopfzeile im normalen Rasterfluss unter der Ressourcenleiste.
+@media (orientation: portrait), (max-width: 40rem) and (min-height: 31rem) {
   :host {
-    --card-block: min(40dvh, 100vw);
+    --card-block: min(55dvh, 132vw);
   }
 
   .chapters {
-    &__logo {
-      inset-block-start: calc(var(--night-bar) * 1.7 + 4dvh);
-      inset-inline: 5vw;
-      justify-content: center;
-      max-inline-size: none;
-      font-size: clamp(1.75rem, 6dvh, 4rem);
-
-      img {
-        max-block-size: 16dvh;
-      }
-    }
-
     &__body {
-      flex-direction: column;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
       align-items: stretch;
-      justify-content: flex-end;
-      padding-block-end: 4dvh;
+      gap: 0.35rem;
+      padding: 0.55rem 0.7rem max(0.5rem, env(safe-area-inset-bottom));
     }
 
     &__intro {
-      flex: none;
-      padding-inline: 5vw;
+      max-block-size: min(44dvh, 18rem);
+      padding: 0.15rem;
     }
 
     &__world {
-      font-size: min(6dvh, 11vw);
+      font-size: clamp(1rem, 4vw, 1.35rem);
     }
 
-    &__intro &__heading {
-      font-size: min(3.6dvh, 7vw);
+    &__titlebar {
+      margin-block-end: 0.4rem;
+    }
+
+    &__gift-picture {
+      inline-size: 3.2rem;
+      block-size: 3.2rem;
+    }
+
+    &__gift-name strong {
+      font-size: 1.15rem;
     }
 
     &__rail {
-      flex: none;
-      gap: 0.75rem;
-      padding-inline: 5vw;
-      scroll-padding-inline: 5vw;
+      align-items: end;
+      justify-content: safe center;
+      padding: 0.8rem 0.2rem 0.15rem;
+      scroll-padding-inline: 0.2rem;
+    }
+  }
+}
+
+@media (orientation: landscape) and (max-height: 30rem) {
+  :host {
+    --card-block: min(86dvh, 37rem);
+  }
+
+  .chapters {
+    &__body {
+      grid-template-columns: minmax(10rem, 25vw) minmax(0, 1fr);
+      gap: 0.5rem;
+      padding: 0 0.6rem max(0.3rem, env(safe-area-inset-bottom));
+    }
+
+    &__gift-picture {
+      inline-size: 2.8rem;
+      block-size: 2.8rem;
     }
   }
 }
