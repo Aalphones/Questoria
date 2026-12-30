@@ -1,6 +1,7 @@
+import {advanceOpponent, initialOpponent, isOpponentConfig, opponentTrade, readOpponent, type OpponentConfig, type OpponentState, type OpponentTradeCommand} from './opponent';
 import {advanceScenario, initialScenario, isScenarioConfig, readScenario, scenarioResult, type ScenarioDefinition, type ScenarioState} from './scenario';
 import {advanceEconomy, assignWorkforce, canWork, initialEconomy, isEconomyConfig, readEconomy, reconcileEconomy, type EconomyConfig, type EconomyState, type WorkforceCommand} from './economy';
-import {isDevelopmentConfig, initialDevelopment, updateFog, advanceDevelopment, advancedResearchAvailability, researchForSide, heroDamage, heroHit, shieldDamage, effectiveMoveTicks, hostile, canSee, isAdvancedCommand, readDevelopment, type AdvancedCommand, type DevelopmentConfig, type DevelopmentState, type StrategySide} from './development';
+import {advancedCommand, factionUnlocked, factionTypeAllowed, resolvedModernType, isDevelopmentConfig, initialDevelopment, updateFog, advanceDevelopment, advancedResearchAvailability, researchForSide, heroDamage, heroHit, shieldDamage, effectiveMoveTicks, hostile, canSee, isAdvancedCommand, readDevelopment, type AdvancedCommand, type DevelopmentConfig, type DevelopmentState, type StrategySide} from './development';
 import { buildGround, canOccupy, initialTerrainStructure, isTerrainConfig, movementRoute, terrainApproachTargets, terrainCommand, terrainDamage, terrainDestination, terrainMove, needsTerrainMove, resolveCollapse, scenarioCellBlocked, towerFire, validTerrainRecord, validTerrainSpawn, type StrategyTerrain, type TerrainCommand, type Level } from './terrain';
 import {actionsLeft, atPlanningTick, isStrategyFlow, type StrategyFlow} from './session';
 import {advanceCivic, initialCivic, isCivicConfig, population, readCivic, tradeCommand, type CivicConfig, type CivicState, type TradeCommand} from './civic';
@@ -33,7 +34,7 @@ export interface StrategyConfig {
   flow?:StrategyFlow; sandbox?:boolean;
   id: string; title: string; instruction: string; columns: number; rows: number; duration_ticks: number;
   blocked: Cell[]; resources: StrategyResource[]; buildings: StrategyBuilding[]; units: StrategyUnit[];
-  starting_buildings: StrategySpawn[]; starting_units: StrategySpawn[]; research?:StrategyResearch[]; logistics?:LogisticsConfig; civic?:CivicConfig; scenario?:ScenarioDefinition; economy?:EconomyConfig; development?:DevelopmentConfig; terrain?:StrategyTerrain;
+  starting_buildings: StrategySpawn[]; starting_units: StrategySpawn[]; research?:StrategyResearch[]; logistics?:LogisticsConfig; civic?:CivicConfig; scenario?:ScenarioDefinition; economy?:EconomyConfig; development?:DevelopmentConfig; terrain?:StrategyTerrain; opponent?:OpponentConfig;
   protect: string; goal: { kind: 'defeat' | 'stockpile' | 'delivery' | 'population'; resource?: string; amount?: number; destination?:string };
 }
 export interface Structure {
@@ -51,14 +52,14 @@ export type Bolt=DataObject & {
 export type RecordedCommand = Command & { tick: number };
 export interface StrategyState {
   version: 1; definition: string; tick: number; sequence: number; nextId: number;
-  phase: 'active' | 'won' | 'lost' | 'draw'; view: { zoom:number; x:number; y:number; selected:string|null; build:string|null; research_open?:boolean;routes_open?:boolean;selected_tech?:string|null } | null; resources: Balances; structures: Structure[]; troops: Troop[]; bolts: Bolt[]; history: RecordedCommand[]; research?:ResearchState; logistics?:LogisticsState; civic?:CivicState; scenario?:ScenarioState; economy?:EconomyState; development?:DevelopmentState;
+  phase: 'active' | 'won' | 'lost' | 'draw'; view: { zoom:number; x:number; y:number; selected:string|null; build:string|null; research_open?:boolean;routes_open?:boolean;selected_tech?:string|null } | null; resources: Balances; structures: Structure[]; troops: Troop[]; bolts: Bolt[]; history: RecordedCommand[]; research?:ResearchState; logistics?:LogisticsState; civic?:CivicState; scenario?:ScenarioState; economy?:EconomyState; development?:DevelopmentState; opponent?:OpponentState; enemyResources?:Balances;
 }
 export type Command =
   | { kind: 'build'; seq: number; type: string; x: number; y: number }
   | { kind: 'train'; seq: number; structure: string; type: string }
   | { kind: 'research'; seq:number; type:string; side?:StrategySide }
   | { kind: 'move'; seq: number; troop: string; x: number; y: number; level?:Level }
-  | LogisticsCommand | TradeCommand | WorkforceCommand | AdvancedCommand | TerrainCommand;
+  | LogisticsCommand | TradeCommand | WorkforceCommand | AdvancedCommand | TerrainCommand | OpponentTradeCommand;
 export type Decision = { ok: true; state: StrategyState } | { ok: false; reason: string };
 export const TICK_MS = 50;
 export const MAX_ENTITIES = 40;
@@ -127,7 +128,7 @@ export function isStrategyConfig(value: unknown): value is StrategyConfig {
   };
   if(!technologies.every(acyclic))return false;
   if(c.units.some(u=>u.damage+technologies.reduce((n,t)=>n+(t.unit_damage_bonus?.unit===u.id?t.unit_damage_bonus.amount:0),0)>1000))return false;
-  if (!obj(c.goal)||!isLogisticsConfig(c)||!isCivicConfig(c)||!isScenarioConfig(c)||!isEconomyConfig(c)||!isDevelopmentConfig(c)) return false;
+  if (!obj(c.goal)||!isLogisticsConfig(c)||!isCivicConfig(c)||!isScenarioConfig(c)||!isEconomyConfig(c)||!isDevelopmentConfig(c)||!isOpponentConfig(c)) return false;
   if(c.scenario||c.goal.kind==='delivery'||c.goal.kind==='population')return true;
   if(c.goal.kind==='defeat')return c.goal.resource===undefined&&c.goal.amount===undefined&&[...c.starting_units,...c.starting_buildings].some(s=>s.side==='enemy')&&(c.starting_units.some(s=>s.side==='player')||c.buildings.some(b=>b.trains?.length));
   return c.goal.kind==='stockpile'&&c.resources.some(r=>r.id===c.goal.resource&&integer(c.goal.amount,1,r.capacity)&&(r.initial>=c.goal.amount!||c.buildings.some(b=>b.produces?.resource_id===r.id)||c.civic?.currency===r.id&&c.civic.offers.some(o=>o.direction==='export')));
@@ -143,7 +144,7 @@ export function initialStrategy(c:StrategyConfig):StrategyState {
     ...(c.scenario?{scenario:initialScenario(c)}:{}),
     structures:c.starting_buildings.map(b=>({...withoutStock(b),hp:c.buildings.find(d=>d.id===b.type)!.health,ready:0,nextProduction:c.buildings.find(d=>d.id===b.type)!.interval_ticks??0,training:null,trainReady:0,...initialTerrainStructure(c,b.type)})),
     troops:c.starting_units.map(u=>({...withoutStock(u),hp:c.units.find(d=>d.id===u.type)!.health,moveReady:0,attackReady:0,targetX:u.x,targetY:u.y,...(c.terrain?{level:0 as const,targetLevel:0 as const}:{})})),bolts:[],history:[]};
-  if(c.economy)s.economy=initialEconomy(c,s);return c.development?updateFog(c,s):s;
+  if(c.economy)s.economy=initialEconomy(c,s);if(c.opponent)Object.assign(s,initialOpponent(c));return c.development?updateFog(c,s):s;
 }
 const known=(c:StrategyConfig,id:string)=>c.resources.some(r=>r.id===id);
 const busy=(c:StrategyConfig,s:StrategyState,p:Cell,except?:string)=>s.structures.some(b=>b.hp>0&&contains(areaOf(c,b),p))||s.troops.some(u=>u.id!==except&&u.hp>0&&distance(u,p)===0);
@@ -175,54 +176,58 @@ export function unitDamage(c:StrategyConfig,s:StrategyState,troop:Troop):number 
     n+(s.research?.completed.includes(t.id)&&t.unit_damage_bonus?.unit===troop.type?t.unit_damage_bonus.amount:0),0):base;
 }
 export function command(c:StrategyConfig,s:StrategyState,cmd:Command):Decision {
+  return applyCommand(c,s,cmd,'player');
+}
+/** Only the local deterministic opponent invokes this reducer with an enemy actor.
+ * Restored journals always run through the public player-only entry point. */
+function applyCommand(c:StrategyConfig,s:StrategyState,cmd:Command,actor:StrategySide):Decision {
   const deny=(reason:string):Decision=>({ok:false,reason});
-  if(s.phase!=='active'||!integer(cmd.seq,s.sequence+1,s.sequence+1))return deny('sequence');
-  if(!atPlanningTick(c,s)||actionsLeft(c,s)<1)return deny('turn_budget');
-  if(s.history.length>=MAX_COMMANDS)return deny('limit');
-  const history=[...s.history,{...cmd,tick:s.tick}];
-  if(cmd.kind==='route'||cmd.kind==='cancel_route'||cmd.kind==='itinerary'){const result=logisticsCommand(c,s,cmd);return result.ok?{ok:true,state:{...s,sequence:cmd.seq,history,logistics:result.logistics}}:result;}
-  if(cmd.kind==='workforce'){const result=assignWorkforce(c,s,cmd);return result.ok?{ok:true,state:{...s,sequence:cmd.seq,history,economy:result.economy}}:result;}
-  if(cmd.kind==='trade'){const result=tradeCommand(c,s,cmd);return result.ok?{ok:true,state:{...result.state,sequence:cmd.seq,history}}:result;}
-  if(cmd.kind==='gate'||cmd.kind==='repair'||cmd.kind==='fortify'||cmd.kind==='formation'){const result=terrainCommand(c,s,cmd);return result.ok?{ok:true,state:{...result.state,sequence:cmd.seq,history}}:result;}
+  if(s.phase!=='active'||!integer(cmd.seq,s.sequence+1,s.sequence+1)||'side' in cmd&&cmd.side!==undefined&&cmd.side!==actor)return deny('sequence');
+  if(actor==='player'&&(!atPlanningTick(c,s)||actionsLeft(c,s)<1))return deny('turn_budget');
+  if(actor==='enemy'&&!s.opponent)return deny('unavailable');
+  if(actor==='player'&&s.history.length>=MAX_COMMANDS)return deny('limit');
+  const finish=(state:StrategyState):Decision=>({ok:true,state:actor==='player'?{...state,sequence:cmd.seq,history:[...s.history,{...cmd,tick:s.tick}]}:{...state,sequence:s.sequence,history:s.history}});
+  const balances=actor==='player'?s.resources:s.enemyResources??{};
+  const account=(resources:Balances)=>actor==='player'?{resources}:{enemyResources:resources};
+  if(cmd.kind==='opponent_trade'){if(actor!=='enemy')return deny('unavailable');const result=opponentTrade(c,s,cmd);return result.ok?finish(result.state):result;}
+  const advanced=advancedCommand(c,s,cmd,actor);if(advanced)return advanced.ok?finish(advanced.state):advanced;
+  if(cmd.kind==='route'||cmd.kind==='cancel_route'||cmd.kind==='itinerary'){if(actor!=='player')return deny('unavailable');const result=logisticsCommand(c,s,cmd);return result.ok?finish({...s,logistics:result.logistics}):result;}
+  if(cmd.kind==='workforce'){if(actor!=='player')return deny('unavailable');const result=assignWorkforce(c,s,cmd);return result.ok?finish({...s,economy:result.economy}):result;}
+  if(cmd.kind==='trade'){if(actor!=='player')return deny('unavailable');const result=tradeCommand(c,s,cmd);return result.ok?finish(result.state):result;}
+  if(cmd.kind==='gate'||cmd.kind==='repair'||cmd.kind==='fortify'||cmd.kind==='formation'){if(actor!=='player')return deny('unavailable');const result=terrainCommand(c,s,cmd);return result.ok?finish(result.state):result;}
   if(cmd.kind==='build'){
-    const d=c.buildings.find(b=>b.id===cmd.type);
-    if(!d)return deny('unknown');
-    if(!researchUnlocked(s,d.requires_research))return deny('research_locked');
+    const requested=c.buildings.find(b=>b.id===cmd.type);
+    if(!requested||!factionTypeAllowed(c,actor,'building',requested.id))return deny('unknown');
+    if(!factionUnlocked(c,s,actor,requested.requires_research,requested.requires_era))return deny('research_locked');
+    const d=c.buildings.find(b=>b.id===resolvedModernType(c,s,actor,'building',requested.id));if(!d)return deny('unknown');
     if(s.structures.length+s.troops.length>=MAX_ENTITIES||[...s.structures,...s.troops].some(e=>e.id===generatedId(s)))return deny('limit');
     const problem=placementProblem(footprintAt(cmd,d.width,d.height),p=>buildGround(c,d.id,p,s)?null:'terrain',p=>busy(c,s,p));
     if(problem)return deny(problem);
-    const paid=debit(s.resources,d.costs,i=>known(c,i));
-    if(!paid.ok)return deny(paid.error);
-    return {ok:true,state:{...s,sequence:cmd.seq,history,nextId:s.nextId+1,resources:paid.resources,structures:[...s.structures,{id:generatedId(s),type:d.id,side:'player',x:cmd.x,y:cmd.y,hp:d.health,ready:s.tick+d.build_ticks,nextProduction:s.tick+d.build_ticks+(d.interval_ticks??0),training:null,trainReady:0,...initialTerrainStructure(c,d.id)}]}};
+    const paid=debit(balances,d.costs,i=>known(c,i));if(!paid.ok)return deny(paid.error);
+    return finish({...s,nextId:s.nextId+1,...account(paid.resources),structures:[...s.structures,{id:generatedId(s),type:d.id,side:actor,x:cmd.x,y:cmd.y,hp:d.health,ready:s.tick+d.build_ticks,nextProduction:s.tick+d.build_ticks+(d.interval_ticks??0),training:null,trainReady:0,...initialTerrainStructure(c,d.id)}]});
   }
   if(cmd.kind==='train'){
-    const b=s.structures.find(b=>b.id===cmd.structure);
-    const d=c.units.find(u=>u.id===cmd.type);
-    if(!b||!d||b.side!=='player'||b.ready>s.tick||b.training||!c.buildings.find(d=>d.id===b.type)?.trains?.includes(cmd.type))return deny('unavailable');
-    if(!researchUnlocked(s,d.requires_research))return deny('research_locked');
-    const paid=debit(s.resources,d.costs,i=>known(c,i));
-    if(!paid.ok)return deny(paid.error);
-    return {ok:true,state:{...s,sequence:cmd.seq,history,resources:paid.resources,structures:s.structures.map(x=>x===b?{...x,training:d.id,trainReady:s.tick+d.train_ticks}:x)}};
+    const b=s.structures.find(b=>b.id===cmd.structure),requested=c.units.find(u=>u.id===cmd.type);
+    if(!b||!requested||b.side!==actor||b.ready>s.tick||b.training||!c.buildings.find(d=>d.id===b.type)?.trains?.includes(cmd.type)||!factionTypeAllowed(c,actor,'unit',requested.id))return deny('unavailable');
+    if(!factionUnlocked(c,s,actor,requested.requires_research,requested.requires_era))return deny('research_locked');
+    const d=c.units.find(u=>u.id===resolvedModernType(c,s,actor,'unit',requested.id));if(!d)return deny('unknown');
+    const paid=debit(balances,d.costs,i=>known(c,i));if(!paid.ok)return deny(paid.error);
+    return finish({...s,...account(paid.resources),structures:s.structures.map(x=>x===b?{...x,training:d.id,trainReady:s.tick+d.train_ticks}:x)});
   }
   if(cmd.kind==='research'){
-    const tech=c.research?.find(t=>t.id===cmd.type);
-    if(!tech||!s.research)return deny('unknown');
-    const reason=researchAvailability(c,s,tech);
-    if(reason)return deny(reason);
-    const paid=debit(s.resources,tech.costs,key=>known(c,key));
-    if(!paid.ok)return deny(paid.error);
-    return {ok:true,state:{...s,sequence:cmd.seq,history,resources:paid.resources,
-      research:{completed:[...s.research.completed],queue:[...s.research.queue,{id:tech.id,remaining:tech.duration_ticks}]}}};
+    if(actor!=='player')return deny('unavailable');const tech=c.research?.find(t=>t.id===cmd.type);if(!tech||!s.research)return deny('unknown');
+    const reason=researchAvailability(c,s,tech);if(reason)return deny(reason);
+    const paid=debit(balances,tech.costs,key=>known(c,key));if(!paid.ok)return deny(paid.error);
+    return finish({...s,resources:paid.resources,research:{completed:[...s.research.completed],queue:[...s.research.queue,{id:tech.id,remaining:tech.duration_ticks}]}});
   }
   if(cmd.kind!=='move')return deny('unknown');
-  const u=s.troops.find(u=>u.id===cmd.troop&&u.side==='player');
-  if(!u)return deny('route');
+  const u=s.troops.find(u=>u.id===cmd.troop&&u.side===actor);if(!u)return deny('route');
   if(c.terrain){
     if((cmd.level!==undefined&&cmd.level!==0&&cmd.level!==1)||!movementRoute(c,s,u,cmd))return deny('route');
-    return {ok:true,state:{...s,sequence:cmd.seq,history,troops:s.troops.map(t=>t===u?terrainDestination(t,cmd):t)}};
+    return finish({...s,troops:s.troops.map(t=>t===u?terrainDestination(t,cmd):t)});
   }
   if(cmd.level!==undefined||!terrain(c,cmd)||!pathTo(u,cmd,p=>free(c,s,p,u.id),c.columns*c.rows))return deny('route');
-  return {ok:true,state:{...s,sequence:cmd.seq,history,troops:s.troops.map(t=>t===u?{...t,targetX:cmd.x,targetY:cmd.y}:t)}};
+  return finish({...s,troops:s.troops.map(t=>t===u?{...t,targetX:cmd.x,targetY:cmd.y}:t)});
 }
 function borders(c:StrategyConfig,b:Structure):Cell[]{
   const a=areaOf(c,b),points:Cell[]=[];
@@ -267,9 +272,9 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
   for(const b of s.structures){
     const d=c.buildings.find(d=>d.id===b.type)!;
     if(b.ready>s.tick)continue;
-    if(b.side==='player'&&d.produces&&d.interval_ticks&&b.nextProduction<=s.tick&&canWork(c,s,b,'production')){
+    if((b.side==='player'||!!s.opponent)&&d.produces&&d.interval_ticks&&b.nextProduction<=s.tick&&canWork(c,s,b,'production')){
       const resource=c.resources.find(r=>r.id===d.produces!.resource_id)!;
-      const old=s.resources[resource.id]??0,next=Math.min(resource.capacity,old+d.produces.amount);s.resources={...s.resources,[resource.id]:next};if(s.logistics)s.logistics=recordProduction(s.logistics,b.id,resource.id,next-old);
+      const balance=b.side==='player'?s.resources:s.enemyResources??{},old=balance[resource.id]??0,next=Math.min(resource.capacity,old+d.produces.amount);if(b.side==='player'){s.resources={...balance,[resource.id]:next};if(s.logistics)s.logistics=recordProduction(s.logistics,b.id,resource.id,next-old);}else s.enemyResources={...balance,[resource.id]:next};
       b.nextProduction=s.tick+d.interval_ticks;
     }
     if(b.training&&b.trainReady<=s.tick&&canWork(c,s,b,'training')&&s.structures.length+s.troops.length<MAX_ENTITIES){
@@ -288,11 +293,11 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
   for(const u of s.troops){
     const d=c.units.find(d=>d.id===u.type)!;
     // Explicit movement orders take precedence over auto-fire until the target is reached.
-    if(u.side==='player'&&(c.terrain?needsTerrainMove(u):u.x!==u.targetX||u.y!==u.targetY)){
+    if((u.side==='player'||!!s.opponent)&&(c.terrain?needsTerrainMove(u):u.x!==u.targetX||u.y!==u.targetY)){
       if(u.moveReady<=s.tick){
         if(c.terrain){
           const route=movementRoute(c,s,u,{x:u.targetX,y:u.targetY,level:u.targetLevel??0});
-          if(route?.[0])terrainMove(u,route[0]); // Wait and recompute after temporary blockage.
+          if(route?.[0])terrainMove(u,route[0]);else if(u.side==='enemy'&&s.opponent){u.targetX=u.x;u.targetY=u.y;u.targetLevel=u.level??0;} // Player waits; AI replans on next decision.
         }else{
           const route=pathTo(u,{x:u.targetX,y:u.targetY},p=>free(c,s,p,u.id),c.columns*c.rows);
           if(route?.[0]){u.x=route[0].x;u.y=route[0].y;}
@@ -312,13 +317,13 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
       }
     }else if(u.moveReady<=s.tick){
       if(c.terrain){
-        if(u.side==='player'){u.moveReady=s.tick+effectiveMoveTicks(s,u,d.move_ticks);continue;}
+        if(u.side==='player'||s.opponent){u.moveReady=s.tick+effectiveMoveTicks(s,u,d.move_ticks);continue;}
         const route=terrainApproachTargets(c,s,u,targets,d.range);
         if(route?.[0])terrainMove(u,route[0]);
         u.moveReady=s.tick+effectiveMoveTicks(s,u,d.move_ticks);continue;
       }
       let point:Cell={x:u.targetX,y:u.targetY};
-      if(u.side==='enemy'&&target){
+      if(u.side==='enemy'&&!s.opponent&&target){
         const candidates='ready' in target?borders(c,target as Structure):[{x:target.x+1,y:target.y},{x:target.x-1,y:target.y},{x:target.x,y:target.y+1},{x:target.x,y:target.y-1}];
         const routes=candidates.map(p=>pathTo(u,p,q=>free(c,s,q,u.id),c.columns*c.rows)).filter((p):p is Cell[]=>p!==null).sort((a,b)=>a.length-b.length);
         if(routes[0]?.[0])point=routes[0][0];
@@ -329,6 +334,7 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
     }
   }
   if(s.development)s=updateFog(c,s);
+  if(s.opponent)s=advanceOpponent(c,s,(state,cmd)=>applyCommand(c,state,cmd,'enemy'));
   if(s.scenario){
     s=advanceScenario(c,s,(state,p)=>free(c,state,p),MAX_ENTITIES);
     const result=c.sandbox?null:scenarioResult(c,s);
@@ -353,11 +359,11 @@ export function readStrategySnapshot(value:unknown,c?:StrategyConfig):StrategySt
     const s:unknown=JSON.parse(value);
     if(!obj(s))return null;
     const v=s as unknown as StrategyState;
-    if(v.logistics===undefined&&v.scenario===undefined&&v.development===undefined&&value.length>24000)return null;
+    if(v.logistics===undefined&&v.scenario===undefined&&v.development===undefined&&v.opponent===undefined&&value.length>24000)return null;
     if(v.version!==1||!id(v.definition)||!integer(v.tick,0,6000)||!integer(v.sequence,0,100000)||!integer(v.nextId,1,1000000)||!['active','won','lost','draw'].includes(v.phase)||!obj(v.resources)||Object.keys(v.resources).length>6||!Object.entries(v.resources).every(([k,n])=>id(k)&&integer(n,0,100000)))return null;
     if(v.view!==null&&(!obj(v.view)||typeof v.view.zoom!=='number'||!Number.isFinite(v.view.zoom)||v.view.zoom<1||v.view.zoom>3||!integer(v.view.x,-10000,10000)||!integer(v.view.y,-10000,10000)||(v.view.selected!==null&&!id(v.view.selected))||(v.view.build!==null&&!id(v.view.build))||(v.view.research_open!==undefined&&typeof v.view.research_open!=='boolean')||(v.view.routes_open!==undefined&&typeof v.view.routes_open!=='boolean')||(v.view.selected_tech!==undefined&&v.view.selected_tech!==null&&!id(v.view.selected_tech))))return null;
     if(!Array.isArray(v.history)||v.history.length>MAX_COMMANDS||v.history.length!==v.sequence||
-      !v.history.every((m,i)=>obj(m)&&integer(m.tick,0,v.tick)&&m.seq===i+1&&(i===0||m.tick>=v.history[i-1].tick)&&
+      !v.history.every((m,i)=>obj(m)&&integer(m.tick,0,v.tick)&&m.seq===i+1&&(!('side' in m)||m.side===undefined||m.side==='player')&&(i===0||m.tick>=v.history[i-1].tick)&&
         (m.kind==='build'?id(m.type)&&integer(m.x,0,19)&&integer(m.y,0,19):
         m.kind==='train'?id(m.structure)&&id(m.type):
         m.kind==='research'?id(m.type):
@@ -379,6 +385,7 @@ export function readStrategySnapshot(value:unknown,c?:StrategyConfig):StrategySt
     if(v.civic!==undefined?!v.logistics||!readCivic(v.civic,c):!!c?.civic||v.history.some(m=>m.kind==='trade'))return null;
     if(v.scenario!==undefined?!readScenario(v.scenario,c):!!c?.scenario)return null;
     if(v.economy!==undefined?!v.civic||!readEconomy(v.economy,c):!!c?.economy||v.history.some(m=>m.kind==='workforce'))return null;
+    if(v.opponent!==undefined?!readOpponent(v.opponent,v.enemyResources,c):!!c?.opponent||v.enemyResources!==undefined)return null;
     const entity=(e:Structure|Troop)=>id(e.id)&&id(e.type)&&side(e.side)&&integer(e.x,0,19)&&integer(e.y,0,19)&&integer(e.hp,1,10000);
     if(!rows<Structure>(v.structures,0,MAX_ENTITIES,b=>entity(b)&&integer(b.ready,0,7200)&&integer(b.nextProduction,0,7200)&&integer(b.trainReady,0,7200)&&(b.training===null||id(b.training))&&(b.open===undefined||typeof b.open==='boolean')&&(b.fortReady===undefined||integer(b.fortReady,0,7200)))||
        !rows<Troop>(v.troops,0,MAX_ENTITIES,u=>entity(u)&&integer(u.moveReady,0,7200)&&integer(u.attackReady,0,7200)&&integer(u.targetX,0,19)&&integer(u.targetY,0,19)&&(u.level===undefined||u.level===0||u.level===1)&&(u.targetLevel===undefined||u.targetLevel===0||u.targetLevel===1))||

@@ -22210,6 +22210,179 @@
         "sandbox": {
           "type": "boolean"
         }
+,
+        "opponent": {
+          "type": "object",
+          "properties": {
+            "initial": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 6,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "resource_id": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  }
+                },
+                "required": [
+                  "resource_id",
+                  "amount"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "reserve": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 6,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "resource_id": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  }
+                },
+                "required": [
+                  "resource_id",
+                  "amount"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "think_ticks": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            },
+            "max_buildings": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 40
+            },
+            "max_units": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 40
+            },
+            "build_radius": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            },
+            "risk": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "aggression": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "building_targets": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 40
+                  },
+                  "priority": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  }
+                },
+                "required": [
+                  "type",
+                  "count",
+                  "priority"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "unit_targets": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 40
+                  },
+                  "priority": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  }
+                },
+                "required": [
+                  "type",
+                  "count",
+                  "priority"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "research_priority": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 12,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+              }
+            },
+            "trade_offers": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 12,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+              }
+            }
+          },
+          "required": [
+            "initial",
+            "reserve",
+            "think_ticks",
+            "max_buildings",
+            "max_units",
+            "build_radius",
+            "risk",
+            "aggression"
+          ],
+          "additionalProperties": false
+        }
       },
       "required": [
         "id",

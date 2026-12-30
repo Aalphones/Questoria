@@ -1,3 +1,4 @@
+import {canWork} from './economy';
 import type {Material} from '../../models/economy.types';
 import type {DataObject} from '../../models/dynamic-data.types';
 import type {Command,Decision,ResearchJob,ResearchState,StrategyConfig,StrategyResearch,StrategyState,Structure,Troop} from './simulation';
@@ -132,7 +133,7 @@ function eligible(c:StrategyConfig,s:StrategyState,side:StrategySide,t:StrategyR
  }
  return true;
 }
-function facilities(s:StrategyState,side:StrategySide,t:StrategyResearch):Structure[]{return s.structures.filter(b=>b.side===side&&b.type===t.facility&&b.hp>0&&b.ready<=s.tick).sort((a,b)=>a.id.localeCompare(b.id));}
+function facilities(c:StrategyConfig,s:StrategyState,side:StrategySide,t:StrategyResearch):Structure[]{return s.structures.filter(b=>b.side===side&&b.type===t.facility&&b.hp>0&&b.ready<=s.tick&&canWork(c,s,b,'research')).sort((a,b)=>a.id.localeCompare(b.id));}
 export function advancedResearchAvailability(c:StrategyConfig,s:StrategyState,side:StrategySide,t:StrategyResearch):string|null{
  const r=researchForSide(s,side),f=faction(c,side);
  if(!r||s.phase!=='active'||f?.research&&!f.research.includes(t.id))return 'unavailable';
@@ -142,7 +143,7 @@ export function advancedResearchAvailability(c:StrategyConfig,s:StrategyState,si
  if(keys.some(k=>t.excludes?.includes(k)||technologies(c).find(x=>x.id===k)?.excludes?.includes(t.id)))return 'excluded';
  if(t.grants_era&&(eraIndex(c,t.grants_era)<=eraIndex(c,s.development?.eras[side])||f?.end_era&&eraIndex(c,t.grants_era)>eraIndex(c,f.end_era)))return 'era';
  if(!eligible(c,s,side,t,true))return 'research_locked';
- if(!facilities(s,side,t).length)return 'facility';
+ if(!facilities(c,s,side,t).length)return 'facility';
  const paid=debit(availableResources(s,side),t.costs,k=>isKnown(c,k));return paid.ok?null:paid.error;
 }
 function updateResearch(c:StrategyConfig,s:StrategyState,side:StrategySide):StrategyState{
@@ -151,7 +152,7 @@ function updateResearch(c:StrategyConfig,s:StrategyState,side:StrategySide):Stra
  const limit=faction(c,side)?.parallel??1;
  for(const job of r.queue){
    const t=technologies(c).find(x=>x.id===job.id);
-   const ready=t&&facilities(working,side,t).find(f=>!used.has(f.id));
+   const ready=t&&facilities(c,working,side,t).find(f=>!used.has(f.id));
    if(!t||job.paused||parallel>=limit||!ready||!eligible(c,working,side,t)){
      queue.push(job);continue;
    }

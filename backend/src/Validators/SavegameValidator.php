@@ -184,14 +184,14 @@ final class SavegameValidator
             $fail();
         }
         $value = json_decode($raw, true);
-        if (is_array($value) && !array_key_exists('logistics', $value) && !array_key_exists('scenario', $value) && !array_key_exists('development', $value) && strlen($raw) > 24000) {
+        if (is_array($value) && !array_key_exists('logistics', $value) && !array_key_exists('scenario', $value) && !array_key_exists('development', $value) && !array_key_exists('opponent', $value) && strlen($raw) > 24000) {
             $fail();
         }
         $int = static fn (mixed $v, int $min, int $max): bool => is_int($v) && $v >= $min && $v <= $max;
         $id = static fn (mixed $v): bool => is_string($v) && preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/D', $v) === 1
             && !in_array($v, ['constructor', 'prototype'], true);
         if (!is_array($value)
-            || array_diff(array_keys($value), ['version', 'definition', 'tick', 'sequence', 'nextId', 'phase', 'view', 'resources', 'structures', 'troops', 'bolts', 'history', 'research', 'logistics', 'civic', 'scenario', 'economy', 'development']) !== []
+            || array_diff(array_keys($value), ['version', 'definition', 'tick', 'sequence', 'nextId', 'phase', 'view', 'resources', 'structures', 'troops', 'bolts', 'history', 'research', 'logistics', 'civic', 'scenario', 'economy', 'development', 'opponent', 'enemyResources']) !== []
             || ($value['version'] ?? null) !== 1 || !$id($value['definition'] ?? null)
             || !$int($value['tick'] ?? null, 0, 6000) || !$int($value['sequence'] ?? null, 0, 128)
             || !$int($value['nextId'] ?? null, 1, 1000000)
@@ -362,8 +362,15 @@ final class SavegameValidator
                 }
             }
         }
+        if (array_key_exists('opponent', $value)) {
+            $ai = $value['opponent']; $funds = $value['enemyResources'] ?? null;
+            if (!is_array($ai) || array_diff(array_keys($ai), ['nextThink', 'decisions', 'traded', 'lastAction']) !== [] || !$int($ai['nextThink'] ?? null, 0, 6200) || !$int($ai['decisions'] ?? null, 0, 6000)
+                || !array_key_exists('lastAction', $ai) || ($ai['lastAction'] !== null && !$id($ai['lastAction'])) || !is_array($ai['traded'] ?? null) || count($ai['traded']) > 12 || !is_array($funds) || count($funds) > 6) { $fail(); }
+            foreach ($ai['traded'] as $k => $n) { if (!$id((string) $k) || !$int($n, 0, 100)) { $fail(); } }
+            foreach ($funds as $k => $n) { if (!$id((string) $k) || !$int($n, 0, 100000)) { $fail(); } }
+        } elseif (array_key_exists('enemyResources', $value)) { $fail(); }
         foreach ($value['history'] as $index => $entry) {
-            if (!is_array($entry) || ($entry['seq'] ?? null) !== $index + 1
+            if (!is_array($entry) || (isset($entry['side']) && $entry['side'] !== 'player') || ($entry['seq'] ?? null) !== $index + 1
                 || !$int($entry['tick'] ?? null, 0, $value['tick'])
                 || ($index > 0 && $entry['tick'] < $value['history'][$index - 1]['tick'])) {
                 $fail();

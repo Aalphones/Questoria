@@ -2259,6 +2259,22 @@ begehbar sein. Normale Einheiten und Bodenwaren folgen unabhängig
 berechneten Wegen; Waren umgehen Einheiten und erkennen offene Tore und
 fertige Brücken, benutzen aber keine separaten Untergrund-/Oberseitenknoten.
 
+Optionales `opponent` ist **ausschließlich lokaler Solo-Gegner** mit eigenem
+Startkonto `initial`, geschützter `reserve`, `think_ticks`, `max_buildings`,
+`max_units`, `build_radius`, `risk` und `aggression` (0–100). Optionale
+`building_targets`/`unit_targets` je Typ, Anzahl, Priorität; `research_priority`
+verweist auf freigegebene eigene Forschung, `trade_offers` auf reale Angebote
+mit konfigurierten Partnerkonten. KI nutzt dieselben validierten Bau-,
+Ausbildungs-, Forschungs- und Bewegungsbefehle mit eigenem Konto, keine
+zusätzlichen Ressourcen oder verdeckten Zielkoordinaten. Fehlende Produzenten
+werden bedarfsabhängig wieder aufgebaut, falls Mittel und Platz bestehen;
+Forschung und Ausbildung behalten ihre eigenen Zeiten. Taktische Befehle
+verwenden sichtbare Gegner bzw. erkundbare Randbereiche und Rückzug bei
+niedrigen Lebenspunkten. Spielerjournal enthält ausschließlich Spielerbefehle;
+KI-Befehle werden aus Regeln und Takt bei Wiederaufnahme erneut bestimmt.
+Beispiel `opponent_lab` kombiniert reale Wirtschafts- und Forschungs-KI mit
+einem 20s-Schutzziel. Kein Lobby-/Mehrspieler-Modus.
+
 `fortifications` ordnet einfeldrigen Gebäudetypen (`building`) Rollen
 wall/gate/ramp/tower/bridge zu. `build_on` erlaubt ausdrücklich
 angegebene Oberflächen (Standard Land, Brücke Wasser). Ein geschlossenes

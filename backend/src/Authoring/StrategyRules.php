@@ -172,6 +172,7 @@ final class StrategyRules
         StrategyCivicRules::check($config, $path, $resources, $buildings);
         StrategyEconomyRules::check($config, $path, $resources, $buildings);
         StrategyScenarioRules::check($config, $path);
+        StrategyOpponentRules::check($config, $path, $resources, $buildings, $units);
         if (isset($config['scenario'])) {
             return; // Composite goals have independent semantic validation.
         }

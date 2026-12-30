@@ -9148,6 +9148,8 @@
         "Optional civic: cycle_ticks, housing mit Gebäudetyp, Bewohnerkapazität und Bedarf je Einwohner, currency und begrenzte Marktangebote (import/export) mit lokalen Lagerwaren, Preis und Loskontingent. Ziel population zählt tatsächliche Einwohner. civic_lab kombiniert echte Lieferwege, Verkauf, Einkauf und Wachstum.",
         "Optional economy: echte Arbeitskräfte, gestufter lokaler Bedarf, Dienste, Abgaben, Unterhalt, begrenzte Handelspartner mit Bestand/Kasse und Preisgrenzen. logistics.plans schrittweise Rundfahrt (reserve, wait_ticks), track_production erfasst fertiggestellte Mengen. economy_lab demonstriert den integrierten Aufbau.",
         "Optional terrain: Rasteroberflächen, Höhe, Baugrund und Tunnel; Land/Wasser/Luft/Untergrund, bidirektionale passages. Fortifications je Gebäudetyp: Mauer, Tor, Rampe, Turm, Brücke; Mauerlinie atomar, Reparatur, optionale Turmbesatzung, getrennte begehbare Oberseiten. crossing_lab zeigt alle Bewegungsarten und die Brücke. Tordurchgang beeinflusst lokale Warenwege."
+      ,
+        "Optional opponent: ausschließlich Solo-Gegner-KI mit eigenem Ressourcenkonto, echten gemeinsamen Bau-/Ausbildungs-/Forschungs-/Bewegungsbefehlen, Wiederaufbau, Prioritäten, Reserven und Reaktionsintervall; authorierte Marktangebote nutzen reale Partnervorräte. Kein Multiplayer. opponent_lab ist kurze Überlebensprobe."
       ],
       "examples": {
         "harbour": {
@@ -11072,6 +11074,288 @@
                           }
                         ],
                         "collapse": "retreat"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "opponent_lab": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "gegnerwirtschaft",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "strategy_simulation",
+                    "config": {
+                      "id": "labor_gegnerwirtschaft",
+                      "title": "Eine wachsende Nachbarschaft",
+                      "instruction": "Beobachte den Gegner: Er baut, wirtschaftet, forscht und rekrutiert selbst. Halte dein Lager bis zum Signal.",
+                      "columns": 12,
+                      "rows": 7,
+                      "duration_ticks": 600,
+                      "blocked": [],
+                      "resources": [
+                        {
+                          "id": "supply",
+                          "label": "Vorräte",
+                          "initial": 12,
+                          "capacity": 40
+                        }
+                      ],
+                      "buildings": [
+                        {
+                          "id": "home",
+                          "label": "Lager",
+                          "width": 1,
+                          "height": 1,
+                          "health": 120,
+                          "build_ticks": 20,
+                          "costs": [
+                            {
+                              "resource_id": "supply",
+                              "amount": 6
+                            }
+                          ],
+                          "sprite_asset_id": "12fb9c06d177dd6e6f36aa643ae89e8f.webp"
+                        },
+                        {
+                          "id": "producer",
+                          "label": "Kornhof",
+                          "width": 1,
+                          "height": 1,
+                          "health": 25,
+                          "build_ticks": 15,
+                          "costs": [
+                            {
+                              "resource_id": "supply",
+                              "amount": 4
+                            }
+                          ],
+                          "produces": {
+                            "resource_id": "supply",
+                            "amount": 2
+                          },
+                          "interval_ticks": 12,
+                          "sprite_asset_id": "4c02e2d39bb377b3745f40500f0bea0d.webp"
+                        },
+                        {
+                          "id": "lab",
+                          "label": "Werkstatt",
+                          "width": 1,
+                          "height": 1,
+                          "health": 60,
+                          "build_ticks": 20,
+                          "costs": [
+                            {
+                              "resource_id": "supply",
+                              "amount": 5
+                            }
+                          ],
+                          "trains": [
+                            "guard"
+                          ],
+                          "sprite_asset_id": "5d31b88f0dc1ea31e942343e7a3e647f.webp"
+                        }
+                      ],
+                      "units": [
+                        {
+                          "id": "guard",
+                          "label": "Wache",
+                          "health": 18,
+                          "move_ticks": 7,
+                          "damage": 3,
+                          "range": 1,
+                          "attack_ticks": 12,
+                          "projectile_ticks": 4,
+                          "costs": [
+                            {
+                              "resource_id": "supply",
+                              "amount": 4
+                            }
+                          ],
+                          "train_ticks": 22,
+                          "requires_research": [
+                            "tools"
+                          ],
+                          "sprite_asset_id": "085a22a19f62c7c98e5d4c59ea885350.webp"
+                        },
+                        {
+                          "id": "defender",
+                          "label": "Lagerwache",
+                          "health": 100,
+                          "move_ticks": 6,
+                          "damage": 8,
+                          "range": 2,
+                          "attack_ticks": 10,
+                          "projectile_ticks": 3,
+                          "costs": [
+                            {
+                              "resource_id": "supply",
+                              "amount": 5
+                            }
+                          ],
+                          "train_ticks": 20,
+                          "sprite_asset_id": "085a22a19f62c7c98e5d4c59ea885350.webp"
+                        }
+                      ],
+                      "starting_buildings": [
+                        {
+                          "id": "playerhome",
+                          "type": "home",
+                          "side": "player",
+                          "x": 1,
+                          "y": 3
+                        },
+                        {
+                          "id": "enemyhome",
+                          "type": "lab",
+                          "side": "enemy",
+                          "x": 10,
+                          "y": 3
+                        }
+                      ],
+                      "starting_units": [
+                        {
+                          "id": "watch",
+                          "type": "defender",
+                          "side": "player",
+                          "x": 2,
+                          "y": 3
+                        }
+                      ],
+                      "research": [
+                        {
+                          "id": "tools",
+                          "label": "Werkzeugkunde",
+                          "facility": "lab",
+                          "costs": [
+                            {
+                              "resource_id": "supply",
+                              "amount": 3
+                            }
+                          ],
+                          "duration_ticks": 20,
+                          "grants_era": "werkstatt"
+                        }
+                      ],
+                      "development": {
+                        "eras": [
+                          {
+                            "id": "start",
+                            "label": "Anfang"
+                          },
+                          {
+                            "id": "werkstatt",
+                            "label": "Werkzeuge"
+                          }
+                        ],
+                        "factions": {
+                          "enemy": {
+                            "id": "neighbors",
+                            "label": "Nachbarn",
+                            "start_era": "start",
+                            "buildings": [
+                              "producer",
+                              "lab"
+                            ],
+                            "units": [
+                              "guard"
+                            ],
+                            "research": [
+                              "tools"
+                            ]
+                          },
+                          "player": {
+                            "id": "village",
+                            "label": "Dorf",
+                            "start_era": "start",
+                            "units": [
+                              "defender"
+                            ],
+                            "buildings": [
+                              "home"
+                            ]
+                          }
+                        },
+                        "fog": {
+                          "unit_range": 5,
+                          "building_range": 5
+                        }
+                      },
+                      "protect": "playerhome",
+                      "goal": {
+                        "kind": "defeat"
+                      },
+                      "opponent": {
+                        "initial": [
+                          {
+                            "resource_id": "supply",
+                            "amount": 6
+                          }
+                        ],
+                        "reserve": [
+                          {
+                            "resource_id": "supply",
+                            "amount": 1
+                          }
+                        ],
+                        "think_ticks": 8,
+                        "max_buildings": 4,
+                        "max_units": 3,
+                        "build_radius": 4,
+                        "risk": 65,
+                        "aggression": 70,
+                        "building_targets": [
+                          {
+                            "type": "producer",
+                            "count": 1,
+                            "priority": 85
+                          }
+                        ],
+                        "unit_targets": [
+                          {
+                            "type": "guard",
+                            "count": 3,
+                            "priority": 70
+                          }
+                        ],
+                        "research_priority": [
+                          "tools"
+                        ]
+                      },
+                      "scenario": {
+                        "goals": [
+                          {
+                            "id": "survive",
+                            "label": "Lager halten",
+                            "kind": "time",
+                            "amount": 400
+                          },
+                          {
+                            "id": "safe",
+                            "label": "Lager erhalten",
+                            "kind": "alive",
+                            "entity": "playerhome"
+                          },
+                          {
+                            "id": "win",
+                            "label": "Sieg",
+                            "kind": "all",
+                            "items": [
+                              "survive",
+                              "safe"
+                            ]
+                          }
+                        ],
+                        "win": "win"
                       }
                     }
                   }
