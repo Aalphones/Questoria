@@ -13874,6 +13874,7 @@
         "Kurze begrenzte Abenteuer-Mission im Modus distance oder wiederholbare Single-Game-Endlosfahrt."
       ],
       "notes": [
+        "Optionale stability balanced (kindgerechte dynamische Gewichtsverlagerung) oder challenging (weniger stabil, aktive Gas-/Bremsbalance). Das niedrige Rad bzw. die niedrige Achse bestimmt die physische Stützhöhe, Beschleunigung, Steigung und Turbo erzeugen Nickmoment, Sprung und Landung können kippen. Gas vor Kuppen und im Sprung lösen; ohne stability bleibt die klassische Physik unverändert.",
         "track: aufsteigende Gelände-Stützpunkte in Metern, Start x=0, Ziel ≤ letztem x; Steigung ≤1,4. coins relativ zum Boden, 0–8 Meter. Physik läuft deterministisch in 60Hz, keine Lernabfrage.",
         "garage_id ist ein stabiler Spieler-Garage-Schlüssel innerhalb der Welt. Motor/Reifen/Nitro sind abstrahierte Leistungswerte; upgrade_labels, vehicle_label, gas_label, boost_label und vehicle_kind mount/wheeled gestalten die Oberfläche. initial_upgrades statt Pflichtkauf in einer einzelnen Mission; initial_coins nur bei neuer Garage.",
         "mode distance ist für Abenteuer-Missionen, endless nur in single_game. Upgrades und gesammelte Münzen werden aus dem Eingabe-Replay geprüft; kein frei gesetzter Münzstand.",

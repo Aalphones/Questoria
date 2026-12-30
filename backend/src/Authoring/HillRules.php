@@ -9,6 +9,9 @@ final class HillRules
     /** Geometry and reference bounds shared by distance and endless variants. */
     public static function check(array $config, string $path): void
     {
+        if (array_key_exists('stability', $config) && !in_array($config['stability'], ['balanced', 'challenging'], true)) {
+            throw new DraftError('invalid_value', "$path/stability", hint: 'balanced oder challenging; ohne Angabe unveränderte klassische Fahrphysik.');
+        }
         $points = $config['track'];
         if ($points[0]['x'] != 0 || $points[count($points) - 1]['x'] < $config['goal']) {
             throw new DraftError('invalid_value', "$path/track", hint: 'Start bei x=0, Strecke mindestens bis zum Ziel.');

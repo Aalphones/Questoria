@@ -18,6 +18,7 @@ export interface HillConfig {
   readonly sound_profile?:VehicleSoundProfile;
   readonly music_asset_id?:string;
   readonly vehicle_kind?:'wheeled'|'mount';
+  readonly stability?:'balanced'|'challenging';
   readonly upgrade_labels?:Readonly<Partial<Record<HillPart,string>>>;
   readonly gas_label?:string;
   readonly boost_label?:string;
@@ -81,6 +82,7 @@ export function isHillConfig(raw:unknown):raw is HillConfig {
     !optionalLabel(raw['vehicle_label'])||!optionalLabel(raw['gas_label'])||!optionalLabel(raw['boost_label'])||
     raw['mode']!==undefined&&raw['mode']!=='distance'&&raw['mode']!=='endless'||
     raw['sound_profile']!==undefined&&!isVehicleSoundProfile(raw['sound_profile'])||
+    raw['stability']!==undefined&&raw['stability']!=='balanced'&&raw['stability']!=='challenging'||
     raw['vehicle_kind']!==undefined&&raw['vehicle_kind']!=='wheeled'&&raw['vehicle_kind']!=='mount'||
     raw['allow_upgrades']!==undefined&&typeof raw['allow_upgrades']!=='boolean'||
     raw['brake_control']!==undefined&&typeof raw['brake_control']!=='boolean'||
@@ -145,11 +147,17 @@ export function hillSurface(config:HillConfig,x:number):{height:number;angle:num
   const rear=hillGround(config,x-WHEELBASE/2),front=hillGround(config,x+WHEELBASE/2);
   return {height:(rear+front)/2+CLEARANCE,angle:Math.atan2(front-rear,WHEELBASE)};
 }
+// The low axle determines the resting chassis height. A wheelie moves the
+// physical center up rather than drawing a wheel underneath the terrain.
+function supportHeight(config:HillConfig,x:number,angle:number):number{
+  const span=Math.cos(angle)*WHEELBASE/2,lift=Math.sin(angle)*WHEELBASE/2;
+  return Math.max(hillGround(config,x-span)+lift,hillGround(config,x+span)-lift)+CLEARANCE*Math.max(.35,Math.abs(Math.cos(angle)));
+}
 function wrap(angle:number):number {return Math.atan2(Math.sin(angle),Math.cos(angle));}
 function availableBoost(garage:HillGarage):number{return garage.nitro?60+garage.nitro*66:0;}
 export function readyHill(config:HillConfig,garage:HillGarage,previous?:HillState):HillState {
   const x=1.5,surface=hillSurface(config,x);
-  return {phase:'ready',distance:0,x,y:surface.height,vx:0,vy:0,angle:surface.angle,omega:0,wheel:0,grounded:true,nitroLeft:availableBoost(garage),boost:false,
+  return {phase:'ready',distance:0,x,y:config.stability?supportHeight(config,x,surface.angle):surface.height,vx:0,vy:0,angle:surface.angle,omega:0,wheel:0,grounded:true,nitroLeft:availableBoost(garage),boost:false,
     ticks:0,attempt:previous?.attempt??0,claimed:previous?.claimed??[],earned:previous?.earned??0,tipping:0};
 }
 /** A single 60 Hz simulation tick. Ground suspension follows the two tyre
@@ -163,41 +171,69 @@ export function stepHill(config:HillConfig,garage:HillGarage,state:HillState,inp
   const engine=7.5+garage.engine*1.25, topSpeed=14+garage.engine*1.5;
   const grip=1+garage.tires*.12;
   let vx=state.vx,vy=state.vy,angle=state.angle,omega=state.omega;
+  // Old releases retain their original numerical path. Dynamic profiles reduce
+  // the chassis' artificial righting spring and make load, crest and flight matter.
+  const dynamic=config.stability!==undefined,hard=config.stability==='challenging';
+  const pitch=wrap(angle-surface.angle),speed=Math.abs(vx);
+  const crest=dynamic?wrap(surface.angle-hillSurface(config,state.x+Math.max(.4,speed*.08)).angle):0;
+  let landingRisk=0;
   if(state.grounded){
-    const traction=clamp(grip*(.96-Math.abs(surface.angle)*.35),.45,1.35);
+    const baseTraction=clamp(grip*(.96-Math.abs(surface.angle)*.35),.45,1.35);
+    // One light axle transfers less force to the ground. Fast crests reduce
+    // both contact and grip; easing gas or a gentle brake restores control.
+    const traction=dynamic?baseTraction*clamp(1-Math.max(0,Math.abs(pitch)-.25)*(hard?.31:.25)-Math.abs(crest)*Math.min(1,speed/9)*.18,.55,1):baseTraction;
     const thrust=gas?(engine*(.36+.64*clamp(1-Math.max(0,vx)/topSpeed,0,1))+ (boost?5.5+garage.nitro*.6:0))*traction:0;
     const brake=input.brake?Math.min(11+garage.tires*1.5,Math.abs(vx)/DT)*Math.sign(vx):0;
     vx+=DT*(thrust*Math.cos(angle)-GRAVITY*Math.sin(surface.angle)-brake-.16*vx-.018*vx*Math.abs(vx));
-    omega+=DT*(wrap(surface.angle-angle)*28-omega*(5+garage.tires*.25)+(gas?.35:0)-(input.brake?.55:0));
+    if(dynamic){
+      const slopeLoad=Math.max(0,Math.sin(surface.angle));
+      const lift=thrust*(hard?.51:.46)*(1+slopeLoad*.85)+(boost?(hard?2.0:1.35):0);
+      const spring=(hard?11.8:12.5)+garage.tires*.35,damping=(hard?3.0:3.3)+garage.tires*.18;
+      omega+=DT*(-pitch*spring-omega*damping+lift+crest*speed*(hard?1.32:1.1)-(input.brake?(hard?3.8:3.1):0));
+    }else omega+=DT*(wrap(surface.angle-angle)*28-omega*(5+garage.tires*.25)+(gas?.35:0)-(input.brake?.55:0));
     // Take-off from changing terrain: inertial vertical velocity is carried
     // into the next step, not teleported onto every downhill segment.
     vy=state.vy;
   }else{
     vx+=DT*(-.06*vx+(boost?.9:0));
-    omega+=DT*((gas?.95:0)-(input.brake?1.9:0)-omega*.36);
+    if(dynamic)omega+=DT*((gas?(hard?2.3:2.1):0)+(boost?(hard?1.35:.85):0)-(input.brake?(hard?4.1:3.6):0)-omega*(gas?(hard?.18:.28):(hard?1.8:2.1))-(gas||input.brake?0:pitch*(hard?2.5:3.0)));
+    else omega+=DT*((gas?.95:0)-(input.brake?1.9:0)-omega*.36);
   }
-  vx=clamp(vx,-7,topSpeed+(boost?6:2));omega=clamp(omega,-4.8,4.8);
+  vx=clamp(vx,-7,topSpeed+(boost?6:2));omega=clamp(omega,dynamic?-6:-4.8,dynamic?6:4.8);
   const x=clamp(state.x+vx*DT,.35,config.mode==='endless'?5000:config.goal);
   if(x===.35&&vx<0)vx=0;
   const next=hillSurface(config,x);
   vy-=GRAVITY*DT;
   let y=state.y+vy*DT;
-  let grounded=y<=next.height+1e-6;
+  const contact=dynamic?supportHeight(config,x,wrap(angle+omega*DT)):next.height;
+  const priorContact=dynamic?supportHeight(config,state.x,angle):surface.height;
+  let grounded=y<=contact+1e-6;
   if(grounded){
-    const contactVy=(next.height-surface.height)/DT;
+    // Axle contact carries the surface/rotational height derivative into
+    // the next tick, bounded below with suspension damping and gravity.
+    const contactVy=(contact-priorContact)/DT;
     // A forceful landing kicks the suspension and loses a little traction.
-    if(!state.grounded&&vy<contactVy-5.8){
+    if(dynamic&&!state.grounded){
+      const impact=Math.max(0,contactVy-vy),landingAngle=wrap(angle-next.angle);
+      if(impact>3){
+        vx*=clamp(1-impact*.035-Math.abs(landingAngle)*.12+garage.tires*.016,.48,.96);
+        omega+=landingAngle*(hard?.65:.4); // the struck axle acts as pivot
+        if(Math.abs(landingAngle)>(hard?.85:1.0))landingRisk=Math.min(5,Math.round(impact*.4));
+        if(speed>3&&Math.abs(landingAngle)>(hard?1.76:1.85))landingRisk=12; // landing on the wrong side of the chassis
+      }
+    }else if(!state.grounded&&vy<contactVy-5.8){
       vx*=.86+garage.tires*.015;
       omega+=wrap(next.angle-angle)*1.5;
     }
-    y=next.height;
+    y=contact;
     vy=clamp(contactVy,-11,11);
   }else if(state.grounded&&Math.abs(vx)<1){
     // Avoid tiny floating steps on nearly stationary wheels.
-    y=next.height;vy=0;grounded=true;
+    y=contact;vy=0;grounded=true;
   }
   angle=wrap(angle+omega*DT);
-  const tipping=grounded&&Math.abs(wrap(angle-next.angle))>1.55?state.tipping+1:Math.max(0,state.tipping-2);
+  const danger=dynamic?(grounded&&(Math.abs(wrap(angle-next.angle))>(hard?1.25:1.35)||Math.abs(angle)>(hard?1.76:1.82))):grounded&&Math.abs(wrap(angle-next.angle))>1.55;
+  const tipping=landingRisk>=12?landingRisk:danger?state.tipping+1+landingRisk:Math.max(0,state.tipping-2);
   let claimed=state.claimed,earned=state.earned,wallet=garage.coins;
   for(const coin of hillCoinsNear(config,Math.min(state.x,x)-1.35,Math.max(state.x,x)+1.35)){
     if(claimed.length>=HILL_MAX_CLAIMED||claimed.includes(coin.id)||Math.abs(y-(hillGround(config,coin.x)+coin.y))>1.45)continue;
@@ -205,7 +241,7 @@ export function stepHill(config:HillConfig,garage:HillGarage,state:HillState,inp
   }
   const ticks=state.ticks+1;
   const won=config.mode!=='endless'&&x>=config.goal;
-  const phase:HillPhase=tipping>=12?'crashed':won?'won':ticks>=(config.max_ticks??HILL_DEFAULT_TICKS)||x>=5000?'crashed':'driving';
+  const phase:HillPhase=tipping>=(hard?10:12)?'crashed':won?'won':ticks>=(config.max_ticks??HILL_DEFAULT_TICKS)||x>=5000?'crashed':'driving';
   return {garage:wallet===garage.coins?garage:{...garage,coins:wallet},state:{phase,distance:Math.max(state.distance,x),x,y,vx,vy,angle,omega,wheel:state.wheel+(grounded?vx:state.vx)*DT/.48,
     grounded,nitroLeft:Math.max(0,state.nitroLeft-Number(boost)),boost,ticks,attempt:state.attempt,claimed,earned,tipping}};
 }

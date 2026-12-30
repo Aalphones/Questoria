@@ -24638,6 +24638,7 @@
     "hill_climb_config": {
       "type": "object",
       "properties": {
+        "stability": {"enum": ["balanced", "challenging"]},
         "sound_profile": {"$ref": "#/$defs/vehicle_sound_profile"},
         "music_asset_id": {"$ref": "#/$defs/vehicle_audio_asset"},
         "question": {
