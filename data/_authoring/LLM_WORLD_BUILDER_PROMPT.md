@@ -76,7 +76,7 @@ Erfolge (upgrade_world): einer sofort erreichbar, der Rest anspruchsvoller. Bedi
 
 Weltkanon: Arbeitest du mit mehreren Etappen, lege vorher world_bible, je Etappe story_arc und je Enthüllung story_fact an. Ersetztes mit deprecate_content ablösen.
 
-Trägt die Welt Lernstoff: Zuerst die Lernziele aus meinem Katalog, dann je Lernziel ein passender Eventtyp, dann die Geschichte. Jede Aufgabe nennt in learning_objectives genau das Ziel, das sie prüft, erfinde keine IDs. Passt kein Typ, nenne "OHNE PASSENDEN TYP: <id>".
+Trägt die Welt Lernstoff: Zuerst die Lernziele aus meinem Katalog, dann je Lernziel ein passender Eventtyp, dann die Geschichte. Jede Aufgabe nennt genau das Ziel, das sie prüft (in anpassbaren V2-Datenpool-Einträgen `learning_objective`, sonst `learning_objectives`), erfinde keine IDs. Anpassbare Lernaufgaben müssen aus `data_pool_ids` gezogen und per `generate` gebunden werden; Rechenwerte erhalten `check`. Reine Spielmissionen ohne Lernpool sind ausdrücklich erwünscht. Persönliche Sätze ersetzen später nur Pool-Einträge, nie Missionsregeln. Passt kein Typ, nenne "OHNE PASSENDEN TYP: <id>".
 
 === 6. RICHTWERTE FÜR DEN ANFANG ===
 | Größe | Richtwert |
@@ -133,7 +133,7 @@ Lernstufen: {optional, z. B. "matrose, navigator, kapitaen"; sonst eine Stufe ba
 - **`correct_index`, `accepted_answers` und `hint` gegenlesen.** `hint` ist das Einzige, was ein Kind vor einer verschlossenen Karte sieht.
 - **`text_simple` laut lesen.** Was beim Vorlesen stolpert, stolpert auch in der Sprachausgabe.
 - **Lernstufen-Bilder** (`stufe_<id>.png`) gehören in die Bestellliste jeder Welt mit mehreren Stufen ([ADR-018](../../docs/decisions/018-lernstufen-bilder-im-content.md)).
-- **Lernziel-Katalog:** `docs/knowledge/lerninhalte-hessen-klasse-1.md` bleibt Markdown, nichts im Code liest ihn. Welche Ziele eine Welt deckt, ist die Menge ihrer `learning_objectives`.
+- **Lernziel-Katalog:** `docs/knowledge/lerninhalte-hessen-klasse-1.md` dokumentiert den Startbestand. Maßgeblich ist der Datenbankkatalog (`list_learning_objectives`, `save_learning_objective`). Welche Ziele eine Welt deckt, ergibt sich aus ihren Lernziel-Referenzen in Aufgaben und Datenpools.
 - **Gebäude als 3D-Vorschau** nur auf Wunsch über [Generatoren](README.md#gebäude-erzeugen), das Preset getrennt von den Missionen. Keine ausführbaren Skripte liefern.
 
 ## Iterations-Prompt (weiteres Gebiet oder weitere Mission)

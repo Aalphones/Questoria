@@ -424,5 +424,7 @@ braucht zuerst Engine-Arbeit, nicht Content.
 
 ## 14.3 Wie ein Lernziel im Content landet
 
+Der dokumentierte Bestand ist der Startkatalog. Maßgeblich ist die Datenbank; `list_learning_objectives` liest ihn und `save_learning_objective` ergänzt ihn. Anpassbare V2-Lernaufgaben führen `learning_objective` am Pool-Eintrag, nicht als feste Lernzielantwort im persönlichen Satz.
+
 Eine ausgelagerte Aufgabendatei trägt das Feld `learning_objectives` —
 Format und Regeln in `JSON_SCHEMA_REFERENCE.md` Abschnitt 5.0.

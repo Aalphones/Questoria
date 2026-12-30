@@ -217,3 +217,5 @@ Visuelles Zielbild dazu: `docs/design/README.md`.
 - Galaxie und typbezogener Einstieg: world-type.rules.ts, world-config.resolver.ts und app.routes.ts.
 
 - **Micro Rally (V2)**: `frontend/src/app/features/events/micro-rally/` (Fahrkernel, diagonaler Canvas-Renderer, Eingabe, Missions-/Direktspieladapter); `backend/src/Authoring/RallyRules.php` (nur Autorenprüfung), V2-Mechanik-/Schema-Katalog.
+
+| Persönliche Aufgabensätze: `Authoring/{TaskSets,TaskPools,TaskMedia,TaskChecks}.php`, `services/personal-task-sets.ts` | `GET /api/profiles/{profileId}/task-sets` prüft aktive Versionen je Release, `.../{setId}` liest die unveränderliche eigene Version. `episode.ts` bindet sie vor dem Start an `StoredRun.taskSets`; `world-actions.ts`, `savegame-codec.ts` und `world-config.resolver.ts` bewahren Bindung und Release. Spielstandversion 7, Wirtschaftsformat 5. |

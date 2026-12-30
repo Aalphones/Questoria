@@ -23,3 +23,10 @@
 
 - **Persönliche Kopien ganzer Missionen oder Releases:** Jede Weltänderung müsste in alle Kopien nachgezogen werden, Spielstände hingen an abweichenden Releases. Verworfen.
 - **Nur die Missionssumme speichern:** zeigt nicht, welche Aufgabe zu schwer war. Verworfen.
+
+## Bindung im Lauf
+
+- Nur ein neuer Lauf fragt die für das eigene Profil und Release aktiven Aufgabensätze ab. Sein unveränderliches `taskSets`-Mapping (`pool_id` → `set_id`) liegt mit Seed, Ziehzustand und Aufgabenfortschritt im Spielstand. Die Versionen der tatsächlich gespielten Sätze sind nicht mit der gegenwärtig aktiven Auswahl gleichzusetzen.
+- Spielstandformat **7**, Wirtschaftsformat weiterhin 5. Spielstände 2–6 ohne Bindungen werden normalisiert; alte Tabs dürfen einen bereits gespeicherten Stand 7 nicht durch einen älteren Stand überschreiben. Ein Fortsetzen oder Zwischenspeichern darf keine Bindung austauschen oder entfernen. Solange ein persönlicher Lauf gesichert ist, bleibt auch sein Release erhalten; danach gilt die normale Release-Übernahme.
+- Bei fehlender Verbindung vor dem Start gelten Standardaufgaben mit Hinweis; bei einem bereits gebundenen, nicht abrufbaren Satz gibt es den Rückweg statt einer neuen, inkonsistenten Ziehung. Abruf ist an Profil, Welt und Release gebunden, Sitzungswechsel leeren den Poolcache.
+- Das Lernprotokoll führt `set_id` pro Pool-Ursprung, bei einem eindeutigen Satz zusätzlich im bisherigen Feld. Der Server bestimmt Lernziele anhand der tatsächlich gespeicherten persönlichen Version und prüft Profil, Welt und Pool; weder persönlicher Pool noch Lernziel oder Belohnung werden einem fremden Profil zugeschrieben.

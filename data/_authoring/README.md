@@ -275,3 +275,12 @@ verifiziert (Testwelt spielte alle fünf damaligen Eventtypen durch, seit
 ### Manipulative Mathematik
 
 `quantity_board`, `cell_grid` und `measuring_tool` (Schema V2) sind eigenständige interaktive Werkzeuge mit gemeinsamer Frage-, Vorlese- und Wertungslogik. Konfigurationen und Beispiele liefert `get_schema`; die Referenz beschreibt Mengenregeln, Zellregeln und Instrumentenskalen. Inline ist `free_play` eine unbewertete Simulation.
+
+### Lernaufgaben anlegen
+
+1. Lernziel mit `list_learning_objectives` im Datenbankkatalog suchen, keine eigenen IDs erfinden; ergänzende Ziele über `save_learning_objective` anlegen.
+2. Anpassbare Aufgaben in einen V2-`data_pool` legen: eindeutige Einträge, `learning_objective`, bei Rechenaufgaben `check.expression` und exakt das von der Mission gebundene Lösungsfeld. Bild/Ton als passende typisierte `$asset`-Referenz. Keine `$content`-Verweise in anpassbaren Pools.
+3. Mission nennt `data_pool_ids`, zieht mit `generate` und bindet die Felder an tatsächliche Aufgaben. Die Mission selbst legt Abläufe, Anzahl und Belohnungen fest. Reine Spielmissionen bleiben ohne Lernpool möglich.
+4. Nach Vollprüfung und Veröffentlichung `get_task_sets` für das erlaubte Lernprofil verwenden, die gezeigten Typen/Filter berücksichtigen. `save_task_set` zunächst mit `dry_run: true` prüfen. Ein `job:<job_id>` kann in einem Medienfeld auf einen eigenen Weltauftrag warten. Nur fertige passende Versionen werden aktiv; eine bestehende Version bleibt beim laufenden Spiel fest gebunden. `activate_task_set` mit `null` stellt für neue Läufe den Standard wieder her.
+
+Ein vollständiger Beispiel-Snapshot mit zwei persönlichen Sätzen steht unter [examples/lernen](examples/lernen/README.md).

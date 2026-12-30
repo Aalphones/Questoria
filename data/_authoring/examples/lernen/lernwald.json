@@ -1,0 +1,1992 @@
+{
+  "world": {
+    "lernwald": {
+      "theme_id": "lernwald",
+      "title": "Lernwald",
+      "subject": "Entdecken und Lernen",
+      "art_style": "Original painted game art with clear silhouettes and warm lighting.",
+      "schema_version": 2,
+      "world_type": "adventure",
+      "base_id": "lernwald",
+      "progression_id": "lernwald",
+      "difficulty_levels": [
+        {
+          "id": "standard",
+          "label": "Standard"
+        }
+      ],
+      "arc_overview": {
+        "title": "Lernwald",
+        "tiles": [
+          {
+            "id": "mitte",
+            "row": 0,
+            "col": 0,
+            "background": "karte.png"
+          }
+        ],
+        "stages": [
+          {
+            "map_id": "dock",
+            "name": "Waldwerkstatt",
+            "tile_id": "mitte",
+            "x": 50,
+            "y": 50,
+            "size": 20,
+            "aspect": 1,
+            "shape": "50%",
+            "illustration": "punkt.png"
+          }
+        ],
+        "routes": []
+      },
+      "maps": [
+        {
+          "id": "dock",
+          "name": "Waldwerkstatt",
+          "tiles": [
+            {
+              "id": "mitte",
+              "row": 0,
+              "col": 0,
+              "background": "karte.png"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "knoten0",
+              "name": "Nüsse zählen",
+              "tile_id": "mitte",
+              "x": 20,
+              "y": 50,
+              "illustration": "knoten0.png",
+              "illustration_label": "Nüsse zählen",
+              "episode_ref": "erste_runde",
+              "kind": "level"
+            },
+            {
+              "id": "knoten1",
+              "name": "Tierstimmen",
+              "tile_id": "mitte",
+              "x": 45,
+              "y": 50,
+              "illustration": "knoten1.png",
+              "illustration_label": "Tierstimmen",
+              "episode_ref": "zweite_runde",
+              "kind": "level"
+            },
+            {
+              "id": "knoten2",
+              "name": "Glühwürmchen",
+              "tile_id": "mitte",
+              "x": 65,
+              "y": 50,
+              "illustration": "knoten2.png",
+              "illustration_label": "Glühwürmchen",
+              "episode_ref": "boss",
+              "kind": "level"
+            },
+            {
+              "id": "knoten3",
+              "name": "Waldschatz",
+              "tile_id": "mitte",
+              "x": 90,
+              "y": 50,
+              "illustration": "knoten2.png",
+              "illustration_label": "Waldschatz",
+              "episode_ref": "waldschatz",
+              "kind": "boss"
+            }
+          ],
+          "routes": [
+            [
+              "knoten0",
+              "knoten1"
+            ],
+            [
+              "knoten1",
+              "knoten2"
+            ],
+            [
+              "knoten2",
+              "knoten3"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "base": {
+    "lernwald": {
+      "id": "lernwald",
+      "name": "Basis",
+      "columns": 4,
+      "rows": 4,
+      "hq_building_id": "hq",
+      "hq_x": 0,
+      "hq_y": 0,
+      "starting_resources": [],
+      "starting_blueprint_ids": [],
+      "city": {
+        "districts": [
+          {
+            "id": "start",
+            "name": "Startviertel",
+            "x": 0,
+            "y": 0,
+            "columns": 4,
+            "rows": 4,
+            "requires": true
+          }
+        ]
+      }
+    }
+  },
+  "building": {
+    "hq": {
+      "id": "hq",
+      "name": "Zentrale",
+      "icon_asset_id": "hq_icon.png",
+      "width": 1,
+      "height": 1,
+      "max_count": 1,
+      "levels": [
+        {
+          "level": 1,
+          "costs": [],
+          "sprite_asset_id": "hq_1.png"
+        }
+      ]
+    },
+    "legend": {
+      "id": "legend",
+      "name": "Weltwahrzeichen",
+      "icon_asset_id": "legend_icon.png",
+      "width": 1,
+      "height": 1,
+      "max_count": 1,
+      "legendary": true,
+      "levels": [
+        {
+          "level": 1,
+          "costs": [],
+          "sprite_asset_id": "legend_1.png"
+        },
+        {
+          "level": 2,
+          "costs": [
+            {
+              "resource_id": "holz",
+              "amount": 2
+            }
+          ],
+          "sprite_asset_id": "legend_2.png",
+          "requires": {
+            "mission_completed": "waldschatz"
+          }
+        }
+      ]
+    }
+  },
+  "resource": {
+    "holz": {
+      "id": "holz",
+      "name": "Holz",
+      "icon_asset_id": "holz.png",
+      "capacity": 40
+    }
+  },
+  "reward": {
+    "first": {
+      "package": {
+        "name": "Waldholz",
+        "resources": [
+          {
+            "resource_id": "holz",
+            "amount": 4
+          }
+        ]
+      }
+    },
+    "second": {
+      "package": {
+        "name": "Waldholz",
+        "resources": [
+          {
+            "resource_id": "holz",
+            "amount": 4
+          }
+        ]
+      }
+    },
+    "third": {
+      "package": {
+        "name": "Waldholz",
+        "resources": [
+          {
+            "resource_id": "holz",
+            "amount": 4
+          }
+        ]
+      }
+    },
+    "repeat": {
+      "package": {
+        "name": "Waldholz",
+        "resources": [
+          {
+            "resource_id": "holz",
+            "amount": 2
+          }
+        ]
+      }
+    },
+    "treasure": {
+      "package": {
+        "name": "Waldschatz",
+        "resources": [
+          {
+            "resource_id": "holz",
+            "amount": 4
+          }
+        ]
+      }
+    }
+  },
+  "mission": {
+    "erste_runde": {
+      "episode_id": "erste_runde",
+      "active_map_id": "dock",
+      "node_id": "knoten0",
+      "background": "wald.png",
+      "events": [
+        {
+          "type": "generate",
+          "config": {
+            "mode": "shuffle",
+            "count": 1,
+            "sources": [
+              {
+                "pool": "rechnen"
+              }
+            ]
+          },
+          "outputs": [
+            {
+              "scope": "round",
+              "name": "auswahl",
+              "type": {
+                "type": "list",
+                "items": {
+                  "type": "object",
+                  "fields": {
+                    "question": {
+                      "type": "text"
+                    },
+                    "options": {
+                      "type": "list",
+                      "items": {
+                        "type": "object",
+                        "fields": {
+                          "label": {
+                            "type": "text"
+                          }
+                        }
+                      },
+                      "min_items": 1
+                    },
+                    "correct": {
+                      "type": "number"
+                    }
+                  }
+                },
+                "min_items": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "multiple_choice",
+          "config": {
+            "question": {
+              "$bind": "${round.auswahl.0.question}"
+            },
+            "options": {
+              "$bind": "${round.auswahl.0.options}"
+            },
+            "correct_index": {
+              "$bind": "${round.auswahl.0.correct}"
+            }
+          }
+        },
+        {
+          "type": "generate",
+          "config": {
+            "mode": "shuffle",
+            "count": 1,
+            "sources": [
+              {
+                "pool": "zahlenstrahl"
+              }
+            ]
+          },
+          "outputs": [
+            {
+              "scope": "round",
+              "name": "strahl",
+              "type": {
+                "type": "list",
+                "items": {
+                  "type": "object",
+                  "fields": {
+                    "question": {
+                      "type": "text"
+                    },
+                    "answer": {
+                      "type": "number"
+                    }
+                  }
+                },
+                "min_items": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "number_line",
+          "config": {
+            "question": {
+              "$bind": "${round.strahl.0.question}"
+            },
+            "target": {
+              "$bind": "${round.strahl.0.answer}"
+            },
+            "min": 0,
+            "max": 20
+          }
+        }
+      ],
+      "first_clear_reward_ids": [
+        "first"
+      ],
+      "repeat_reward_ids": [
+        "repeat"
+      ],
+      "data_pool_ids": [
+        "rechnen",
+        "zahlenstrahl"
+      ],
+      "rounds": {
+        "start": 0,
+        "end": 3,
+        "count": 3
+      },
+      "objectives": [
+        {
+          "type": "completed"
+        }
+      ]
+    },
+    "zweite_runde": {
+      "episode_id": "zweite_runde",
+      "active_map_id": "dock",
+      "node_id": "knoten1",
+      "background": "wald.png",
+      "events": [
+        {
+          "type": "generate",
+          "config": {
+            "mode": "shuffle",
+            "count": 1,
+            "sources": [
+              {
+                "pool": "laute"
+              }
+            ]
+          },
+          "outputs": [
+            {
+              "scope": "round",
+              "name": "laut",
+              "type": {
+                "type": "list",
+                "items": {
+                  "type": "object",
+                  "fields": {
+                    "question": {
+                      "type": "text"
+                    },
+                    "options": {
+                      "type": "list",
+                      "items": {
+                        "type": "object",
+                        "fields": {
+                          "label": {
+                            "type": "text"
+                          }
+                        }
+                      },
+                      "min_items": 1
+                    },
+                    "correct": {
+                      "type": "number"
+                    },
+                    "image": {
+                      "type": "asset",
+                      "role": "illustration"
+                    },
+                    "voice": {
+                      "type": "asset",
+                      "role": "voice"
+                    }
+                  }
+                },
+                "min_items": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "multiple_choice",
+          "config": {
+            "question": {
+              "$bind": "${round.laut.0.question}"
+            },
+            "options": {
+              "$bind": "${round.laut.0.options}"
+            },
+            "correct_index": {
+              "$bind": "${round.laut.0.correct}"
+            },
+            "question_image": {
+              "$bind": "${round.laut.0.image}"
+            },
+            "question_audio_path": {
+              "$bind": "${round.laut.0.voice}"
+            }
+          }
+        }
+      ],
+      "first_clear_reward_ids": [
+        "second"
+      ],
+      "repeat_reward_ids": [
+        "repeat"
+      ],
+      "data_pool_ids": [
+        "laute"
+      ],
+      "rounds": {
+        "start": 0,
+        "end": 1,
+        "count": 3
+      },
+      "objectives": [
+        {
+          "type": "completed"
+        }
+      ]
+    },
+    "boss": {
+      "episode_id": "boss",
+      "active_map_id": "dock",
+      "node_id": "knoten2",
+      "background": "wald.png",
+      "events": [
+        {
+          "type": "image_search",
+          "config": {
+            "question": "Finde drei Glühwürmchen.",
+            "image": "gluehwuermchen.png",
+            "targets": [
+              {
+                "label": "Glühwürmchen",
+                "x": 25,
+                "y": 25,
+                "radius": 8
+              },
+              {
+                "label": "Glühwürmchen",
+                "x": 50,
+                "y": 70,
+                "radius": 8
+              },
+              {
+                "label": "Glühwürmchen",
+                "x": 75,
+                "y": 40,
+                "radius": 8
+              }
+            ],
+            "find_all": true
+          }
+        }
+      ],
+      "first_clear_reward_ids": [
+        "third"
+      ],
+      "repeat_reward_ids": [
+        "repeat"
+      ],
+      "objectives": [
+        {
+          "type": "completed"
+        }
+      ]
+    },
+    "waldschatz": {
+      "episode_id": "waldschatz",
+      "active_map_id": "dock",
+      "node_id": "knoten3",
+      "background": "wald.png",
+      "events": [
+        {
+          "type": "image_search",
+          "config": {
+            "question": "Finde den verzauberten Schlüssel.",
+            "image": "schluessel.png",
+            "targets": [
+              {
+                "label": "Schlüssel",
+                "x": 50,
+                "y": 60,
+                "radius": 12
+              }
+            ],
+            "find_all": true
+          }
+        },
+        {
+          "type": "reward",
+          "config": {
+            "reward_id": "treasure",
+            "presentation": "chest"
+          }
+        }
+      ],
+      "first_clear_reward_ids": [],
+      "repeat_reward_ids": [
+        "repeat"
+      ],
+      "objectives": [
+        {
+          "type": "completed"
+        }
+      ]
+    }
+  },
+  "progression": {
+    "lernwald": {
+      "id": "lernwald",
+      "name": "Kampagne",
+      "areas": [
+        {
+          "area_id": "dock",
+          "requires": true
+        }
+      ],
+      "missions": [
+        {
+          "episode_id": "erste_runde",
+          "requires": true
+        },
+        {
+          "episode_id": "zweite_runde",
+          "requires": {
+            "mission_completed": "erste_runde"
+          }
+        },
+        {
+          "episode_id": "boss",
+          "requires": {
+            "mission_completed": "zweite_runde"
+          }
+        },
+        {
+          "episode_id": "waldschatz",
+          "requires": {
+            "mission_completed": "boss"
+          }
+        }
+      ],
+      "required_path": [
+        {
+          "mission": "erste_runde",
+          "count": 1
+        },
+        {
+          "mission": "zweite_runde",
+          "count": 1
+        },
+        {
+          "mission": "boss",
+          "count": 1
+        },
+        {
+          "mission": "waldschatz",
+          "count": 1
+        }
+      ]
+    }
+  },
+  "data_pool": {
+    "rechnen": {
+      "id": "rechnen",
+      "name": "Addition: Auswahl",
+      "entries": [
+        {
+          "id": "a2_2",
+          "value": {
+            "question": "2 + 2 = ?",
+            "options": [
+              {
+                "label": "4"
+              },
+              {
+                "label": "3"
+              },
+              {
+                "label": "5"
+              }
+            ],
+            "correct": 0
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "2+2",
+            "options_field": "value.options",
+            "index_field": "value.correct"
+          }
+        },
+        {
+          "id": "a2_3",
+          "value": {
+            "question": "2 + 3 = ?",
+            "options": [
+              {
+                "label": "4"
+              },
+              {
+                "label": "6"
+              },
+              {
+                "label": "5"
+              }
+            ],
+            "correct": 2
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "2+3",
+            "options_field": "value.options",
+            "index_field": "value.correct"
+          }
+        },
+        {
+          "id": "a2_4",
+          "value": {
+            "question": "2 + 4 = ?",
+            "options": [
+              {
+                "label": "7"
+              },
+              {
+                "label": "6"
+              },
+              {
+                "label": "5"
+              }
+            ],
+            "correct": 1
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "2+4",
+            "options_field": "value.options",
+            "index_field": "value.correct"
+          }
+        },
+        {
+          "id": "a2_5",
+          "value": {
+            "question": "2 + 5 = ?",
+            "options": [
+              {
+                "label": "7"
+              },
+              {
+                "label": "6"
+              },
+              {
+                "label": "8"
+              }
+            ],
+            "correct": 0
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "2+5",
+            "options_field": "value.options",
+            "index_field": "value.correct"
+          }
+        },
+        {
+          "id": "a3_2",
+          "value": {
+            "question": "3 + 2 = ?",
+            "options": [
+              {
+                "label": "4"
+              },
+              {
+                "label": "6"
+              },
+              {
+                "label": "5"
+              }
+            ],
+            "correct": 2
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "3+2",
+            "options_field": "value.options",
+            "index_field": "value.correct"
+          }
+        },
+        {
+          "id": "a3_3",
+          "value": {
+            "question": "3 + 3 = ?",
+            "options": [
+              {
+                "label": "7"
+              },
+              {
+                "label": "6"
+              },
+              {
+                "label": "5"
+              }
+            ],
+            "correct": 1
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "3+3",
+            "options_field": "value.options",
+            "index_field": "value.correct"
+          }
+        },
+        {
+          "id": "a3_4",
+          "value": {
+            "question": "3 + 4 = ?",
+            "options": [
+              {
+                "label": "7"
+              },
+              {
+                "label": "6"
+              },
+              {
+                "label": "8"
+              }
+            ],
+            "correct": 0
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "3+4",
+            "options_field": "value.options",
+            "index_field": "value.correct"
+          }
+        },
+        {
+          "id": "a3_5",
+          "value": {
+            "question": "3 + 5 = ?",
+            "options": [
+              {
+                "label": "7"
+              },
+              {
+                "label": "9"
+              },
+              {
+                "label": "8"
+              }
+            ],
+            "correct": 2
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "3+5",
+            "options_field": "value.options",
+            "index_field": "value.correct"
+          }
+        },
+        {
+          "id": "a4_2",
+          "value": {
+            "question": "4 + 2 = ?",
+            "options": [
+              {
+                "label": "7"
+              },
+              {
+                "label": "6"
+              },
+              {
+                "label": "5"
+              }
+            ],
+            "correct": 1
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "4+2",
+            "options_field": "value.options",
+            "index_field": "value.correct"
+          }
+        },
+        {
+          "id": "a4_3",
+          "value": {
+            "question": "4 + 3 = ?",
+            "options": [
+              {
+                "label": "7"
+              },
+              {
+                "label": "6"
+              },
+              {
+                "label": "8"
+              }
+            ],
+            "correct": 0
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "4+3",
+            "options_field": "value.options",
+            "index_field": "value.correct"
+          }
+        },
+        {
+          "id": "a4_4",
+          "value": {
+            "question": "4 + 4 = ?",
+            "options": [
+              {
+                "label": "7"
+              },
+              {
+                "label": "9"
+              },
+              {
+                "label": "8"
+              }
+            ],
+            "correct": 2
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "4+4",
+            "options_field": "value.options",
+            "index_field": "value.correct"
+          }
+        },
+        {
+          "id": "a4_5",
+          "value": {
+            "question": "4 + 5 = ?",
+            "options": [
+              {
+                "label": "10"
+              },
+              {
+                "label": "9"
+              },
+              {
+                "label": "8"
+              }
+            ],
+            "correct": 1
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "4+5",
+            "options_field": "value.options",
+            "index_field": "value.correct"
+          }
+        },
+        {
+          "id": "a5_2",
+          "value": {
+            "question": "5 + 2 = ?",
+            "options": [
+              {
+                "label": "7"
+              },
+              {
+                "label": "6"
+              },
+              {
+                "label": "8"
+              }
+            ],
+            "correct": 0
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "5+2",
+            "options_field": "value.options",
+            "index_field": "value.correct"
+          }
+        },
+        {
+          "id": "a5_3",
+          "value": {
+            "question": "5 + 3 = ?",
+            "options": [
+              {
+                "label": "7"
+              },
+              {
+                "label": "9"
+              },
+              {
+                "label": "8"
+              }
+            ],
+            "correct": 2
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "5+3",
+            "options_field": "value.options",
+            "index_field": "value.correct"
+          }
+        },
+        {
+          "id": "a5_4",
+          "value": {
+            "question": "5 + 4 = ?",
+            "options": [
+              {
+                "label": "10"
+              },
+              {
+                "label": "9"
+              },
+              {
+                "label": "8"
+              }
+            ],
+            "correct": 1
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "5+4",
+            "options_field": "value.options",
+            "index_field": "value.correct"
+          }
+        },
+        {
+          "id": "a5_5",
+          "value": {
+            "question": "5 + 5 = ?",
+            "options": [
+              {
+                "label": "10"
+              },
+              {
+                "label": "9"
+              },
+              {
+                "label": "11"
+              }
+            ],
+            "correct": 0
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "5+5",
+            "options_field": "value.options",
+            "index_field": "value.correct"
+          }
+        },
+        {
+          "id": "a6_2",
+          "value": {
+            "question": "6 + 2 = ?",
+            "options": [
+              {
+                "label": "7"
+              },
+              {
+                "label": "9"
+              },
+              {
+                "label": "8"
+              }
+            ],
+            "correct": 2
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "6+2",
+            "options_field": "value.options",
+            "index_field": "value.correct"
+          }
+        },
+        {
+          "id": "a6_3",
+          "value": {
+            "question": "6 + 3 = ?",
+            "options": [
+              {
+                "label": "10"
+              },
+              {
+                "label": "9"
+              },
+              {
+                "label": "8"
+              }
+            ],
+            "correct": 1
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "6+3",
+            "options_field": "value.options",
+            "index_field": "value.correct"
+          }
+        },
+        {
+          "id": "a6_4",
+          "value": {
+            "question": "6 + 4 = ?",
+            "options": [
+              {
+                "label": "10"
+              },
+              {
+                "label": "9"
+              },
+              {
+                "label": "11"
+              }
+            ],
+            "correct": 0
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "6+4",
+            "options_field": "value.options",
+            "index_field": "value.correct"
+          }
+        },
+        {
+          "id": "a6_5",
+          "value": {
+            "question": "6 + 5 = ?",
+            "options": [
+              {
+                "label": "10"
+              },
+              {
+                "label": "12"
+              },
+              {
+                "label": "11"
+              }
+            ],
+            "correct": 2
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "6+5",
+            "options_field": "value.options",
+            "index_field": "value.correct"
+          }
+        }
+      ]
+    },
+    "zahlenstrahl": {
+      "id": "zahlenstrahl",
+      "name": "Addition: Zahlenstrahl",
+      "entries": [
+        {
+          "id": "a2_2",
+          "value": {
+            "question": "2 + 2 = ?",
+            "answer": 4
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "2+2",
+            "answer_field": "value.answer"
+          }
+        },
+        {
+          "id": "a2_3",
+          "value": {
+            "question": "2 + 3 = ?",
+            "answer": 5
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "2+3",
+            "answer_field": "value.answer"
+          }
+        },
+        {
+          "id": "a2_4",
+          "value": {
+            "question": "2 + 4 = ?",
+            "answer": 6
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "2+4",
+            "answer_field": "value.answer"
+          }
+        },
+        {
+          "id": "a2_5",
+          "value": {
+            "question": "2 + 5 = ?",
+            "answer": 7
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "2+5",
+            "answer_field": "value.answer"
+          }
+        },
+        {
+          "id": "a3_2",
+          "value": {
+            "question": "3 + 2 = ?",
+            "answer": 5
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "3+2",
+            "answer_field": "value.answer"
+          }
+        },
+        {
+          "id": "a3_3",
+          "value": {
+            "question": "3 + 3 = ?",
+            "answer": 6
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "3+3",
+            "answer_field": "value.answer"
+          }
+        },
+        {
+          "id": "a3_4",
+          "value": {
+            "question": "3 + 4 = ?",
+            "answer": 7
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "3+4",
+            "answer_field": "value.answer"
+          }
+        },
+        {
+          "id": "a3_5",
+          "value": {
+            "question": "3 + 5 = ?",
+            "answer": 8
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "3+5",
+            "answer_field": "value.answer"
+          }
+        },
+        {
+          "id": "a4_2",
+          "value": {
+            "question": "4 + 2 = ?",
+            "answer": 6
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "4+2",
+            "answer_field": "value.answer"
+          }
+        },
+        {
+          "id": "a4_3",
+          "value": {
+            "question": "4 + 3 = ?",
+            "answer": 7
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "4+3",
+            "answer_field": "value.answer"
+          }
+        },
+        {
+          "id": "a4_4",
+          "value": {
+            "question": "4 + 4 = ?",
+            "answer": 8
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "4+4",
+            "answer_field": "value.answer"
+          }
+        },
+        {
+          "id": "a4_5",
+          "value": {
+            "question": "4 + 5 = ?",
+            "answer": 9
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "4+5",
+            "answer_field": "value.answer"
+          }
+        },
+        {
+          "id": "a5_2",
+          "value": {
+            "question": "5 + 2 = ?",
+            "answer": 7
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "5+2",
+            "answer_field": "value.answer"
+          }
+        },
+        {
+          "id": "a5_3",
+          "value": {
+            "question": "5 + 3 = ?",
+            "answer": 8
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "5+3",
+            "answer_field": "value.answer"
+          }
+        },
+        {
+          "id": "a5_4",
+          "value": {
+            "question": "5 + 4 = ?",
+            "answer": 9
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "5+4",
+            "answer_field": "value.answer"
+          }
+        },
+        {
+          "id": "a5_5",
+          "value": {
+            "question": "5 + 5 = ?",
+            "answer": 10
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "5+5",
+            "answer_field": "value.answer"
+          }
+        },
+        {
+          "id": "a6_2",
+          "value": {
+            "question": "6 + 2 = ?",
+            "answer": 8
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "6+2",
+            "answer_field": "value.answer"
+          }
+        },
+        {
+          "id": "a6_3",
+          "value": {
+            "question": "6 + 3 = ?",
+            "answer": 9
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "6+3",
+            "answer_field": "value.answer"
+          }
+        },
+        {
+          "id": "a6_4",
+          "value": {
+            "question": "6 + 4 = ?",
+            "answer": 10
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "6+4",
+            "answer_field": "value.answer"
+          }
+        },
+        {
+          "id": "a6_5",
+          "value": {
+            "question": "6 + 5 = ?",
+            "answer": 11
+          },
+          "learning_objective": "he_gs1_mat_addition_subtraktion_bis_20",
+          "check": {
+            "expression": "6+5",
+            "answer_field": "value.answer"
+          }
+        }
+      ]
+    },
+    "laute": {
+      "id": "laute",
+      "name": "Anfangslaute",
+      "entries": [
+        {
+          "id": "affe",
+          "learning_objective": "he_gs1_deu_laut_unterscheiden",
+          "value": {
+            "question": "Welchen Anfangslaut hörst du?",
+            "options": [
+              {
+                "label": "A"
+              },
+              {
+                "label": "B"
+              },
+              {
+                "label": "D"
+              }
+            ],
+            "correct": 0,
+            "image": {
+              "$asset": {
+                "id": "affe.png",
+                "role": "illustration"
+              }
+            },
+            "voice": {
+              "$asset": {
+                "id": "affe.mp3",
+                "role": "voice"
+              }
+            }
+          }
+        },
+        {
+          "id": "apfel",
+          "learning_objective": "he_gs1_deu_laut_unterscheiden",
+          "value": {
+            "question": "Welchen Anfangslaut hörst du?",
+            "options": [
+              {
+                "label": "B"
+              },
+              {
+                "label": "D"
+              },
+              {
+                "label": "A"
+              }
+            ],
+            "correct": 2,
+            "image": {
+              "$asset": {
+                "id": "apfel.png",
+                "role": "illustration"
+              }
+            },
+            "voice": {
+              "$asset": {
+                "id": "apfel.mp3",
+                "role": "voice"
+              }
+            }
+          }
+        },
+        {
+          "id": "ampel",
+          "learning_objective": "he_gs1_deu_laut_unterscheiden",
+          "value": {
+            "question": "Welchen Anfangslaut hörst du?",
+            "options": [
+              {
+                "label": "D"
+              },
+              {
+                "label": "A"
+              },
+              {
+                "label": "B"
+              }
+            ],
+            "correct": 1,
+            "image": {
+              "$asset": {
+                "id": "ampel.png",
+                "role": "illustration"
+              }
+            },
+            "voice": {
+              "$asset": {
+                "id": "ampel.mp3",
+                "role": "voice"
+              }
+            }
+          }
+        },
+        {
+          "id": "anker",
+          "learning_objective": "he_gs1_deu_laut_unterscheiden",
+          "value": {
+            "question": "Welchen Anfangslaut hörst du?",
+            "options": [
+              {
+                "label": "A"
+              },
+              {
+                "label": "B"
+              },
+              {
+                "label": "D"
+              }
+            ],
+            "correct": 0,
+            "image": {
+              "$asset": {
+                "id": "anker.png",
+                "role": "illustration"
+              }
+            },
+            "voice": {
+              "$asset": {
+                "id": "anker.mp3",
+                "role": "voice"
+              }
+            }
+          }
+        },
+        {
+          "id": "ball",
+          "learning_objective": "he_gs1_deu_laut_unterscheiden",
+          "value": {
+            "question": "Welchen Anfangslaut hörst du?",
+            "options": [
+              {
+                "label": "A"
+              },
+              {
+                "label": "D"
+              },
+              {
+                "label": "B"
+              }
+            ],
+            "correct": 2,
+            "image": {
+              "$asset": {
+                "id": "ball.png",
+                "role": "illustration"
+              }
+            },
+            "voice": {
+              "$asset": {
+                "id": "ball.mp3",
+                "role": "voice"
+              }
+            }
+          }
+        },
+        {
+          "id": "baum",
+          "learning_objective": "he_gs1_deu_laut_unterscheiden",
+          "value": {
+            "question": "Welchen Anfangslaut hörst du?",
+            "options": [
+              {
+                "label": "D"
+              },
+              {
+                "label": "B"
+              },
+              {
+                "label": "A"
+              }
+            ],
+            "correct": 1,
+            "image": {
+              "$asset": {
+                "id": "baum.png",
+                "role": "illustration"
+              }
+            },
+            "voice": {
+              "$asset": {
+                "id": "baum.mp3",
+                "role": "voice"
+              }
+            }
+          }
+        },
+        {
+          "id": "buch",
+          "learning_objective": "he_gs1_deu_laut_unterscheiden",
+          "value": {
+            "question": "Welchen Anfangslaut hörst du?",
+            "options": [
+              {
+                "label": "B"
+              },
+              {
+                "label": "A"
+              },
+              {
+                "label": "D"
+              }
+            ],
+            "correct": 0,
+            "image": {
+              "$asset": {
+                "id": "buch.png",
+                "role": "illustration"
+              }
+            },
+            "voice": {
+              "$asset": {
+                "id": "buch.mp3",
+                "role": "voice"
+              }
+            }
+          }
+        },
+        {
+          "id": "birne",
+          "learning_objective": "he_gs1_deu_laut_unterscheiden",
+          "value": {
+            "question": "Welchen Anfangslaut hörst du?",
+            "options": [
+              {
+                "label": "A"
+              },
+              {
+                "label": "D"
+              },
+              {
+                "label": "B"
+              }
+            ],
+            "correct": 2,
+            "image": {
+              "$asset": {
+                "id": "birne.png",
+                "role": "illustration"
+              }
+            },
+            "voice": {
+              "$asset": {
+                "id": "birne.mp3",
+                "role": "voice"
+              }
+            }
+          }
+        },
+        {
+          "id": "dach",
+          "learning_objective": "he_gs1_deu_laut_unterscheiden",
+          "value": {
+            "question": "Welchen Anfangslaut hörst du?",
+            "options": [
+              {
+                "label": "B"
+              },
+              {
+                "label": "D"
+              },
+              {
+                "label": "A"
+              }
+            ],
+            "correct": 1,
+            "image": {
+              "$asset": {
+                "id": "dach.png",
+                "role": "illustration"
+              }
+            },
+            "voice": {
+              "$asset": {
+                "id": "dach.mp3",
+                "role": "voice"
+              }
+            }
+          }
+        },
+        {
+          "id": "dose",
+          "learning_objective": "he_gs1_deu_laut_unterscheiden",
+          "value": {
+            "question": "Welchen Anfangslaut hörst du?",
+            "options": [
+              {
+                "label": "D"
+              },
+              {
+                "label": "A"
+              },
+              {
+                "label": "B"
+              }
+            ],
+            "correct": 0,
+            "image": {
+              "$asset": {
+                "id": "dose.png",
+                "role": "illustration"
+              }
+            },
+            "voice": {
+              "$asset": {
+                "id": "dose.mp3",
+                "role": "voice"
+              }
+            }
+          }
+        },
+        {
+          "id": "dino",
+          "learning_objective": "he_gs1_deu_laut_unterscheiden",
+          "value": {
+            "question": "Welchen Anfangslaut hörst du?",
+            "options": [
+              {
+                "label": "A"
+              },
+              {
+                "label": "B"
+              },
+              {
+                "label": "D"
+              }
+            ],
+            "correct": 2,
+            "image": {
+              "$asset": {
+                "id": "dino.png",
+                "role": "illustration"
+              }
+            },
+            "voice": {
+              "$asset": {
+                "id": "dino.mp3",
+                "role": "voice"
+              }
+            }
+          }
+        },
+        {
+          "id": "drache",
+          "learning_objective": "he_gs1_deu_laut_unterscheiden",
+          "value": {
+            "question": "Welchen Anfangslaut hörst du?",
+            "options": [
+              {
+                "label": "B"
+              },
+              {
+                "label": "D"
+              },
+              {
+                "label": "A"
+              }
+            ],
+            "correct": 1,
+            "image": {
+              "$asset": {
+                "id": "drache.png",
+                "role": "illustration"
+              }
+            },
+            "voice": {
+              "$asset": {
+                "id": "drache.mp3",
+                "role": "voice"
+              }
+            }
+          }
+        },
+        {
+          "id": "fisch",
+          "learning_objective": "he_gs1_deu_laut_unterscheiden",
+          "value": {
+            "question": "Welchen Anfangslaut hörst du?",
+            "options": [
+              {
+                "label": "F"
+              },
+              {
+                "label": "A"
+              },
+              {
+                "label": "B"
+              }
+            ],
+            "correct": 0,
+            "image": {
+              "$asset": {
+                "id": "fisch.png",
+                "role": "illustration"
+              }
+            },
+            "voice": {
+              "$asset": {
+                "id": "fisch.mp3",
+                "role": "voice"
+              }
+            }
+          }
+        },
+        {
+          "id": "frosch",
+          "learning_objective": "he_gs1_deu_laut_unterscheiden",
+          "value": {
+            "question": "Welchen Anfangslaut hörst du?",
+            "options": [
+              {
+                "label": "A"
+              },
+              {
+                "label": "B"
+              },
+              {
+                "label": "F"
+              }
+            ],
+            "correct": 2,
+            "image": {
+              "$asset": {
+                "id": "frosch.png",
+                "role": "illustration"
+              }
+            },
+            "voice": {
+              "$asset": {
+                "id": "frosch.mp3",
+                "role": "voice"
+              }
+            }
+          }
+        },
+        {
+          "id": "feder",
+          "learning_objective": "he_gs1_deu_laut_unterscheiden",
+          "value": {
+            "question": "Welchen Anfangslaut hörst du?",
+            "options": [
+              {
+                "label": "B"
+              },
+              {
+                "label": "F"
+              },
+              {
+                "label": "A"
+              }
+            ],
+            "correct": 1,
+            "image": {
+              "$asset": {
+                "id": "feder.png",
+                "role": "illustration"
+              }
+            },
+            "voice": {
+              "$asset": {
+                "id": "feder.mp3",
+                "role": "voice"
+              }
+            }
+          }
+        },
+        {
+          "id": "fahne",
+          "learning_objective": "he_gs1_deu_laut_unterscheiden",
+          "value": {
+            "question": "Welchen Anfangslaut hörst du?",
+            "options": [
+              {
+                "label": "F"
+              },
+              {
+                "label": "A"
+              },
+              {
+                "label": "B"
+              }
+            ],
+            "correct": 0,
+            "image": {
+              "$asset": {
+                "id": "fahne.png",
+                "role": "illustration"
+              }
+            },
+            "voice": {
+              "$asset": {
+                "id": "fahne.mp3",
+                "role": "voice"
+              }
+            }
+          }
+        },
+        {
+          "id": "maus",
+          "learning_objective": "he_gs1_deu_laut_unterscheiden",
+          "value": {
+            "question": "Welchen Anfangslaut hörst du?",
+            "options": [
+              {
+                "label": "A"
+              },
+              {
+                "label": "B"
+              },
+              {
+                "label": "M"
+              }
+            ],
+            "correct": 2,
+            "image": {
+              "$asset": {
+                "id": "maus.png",
+                "role": "illustration"
+              }
+            },
+            "voice": {
+              "$asset": {
+                "id": "maus.mp3",
+                "role": "voice"
+              }
+            }
+          }
+        },
+        {
+          "id": "mond",
+          "learning_objective": "he_gs1_deu_laut_unterscheiden",
+          "value": {
+            "question": "Welchen Anfangslaut hörst du?",
+            "options": [
+              {
+                "label": "B"
+              },
+              {
+                "label": "M"
+              },
+              {
+                "label": "A"
+              }
+            ],
+            "correct": 1,
+            "image": {
+              "$asset": {
+                "id": "mond.png",
+                "role": "illustration"
+              }
+            },
+            "voice": {
+              "$asset": {
+                "id": "mond.mp3",
+                "role": "voice"
+              }
+            }
+          }
+        },
+        {
+          "id": "milch",
+          "learning_objective": "he_gs1_deu_laut_unterscheiden",
+          "value": {
+            "question": "Welchen Anfangslaut hörst du?",
+            "options": [
+              {
+                "label": "M"
+              },
+              {
+                "label": "A"
+              },
+              {
+                "label": "B"
+              }
+            ],
+            "correct": 0,
+            "image": {
+              "$asset": {
+                "id": "milch.png",
+                "role": "illustration"
+              }
+            },
+            "voice": {
+              "$asset": {
+                "id": "milch.mp3",
+                "role": "voice"
+              }
+            }
+          }
+        },
+        {
+          "id": "muetze",
+          "learning_objective": "he_gs1_deu_laut_unterscheiden",
+          "value": {
+            "question": "Welchen Anfangslaut hörst du?",
+            "options": [
+              {
+                "label": "A"
+              },
+              {
+                "label": "B"
+              },
+              {
+                "label": "M"
+              }
+            ],
+            "correct": 2,
+            "image": {
+              "$asset": {
+                "id": "muetze.png",
+                "role": "illustration"
+              }
+            },
+            "voice": {
+              "$asset": {
+                "id": "muetze.mp3",
+                "role": "voice"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

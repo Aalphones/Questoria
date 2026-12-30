@@ -8,13 +8,13 @@ Ein Lauf speichert gezogene Werte und je Ziehplatz die restlichen Element-IDs (`
 
 ## Umsetzung
 
-- [ ] `StoredRun` und `SavegameRun`: optionales Feld `taskSets: Record<pool_id, set_id>`, nur gesetzt, wenn mindestens ein Satz gilt. `readRun` in `savegame-codec.ts` und die Aktion `run_started` samt Reducer ergänzen. Fehlt das Feld, gelten Standardaufgaben. Bei `resume` immer den gespeicherten Wert behalten.
-- [ ] `ContentService.getActiveTaskSets(release, profileId)` ohne Zwischenspeicher und `getTaskSet(profileId, setId)` mit Zwischenspeicher je Sitzung, weil ein Satz unveränderlich ist. Zwischenspeicher bei Sitzungswechsel leeren wie `pools`. In der Vorschau liefert die erste Methode eine leere Liste.
-- [ ] `episode.ts`: Bei Missionen mit `data_pool_ids` vor einem neuen Lauf die aktiven Sätze laden, auf die Pools der Mission beschränken und an `startAt` geben. Schlägt der Abruf fehl, mit Standardaufgaben starten und warnen, die Mission bleibt spielbar. Missionen ohne Pools fragen nichts ab.
-- [ ] `loadEventConfig`: Je Pool den Satz aus `run.taskSets` laden, sonst `getDataPool`. Weicht die gelieferte `id` vom Pool ab, Fehlerpfad. Kann ein bereits gebundener Satz nicht geladen werden, Fehlermeldung mit Rückweg, kein stiller Wechsel der Aufgaben.
-- [ ] Lernprotokoll aus Phase 3: `set_id` des verwendeten Satzes mitsenden.
-- [ ] Prüfen, wie ein vor dem Update geöffneter Tab einen Stand mit `taskSets` behandelt (`record` lehnt unbekannte Felder ab). Verliert er Daten, vor dem ersten Schreiben die Versionssperre aus ADR-034 verwenden. Ergebnis im Report-Back.
-- [ ] ADR-067 um den Abschnitt „Bindung im Lauf“ ergänzen, `docs/code-map.md` nachziehen.
+- [x] `StoredRun` und `SavegameRun`: optionales Feld `taskSets: Record<pool_id, set_id>`, nur gesetzt, wenn mindestens ein Satz gilt. `readRun` in `savegame-codec.ts` und die Aktion `run_started` samt Reducer ergänzen. Fehlt das Feld, gelten Standardaufgaben. Bei `resume` immer den gespeicherten Wert behalten.
+- [x] `ContentService.getActiveTaskSets(release, profileId)` ohne Zwischenspeicher und `getTaskSet(profileId, setId)` mit Zwischenspeicher je Sitzung, weil ein Satz unveränderlich ist. Zwischenspeicher bei Sitzungswechsel leeren wie `pools`. In der Vorschau liefert die erste Methode eine leere Liste.
+- [x] `episode.ts`: Bei Missionen mit `data_pool_ids` vor einem neuen Lauf die aktiven Sätze laden, auf die Pools der Mission beschränken und an `startAt` geben. Schlägt der Abruf fehl, mit Standardaufgaben starten und warnen, die Mission bleibt spielbar. Missionen ohne Pools fragen nichts ab.
+- [x] `loadEventConfig`: Je Pool den Satz aus `run.taskSets` laden, sonst `getDataPool`. Weicht die gelieferte `id` vom Pool ab, Fehlerpfad. Kann ein bereits gebundener Satz nicht geladen werden, Fehlermeldung mit Rückweg, kein stiller Wechsel der Aufgaben.
+- [x] Lernprotokoll aus Phase 3: `set_id` des verwendeten Satzes mitsenden.
+- [x] Prüfen, wie ein vor dem Update geöffneter Tab einen Stand mit `taskSets` behandelt (`record` lehnt unbekannte Felder ab). Verliert er Daten, vor dem ersten Schreiben die Versionssperre aus ADR-034 verwenden. Ergebnis im Report-Back.
+- [x] ADR-067 um den Abschnitt „Bindung im Lauf“ ergänzen, `docs/code-map.md` nachziehen.
 
 ## Abnahmekriterien
 
@@ -25,3 +25,5 @@ Ein Lauf speichert gezogene Werte und je Ziehplatz die restlichen Element-IDs (`
 - [ ] `npm run lint` und `npm run build` sind grün.
 
 ## Report-Back
+
+Implementiert: Laufbindung, Versionssperre (7), altes Release bis Laufabschluss, exakte per-Origin-Lernprotokolle, profil-/releasebezogener Zugriff. Technische Browserregel-Probe mit echtem Reducer/Codec/Draw und zwei Profil-Versionen: unveränderte Bindung bei Resume, Neuladen und simulierter zweiter Geräte-Lesesicht; neue Version erst im nächsten Lauf; Drop/Wechsel und neues Release abgelehnt. Version 6 ohne Bindung bleibt lesbar. PHP-Probe bestätigt gültige Bindung und Ablehnung fehlerhafter IDs, zwei persönliche Herkunftsziele und Profiltrennung. `ngc` erfolgreich. Kein manueller Spieltest und keine Auslieferung; echte Mehrgeräte-/OAuth-, Netzwerk- und Produktprüfungen stehen aus.
