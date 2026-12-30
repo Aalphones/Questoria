@@ -3,11 +3,11 @@ import {structureFootprint} from './structure-geometry';
 import type {ScenarioTrigger,ScenarioNotice} from './scenario';
 import {activeUntil} from './combat-primitives';
 
-export type ScenarioHazard = {
+export interface ScenarioHazard {
  kind:'hazard'; hazard:'weather'|'fire'|'outage'; label:string; active_label:string; clear_label:string;
  area:{x:number;y:number;width:number;height:number}; warning_ticks:number; duration:number;
  power:number; interval_ticks?:number;
-};
+}
 export interface ActiveHazard {trigger:string;action:ScenarioHazard;start:number;end:number;phase:'warning'|'active'}
 const int=(n:unknown,min:number,max:number):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=min&&n<=max;
 const label=(v:unknown):v is string=>typeof v==='string'&&v.trim().length>0&&v.length<=120;

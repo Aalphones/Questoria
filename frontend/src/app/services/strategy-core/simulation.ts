@@ -346,6 +346,8 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
   const troopOrder=offset?[...s.troops.slice(offset),...s.troops.slice(0,offset)]:s.troops;
   const entities=large&&!c.terrain&&!c.development?[...s.troops,...s.structures]:null;
   const partyVisibility=large&&c.factions?.vision?factionVisibleMap(c,s):null;
+  const factionEnemies=large&&c.factions?new Map(c.factions.parties.map(p=>[p.side,new Set(c.factions!.parties.filter(q=>hostile(s,p.side,q.side)).map(q=>q.side))])):null;
+  const factionCombatants=factionEnemies?[...s.troops,...s.structures]:[];
   for(const u of troopOrder){
     if(isEmbarked(u)||s.development?.casts?.some(c=>c.caster===u.id))continue;
     const conduct=advanceTacticalOrder(c,s,u);if(c.terrain&&!conduct.controlled)nextWaypoint(u);
@@ -399,9 +401,26 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
     if(large){delete u.navWait;delete u.navAside;}
     if(conduct.retreating)continue;
     const rangeTo=(e:Troop|Structure)=>c.terrain?terrainDistance(c,u,e):targetDistance(c,u,e);
-    const targets=entities?[]:[...s.troops,...s.structures].filter(e=>hostile(s,u.side,e.side)&&(partyVisibility?partyVisibility.get(u.side)?.has(e.y*c.columns+e.x):canSee(c,s,u.side,e))&&('ready' in e||!isEmbarked(e))&&allowedCombatTarget(c,u,e)).sort((a,b)=>rangeTo(a)-rangeTo(b)||(a.id<b.id?-1:a.id>b.id?1:0));
-    let target:Troop|Structure|undefined=c.terrain?.combat?targets.find(e=>rangeTo(e)<=d.range&&terrainCanAttack(c,s,u,e)):targets[0];
-    if(entities){let closest=Infinity;for(const e of entities){if(!hostile(s,u.side,e.side)||(partyVisibility?!partyVisibility.get(u.side)?.has(e.y*c.columns+e.x):!canSee(c,s,u.side,e)))continue;const distance=rangeTo(e);if(distance<closest||distance===closest&&(!target||e.id<target.id)){closest=distance;target=e;}}}
+    // Autonomous factions receive explicit movement orders; only an actually in-range
+    // hostile can trigger a shot. Avoid O(n log n) sorting of all visible remote entities.
+    // The binary legacy chase path still receives its full sorted target list.
+    const targets=entities||factionEnemies?[]:[...s.troops,...s.structures].filter(e=>hostile(s,u.side,e.side)&&canSee(c,s,u.side,e)&&('ready' in e||!isEmbarked(e))&&allowedCombatTarget(c,u,e)).sort((a,b)=>rangeTo(a)-rangeTo(b)||(a.id<b.id?-1:a.id>b.id?1:0));
+    let target:Troop|Structure|undefined;
+    if(factionEnemies){
+      const enemies=factionEnemies.get(u.side)!;let closest=Infinity;
+      for(const e of factionCombatants){
+        // Max structure extent five cells, max mover width three. This broad bound
+        // cannot exclude any reachable firing footprint, even with rotated buildings.
+        if(!enemies.has(e.side)||Math.abs(e.x-u.x)>d.range+6||Math.abs(e.y-u.y)>d.range+6||(!('ready' in e)&&isEmbarked(e))||!allowedCombatTarget(c,u,e))continue;
+        if(partyVisibility?!partyVisibility.get(u.side)?.has(e.y*c.columns+e.x):!canSee(c,s,u.side,e))continue;
+        const distance=rangeTo(e);if(distance>d.range||distance>closest||distance===closest&&target&&e.id>=target.id)continue;
+        if(c.terrain?.combat&&!terrainCanAttack(c,s,u,e))continue;
+        closest=distance;target=e;
+      }
+    }else{
+      target=c.terrain?.combat?targets.find(e=>rangeTo(e)<=d.range&&terrainCanAttack(c,s,u,e)):targets[0];
+      if(entities){let closest=Infinity;for(const e of entities){if(!hostile(s,u.side,e.side)||!canSee(c,s,u.side,e))continue;const distance=rangeTo(e);if(distance<closest||distance===closest&&(!target||e.id<target.id)){closest=distance;target=e;}}}
+    }
     if(target&&rangeTo(target)<=d.range){
       if(armed&&u.attackReady<=s.tick&&s.bolts.length<(large?LARGE_BOLTS:100)){
         const bolt:Bolt={id:s.nextId++,side:u.side,...(s.development?{source:u.id}:{}),...shotVisual(d.projectile_visual,'unit',u.type,u.id),fromX:u.x,fromY:u.y,toX:target.x,toY:target.y,target:target.id,damage:c.terrain?terrainDamage(c,u,target,unitDamage(c,s,u),s):unitDamage(c,s,u),launched:s.tick,arrives:s.tick+d.projectile_ticks};

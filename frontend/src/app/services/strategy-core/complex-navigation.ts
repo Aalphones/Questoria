@@ -1,6 +1,6 @@
 import type {Cell} from './grid';
-import type {StrategyConfig,StrategyState,Structure,Troop} from './simulation';
-import type {MovementProfile,NavCell,TerrainChange,TerrainTile} from './terrain';
+import type {StrategyConfig,StrategyState,Troop} from './simulation';
+import type {MovementProfile,NavCell,TerrainChange} from './terrain';
 import {structureFootprint} from './structure-geometry';
 
 const SECTOR=16,OUT=0xffff,DELTA=[[0,-1],[1,0],[0,1],[-1,0]] as const,MAX_FIELDS=448;
@@ -77,7 +77,7 @@ class Topology {
     const result:Corridor[]=[];
     for(const start of eligible){
       const queue=[start];eligible.delete(start);
-      for(let h=0;h<queue.length;h++){const p=this.cell(queue[h]);for(const [dx,dy] of DELTA){const j=this.index({x:p.x+dx,y:p.y+dy});if(this.structure[j]===this.structure[start]&&eligible.delete(j))queue.push(j);}}
+      for(const index of queue){const p=this.cell(index);for(const [dx,dy] of DELTA){const j=this.index({x:p.x+dx,y:p.y+dy});if(this.structure[j]===this.structure[start]&&eligible.delete(j))queue.push(j);}}
       const cells=queue.map(i=>this.cell(i)),x0=Math.min(...cells.map(p=>p.x)),x1=Math.max(...cells.map(p=>p.x)),y0=Math.min(...cells.map(p=>p.y)),y1=Math.max(...cells.map(p=>p.y));
       if(x1-x0>12||y1-y0>12)continue;
       const dry=(x:number,y:number)=>{const i=this.index({x,y});return i>=0&&this.surface[i]===0&&!this.staticBlocked[i]&&(!this.structure[i]||[2,5,7].includes(this.structure[i]));};
@@ -337,7 +337,7 @@ export function complexYieldPoint(c:StrategyConfig,s:StrategyState,u:Troop,profi
   const visited=new Set([start]),queue=[{i:start,depth:0}];let best=-1,score=-Infinity;
   const original=f.distance[start],reserved=new Set(s.troops.flatMap(v=>v.id!==u.id&&v.navAside?[t.index(v.navAside)]:[]));
   for(let head=0;head<queue.length&&head<240;head++){
-    const {i,depth}=queue[head],p=t.cell(i);
+    const {i,depth}=queue[head];
     if(depth>=3&&f.distance[i]!==OUT&&f.distance[i]>=original+2&&!reserved.has(i)){
       let choices=0;t.neighbors(g,i,j=>{if(o.free(profile,t.cell(j),u.id))choices++;});
       const value=choices*32+(f.distance[i]-original)*4-depth;
