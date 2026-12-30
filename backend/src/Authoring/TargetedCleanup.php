@@ -336,7 +336,7 @@ final readonly class TargetedCleanup
         if (!$retired && (!str_starts_with($row['origin'], 'generated:') || empty($meta['prompt_ref'])
             || !$this->query(
                 "SELECT 1 FROM jobs WHERE job_id = ? AND world_id = ? AND draft_id = ? AND user_id = ?
-                 AND type IN ('image','speech') AND status = 'ready' AND LOCATE(?, result) > 0",
+                 AND type IN ('image','speech','music','sfx') AND status = 'ready' AND LOCATE(?, result) > 0",
                 [$meta['prompt_ref'], $world, $draft, $this->account, $asset],
             )->fetchColumn())) {
             $blockers[] = 'Kein eindeutig generiertes Worker-Medium dieses Korrekturentwurfs.';

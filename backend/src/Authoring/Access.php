@@ -331,7 +331,7 @@ final readonly class Access
             "SELECT j.* FROM jobs j JOIN users u ON u.id = j.user_id AND u.blocked_at IS NULL
              WHERE j.job_id = ? AND j.claimed_family = ? AND j.claimed_by IS NULL
              AND j.status = 'claimed' AND j.lease_until > UTC_TIMESTAMP(6)
-             AND (j.user_id = ? AND j.type IN ('image','speech','scene_compile') OR ? = 1 AND j.type IN ('image','speech'))"
+             AND (j.user_id = ? AND j.type IN ('image','speech','scene_compile','music','sfx') OR ? = 1 AND j.type IN ('image','speech','music','sfx'))"
             . ($lock ? ' FOR UPDATE' : ''),
             [$job, $family, $this->accountId, $operator],
         );

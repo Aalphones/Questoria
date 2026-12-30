@@ -7,6 +7,8 @@ description: Musik, Lieder und Geräusche für Spiele lokal mit ACE-Step 1.5 und
 
 Der Standardweg für alle Spiele. Archive, Suno und Gemini aus [ASSET_SOURCES.md](../../../data/_authoring/ASSET_SOURCES.md) nur, wenn lokal nichts Brauchbares entsteht oder Sascha es verlangt.
 
+**Per Questoria-MCP:** Bei verfügbarer Worker-Fähigkeit music/sfx bevorzugt request_asset_generation nutzen (gleichnamige Typen/Rollen, duration_seconds, BPM optional nur Musik; keine Referenzen). get_worker_status prüfen, fertige MP3 anhören und erst dann einbinden. Der folgende manuelle Ablauf bleibt als eigener lokaler Produktionsweg gültig.
+
 **Vorher:** `server_info` — Comfy Desktop muss laufen. Die Warteschlange teilen sich alle Sitzungen: fremde Aufträge nie abbrechen und kein `free_memory`, solange welche laufen.
 
 ## Musik und Lieder (ACE-Step)

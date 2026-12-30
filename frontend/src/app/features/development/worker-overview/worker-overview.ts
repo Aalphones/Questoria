@@ -79,12 +79,17 @@ export class WorkerOverviewPage implements OnInit {
       .reduce((count, row) => count + row.count, 0);
   }
 
+  protected audioState(value: string | null | undefined): string {
+    return value === 'available' ? 'geprüft verfügbar' : value === 'disabled' ? 'deaktiviert'
+      : value === 'audio_profile' ? 'Profil ungültig' : value === 'audio_workflow_unavailable' ? 'Modell, Knoten oder Audiowerkzeuge fehlen' : 'unbekannt';
+  }
+
   protected yesNo(value: boolean | null): string {
     return value === null ? 'unbekannt' : value ? 'ja' : 'nein';
   }
 
   protected media(type: JobType): boolean {
-    return type === 'image' || type === 'speech' || type === 'scene_compile';
+    return type === 'image' || type === 'speech' || type === 'scene_compile' || type === 'music' || type === 'sfx';
   }
 
   protected workerLabel(type: readonly JobType[]): string {

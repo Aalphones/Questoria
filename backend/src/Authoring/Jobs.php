@@ -30,7 +30,7 @@ final readonly class Jobs
         'Jakob', 'Anton', 'Julian', 'Jan', 'Alexander', 'Emil', 'Ben', 'Elias', 'Felix', 'Jonas', 'Noah',
         'Maximilian', 'Sophie', 'Marie', 'Mia', 'Maria', 'Sophia', 'Lina', 'Lea',
     ];
-    private const IS_MEDIA = "type IN ('image','speech','scene_compile')";
+    private const IS_MEDIA = "type IN ('image','speech','scene_compile','music','sfx')";
     private PDO $db;
     private Access $access;
     private int $user;
@@ -114,7 +114,7 @@ final readonly class Jobs
             "UPDATE jobs SET status = IF(attempts >= 3, 'failed', 'pending'),
              error = IF(attempts >= 3, 'lease_expired', error), claimed_family = NULL,
              lease_until = NULL, updated_at = UTC_TIMESTAMP(6)
-             WHERE (user_id = ? OR ? = 1 AND type IN ('image','speech'))
+             WHERE (user_id = ? OR ? = 1 AND type IN ('image','speech','music','sfx'))
              AND status = 'claimed' AND claimed_by IS NULL AND lease_until <= UTC_TIMESTAMP(6)",
             [$this->user, (int) $allMediaOwners],
         );
@@ -244,7 +244,11 @@ final readonly class Jobs
         $world = $target['world'];
         $proposal = $this->proposal($args);
         $revision = $draft === null ? null : (int) $this->query('SELECT revision FROM drafts WHERE draft_id = ?', [$draft])->fetchColumn();
-        $input = ['role' => $args['role'], 'prompt' => $args['prompt'], 'references' => $args['references'] ?? []];
+        $isAudio = in_array($args['type'], AudioJobs::TYPES, true);
+        $input = $isAudio ? AudioJobs::input($args) : ['role' => $args['role'], 'prompt' => $args['prompt'], 'references' => $args['references'] ?? []];
+        if (!$isAudio && (isset($args['duration_seconds']) || isset($args['bpm']))) {
+            throw new DraftError('invalid_audio_input', '/duration_seconds');
+        }
         if ($draft === null) {
             $input['release_id'] = $this->access->assetRelease($world, false)['release_id'];
         }
@@ -290,7 +294,7 @@ final readonly class Jobs
                 }
                 $input['footprint'] = $args['footprint'];
             }
-        } else {
+        } elseif (!$isAudio) {
             if ($args['role'] !== 'voice') {
                 throw new DraftError('invalid_role', '/role');
             }
@@ -436,7 +440,7 @@ final readonly class Jobs
             "SELECT j.job_id FROM jobs j IGNORE INDEX (development_queue)
              LEFT JOIN drafts d ON d.draft_id = j.draft_id JOIN worlds w ON w.world_id = j.world_id
              JOIN users u ON u.id = j.user_id AND u.blocked_at IS NULL
-             WHERE (j.user_id = ? OR ? = 1 AND j.type IN ('image','speech'))
+             WHERE (j.user_id = ? OR ? = 1 AND j.type IN ('image','speech','music','sfx'))
              AND j.status = 'pending' AND j.type IN ($slots)
              AND (d.status = 'open' OR j.draft_id IS NULL AND w.status = 'active' AND w.active_release_id IS NOT NULL)
              AND w.blocked = 0 AND w.status IN ('reserved','active') $filter
@@ -483,6 +487,13 @@ final readonly class Jobs
                     || !in_array($role, json_decode($row['roles'], true, flags: JSON_THROW_ON_ERROR), true)) {
                     throw new DraftError('not_found', '/asset_ids');
                 }
+            }
+            if (in_array($job['type'], AudioJobs::TYPES, true)) {
+                if (count($args['asset_ids']) !== 1 || count(json_decode($row['roles'], true, flags: JSON_THROW_ON_ERROR)) !== 1
+                    || $row['origin'] !== 'generated:' . $input['engine'] || $row['license'] !== 'own') {
+                    throw new DraftError('invalid_asset', '/asset_ids');
+                }
+                AudioJobs::checkOutput($job['type'], $role, $row['mime']);
             }
             if ($job['type'] === 'scene_compile') {
                 if (count($args['asset_ids']) !== 1 || $row['mime'] !== 'model/gltf-binary'

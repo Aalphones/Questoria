@@ -1,6 +1,6 @@
 # Desktop-Worker für Questoria
 
-Der Worker fragt ausschließlich den konfigurierten MCP-Server ab. Eine Runde bearbeitet nacheinander höchstens ein Gebäude, eine Sprachzeile und ein Bild. Danach wartet er 30 Sekunden. Ohne Antwort von ComfyUI auf `GET /system_stats` bleibt die Bildwarteschlange unberührt. Sprachaufträge mit Referenzen bleiben für Claude Code liegen. Bildaufträge mit Referenzen übernimmt er: Jede Rolle mit Referenz läuft über den Flux-Ablauf mit der ersten Referenz als Vorlage, ohne Referenz gilt Krea. Das gilt auch für Sprites. Solange ComfyUI einen Auftrag rechnet oder warten lässt, holt der Worker weder Bilder noch Sprache.
+Der Worker fragt ausschließlich den konfigurierten MCP-Server ab. Eine Runde bearbeitet nacheinander höchstens ein Gebäude, eine Sprachzeile, ein Bild, ein Musikstück und ein Geräusch, sofern die jeweils benötigten Fähigkeiten verfügbar sind. Danach wartet er 30 Sekunden. Ohne Antwort von ComfyUI auf `GET /system_stats` bleibt die Bildwarteschlange unberührt. Sprachaufträge mit Referenzen bleiben für Claude Code liegen. Bildaufträge mit Referenzen übernimmt er: Jede Rolle mit Referenz läuft über den Flux-Ablauf mit der ersten Referenz als Vorlage, ohne Referenz gilt Krea. Das gilt auch für Sprites. Solange ComfyUI einen Auftrag rechnet oder warten lässt, holt der Worker weder Bilder noch Sprache noch Musik/Geräusche.
 
 ## Renderprofil
 
@@ -31,13 +31,43 @@ node worker.mjs
 
 Den ausgegebenen Link im Browser öffnen und am selben Konto anmelden, das die Aufträge erstellt. Der Worker braucht `content:read`, `assets:write` und `jobs:work`. Die Zustimmung erteilt alle Rechte des Kontos; die übrigen danach in „Mein Profil“ unter „Verbundene Apps“ ausschalten. Der Rücksprung an `http://127.0.0.1:8765/callback` wartet zehn Minuten. Nur eine Instanz je Arbeitsverzeichnis starten. Die Anmeldung erneuert sich über die lokale Datei `.tokens.json`. Nur dem eigenen Windows-Konto Zugriff gewähren, niemals teilen. Vor einem Kontowechsel oder bei abgelaufener Verbindung den Worker stoppen, die Verbindung unter „Verbundene Apps“ trennen und die lokale Tokendatei entfernen.
 
+## Musik und Geräusche (lokal, ab Worker 1.1.0)
+
+Server zuerst auf Migration 055 aktualisieren, anschließend laufenden Worker-Auftrag abwarten, Worker stoppen und neu starten. Keine Modelle automatisch herunterladen. Die frühere manuelle ComfyUI-Erzeugung nutzt dieselben Abläufe:
+
+- Musik: [ACE-Step 1.5 Checkpoint, offizielle Vorlage](https://github.com/Comfy-Org/workflow_templates/blob/main/templates/audio_ace_step_1_5_checkpoint.json), identische Knotenverbindungen als gekürzter API-Graph im Modul audio.mjs; Standarddatei ace_step_1.5_turbo_aio.safetensors, 8 Schritte, Batch 1, instrumental. Dauer 63–183 s rendert 60–180 s fertige Schleife.
+- Geräusche: die bereits lokal erprobte [Stable Audio 3 Medium API-Vorlage](../../data/_authoring/audio-prompts/geraeusch.json), stable_audio_3_medium.safetensors und t5gemma_b_b_ul2.safetensors, 8 Schritte, Batch 1. 1–2 s.
+- FFmpeg/FFprobe mit libmp3lame, loudnorm, acrossfade, silenceremove im Suchpfad. Ausgabe immer MP3 44,1 kHz, 128 kbit/s, -18 LUFS Zielpegel, ohne prompt-/workflow-Metadaten. Musik wird nach den bestehenden Vorgaben überblendet, SFX am Beginn entstummt; Rückgabe ist ein noch zu hörendes Medium, keine automatische Inhaltsfreigabe.
+
+Die lokalen Modellnamen können optional in tools/worker/audio-profile.json (nicht Git) angepasst werden. Beispiel:
+
+    {
+      "music": {"enabled": true, "checkpoint": "ace_step_1.5_turbo_aio.safetensors"},
+      "sfx": {"enabled": true, "checkpoint": "stable_audio_3_medium.safetensors", "clip": "t5gemma_b_b_ul2.safetensors"}
+    }
+
+Die Namen müssen exakt im lokalen ComfyUI /object_info auswählbar sein. Deaktivieren je Typ mit enabled: false. Abweichende Modellarchitekturen (z.B. Split statt All-in-One) benötigen einen geprüften Adapter, nicht nur einen anderen Dateinamen. Bei einer abweichenden bereits funktionierenden lokalen ACE-Version bitte den API-JSON-Export (class_type / inputs, insbesondere Knoten 94/98/3/106), Modellnamen und die Audio-Save-Node prüfen. Keine fremden Prompts/Tokens oder Modelle übermitteln.
+
+Nur lesender Vorabcheck, ohne Aufträge anzulegen oder zu rendern:
+
+    node audio-check.mjs
+
+Die Ausgabe zeigt music und sfx getrennt als available, disabled, audio_profile oder audio_workflow_unavailable. Der Worker prüft dieselben Knoten, Einträge, Dauergrenzen und Werkzeuge vor jeder Queue-Runde. Ungeprüfte Typen werden nicht als verfügbar gemeldet oder abgeholt. Der Status steht zusätzlich in get_worker_status und Entwicklung → Worker. Ausschließlich dann neue Audioaufträge einreihen, wenn ein geeigneter Worker verfügbar ist oder die Wartezeit ausdrücklich akzeptiert wurde.
+
+MCP-Beispielaufrufe (IDs und Prompts sind Platzhalter; keine Aufträge durch die Dokumentation):
+
+    request_asset_generation({world_id: "...", type: "music", role: "music", prompt: "Original gentle instrumental background, soft bells and piano, no vocals", duration_seconds: 90, bpm: 100, idempotency_key: "..."})
+    request_asset_generation({world_id: "...", type: "sfx", role: "sfx", prompt: "Short soft sparkle chime, dry and close", duration_seconds: 2, idempotency_key: "..."})
+
+Alternativ draft_id statt world_id. Keine references, voice oder footprint. Bei Wiederholung desselben MCP-Aufrufs denselben idempotency_key benutzen. Der Worker übernimmt nur die eigene ComfyUI-Prompt-ID und das zugehörige Ausgabemedium. Er bricht niemals eine fremde Berechnung ab oder leert den GPU-Speicher. Unklare Submit-/Timeout-/Uploadfehler nach möglichem Rendern werden nicht automatisch neu gerendert. Vor einem manuell neu geöffneten Auftrag den lokalen Verlauf/Output prüfen. Eine vollständig laufende GPU-Warteschlange lässt den Auftrag pending.
+
 ## Gebäudemodelle
 
 Für `scene_compile` genügt Node mit den Abhängigkeiten aus dem Lockfile. Der Worker liest die drei Texturen über `get_asset` mit Entwurf und `job_id`. Nur die Verbindung mit der aktiven Leihe erhält dafür die Bytes. Die SHA-256-Werte müssen dem Auftrag entsprechen. Die 60 Sekunden Laufzeit gelten für die Erzeugung im eigenen Thread. Bei Zeitüberschreitung beendet der Worker den Thread und meldet `generation_scene_timeout` über `fail_job`.
 
 Die Kopie in `out/<build_id>.glb` enthält die eingebetteten Texturen. Sie bleibt auch nach einem fehlgeschlagenen Upload lokal liegen. Ein erfolgreicher Upload hat Rolle `model`, Herkunft `generated:building_modular_v1@1` und Lizenz `own`. Erst `complete_job` verknüpft das Modell und das Manifest mit dem Build. [Lokale Ansicht in Babylon](../m0/scene/README.md#gebäudevorschau).
 
-Mit einem Betreiberkonto übernimmt der Worker Bilder und Sprachaufnahmen für alle Konten. Gebäudeaufträge übernimmt er für sein eigenes Konto. Für jeden Upload verwendet er `job_id` aus der laufenden Leihe. Der Speicher zählt beim Auftraggeber.
+Mit einem Betreiberkonto übernimmt der Worker Bilder, Sprachaufnahmen, Musik und Geräusche für alle Konten. Gebäudeaufträge übernimmt er für sein eigenes Konto. Für jeden Upload verwendet er `job_id` aus der laufenden Leihe. Der Speicher zählt beim Auftraggeber.
 
 ## Betrieb und Fehler
 

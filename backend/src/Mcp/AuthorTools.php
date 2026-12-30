@@ -60,7 +60,7 @@ final readonly class AuthorTools
                 . 'generator_version input_hash output_hash status output_asset_id manifest created_at stale cache_hit',
             'get_identity' => 'account_id roles scopes quotas',
             'get_schema' => 'type version schema examples reference_rules mechanic',
-            'get_capabilities' => 'engine_version authoring_write_tools limits schema_types schema_versions schema_hashes event_types world_types '
+            'get_capabilities' => 'engine_version authoring_write_tools limits schema_types schema_versions schema_hashes event_types world_types media_job_types '
                 . 'in_development',
             'get_agent_guide' => 'role scopes topics workflows development topic text',
             'get_worker_status' => 'items queue events measured_at',
@@ -171,7 +171,7 @@ final readonly class AuthorTools
                 'depends_on', 'actions', 'events', 'jobs', 'queue' => 'array',
                 'asset_ids', 'client_errors', 'historical_document_refs', 'document_references' => 'array',
                 'roles', 'scopes', 'allowed_kinds', 'examples', 'schema_types', 'schema_versions', 'items', 'references', 'areas',
-                'in_development', 'topics', 'workflows',
+                'in_development', 'topics', 'workflows', 'media_job_types',
                 'added', 'removed', 'changed', 'open', 'save_risks', 'blockers', 'warnings', 'objects', 'assets', 'conflicts',
                 'decisions' => 'array',
                 default => 'string',
@@ -210,7 +210,7 @@ final readonly class AuthorTools
             'list_world_shares' => ['world_id cursor?', 'Freigaben der eigenen Welt mit Benutzername und Datum auflisten'],
         ];
         $writes = [
-            'request_asset_generation' => ['world_id? draft_id? type role prompt voice? references? footprint? proposal_id? idempotency_key', 'Erzeugt Bilder oder Sprachaufnahmen ohne lokalen Dateizugriff. world_id beauftragt ein Medium für alle mit Spielrecht an der Welt. draft_id ist alternativ für eigene Entwürfe. '
+            'request_asset_generation' => ['world_id? draft_id? type role prompt voice? references? footprint? duration_seconds? bpm? proposal_id? idempotency_key', 'Beauftragt Bilder, Sprache, originale Instrumentalmusik (type/role music, 60–180 s) oder Geräusche (type/role sfx, 1–2 s) für einen geeigneten lokalen Worker. Bei Audio duration_seconds angeben, bei Musik optional bpm; keine Referenzen. Bei fehlender Worker-Fähigkeit bleibt der Auftrag offen; get_worker_status prüfen. Audio nach Hörprüfung einbinden. world_id beauftragt ein Medium für alle mit Spielrecht an der Welt. draft_id ist alternativ für eigene Entwürfe. '
                 . 'Für ein Stadtbild (Rolle sprite, weißer Hintergrund) footprint mit columns und rows des Gebäudes angeben, bei schmaler Deko share (0.2 bis 1): '
                 . 'Das Medium trägt dann sprite_base in seinen Angaben, der Wert gehört neben sprite_asset_id in den Content. '
                 . 'proposal_id ordnet den Auftrag einem angenommenen Vorschlag zu.'],
@@ -384,19 +384,21 @@ final readonly class AuthorTools
                 . 'Punkte als [x,y,z] in Metern. Entwicklungsauftrag: summary (Pflicht), evidence (Liste der Nachweise), commit, refs (Liste von Verweisen).'],
             'action' => $string + ['enum' => $name === 'review_job' ? array_keys(Board::DECISIONS) : Moderation::ACTIONS],
             'area' => $string + ['enum' => ['assets', 'development']],
-            'type' => $string + ['enum' => ['image', 'speech']],
+            'type' => $string + ['enum' => ['image', 'speech', 'music', 'sfx']],
+            'duration_seconds' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 180],
+            'bpm' => ['type' => 'integer', 'minimum' => 40, 'maximum' => 200],
             'status' => $string + ['enum' => $name === 'list_contributions'
                 ? Contributions::STATUSES : Board::STATUSES],
             'asset_rights' => ['type' => 'array', 'items' => [
                 'type' => 'object', 'required' => ['asset_id', 'license', 'grants_world_use'], 'additionalProperties' => false,
                 'properties' => ['asset_id' => $string, 'license' => $string, 'grants_world_use' => ['type' => 'boolean']],
             ]],
-            'types' => ['type' => 'array', 'minItems' => 1, 'items' => $string + ['enum' => ['image', 'speech', 'scene_compile', ...Board::TYPES]]],
+            'types' => ['type' => 'array', 'minItems' => 1, 'items' => $string + ['enum' => ['image', 'speech', 'scene_compile', 'music', 'sfx', ...Board::TYPES]]],
             'references', 'asset_ids' => ['type' => 'array', 'items' => $string, 'minItems' => $key === 'asset_ids' ? 1 : 0],
             'retryable', 'without_references', 'enabled', 'preview', 'detailed' => ['type' => 'boolean'],
             'allowed_kinds' => ['type' => 'array', 'items' => $string],
             'role' => $name === 'request_asset_generation'
-                ? $string + ['enum' => [...Jobs::IMAGE_ROLES, 'voice']] : $string,
+                ? $string + ['enum' => [...Jobs::IMAGE_ROLES, 'voice', 'music', 'sfx']] : $string,
             'bytes' => ['type' => 'integer', 'minimum' => 1],
             'revision', 'expected_revision', 'approved_revision', 'expected_policy_revision', 'expected_target_revision' =>
                 ['type' => 'integer', 'minimum' => 0],
@@ -487,6 +489,10 @@ final readonly class AuthorTools
                 'schemas' => ['schema_types', 'schema_versions', 'schema_hashes', 'world_types'],
                 default => [],
             }));
+        }
+        if (!isset($args['category'])) {
+            // Server-supported job types, not a claim that a local model is currently reachable.
+            $info['media_job_types'] = ['image', 'speech', 'scene_compile', 'music', 'sfx'];
         }
         $isDynamic = in_array(2, ContentSchemaCatalog::versions(), true);
         if (in_array('development:read', $this->grant['scopes'], true)) {

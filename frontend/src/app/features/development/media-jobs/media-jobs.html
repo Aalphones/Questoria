@@ -18,6 +18,7 @@
     <li>
       <strong>{{ types[job.type] }} · {{ labels[job.status] }}</strong>
       <p>Auftrag <code>{{ job.job_id }}</code> · Entwurf <code>{{ job.draft_id }}</code> · Versuche {{ job.attempts }}</p>
+      @if (job.input.duration_seconds; as duration) { <p>{{ duration }} s @if (job.input.bpm; as bpm) { · {{ bpm }} BPM }</p> }
       @if (job.input.prompt) {
         <details>
           <summary>Auftragstext</summary>

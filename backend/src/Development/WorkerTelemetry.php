@@ -17,11 +17,11 @@ use Throwable;
  */
 final readonly class WorkerTelemetry
 {
-    public const TYPES = ['image', 'speech', 'scene_compile', 'plan', 'implement', 'content', 'asset'];
+    public const TYPES = ['image', 'speech', 'scene_compile', 'music', 'sfx', 'plan', 'implement', 'content', 'asset'];
     public const STAGES = ['heartbeat', 'idle', 'paused', 'render', 'postprocess', 'upload', 'error', 'busy'];
-    public const CODES = ['out_of_memory', 'render_profile', 'sprite_preflight', 'backend_unreachable', 'backend_busy',
+    public const CODES = ['out_of_memory', 'render_profile', 'sprite_preflight', 'audio_profile', 'audio_workflow_unavailable', 'audio_duration', 'audio_format', 'audio_timeout', 'audio_submit_uncertain', 'backend_unreachable', 'backend_busy',
         'generation_failed', 'delivery_failed', 'access_denied', 'rate_limited', 'lease_expired', 'unknown'];
-    public const MODELS = ['Krea2', 'Flux2', 'Kokoro', 'Orpheus', 'scene'];
+    public const MODELS = ['Krea2', 'Flux2', 'Kokoro', 'Orpheus', 'scene', 'ACE-Step1.5', 'StableAudio3'];
     public const PLATFORMS = ['win32', 'linux', 'darwin', 'other'];
     private const RETENTION = 7;
     private const LOG_LIMIT = 200;
@@ -59,7 +59,7 @@ final readonly class WorkerTelemetry
         $type = in_array($result['type'] ?? null, self::TYPES, true) ? $result['type'] : null;
         $types = array_values(array_intersect(self::TYPES, $args['types'] ?? []));
         $filter = (bool) ($args['without_references'] ?? false)
-            && array_intersect(['image', 'speech', 'scene_compile'], $types) !== [];
+            && array_intersect(['image', 'speech', 'scene_compile', 'music', 'sfx'], $types) !== [];
         $this->update($family, function (array $state) use ($tool, $id, $type, $types, $filter, $result): array {
             $now = self::now();
             $jobs = $state['jobs'] ?? [];
@@ -151,7 +151,7 @@ final readonly class WorkerTelemetry
                 'render', 'postprocess', 'upload' => 'rendering',
                 default => $stage,
             };
-            foreach (['platform', 'max_pixels', 'batch', 'reference_images', 'alpha', 'backend'] as $name) {
+            foreach (['platform', 'max_pixels', 'batch', 'reference_images', 'alpha', 'backend', 'audio_music', 'audio_sfx'] as $name) {
                 if (isset($args[$name])) {
                     $state[$name] = $args[$name];
                 }
@@ -163,13 +163,15 @@ final readonly class WorkerTelemetry
                 $state['models'] = array_values(array_intersect(self::MODELS, $args['models']));
             }
             if (isset($args['types'])) {
-                $state['declared_types'] = array_values(array_intersect(self::TYPES, $args['types'], ['image', 'speech', 'scene_compile']));
+                $state['declared_types'] = array_values(array_intersect(self::TYPES, $args['types'], ['image', 'speech', 'scene_compile', 'music', 'sfx']));
             }
             if (isset($args['model'])) {
                 $state['last_model'] = $args['model'];
             }
             if ($stage === 'idle' || $stage === 'paused') {
                 unset($state['progress']);
+            } elseif ($stage === 'render' && !isset($args['width'], $args['height'])) {
+                unset($state['render'], $state['progress']);
             } elseif (isset($args['width'], $args['height'], $args['model'])) {
                 $state['render'] = ['width' => $args['width'], 'height' => $args['height'], 'model' => $args['model']];
             }
@@ -253,7 +255,7 @@ final readonly class WorkerTelemetry
         $eligibleReferences = array_column($this->query(
             "SELECT j.type, COUNT(*) AS quantity FROM jobs j
              LEFT JOIN drafts d ON d.draft_id = j.draft_id JOIN worlds w ON w.world_id = j.world_id
-             WHERE j.user_id = ? AND j.status = 'pending' AND j.type IN ('image','speech','scene_compile')
+             WHERE j.user_id = ? AND j.status = 'pending' AND j.type IN ('image','speech','scene_compile','music','sfx')
              AND (d.status = 'open' OR j.draft_id IS NULL AND w.status = 'active' AND w.active_release_id IS NOT NULL)
              AND w.blocked = 0 AND w.status IN ('reserved','active')
              AND JSON_LENGTH(j.input, '$.references') > 0 GROUP BY j.type",
@@ -283,7 +285,7 @@ final readonly class WorkerTelemetry
             }
             $filters = [];
             foreach (($state['filters'] ?? []) as $type => $filter) {
-                $needed = in_array($type, ['image', 'speech', 'scene_compile'], true) ? 'jobs:work' : 'development:work';
+                $needed = in_array($type, ['image', 'speech', 'scene_compile', 'music', 'sfx'], true) ? 'jobs:work' : 'development:work';
                 if (in_array($needed, $scopes, true)) {
                     $filters[] = ['type' => $type, 'without_references' => $filter, 'observed_at' => $state['filter_at'][$type] ?? null,
                         'excluded' => $filter ? (int) ($eligibleReferences[$type] ?? 0) : 0];
@@ -315,12 +317,14 @@ final readonly class WorkerTelemetry
                 'last_model' => $state['last_model'] ?? null,
                 'reference_images' => $state['reference_images'] ?? null,
                 'alpha' => $state['alpha'] ?? null,
+                'audio_music' => $state['audio_music'] ?? null,
+                'audio_sfx' => $state['audio_sfx'] ?? null,
                 'max_pixels' => $state['max_pixels'] ?? null,
                 'batch' => $state['batch'] ?? null,
                 'render' => $state['render'] ?? null,
                 'progress' => $state['progress'] ?? null,
                 'types' => array_values(array_filter($state['declared_types'] ?? [], static fn (string $type): bool =>
-                    in_array(in_array($type, ['image', 'speech', 'scene_compile'], true) ? 'jobs:work' : 'development:work', $scopes, true))),
+                    in_array(in_array($type, ['image', 'speech', 'scene_compile', 'music', 'sfx'], true) ? 'jobs:work' : 'development:work', $scopes, true))),
                 'filters' => $filters,
                 'jobs' => $jobs,
             ];
@@ -348,7 +352,7 @@ final readonly class WorkerTelemetry
             )->fetch();
             if ($row) {
                 $jobs[] = ['job_id' => $id, 'type' => $row['type'], 'world_id' => $row['world_id'],
-                    'title' => in_array($row['type'], ['image', 'speech', 'scene_compile'], true) ? null : $row['title'],
+                    'title' => in_array($row['type'], ['image', 'speech', 'scene_compile', 'music', 'sfx'], true) ? null : $row['title'],
                     'lease_until' => self::iso($row['lease_until']), 'started_at' => $started, 'attempts' => (int) $row['attempts']];
             }
         }

@@ -89,6 +89,10 @@ final readonly class AssetUploads
         try {
             $target = $this->target($args);
             $this->lock($args, $target);
+            if ($target['job'] !== null) {
+                $lease = $this->access->leasedMediaJob($target['job'], $this->grant['family'], true);
+                AudioJobs::checkOutput($lease['type'], $args['role'], $args['mime']);
+            }
             if ($args['bytes'] < 1 || $args['bytes'] > min($max, self::remaining($target['owner']))) {
                 throw new DraftError('ASSET_LIMIT_EXCEEDED', '/bytes');
             }

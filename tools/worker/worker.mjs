@@ -7,6 +7,7 @@ import { promisify } from 'node:util';
 import { connect, put, ToolError } from './connection.mjs';
 import { loadProfile, profileFile, RenderError, renderSize } from './profile.mjs';
 import { scene } from './scene.mjs';
+import { audio, audioCapabilities, audioModels } from './audio.mjs';
 import { configure, graphOf, referenceMegapixels, verify, workflows } from './workflows.mjs';
 
 const tmp = join(import.meta.dirname, 'tmp');
@@ -157,8 +158,8 @@ async function deliver(call, job, { bytes, role, mime, extension, model, result,
   await call('complete_job', { job_id, asset_ids: [asset.asset_id], result, idempotency_key: randomUUID() });
 }
 
-async function processNext(call, type, profile, report) {
-  const job = await call('claim_job', { types: [type], without_references: type === 'speech', idempotency_key: randomUUID() });
+async function processNext(call, type, profile, report, capability) {
+  const job = await call('claim_job', { types: [type], without_references: ['speech', 'music', 'sfx'].includes(type), idempotency_key: randomUUID() });
   if (!job.job_id) return;
   let dir;
   let step = 'generation';
@@ -166,14 +167,15 @@ async function processNext(call, type, profile, report) {
   const heartbeat = setInterval(() => { void report({ stage: 'heartbeat' }); }, 30000);
   try {
     await report({ stage: 'busy', job_id: job.job_id });
-    if (type !== 'image') {
+    if (type === 'speech' || type === 'scene_compile') {
       await report({ stage: 'render', job_id: job.job_id,
         model: type === 'scene_compile' ? 'scene' : job.input.engine === 'kokoro' ? 'Kokoro' : 'Orpheus' });
     }
     console.log('[1/3] ' + type + ' erzeugen für ' + job.job_id);
     dir = await mkdtemp(join(tmp, 'job-'));
     const media = type === 'scene_compile' ? await scene(call, job)
-      : type === 'image' ? await image(call, job, dir, profile, report) : await speech(job.input, dir);
+      : type === 'image' ? await image(call, job, dir, profile, report)
+        : type === 'speech' ? await speech(job.input, dir) : await audio(comfy, run, { ...job, type }, dir, capability, report);
     step = 'delivery';
     console.log('[2/3] Medium hochladen und Auftrag abschließen');
     await report({ stage: 'upload', job_id: job.job_id });
@@ -182,13 +184,16 @@ async function processNext(call, type, profile, report) {
   } catch (error) {
     const code = error instanceof ToolError ? error.message : error.code;
     // Speichermangel und Profilverstöße bleiben beim nächsten Versuch gleich, also kein neuer Versuch.
-    const retryable = !(error instanceof ToolError || error instanceof RenderError)
-      || ['RATE_LIMITED', 'expired_upload', 'incomplete_upload'].includes(code);
+    // An audio render may already exist after a network/upload error. Never automatically regenerate it.
+    const retryable = ['music', 'sfx'].includes(type)
+      ? ['backend_busy', 'backend_unreachable'].includes(code)
+      : !(error instanceof ToolError || error instanceof RenderError)
+        || ['RATE_LIMITED', 'expired_upload', 'incomplete_upload'].includes(code);
     let reason = step + '_' + (/^[a-zA-Z0-9_]+$/.test(code ?? '') ? code : 'failed');
     // Wer den Auftrag stellt, muss lesen können, was am Motiv nicht passt.
     if (code === 'sprite_preflight') reason = (reason + ': ' + error.message).slice(0, 500);
     console.error('[3/3] ' + job.job_id + ' gescheitert (' + reason + ')');
-    const known = ['out_of_memory', 'render_profile', 'sprite_preflight'];
+    const known = ['out_of_memory', 'render_profile', 'sprite_preflight', 'audio_profile', 'audio_workflow_unavailable', 'audio_duration', 'audio_format', 'audio_timeout', 'audio_submit_uncertain', 'backend_busy', 'backend_unreachable'];
     await report({ stage: 'error', job_id: job.job_id,
       code: known.includes(code) ? code : step === 'delivery' ? 'delivery_failed' : 'generation_failed' });
     await call('fail_job', { job_id: job.job_id, reason, retryable });
@@ -232,15 +237,19 @@ async function main() {
   // Bei älterem Server oder abgelaufenen Rechten bleibt das Rendern kompatibel.
   // Nur feste Daten werden gesendet, nie console/stdout, Fehlermeldungen, Prompts oder Verzeichnisse.
   let retryTelemetryAfter = 0;
+  let availableAudio = {};
+  let audioStates = {};
+  let audioNotice;
   const report = async (event) => {
     if (Date.now() < retryTelemetryAfter) return;
     try {
       await call('report_worker', {
-        version: '1.0.0',
+        version: '1.1.0',
         platform: ['win32', 'linux', 'darwin'].includes(process.platform) ? process.platform : 'other',
-        types: ['scene_compile', 'speech', 'image'],
-        models: ['Krea2', 'Flux2', 'Kokoro', 'Orpheus', 'scene'],
+        types: ['scene_compile', 'speech', 'image', ...Object.keys(availableAudio)],
+        models: ['Krea2', 'Flux2', 'Kokoro', 'Orpheus', 'scene', ...Object.keys(availableAudio).map(type => audioModels[type])],
         reference_images: true, alpha: true,
+        ...audioStates,
         ...event,
       });
     } catch {
@@ -249,12 +258,19 @@ async function main() {
   };
   await mkdir(tmp, { recursive: true });
   for (;;) {
-    for (const type of ['scene_compile', 'speech', 'image']) {
+    // Read-only probe, no test render. Missing models/nodes/tools never cause an audio claim.
+    const capabilities = await audioCapabilities(comfy, run);
+    availableAudio = capabilities.available;
+    audioStates = Object.fromEntries(['music', 'sfx'].map(type => ['audio_' + type, availableAudio[type] ? 'available' : capabilities.issues[type] ?? 'disabled']));
+    const notice = 'Audio: ' + (Object.keys(availableAudio).join(', ') || 'nicht verfügbar')
+      + (Object.keys(capabilities.issues).length ? '; ' + Object.entries(capabilities.issues).map(([type, code]) => type + ': ' + code).join(', ') : '');
+    if (notice !== audioNotice) { console.log('[1/1] ' + notice); audioNotice = notice; }
+    for (const type of ['scene_compile', 'speech', 'image', ...Object.keys(availableAudio)]) {
       const profile = await activeProfile(report);
       if (!profile) break;
       // Sprache und Bilder nutzen die Grafikkarte, also nichts neben einem laufenden Comfy-Auftrag.
       const waiting = type === 'scene_compile' ? 0 : await comfyQueue();
-      if (waiting > 0 || (type === 'image' && waiting === undefined)) {
+      if (waiting > 0 || (['image', 'music', 'sfx'].includes(type) && waiting === undefined)) {
         await report({ stage: waiting > 0 ? 'busy' : 'error', backend: waiting > 0 ? 'comfyui' : 'unavailable',
           code: waiting > 0 ? 'backend_busy' : 'backend_unreachable', max_pixels: profile.max_pixels, batch: 1 });
         continue;
@@ -262,7 +278,7 @@ async function main() {
       await report({ stage: 'idle', max_pixels: profile.max_pixels, batch: 1,
         ...(type !== 'scene_compile' ? { backend: waiting === undefined ? 'unavailable' : 'comfyui' } : {}) });
       try {
-        await processNext(call, type, profile, report);
+        await processNext(call, type, profile, report, availableAudio[type]);
       } catch {
         console.error('[1/1] MCP für ' + type + ' nicht erreichbar oder Zugriff abgelehnt. Anmeldung prüfen.');
         await report({ stage: 'error', code: 'access_denied' });

@@ -48,6 +48,7 @@ Thumbs.db
 /tools/worker/tmp/
 /tools/worker/out/
 /tools/worker/render-profile.json
+/tools/worker/audio-profile.json
 /tools/m0/scene/public/generated/
 /tools/worker/node_modules/
 /tools/browser/node_modules/

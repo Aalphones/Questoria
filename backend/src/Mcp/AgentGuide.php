@@ -27,7 +27,7 @@ final readonly class AgentGuide
         ['Spielkonzept schreiben', 'save_concept', ['list_concepts', 'get_concept', 'save_concept', 'add_concept_file']],
         ['Vorschlag einreichen', 'submit_proposal', ['save_concept', 'submit_proposal', 'list_proposals', 'get_concept']],
         ['Welt bauen', 'begin_draft', ['get_capabilities', 'get_city_overview', 'begin_draft', 'get_schema','apply_changes', 'validate_draft', 'preview_draft']],
-        ['Bilder und Stimmen beschaffen', 'request_asset_generation', ['search_assets', 'request_asset_generation', 'get_job_status']],
+        ['Bilder, Stimmen, Musik und Geräusche beschaffen', 'request_asset_generation', ['search_assets', 'request_asset_generation', 'get_job_status']],
         ['Welt einreichen und veröffentlichen', 'submit_for_review',['validate_draft', 'submit_for_review', 'publish_release', 'rollback_release']],
         ['Welt teilen', 'share_world', ['get_world_access', 'share_world', 'list_world_shares', 'revoke_world_share', 'set_world_visibility']],
         ['Zu einer fremden Welt beitragen', 'begin_contribution', ['begin_contribution', 'apply_changes', 'validate_draft', 'submit_contribution']],
@@ -86,6 +86,13 @@ final readonly class AgentGuide
             }
         }
         $result['text'] = $text ?: self::NO_TEXT;
+        if ($topic === 'bauen' && in_array('request_asset_generation', $this->visible, true)) {
+            $result['text'] .= "\n\nAudio: request_asset_generation mit type/role music (Instrumental, duration_seconds 60–180, bpm optional) oder sfx (1–2 Sekunden), ohne Referenzen. "
+                . 'Nur geeignete lokale Worker erzeugen diese Aufträge; vor Einbau die fertigen MP3 anhören. Bereits vorhandene Medien zuerst suchen.';
+            if (in_array('get_worker_status', $this->visible, true)) {
+                $result['text'] .= ' get_worker_status zeigt die jeweils lokal geprüfte Fähigkeit, nicht nur den Serververtrag.';
+            }
+        }
         if ($topic === 'bauen' && in_array('get_schema', $this->visible, true)) {
             $result['text'] .= "\n\nGestenmagie: get_schema(gesture, 2) zeigt Nachzeichnen als Szenenzauber; get_schema(platformer, 2) beschreibt optionale Level-Zauber (spells). Die Wirkung kommt unmittelbar in der Szene, ohne Lernabfrage.";
             $result['text'] .= "\n\nFilmische Vollbild-Präsentation ohne Spiel-HUD: get_schema(storybook, 2) bietet Bilderfolgen mit Kamera-Presets, Sprite-Bewegungen, Mehr-Ebenen-Parallax, Sprache, Musik und Übergängen. get_schema(dialog, 2) zeigt filmische Dialoge mit Sprecherfokus und Voice-Automatik. get_schema(reward, 2) ermöglicht illustrierte Truhen, Booster und direkte Kartenanzeige; Vergabe bleibt gesichert. get_schema(reveal, 2) liefert Bildstapel und visuelles Aufdecken. Wenige Bilder und bewusst gewählte Effekte statt langer Textwände; keine eigenen Eventtypen erfinden.";

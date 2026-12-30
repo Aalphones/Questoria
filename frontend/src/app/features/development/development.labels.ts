@@ -15,6 +15,8 @@ export const JOB_TYPE_LABELS: Readonly<Record<JobType, string>> = {
   asset: 'Handarbeit',
   image: 'Bild',
   speech: 'Sprache',
+  music: 'Musik',
+  sfx: 'Geräusch',
   scene_compile: 'Szene',
 };
 

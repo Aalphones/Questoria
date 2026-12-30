@@ -1,7 +1,7 @@
 /** Vorschläge und Entwicklungsaufträge, wie die Routen unter `/api/development` sie liefern (ADR-055). */
 export const DEVELOPMENT_TYPES = ['plan', 'implement', 'content', 'asset'] as const;
 export type DevelopmentType = (typeof DEVELOPMENT_TYPES)[number];
-export type JobType = DevelopmentType | 'image' | 'speech' | 'scene_compile';
+export type JobType = DevelopmentType | 'image' | 'speech' | 'scene_compile' | 'music' | 'sfx';
 
 export type JobStatus = 'pending' | 'claimed' | 'ready' | 'blocked' | 'failed' | 'cancelled';
 export type JobAction = 'release' | 'block' | 'unblock' | 'reopen' | 'cancel';
@@ -12,7 +12,7 @@ export interface MediaJob {
   readonly draft_id: string;
   readonly type: Exclude<JobType, DevelopmentType>;
   readonly status: JobStatus;
-  readonly input: { readonly role: string; readonly prompt?: string };
+  readonly input: { readonly role: string; readonly prompt?: string; readonly duration_seconds?: number; readonly bpm?: number };
   readonly attempts: number;
   readonly error: string | null;
   readonly actions: readonly MediaJobAction[];
