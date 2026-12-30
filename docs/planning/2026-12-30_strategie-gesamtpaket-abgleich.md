@@ -136,3 +136,11 @@ Assets vor Renderaufträgen wiederverwenden.
 - Optionale lokale Menüs wurden vom Spiel-HUD getrennt; die dafür vorgesehenen
   Projektionsplätze im zentralen TaskCard sind explizit geprüft. Appweit
   zugängliche gesteuerte Alternativen am Desktop, Touch und Controller.
+
+Der Produktionsbuild behält das Initial-Bundle-Limit (500 kB Warnung,
+1 MB Fehler) sowie die 4-kB-Komponentenstil-Warnung. Für die neu
+responsiven Komponenten steigt ausschließlich die harte Einzelstil-Grenze
+von 8 auf 11 kB: sechs komponentenlokale Styles liegen gemessen zwischen
+8,09 und 10,06 kB; ein größerer weiterhin endlicher Grenzwert verhindert,
+dass die zusätzliche Portrait-/Landscape-/Touch-Darstellung den Release
+blockiert. Die Warnungen bleiben sichtbar; kein unbegrenztes Budget.
