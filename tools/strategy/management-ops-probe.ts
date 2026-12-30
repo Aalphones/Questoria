@@ -38,3 +38,8 @@ for(let i=0;i<800;i++){
 assert(boarded&&arrived);assert.equal(r.management!.served,8);
 assert.deepEqual(restoreStrategy(ride,JSON.stringify(r)),r);
 console.log('actual route boarding/unloading, no cancellation while onboard, exactly 8 served and replay passed');
+
+// Shared civil path respects explicit terrain and bridge construction, not only blocked legacy cells.
+const water=structuredClone(e.management_park.operations[0].definition.events[0].config);
+water.terrain={tiles:[{...water.management.arrivals[0].entry,surface:'water',height:0}],movement:[],fortifications:[],collapse:'retreat'};
+assert(!isStrategyConfig(water),'water entry rejected');
