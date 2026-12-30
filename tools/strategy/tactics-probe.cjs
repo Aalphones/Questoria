@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const result=require('../../frontend/node_modules/esbuild').buildSync({stdin:{contents:`export * from './services/strategy-core/simulation';export * from './services/strategy-core/tactics';`,resolveDir:path.join(__dirname,'../../frontend/src/app'),loader:'ts'},bundle:true,write:false,platform:'node',format:'cjs'});
 const m={exports:{}};new Function('module','exports',result.outputFiles[0].text)(m,m.exports);const {initialStrategy,isStrategyConfig,advanceStrategy,command,restoreStrategy,readStrategySnapshot,bestTacticalAttackPoint}=m.exports;
-const c=JSON.parse(fs.readFileSync(path.join(__dirname,'tactics-fixture.json'),'utf8'));assert(isStrategyConfig(c));assert(!isStrategyConfig({...c,scale:'large'}));
+const c=JSON.parse(fs.readFileSync(path.join(__dirname,'tactics-fixture.json'),'utf8'));assert(isStrategyConfig(c));assert(isStrategyConfig({...c,scale:'large'}));assert(!isStrategyConfig({...c,scale:'large',operations:{}}));
 let s=initialStrategy(c);const issue=(kind,data)=>{const a=command(c,s,{kind,seq:s.sequence+1,...data});assert(a.ok,JSON.stringify(a));s=a.state;};const unit=(id)=>s.troops.find(u=>u.id===id);const distance=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 assert.equal(command(c,s,{kind:'stance',seq:1,troops:['foe'],stance:'hold'}).ok,false);
 assert.equal(command(c,s,{kind:'escort',seq:1,troops:['follower'],target:'foe'}).ok,false);

@@ -40,7 +40,7 @@ const repair=s.structures.find(b=>b.id==='parapet');repair.hp=10;
 const pre=s.resources.stone;issue({kind:'repair',structure:'parapet'});assert.equal(s.structures.find(b=>b.id==='parapet').hp,18);assert.equal(s.resources.stone,pre-1);
 const victim=s.structures.find(b=>b.id==='parapet');victim.hp=0;step(1);
 assert(unit('hero').level===0,'collapse relocates upper crew');
-const old=JSON.parse(readFileSync('/tmp/questoria-integrated-combat/data/_authoring/schemas/v2/mechanics.json','utf8')).mechanics.strategy_simulation.examples.harbour.operations[0].definition.events[0].config;
+const old=JSON.parse(readFileSync('data/_authoring/schemas/v2/mechanics.json','utf8')).mechanics.strategy_simulation.examples.harbour.operations[0].definition.events[0].config;
 assert(isStrategyConfig(old));let legacy=initialStrategy(old);for(let i=0;i<30;i++)legacy=advanceStrategy(old,legacy);assert.deepEqual(restoreStrategy(old,JSON.stringify(legacy)),legacy);assert(!('level' in legacy.troops[0]));
 // Genuine bolt and impact with configured siege bonus and armor.
 const fight=structuredClone(guide);fight.starting_units=[{id:'siege-test',type:'siege',side:'player',x:6,y:3}];fight.starting_buildings.find(b=>b.id==='parapet').side='enemy';

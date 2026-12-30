@@ -1,7 +1,7 @@
 import {strict as assert} from 'node:assert';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {isStrategyConfig,initialStrategy,advanceStrategy,restoreStrategy} from '../../frontend/src/app/services/strategy-core/simulation';
-const c=JSON.parse(readFileSync('/tmp/terrain-example4.json','utf8'));
+const c=JSON.parse(readFileSync('tools/strategy/terrain-example4.json','utf8'));
 c.scenario={goals:[{id:'win',label:'Überleben',kind:'time',amount:100}],win:'win',triggers:[
   {id:'badland',at:1,max:1,action:{kind:'reinforce',type:'guard',side:'player',at:{x:4,y:1},label:'Land auf Wasser'}},
   {id:'boat',at:1,max:1,action:{kind:'reinforce',type:'ship',side:'player',at:{x:4,y:2},label:'Boot'}},
