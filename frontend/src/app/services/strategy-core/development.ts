@@ -202,7 +202,8 @@ function transform(c:StrategyConfig,s:StrategyState,e:Structure|Troop,m:Moderniz
    // Active production/storage/queued training must retain its definition until emptied.
    const before=old as typeof c.buildings[number];
    if(e.ready>s.tick||e.training&&!b.trains?.includes(e.training)||JSON.stringify(before.storage??[])!==JSON.stringify(b.storage??[])||JSON.stringify(before.recipe??null)!==JSON.stringify(b.recipe??null))return null;
-   if(!rotationAllowed(b,e.rotation))return null;
+   if(!rotationAllowed(b,e.rotation)||e.rally&&!b.construction?.rally)return null;
+   if((before.construction||b.construction)&&(before.width!==b.width||before.height!==b.height))return null;
    const area=structureFootprint(c,{...e,type:b.id});
    for(let y=area.y;y<area.y+area.rows;y++)for(let x=area.x;x<area.x+area.columns;x++){
      const p={x,y};if(x<0||y<0||x>=c.columns||y>=c.rows||c.blocked.some(q=>dist(p,q)===0)||s.troops.some(q=>dist(p,q)===0)||s.structures.some(q=>q.id!==e.id&&contains(structureFootprint(c,q),p)))return null;

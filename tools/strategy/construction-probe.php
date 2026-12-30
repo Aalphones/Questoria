@@ -39,5 +39,5 @@ $validator = (new ReflectionClass(App\Validators\SavegameValidator::class))->new
 $method = new ReflectionMethod($validator, 'strategyCheckpoint');
 $method->invoke($validator,$save);
 $forged = json_decode($save,true); $forged['history'][0]['rotation']=45;
-try { $method->invoke($validator,json_encode($forged)); throw new RuntimeException('Bad checkpoint accepted'); } catch (Throwable $e) { if ($e instanceof RuntimeException && $e->getMessage() === 'Bad checkpoint accepted') { throw $e; } }
+try { $method->invoke($validator,json_encode($forged)); throw new RuntimeException('Bad checkpoint accepted'); } catch (App\Exceptions\ApiException $e) {}
 echo "Construction schema, semantic graph and checkpoint validation passed\n";
