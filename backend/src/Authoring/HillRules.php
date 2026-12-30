@@ -19,8 +19,9 @@ final class HillRules
                 throw new DraftError('invalid_value', "$path/track/$i", hint: 'X muss steigen; Gelände ohne senkrechte Sprünge, Steigung höchstens 1,4.');
             }
         }
+        $limit = ($config['mode'] ?? 'distance') === 'endless' ? $points[count($points) - 1]['x'] : $config['goal'];
         foreach ($config['coins'] ?? [] as $i => $coin) {
-            if ($coin['x'] > $config['goal']) {
+            if ($coin['x'] > $limit) {
                 throw new DraftError('out_of_bounds', "$path/coins/$i/x");
             }
         }

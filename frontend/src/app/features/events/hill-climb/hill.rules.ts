@@ -83,7 +83,7 @@ export function isHillConfig(raw:unknown):raw is HillConfig {
   }
   if((track.at(-1) as HillPoint).x<raw['goal'])return false;
   const coins=raw['coins'];
-  return coins===undefined||Array.isArray(coins)&&coins.length<=100&&coins.every(p=>record(p)&&finite(p['x'],0,raw['goal'] as number)&&finite(p['y'],0,8)&&int(p['value'],1,100));
+  return coins===undefined||Array.isArray(coins)&&coins.length<=100&&coins.every(p=>record(p)&&finite(p['x'],0,raw['mode']==='endless'?(track.at(-1) as HillPoint).x:raw['goal'] as number)&&finite(p['y'],0,8)&&int(p['value'],1,100));
 }
 export function hillGarage(config:HillConfig, prior?:HillGarage):HillGarage {
   return prior?{...prior}:{coins:config.initial_coins??0,engine:config.initial_upgrades?.engine??0,tires:config.initial_upgrades?.tires??0,nitro:config.initial_upgrades?.nitro??0};
