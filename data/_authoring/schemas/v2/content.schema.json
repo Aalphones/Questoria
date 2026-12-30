@@ -25063,12 +25063,7 @@
               "items": {
                 "type": "object",
                 "properties": {
-                  "side": {
-                    "enum": [
-                      "player",
-                      "enemy"
-                    ]
-                  },
+                  "side": {"enum":["player","enemy","ai2","ai3","ai4","ai5","ai6","ai7"]},
                   "x": {
                     "type": "integer",
                     "minimum": 0,
@@ -26108,13 +26103,7 @@
                 "type": "string",
                 "pattern": "^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\\.(png|webp|jpe?g|avif)$"
               },
-              "owner": {
-                "enum": [
-                  "player",
-                  "enemy",
-                  "neutral"
-                ]
-              },
+              "owner": {"enum":["player","enemy","ai2","ai3","ai4","ai5","ai6","ai7","neutral"]},
               "cover": {
                 "type": "integer",
                 "minimum": 0,
@@ -26532,13 +26521,7 @@
                   "tunnel": {
                     "type": "boolean"
                   },
-                  "owner": {
-                    "enum": [
-                      "player",
-                      "enemy",
-                      "neutral"
-                    ]
-                  },
+                  "owner": {"enum":["player","enemy","ai2","ai3","ai4","ai5","ai6","ai7","neutral"]},
                   "sprite_asset_id": {
                     "type": "string",
                     "pattern": "^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\\.(png|webp|jpe?g|avif)$"

@@ -20,7 +20,7 @@ const int=(v:unknown,a:number,b:number)=>typeof v==='number'&&Number.isSafeInteg
 export function isFactionConfig(c:StrategyConfig):boolean{
  const f=c.factions;if(!f)return true;
  // The multi-party basic combat/economy profile deliberately excludes binary-specific extensions.
- if(c.opponent||c.research?.length&&!c.development||c.development&&(c.development.diplomacy||c.development.fog||c.development.stealth||c.development.campaign)||c.terrain||c.scenario||c.management||c.operations||c.tactics||c.flow)return false;
+ if(c.opponent||c.research?.length&&!c.development||c.development&&(c.development.diplomacy||c.development.fog||c.development.stealth||c.development.campaign)||c.scenario||c.management||c.operations||c.flow)return false;
  if(!object(f)||!Array.isArray(f.parties)||f.parties.length<2||f.parties.length>8||new Set(f.parties.map(p=>p.side)).size!==f.parties.length||!f.parties.some(p=>p.side==='player'))return false;
  if(!f.parties.every(p=>object(p)&&validFactionSide(p.side)&&typeof p.label==='string'&&p.label.length>0&&p.label.length<=48&&typeof p.team==='string'&&/^[a-zA-Z0-9_-]{1,24}$/.test(p.team)&&typeof p.color==='string'&&/^#[a-fA-F0-9]{6}$/.test(p.color)&&
   (p.side==='player'?p.profile===undefined&&p.accepts===undefined:!!p.profile&&!!p.profile.local===!!c.logistics&&(!p.profile.trade_offers?.length||!!p.profile.local)&&c.starting_buildings.some(b=>b.side===p.side)&&isOpponentConfig({...c,opponent:p.profile,development:c.development?{...c.development,factions:{enemy:c.development.factions?.[p.side]}}:undefined,starting_buildings:c.starting_buildings.map(b=>({...b,side:b.side===p.side?'enemy':'player'}))}))&&

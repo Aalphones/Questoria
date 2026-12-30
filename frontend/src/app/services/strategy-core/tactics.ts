@@ -1,3 +1,4 @@
+import {partyRelation,validFactionSide} from './factions';
 import type {DataObject} from '../../models/dynamic-data.types';
 import type {Command,Decision,StrategyConfig,StrategyState,Structure,Troop} from './simulation';
 import {isLarge} from './large-battlefield';
@@ -20,18 +21,18 @@ const MAX_GROUP=12;
 const int=(v:unknown,min:number,max:number):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=min&&v<=max;
 const obj=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const id=(v:unknown):v is string=>typeof v==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/.test(v)&&!['constructor','prototype'].includes(v);
-const side=(v:unknown):v is StrategySide=>v==='player'||v==='enemy';
+const side=(v:unknown):v is StrategySide=>validFactionSide(v);
 const point=(p:NavCell):TacticalPoint=>({x:p.x,y:p.y,level:p.level??0});
 const same=(a:NavCell,b:NavCell)=>a.x===b.x&&a.y===b.y&&(a.level??0)===(b.level??0);
 const dist=(a:NavCell,b:NavCell)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs((a.level??0)-(b.level??0));
 const key=(p:NavCell)=>p.x+':'+p.y+':'+(p.level??0);
 const inside=(c:StrategyConfig,p:NavCell)=>int(p.x,0,c.columns-1)&&int(p.y,0,c.rows-1)&&(p.level===undefined||p.level===0||p.level===1);
-const ally=(s:StrategyState,actor:StrategySide,e:Troop|Structure)=>e.side===actor||s.development?.relation==='allied';
+const ally=(s:StrategyState,actor:StrategySide,e:Troop|Structure)=>e.side===actor||(s.factions?partyRelation(s,actor,e.side)==='allied':s.development?.relation==='allied');
 const alive=(e:Troop|Structure)=>e.hp>0&&('ready' in e||!isEmbarked(e));
 export function isTacticsConfig(c:StrategyConfig):boolean{
   const t=c.tactics;if(t===undefined)return true;if(isLarge(c)||!obj(t as unknown))return false;
   if(!int(t.defend_radius,1,8)||!int(t.escort_radius,1,4)||!int(t.replan_ticks,5,120)||typeof t.allow_disband!=='boolean'||(t.bot_retreat_hp_percent!==undefined&&!int(t.bot_retreat_hp_percent,0,90))||(t.cover_weight!==undefined&&!int(t.cover_weight,0,10))||!Array.isArray(t.safe_points)||t.safe_points.length>12)return false;
-  return t.safe_points.every(p=>obj(p as unknown)&&side(p.side)&&inside(c,p)&&!c.blocked.some(b=>b.x===p.x&&b.y===p.y)&&(c.terrain||p.level!==1)&&(!effectiveTerrain(c,undefined,p).owner||effectiveTerrain(c,undefined,p).owner==='neutral'||effectiveTerrain(c,undefined,p).owner===p.side))&&new Set(t.safe_points.map(p=>p.side+':'+key(p))).size===t.safe_points.length;
+  return t.safe_points.every(p=>obj(p as unknown)&&side(p.side)&&(c.factions?c.factions.parties.some(f=>f.side===p.side):p.side==='player'||p.side==='enemy')&&inside(c,p)&&!c.blocked.some(b=>b.x===p.x&&b.y===p.y)&&(c.terrain||p.level!==1)&&(!effectiveTerrain(c,undefined,p).owner||effectiveTerrain(c,undefined,p).owner==='neutral'||effectiveTerrain(c,undefined,p).owner===p.side))&&new Set(t.safe_points.map(p=>p.side+':'+key(p))).size===t.safe_points.length;
 }
 export const initialTactics=():TacticsState=>({orders:{}});
 export function tacticalOrder(s:StrategyState,u:Troop):TacticalOrder|undefined{return s.tactics?.orders[u.id];}

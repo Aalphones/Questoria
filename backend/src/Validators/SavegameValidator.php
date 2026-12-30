@@ -862,7 +862,7 @@ final class SavegameValidator
                         'height' => $int($v, 0, 9),
                         'cover' => $int($v, 0, 999),
                         'buildable', 'tunnel', 'blocks_sight' => is_bool($v),
-                        'owner' => in_array($v, ['player', 'enemy', 'neutral'], true),
+                        'owner' => in_array($v, [...$sides, 'neutral'], true),
                         'sprite_asset_id' => is_string($v) && preg_match('/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.(png|webp|jpe?g|avif)$/iD', $v) === 1,
                     };
                     if (!$valid) {

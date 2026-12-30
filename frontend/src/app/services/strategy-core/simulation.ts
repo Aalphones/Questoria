@@ -215,7 +215,7 @@ function applyCommand(c:StrategyConfig,s:StrategyState,cmd:Command,actor:Strateg
   if(cmd.kind==='route'||cmd.kind==='cancel_route'||cmd.kind==='itinerary'){if(actor!=='player'){const local=applyOpponentLocal(c,s,cmd,actor);return local.ok?finish(local.state):local;}const result=logisticsCommand(c,s,cmd);return result.ok?finish({...s,logistics:result.logistics}):result;}
   if(cmd.kind==='workforce'){if(actor!=='player'){const local=applyOpponentLocal(c,s,cmd,actor);return local.ok?finish(local.state):local;}const result=assignWorkforce(c,s,cmd);return result.ok?finish({...s,economy:result.economy}):result;}
   if(cmd.kind==='trade'){if(actor!=='player'){const local=applyOpponentLocal(c,s,cmd,actor);return local.ok?finish(local.state):local;}const result=tradeCommand(c,s,cmd);return result.ok?finish(result.state):result;}
-  if(cmd.kind==='gate'||cmd.kind==='repair'||cmd.kind==='fortify'||cmd.kind==='formation'||cmd.kind==='terrain_action'||cmd.kind==='embark'||cmd.kind==='disembark'||cmd.kind==='waypoints'){const result=terrainCommand(c,actor==='enemy'?{...s,resources:balances}:s,cmd,actor);return result.ok?finish(actor==='enemy'?{...result.state,resources:s.resources,enemyResources:result.state.resources}:result.state):result;}
+  if(cmd.kind==='gate'||cmd.kind==='repair'||cmd.kind==='fortify'||cmd.kind==='formation'||cmd.kind==='terrain_action'||cmd.kind==='embark'||cmd.kind==='disembark'||cmd.kind==='waypoints'){const result=terrainCommand(c,actor!=='player'?{...s,resources:balances}:s,cmd,actor);return result.ok?finish(actor!=='player'?{...result.state,resources:s.resources,enemyResources:result.state.resources}:result.state):result;}
   if(cmd.kind==='operations'){if(actor!=='player')return deny('unavailable');const result=operationsCommand(c,s,cmd);return result.ok?finish(result.state):result;}
   if(cmd.kind==='management_offer'||cmd.kind==='management_cancel'||cmd.kind==='management_contract'||cmd.kind==='management_campaign'){if(actor!=='player')return deny('unavailable');const result=managementCommand(c,s,cmd,managementAdapter);return result.ok?finish(result.state):result;}
   if(validConstructionRecord(cmd)){if(actor!=='player')return deny('unavailable');const result=constructionCommand(c,s,cmd);return result.ok?finish(result.state):result;}
@@ -350,7 +350,7 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
       if(u.moveReady<=s.tick){
         if(c.terrain){
           const route=movementRoute(c,s,u,{x:u.targetX,y:u.targetY,level:u.targetLevel??0});
-          if(route?.[0])terrainMove(u,route[0]);else if(u.side==='enemy'&&s.opponent){u.targetX=u.x;u.targetY=u.y;u.targetLevel=u.level??0;} // Player waits; AI replans on next decision.
+          if(route?.[0])terrainMove(u,route[0]);else if(u.side!=='player'&&(s.opponent||s.factions)){u.targetX=u.x;u.targetY=u.y;u.targetLevel=u.level??0;} // Player waits; AI replans on next decision.
         }else if(nav){
           const route=nav.path(u,[{x:u.targetX,y:u.targetY}]);
           if(route==='defer')continue;
@@ -378,7 +378,7 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
     }else if(u.moveReady<=s.tick){
       if(conduct.controlled)continue;
       if(c.terrain){
-        if(u.side==='player'||s.opponent){u.moveReady=s.tick+weatherMoveTicks(c,s,u,effectiveMoveTicks(s,u,d.move_ticks));continue;}
+        if(u.side==='player'||s.opponent||s.factions){u.moveReady=s.tick+weatherMoveTicks(c,s,u,effectiveMoveTicks(s,u,d.move_ticks));continue;}
         const route=terrainApproachTargets(c,s,u,targets,d.range);
         if(route?.[0])terrainMove(u,route[0]);
         u.moveReady=s.tick+weatherMoveTicks(c,s,u,effectiveMoveTicks(s,u,d.move_ticks));continue;

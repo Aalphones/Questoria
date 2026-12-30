@@ -38,3 +38,10 @@ const buyerLots=(z.civic.trades.bread_sale??0)+Object.values(z.factions.bots).re
 const waterLots=(z.civic.trades.water_buy??0)+Object.values(z.factions.bots).reduce((a,b)=>a+(b.local.civic.trades.water_buy??0),0);
 assert(buyerLots>0);assert.equal(buyer.stock.bread,buyerLots*2);assert.equal(seller.stock.water,12-waterLots*8);assert(waterLots<=1);assert.deepEqual(r.restoreStrategy(local,JSON.stringify(z)),z);
 fs.writeFileSync('/tmp/questoria-faction-local-checkpoint.json',JSON.stringify(z));console.log('Real separate local stocks, route reservations, actual workers and one finite shared market, exact replay passed:',buyerLots,waterLots);
+const terrain=JSON.parse(fs.readFileSync(path.join(__dirname,'faction-4-fixture.json'),'utf8'));
+terrain.id='labor_parteien_terrain';terrain.terrain={tiles:[{x:7,y:3,surface:'land',height:0,owner:'ai2'},{x:11,y:3,surface:'land',height:0,owner:'ai3'}],movement:[],fortifications:[],collapse:'retreat'};
+terrain.tactics={defend_radius:3,escort_radius:2,replan_ticks:5,allow_disband:true,safe_points:[{side:'player',x:0,y:1},{side:'enemy',x:3,y:3},{side:'ai2',x:7,y:3},{side:'ai3',x:11,y:3}],bot_retreat_hp_percent:80,cover_weight:8};
+assert(r.isStrategyConfig(terrain),'multi terrain + tactics config');let k=r.initialStrategy(terrain);k=r.command(terrain,k,{kind:'escort',seq:1,troops:['guard0'],target:'guard3'}).state;assert(k.tactics.orders.guard0.kind==='escort');
+let fought=false;for(let i=0;i<190&&k.phase==='active';i++){k=r.advanceStrategy(terrain,k);if(k.bolts.some(b=>b.side==='ai2'||b.side==='ai3'))fought=true;}
+assert(fought);assert.deepEqual(r.restoreStrategy(terrain,JSON.stringify(k)),k);
+fs.writeFileSync('/tmp/questoria-faction-terrain-config.json',JSON.stringify(terrain));fs.writeFileSync('/tmp/questoria-faction-terrain-checkpoint.json',JSON.stringify(k));console.log('Real multi-party terrain, allied escort, own safe-point validation and combat replay passed');

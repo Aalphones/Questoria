@@ -1,3 +1,4 @@
+import type {FactionSide} from './factions';
 import {validProjectileVisual,shotVisual,type ProjectileVisual} from './projectile-visuals';
 import {isLarge,LargeNavigation,LARGE_MAP} from './large-battlefield';
 import { canSee, hostile, factionUnlocked, factionTypeAllowed } from './development';
@@ -13,7 +14,7 @@ export type Surface = 'land'|'water'|'rock';
 export type Movement = 'land'|'water'|'air'|'underground';
 export type Level = 0|1;
 export interface NavCell extends Cell {level?:Level}
-export type Territory='player'|'enemy'|'neutral';
+export type Territory=FactionSide|'neutral';
 export interface TerrainTile extends Cell {surface:Surface;height:number;biome?:string;buildable?:boolean;tunnel?:boolean;sprite_asset_id?:string;owner?:Territory;cover?:number;blocks_sight?:boolean}
 export interface TerrainChange {surface?:Surface;height?:number;buildable?:boolean;tunnel?:boolean;owner?:Territory;sprite_asset_id?:string;cover?:number;blocks_sight?:boolean}
 export interface TerrainOperation {id:string;label:string;units:string[];costs:Material[];range:number;from:Surface[];change:TerrainChange;temporary_ticks?:number}
@@ -38,7 +39,8 @@ export type TerrainCommand =
  | {kind:'terrain_action';seq:number;troop:string;operation:string;x:number;y:number};
 const surfaces:Surface[]=['land','water','rock'];
 const kinds:Movement[]=['land','water','air','underground'];
-const territories:Territory[]=['player','enemy','neutral'];
+const territories:Territory[]=['player','enemy','ai2','ai3','ai4','ai5','ai6','ai7','neutral'];
+const validOwner=(c:StrategyConfig,owner:Territory|undefined)=>owner===undefined||owner==='neutral'||(c.factions?c.factions.parties.some(p=>p.side===owner):owner==='player'||owner==='enemy');
 const patterns:FormationPattern[]=['spread','line','column','wedge','square'];
 const headings:Heading[]=['north','east','south','west'];
 const forts:Fortification['kind'][]=['wall','gate','ramp','tower','bridge'];
@@ -123,7 +125,7 @@ export function isTerrainConfig(c:StrategyConfig):boolean{
     (t.operations!==undefined&&(!Array.isArray(t.operations)||t.operations.length>12)))return false;
   if(!t.tiles.every(p=>object(p)&&keys(p,['x','y','surface','height','biome','buildable','tunnel','sprite_asset_id','owner','cover','blocks_sight'])&&inside(c,p)&&
     surfaces.includes(p.surface)&&int(p.height,0,9)&&(p.biome===undefined||typeof p.biome==='string'&&p.biome.trim().length>0&&p.biome.length<=80)&&
-    (p.cover===undefined||int(p.cover,0,999))&&(p.blocks_sight===undefined||typeof p.blocks_sight==='boolean')&&(p.owner===undefined||territories.includes(p.owner))&&(p.buildable===undefined||typeof p.buildable==='boolean')&&(p.tunnel===undefined||typeof p.tunnel==='boolean')&&
+    (p.cover===undefined||int(p.cover,0,999))&&(p.blocks_sight===undefined||typeof p.blocks_sight==='boolean')&&validOwner(c,p.owner)&&(p.buildable===undefined||typeof p.buildable==='boolean')&&(p.tunnel===undefined||typeof p.tunnel==='boolean')&&
     (p.sprite_asset_id===undefined||typeof p.sprite_asset_id==='string'&&/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.(png|webp|jpe?g|avif)$/i.test(p.sprite_asset_id)))||
     new Set(t.tiles.map(p=>key(p))).size!==t.tiles.length)return false;
   if(!t.movement.every(m=>object(m)&&keys(m,['unit','kind','max_slope','siege_bonus','width','seat_cost','transport'])&&c.units.some(u=>u.id===m.unit)&&kinds.includes(m.kind)&&
@@ -151,7 +153,7 @@ export function isTerrainConfig(c:StrategyConfig):boolean{
     new Set(o.units).size===o.units.length&&o.units.every(key=>c.units.some(u=>u.id===key))&&Array.isArray(o.costs)&&o.costs.length<=6&&o.costs.every(m=>material(c,m))&&
     int(o.range,1,3)&&Array.isArray(o.from)&&o.from.length>0&&o.from.length<=3&&new Set(o.from).size===o.from.length&&o.from.every(x=>surfaces.includes(x))&&
     validChange(o.change)&&(o.temporary_ticks===undefined||int(o.temporary_ticks,1,1200)))||
-    new Set((t.operations??[]).map(o=>o.id)).size!==(t.operations??[]).length||!isCombatConfig(c))return false;
+    new Set((t.operations??[]).map(o=>o.id)).size!==(t.operations??[]).length||!isCombatConfig(c)||!(t.operations??[]).every(o=>validOwner(c,o.change.owner)))return false;
   return true;
 }
 export function troopWidth(c:StrategyConfig,type:string):number{return c.terrain?profileFor(c,type).width??1:1;}

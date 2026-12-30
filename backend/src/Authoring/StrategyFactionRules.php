@@ -9,7 +9,7 @@ final class StrategyFactionRules
         $configurations=$config['factions']??null;
         $allowed=['player','enemy'];
         if($configurations!==null){
-            if(array_intersect(['opponent','terrain','scenario','management','operations','tactics','flow'],array_keys($config))!==[]||(!empty($config['research'])&&!isset($config['development']))||array_intersect(['diplomacy','fog','stealth','campaign'],array_keys($config['development']??[]))!==[]){
+            if(array_intersect(['opponent','scenario','management','operations','flow'],array_keys($config))!==[]||(!empty($config['research'])&&!isset($config['development']))||array_intersect(['diplomacy','fog','stealth','campaign'],array_keys($config['development']??[]))!==[]){
                 throw new DraftError('invalid_definition',"$path/factions",hint:'Mehrparteienprofil erfordert die ausdrücklich unterstützten Grundmodule.');
             }
             $parties=VariantRules::unique($configurations['parties'],'side',"$path/factions/parties");
@@ -41,6 +41,8 @@ final class StrategyFactionRules
             }
         }
         if($configurations===null&&array_diff(array_keys($config['development']['factions']??[]),$allowed)!==[])throw new DraftError('unknown_reference',"$path/development/factions");
+        foreach([...($config['terrain']['tiles']??[]),...array_column($config['terrain']['operations']??[],'change')] as $tile)if(isset($tile['owner'])&&!in_array($tile['owner'],[...$allowed,'neutral'],true))throw new DraftError('unknown_reference',"$path/terrain");
+        foreach($config['tactics']['safe_points']??[] as $point)if(!in_array($point['side'],$allowed,true))throw new DraftError('unknown_reference',"$path/tactics/safe_points");
         foreach([...$config['starting_buildings'],...$config['starting_units']] as $spawn)if(!in_array($spawn['side'],$allowed,true))throw new DraftError('unknown_reference',"$path/factions/parties");
     }
 }
