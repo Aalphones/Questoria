@@ -29,6 +29,7 @@ export class LogicPath {
   protected readonly questionAudio = computed(() => questionAudioUrlOf(this.content, this.context(), this.config().question_audio_path));
   protected readonly labels = LABELS;
   protected readonly commands = signal<readonly Command[]>([]);
+  protected readonly commandHistory = signal<readonly (readonly Command[])[]>([]);
   protected readonly rotations = signal<readonly number[]>([]);
   protected readonly turnHistory = signal<readonly (readonly number[])[]>([]);
   protected readonly mistakes = signal(0);
@@ -54,11 +55,14 @@ export class LogicPath {
   protected add(cmd: Command): void {
     const config = this.robot();
     if (!config || this.solved() || this.playing() || this.commands().length >= config.max_commands) return;
+    this.commandHistory.update(items => [...items.slice(-39), this.commands()]);
     this.commands.update(items => [...items, cmd]);
     this.invalidate();
   }
   protected remove(index: number): void {
     if (this.playing() || this.solved()) return;
+    if (index < 0 || index >= this.commands().length) return;
+    this.commandHistory.update(items => [...items.slice(-39), this.commands()]);
     this.commands.update(items => items.filter((_, i) => i !== index));
     this.invalidate();
   }
@@ -67,7 +71,10 @@ export class LogicPath {
       if (this.solved() || !this.turnHistory().length) return;
       this.rotations.set(this.turnHistory()[this.turnHistory().length - 1]);
       this.turnHistory.update(h => h.slice(0, -1)); this.flow.set([]); this.notice.set(null);
-    } else this.remove(this.commands().length - 1);
+    } else if (!this.playing() && !this.solved() && this.commandHistory().length) {
+      this.commands.set(this.commandHistory()[this.commandHistory().length - 1]);
+      this.commandHistory.update(items => items.slice(0, -1)); this.invalidate();
+    }
   }
   protected pickCell(index: number): void {
     const robot = this.robot();
@@ -86,7 +93,7 @@ export class LogicPath {
   });
   protected reset(): void {
     if (this.solved()) return;
-    this.pause(); this.commands.set([]); this.rotations.set([]); this.turnHistory.set([]); this.invalidate();
+    this.pause(); this.commands.set([]); this.commandHistory.set([]); this.rotations.set([]); this.turnHistory.set([]); this.invalidate();
   }
   protected restart(): void {
     if (this.solved()) return;

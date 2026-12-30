@@ -6,13 +6,18 @@
       <div class="controls">
         <button type="button" (click)="speak()">🔊 Regel hören</button>
         <button type="button" (click)="togglePause()">{{paused() ? 'Weiter' : 'Pause / Ruhe'}}</button>
+        <button type="button" (click)="toggleSlow()">{{slow() ? 'Normales Tempo' : 'Langsam'}}</button>
+        <button type="button" (click)="showEverything()">Alles zeigen</button>
+        @if (config().measure_response_ms) { <button type="button" (click)="toggleMeasurement()" [attr.aria-pressed]="measure()">{{measure() ? 'Zeitmessung aus' : 'Zeitmessung an'}}</button> }
         @if (config().hint !== false) { <button type="button" [disabled]="paused()" (click)="assist()">Tipp</button> }
       </div>
-      <div class="stimuli" [class.paused]="paused()">
-        @for (item of round().items; track item.id) {
+      <div class="stimuli" [class.paused]="motionStopped()">
+        @for (item of visibleItems(); track item.id) {
           <div class="stimulus">
-            <button type="button" class="target" [class.moving]="item.motion && !paused()"
-              [style.animation-duration.ms]="config().motion_ms ?? 5000" [class.highlight]="hint() && eligible(item.id)"
+            <button type="button" class="target" [class.moving]="item.motion"
+              [style.animation-duration.ms]="(round().motion_ms ?? config().motion_ms ?? 5000) * (slow() ? 2 : 1)"
+              [style.min-height.px]="item.hit_size ?? config().hit_size ?? 60"
+              [style.min-width.px]="item.hit_size ?? config().hit_size ?? 60" [class.highlight]="hint() && eligible(item.id)"
               [disabled]="paused() || waiting() || (config().mode !== 'sequence' && selected().includes(item.id))" (click)="tap(item)">
               @if (item.image) { <img [src]="url(item.image)" alt="" /> }
               <span>{{item.label}}</span>
@@ -24,9 +29,10 @@
       </div>
       @if (config().mode === 'go_no_go') {
         <button type="button" class="wait" [class.highlight]="hint() && !eligible(round().items[0].id)"
-          [disabled]="paused() || waiting()" (click)="wait()">✋ Warten / Nicht antippen</button>
+          [disabled]="paused() || waiting() || !visibleItems().length" (click)="wait()">✋ Warten / Nicht antippen</button>
       }
     }
+    @if (measure() && averageMs() !== null) { <p class="timing">Reaktionszeit im Spiel: {{averageMs()}} ms · nur Anzeige, ohne Einfluss auf Sterne oder Belohnungen.</p> }
     @if (config().free && !solved()) { <button type="button" (click)="finish()">Freies Spiel beenden</button> }
   </section>
 </qst-task-card>

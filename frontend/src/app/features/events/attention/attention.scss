@@ -14,3 +14,5 @@ button:disabled { opacity: .7; cursor: default; }
 .highlight { outline: 4px solid #08795c; outline-offset: 2px; }
 @keyframes sway { from { transform: translate(-5%, -4%); } to { transform: translate(5%, 4%); } }
 @media (prefers-reduced-motion: reduce) { .target.moving { animation: none; } }
+
+.timing { margin: 0; font-size: .85rem; text-align: center; }

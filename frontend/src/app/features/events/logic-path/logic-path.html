@@ -32,7 +32,7 @@
         <button type="button" [disabled]="!playing()" (click)="pause()">Ⅱ Pause</button>
         <button type="button" [disabled]="solved() || playing()" (click)="step()">Einzelschritt</button>
         <button type="button" [disabled]="solved()" (click)="restart()">Stopp / Neustart</button>
-        <button type="button" [disabled]="solved() || playing()" (click)="undo()">Rückgängig</button>
+        <button type="button" [disabled]="solved() || playing() || !commandHistory().length" (click)="undo()">Rückgängig</button>
       </div>
     }
     @if (network(); as n) {

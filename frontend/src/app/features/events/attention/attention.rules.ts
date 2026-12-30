@@ -5,6 +5,8 @@ export interface Stimulus {
   readonly image?: string;
   readonly audio_path?: string;
   readonly motion?: boolean;
+  readonly hit_size?: number;
+  readonly spawn_ms?: number;
 }
 export interface AttentionRound {
   readonly instruction: string;
@@ -14,6 +16,10 @@ export interface AttentionRound {
   readonly exclude_tags?: readonly string[];
   readonly sequence?: readonly string[];
   readonly wait_ms?: number;
+  readonly spawn_pattern?: 'all' | 'staggered' | 'waves';
+  readonly spawn_interval_ms?: number;
+  readonly duration_ms?: number;
+  readonly motion_ms?: number;
 }
 export interface AttentionConfig {
   readonly mode: 'filter' | 'go_no_go' | 'sequence';
@@ -25,6 +31,16 @@ export interface AttentionConfig {
   readonly free?: boolean;
   readonly hint?: boolean;
   readonly motion_ms?: number;
+  readonly hit_size?: number;
+  readonly measure_response_ms?: boolean;
+}
+export function spawnAt(round: AttentionRound, index: number): number {
+  const interval = round.spawn_interval_ms ?? 600;
+  const item = round.items[index];
+  return item.spawn_ms ?? (round.spawn_pattern === 'staggered' ? index * interval : round.spawn_pattern === 'waves' ? Math.floor(index / 2) * interval : 0);
+}
+function integerIn(value: unknown, min: number, max: number): boolean {
+  return value === undefined || (typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max);
 }
 export function matches(item: Stimulus, round: AttentionRound): boolean {
   return round.tags.every(tag => item.tags.includes(tag)) &&
@@ -42,14 +58,18 @@ export function isAttentionConfig(value: unknown): value is AttentionConfig {
   const c = value as AttentionConfig;
   if (!['filter', 'go_no_go', 'sequence'].includes(c.mode) || typeof c.question !== 'string' || !c.question.trim() ||
       !Array.isArray(c.rounds) || !c.rounds.length || c.rounds.length > 20 ||
-      (c.motion_ms !== undefined && (!Number.isInteger(c.motion_ms) || c.motion_ms < 1500 || c.motion_ms > 15000))) return false;
+      !integerIn(c.motion_ms, 1500, 15000) || !integerIn(c.hit_size, 44, 140) ||
+      (c.measure_response_ms !== undefined && typeof c.measure_response_ms !== 'boolean')) return false;
   return c.rounds.every((round: AttentionRound) => {
     if (!round || typeof round.instruction !== 'string' || !round.instruction.trim() ||
       !Array.isArray(round.items) || !round.items.length || round.items.length > 8 ||
       !Array.isArray(round.tags) || !round.tags.every(tag => typeof tag === 'string') ||
       (round.exclude_tags !== undefined && (!Array.isArray(round.exclude_tags) || !round.exclude_tags.every(tag => typeof tag === 'string'))) ||
-      (round.wait_ms !== undefined && (!Number.isInteger(round.wait_ms) || round.wait_ms < 500 || round.wait_ms > 10000)) ||
-      !round.items.every((item: Stimulus) => item && typeof item.id === 'string' && !!item.id && typeof item.label === 'string' && !!item.label.trim() && Array.isArray(item.tags) && item.tags.every(tag => typeof tag === 'string'))) return false;
+      !integerIn(round.wait_ms, 500, 10000) || !integerIn(round.spawn_interval_ms, 200, 4000) ||
+      !integerIn(round.duration_ms, 1000, 60000) || !integerIn(round.motion_ms, 1500, 15000) ||
+      (round.spawn_pattern !== undefined && !['all','staggered','waves'].includes(round.spawn_pattern)) ||
+      !round.items.every((item: Stimulus) => item && typeof item.id === 'string' && !!item.id && typeof item.label === 'string' && !!item.label.trim() && Array.isArray(item.tags) && item.tags.every(tag => typeof tag === 'string') &&
+        integerIn(item.hit_size, 44, 140) && integerIn(item.spawn_ms, 0, 30000))) return false;
     const ids = round.items.map(item => item.id);
     if (new Set(ids).size !== ids.length) return false;
     if (c.mode === 'sequence') return Array.isArray(round.sequence) && round.sequence.length > 0 && round.sequence.length <= 20 && round.sequence.every(id => ids.includes(id));

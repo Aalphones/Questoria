@@ -1765,6 +1765,8 @@ Bewegung lässt sich pausieren; auch ohne Ton und ohne Zeitdruck spielbar.
 erreichbar. Siehe `get_schema(type, 2)` für vollständige Felder,
 MCP-Arbeitsbeispiele und Medienrollen.
 
+Reizfilter unterstützen all/staggered/waves (spawn_pattern), spawn_interval_ms und individuelle spawn_ms. duration_ms friert die Bewegung ein und zeigt alle Ziele – keine Zeitstrafe. motion_ms steuert die Bewegungsgeschwindigkeit, hit_size die Mindestgröße eines Reizknopfs (44–140 px). Langsam, Pause und Alles zeigen sind immer verfügbar. measure_response_ms erlaubt optional eine freiwillige, nur lokal angezeigte Zeitmessung; sie wird weder gespeichert noch gewertet.
+
 ### Mitmach- und Prozessszenen (V2)
 
 Ein Inline-Event `interaction_scene` läuft ohne zusätzliche REST-Route. Die

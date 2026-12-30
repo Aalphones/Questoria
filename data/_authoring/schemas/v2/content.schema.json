@@ -11900,6 +11900,16 @@
                     },
                     "motion": {
                       "type": "boolean"
+                    },
+                    "hit_size": {
+                      "type": "integer",
+                      "minimum": 44,
+                      "maximum": 140
+                    },
+                    "spawn_ms": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 30000
                     }
                   },
                   "required": [
@@ -11944,6 +11954,28 @@
                 "type": "integer",
                 "minimum": 500,
                 "maximum": 10000
+              },
+              "spawn_pattern": {
+                "enum": [
+                  "all",
+                  "staggered",
+                  "waves"
+                ]
+              },
+              "spawn_interval_ms": {
+                "type": "integer",
+                "minimum": 200,
+                "maximum": 4000
+              },
+              "duration_ms": {
+                "type": "integer",
+                "minimum": 1000,
+                "maximum": 60000
+              },
+              "motion_ms": {
+                "type": "integer",
+                "minimum": 1500,
+                "maximum": 15000
               }
             },
             "required": [
@@ -11963,6 +11995,14 @@
           "type": "integer",
           "minimum": 1500,
           "maximum": 15000
+        },
+        "hit_size": {
+          "type": "integer",
+          "minimum": 44,
+          "maximum": 140
+        },
+        "measure_response_ms": {
+          "type": "boolean"
         }
       },
       "required": [

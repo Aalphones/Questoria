@@ -5236,7 +5236,8 @@
       ],
       "notes": [
         "Filter: alle Reize mit allen gesuchten tags und ohne exclude_tags; sequence: IDs dürfen wiederholt werden. Go/No-go: exakt ein Reiz je Runde. Warten-Knopf ist eine gleichwertige Aktion, kein Zeitdruck.",
-        "Optionale Bewegung ist pausierbar und respektiert reduced motion. Label zeigt auch bei Ton aus den Reiz. free: true wechselt in unbewertetes freies Spiel."
+        "Optionale Bewegung ist pausierbar und respektiert reduced motion. Label zeigt auch bei Ton aus den Reiz. free: true wechselt in unbewertetes freies Spiel.",
+        "Spawn: all, staggered oder waves; spawn_ms je Reiz überschreibt das Muster. Bei duration_ms bleiben alle Ziele sichtbar, Bewegung stoppt; kein Ablauf der Spielzeit. Trefferfläche mindestens 44 px. Spieler können langsamer machen, pausieren oder alles anzeigen. measure_response_ms erlaubt eine freiwillige, flüchtige Zeit-Anzeige ohne Einfluss auf Ergebnisse."
       ],
       "examples": {
         "minimal": {
