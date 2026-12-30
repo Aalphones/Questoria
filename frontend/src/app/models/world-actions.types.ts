@@ -1,3 +1,4 @@
+import type { HillConfig } from '../features/events/hill-climb/hill.rules';
 import type { SingleGameAction, SingleGameConfig } from '../features/single-game/single-game.types';
 import type {
   BaseCommand,
@@ -14,7 +15,7 @@ import type { SquadConfig, RosterWrite, Purchase } from '../features/events/squa
 import type { StrategyConfig } from '../services/strategy-core/simulation';
 import type { BoardConfig } from '../features/events/assembly/assembly.rules';
 import { SavegameRun, WorldSave } from './savegame.types';
-import type { AssemblyProjectWrite, CityShare, WorldProgress } from './world-progress.types';
+import type { AssemblyProjectWrite, CityShare, HillGarageWrite, WorldProgress } from './world-progress.types';
 
 /** Genau dieser Speicherschritt eines Laufs. Ein anderer Stand gehört einem anderen Gerät oder Tab. */
 export interface RunToken {
@@ -53,6 +54,7 @@ export type WorldActionInput =
       readonly type: 'run_saved';
       readonly run: Omit<SavegameRun, 'step'>;
       readonly heroRoster?: RosterWrite;
+      readonly hillGarage?: HillGarageWrite;
       readonly assemblyProject?: AssemblyProjectWrite;
       /** Der Lauf, der dabei ersetzt oder fortgeschrieben wird. */
       readonly expected: RunToken | null;
@@ -180,6 +182,7 @@ export interface MissionRule {
   readonly heroBattles?: Readonly<Record<string, SquadConfig>>;
   readonly assemblyProjects?: Readonly<Record<string, BoardConfig>>;
   readonly strategies?: Readonly<Record<string, StrategyConfig>>;
+  readonly hillClimbs?: Readonly<Record<string, HillConfig>>;
   /** Typen der Schritte in Reihenfolge. Ältere Projektionen nennen sie nicht. */
   readonly eventTypes?: readonly EventType[];
   readonly objectives?: readonly Objective[];

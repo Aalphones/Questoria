@@ -1,4 +1,5 @@
 import { isStrategyConfig } from '../../services/strategy-core/simulation';
+import { isHillConfig } from '../events/hill-climb/hill.rules';
 import { isRallyConfig } from '../events/micro-rally/rally.rules';
 import { isSquadConfig } from '../events/squad-battle/squad.rules';
 import { isLaneTowerConfig } from '../events/lane-tower/lane-tower.rules';
@@ -65,6 +66,7 @@ export const EVENT_COMPONENTS: Readonly<Partial<Record<EventType, () => Promise<
     logic_path: () => import('../events/logic-path/logic-path').then(module => module.LogicPath),
     attention: () => import('../events/attention/attention').then(module => module.Attention),
     card_duel: () => import('../events/card-duel/card-duel').then(module => module.CardDuel),
+    hill_climb: () => import('../events/hill-climb/hill-climb').then(module => module.HillClimb),
     micro_rally: () => import('../events/micro-rally/micro-rally').then(module => module.MicroRally),
     runner: () => import('../events/runner/runner').then(module => module.Runner),
     dress_up: () => import('../events/dress-up/dress-up').then(module => module.DressUp),
@@ -93,7 +95,7 @@ export const EVENT_COMPONENTS: Readonly<Partial<Record<EventType, () => Promise<
 // Games with their own complete HUD also use this full stage.
 const PRESENTATION_EVENTS: ReadonlySet<EventType> = new Set([
   'dialog', 'storybook', 'reward', 'reveal', 'generate', 'compose', 'strategy_simulation', 'micro_rally', 'card_duel',
-  'lane_tower', 'runner', 'squad_battle', 'interaction_scene', 'gesture', 'image_search', 'pokemon_catch', 'dress_up',
+  'lane_tower', 'runner', 'squad_battle', 'interaction_scene', 'gesture', 'image_search', 'pokemon_catch', 'dress_up', 'hill_climb',
 ]);
 
 export function isPresentationEvent(type: EventType | undefined): boolean {
@@ -170,6 +172,7 @@ const EVENT_CONFIG_GUARDS: Readonly<Partial<Record<EventType, (config: unknown) 
   card_duel: isDuelConfig,
   runner: isRunnerConfig,
   micro_rally: isRallyConfig,
+  hill_climb: isHillConfig,
   quantity_board: isQuantityConfig,
   cell_grid: isGridConfig,
   measuring_tool: isInstrumentConfig,

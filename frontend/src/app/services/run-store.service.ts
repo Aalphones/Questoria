@@ -3,7 +3,7 @@ import { Service, inject } from '@angular/core';
 
 import { StoredRun } from '../models/game-state.types';
 import { DispatchResult, RunToken } from '../models/world-actions.types';
-import type { AssemblyProjectWrite, WorldProgress } from '../models/world-progress.types';
+import type { AssemblyProjectWrite, HillGarageWrite, WorldProgress } from '../models/world-progress.types';
 import { GameStateService } from './game-state.service';
 import { SavegameService } from './savegame.service';
 import { WorldActions, tokenOf } from './world-actions';
@@ -41,10 +41,11 @@ export class RunStoreService {
     assemblyProject?: AssemblyProjectWrite,
     heroRoster?: RosterWrite,
     notify = true,
+    hillGarage?: HillGarageWrite,
   ): Promise<DispatchResult> {
     const { themeId, ...progress } = run;
 
-    const save = { type: 'run_saved', run: progress, expected, ...(assemblyProject ? { assemblyProject } : {}), ...(heroRoster ? { heroRoster } : {}) } as const;
+    const save = { type: 'run_saved', run: progress, expected, ...(assemblyProject ? { assemblyProject } : {}), ...(heroRoster ? { heroRoster } : {}), ...(hillGarage ? { hillGarage } : {}) } as const;
     if (variant) return this.actions.dispatch(themeId, save, { type: 'variant_used', ...variant });
     return notify ? this.actions.dispatch(themeId, save) : this.actions.dispatchLocal(themeId, save);
   }

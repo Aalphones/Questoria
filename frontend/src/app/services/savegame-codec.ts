@@ -1,3 +1,4 @@
+import { isHillGarage, readHillReplay } from '../features/events/hill-climb/hill.rules';
 import { readStrategySnapshot } from './strategy-core/simulation';
 import { readTroopCombat } from '../features/events/runner/runner.rules';
 import { readRallySave } from '../features/events/micro-rally/rally.rules';
@@ -149,6 +150,9 @@ function readInteraction(value: unknown) {
         return [key, field] as const;
       case 'towerState':
         check(field === null || isTowerState(field));
+        return [key, field] as const;
+      case 'hillState':
+        check(typeof field === 'string' && (field === '' || readHillReplay(field) !== null));
         return [key, field] as const;
       case 'rallyState':
         check(typeof field==='string' && (field==='' || readRallySave(field)!==null));
@@ -544,12 +548,12 @@ function readWorld(value: unknown, version: number): WorldProgress {
       ? []
       : ['roads', 'orders', 'foundButtons', 'touchedButtons', 'fullThreadMissions', 'parcels', 'sites']),
     ...(version < 4 ? [] : ['stored', 'removedRoads', 'city']),
-    ...(version < 5 ? [] : ['assemblyProjects','heroRosters','singleGame']),
+    ...(version < 5 ? [] : ['assemblyProjects','heroRosters','singleGame','hillGarages']),
   ]);
   check(world['version'] === version);
   const { releaseId, base = {}, production = {}, resources = {}, items = {} } = world;
   const { orders = {}, foundButtons = {}, touchedButtons, fullThreadMissions, parcels, sites } = world;
-  const { stored, removedRoads, city, assemblyProjects, heroRosters, singleGame } = world;
+  const { stored, removedRoads, city, assemblyProjects, heroRosters, singleGame, hillGarages } = world;
   const { buildings = [] } = record(base, ['buildings']);
   const instances = listOf(buildings, Infinity, (entry: unknown) =>
     readBuilding(entry, version < 4 ? count : integer),
@@ -596,9 +600,19 @@ function readWorld(value: unknown, version: number): WorldProgress {
       : { removedRoads: [...new Set(listOf(removedRoads, MAX_ROADS, cell))] }),
     ...(city === undefined ? {} : { city: readCity(city) }),
     ...(singleGame === undefined ? {} : { singleGame: readSingleGame(singleGame, releaseId) }),
+    ...(hillGarages === undefined ? {} : { hillGarages: readHillGarages(hillGarages) }),
     ...(heroRosters === undefined ? {} : { heroRosters: readHeroRosters(heroRosters) }),
     ...(assemblyProjects === undefined ? {} : { assemblyProjects: readAssemblyProjects(assemblyProjects) }),
   };
+}
+
+function readHillGarages(value: unknown): NonNullable<WorldProgress['hillGarages']> {
+  const data = record(value);
+  check(Object.keys(data).length <= 24);
+  return Object.fromEntries(Object.entries(data).map(([key, garage]) => {
+    check(/^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/.test(key) && !['__proto__','constructor','prototype'].includes(key) && isHillGarage(garage));
+    return [key, {coins: garage.coins, engine: garage.engine, tires: garage.tires, nitro: garage.nitro}];
+  }));
 }
 
 function readSingleGame(value: unknown, releaseId: unknown): SingleGameProgress {

@@ -310,7 +310,9 @@
         "/events/*/config/player_animation": "Runner: idle/jump/slide je {sprite}, run/flight je 1–12 Frames {sprite} mit identischer Größe und Fuß-/Fluganker. Flug-Frames zeigen das ganze Fluggerät.",
         "/events/*/config/curves": "Runner: optionale Kurvenkontrollpunkte {at,offset}; aufsteigend in Metern, Abstand mindestens max(6,speed), Offset in Spurbreiten -1.5..1.5. [] = gerade, ohne Feld sanfte Standardkurven.",
         "/events/*/config/scenery/*/sprite": "Runner: optionale geschützte Kulissen-Sprites, dekorativ ohne Kollision.",
-        "/events/*/config/team_power": "Runner-Trupp: Zahl 0–200 oder typgebundene vorherige Heldenausgabe."
+        "/events/*/config/team_power": "Runner-Trupp: Zahl 0–200 oder typgebundene vorherige Heldenausgabe.",
+        "/events/*/config/vehicle_asset_id": "hill_climb: transparentes seitliches Sprite des Gefährts oder Reittiers, Rolle sprite.",
+        "/events/*/config/background_asset_id": "hill_climb: optionale Hintergrundillustration der Rolle background."
       }
     },
     "cards": {

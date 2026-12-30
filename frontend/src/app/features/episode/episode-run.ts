@@ -325,7 +325,7 @@ export class EpisodeRun {
         ...this.narration.taskHearing(),
       };
     }
-    this.write(step.themeId, () => this.runStore.save(next, tokenOf(step), variant, outcome.assemblyProject, outcome.heroRoster));
+    this.write(step.themeId, () => this.runStore.save(next, tokenOf(step), variant, outcome.assemblyProject, outcome.heroRoster, true, outcome.hillGarage));
   }
 
   secure(): RunToken | null {

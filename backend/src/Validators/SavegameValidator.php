@@ -90,6 +90,7 @@ final class SavegameValidator
                 $this->singleGame($progress['singleGame'], $release);
             }
             $this->heroRosters($progress['heroRosters'] ?? []);
+            $this->hillGarages($progress['hillGarages'] ?? []);
             $this->assemblyProjects($progress['assemblyProjects'] ?? []);
         }
 
@@ -98,7 +99,79 @@ final class SavegameValidator
             $this->strategyCheckpoint($interaction['strategyState']);
         }
 
+        if (is_array($interaction) && array_key_exists('hillState', $interaction)) {
+            $this->hillCheckpoint($interaction['hillState']);
+        }
+
         return $release;
+    }
+
+    private function hillGarage(mixed $value): void
+    {
+        if (!is_array($value) || count($value) !== 4
+            || array_diff(array_keys($value), ['coins', 'engine', 'tires', 'nitro']) !== []
+            || !is_int($value['coins'] ?? null) || $value['coins'] < 0 || $value['coins'] > 1_000_000) {
+            throw new ApiException(422, 'Ungültige Bergfahrt-Garage');
+        }
+        foreach (['engine', 'tires', 'nitro'] as $part) {
+            if (!is_int($value[$part] ?? null) || $value[$part] < 0 || $value[$part] > 5) {
+                throw new ApiException(422, 'Ungültiges Bergfahrt-Upgrade');
+            }
+        }
+    }
+
+    private function hillGarages(mixed $value): void
+    {
+        if (!is_array($value) || ($value && array_is_list($value)) || count($value) > 24) {
+            throw new ApiException(422, 'Ungültige Bergfahrt-Garagen');
+        }
+        foreach ($value as $key => $garage) {
+            if (!is_string($key) || !preg_match('/^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/D', $key)
+                || in_array($key, ['__proto__', 'constructor', 'prototype'], true)) {
+                throw new ApiException(422, 'Ungültiger Garage-Schlüssel');
+            }
+            $this->hillGarage($garage);
+        }
+    }
+
+    private function hillCheckpoint(mixed $raw): void
+    {
+        $fail = static function (): never {
+            throw new ApiException(422, 'Ungültiger Bergfahrt-Spielstand');
+        };
+        if ($raw === '') {
+            return;
+        }
+        if (!is_string($raw) || strlen($raw) > 100_000) {
+            $fail();
+        }
+        $actions = json_decode($raw, true);
+        if (!is_array($actions) || !array_is_list($actions) || count($actions) > 4000) {
+            $fail();
+        }
+        $ticks = 0;
+        foreach ($actions as $action) {
+            if (!is_array($action) || !is_string($action['type'] ?? null)) {
+                $fail();
+            }
+            if (in_array($action['type'], ['start', 'retry'], true)) {
+                if (count($action) !== 1) {
+                    $fail();
+                }
+            } elseif ($action['type'] === 'upgrade') {
+                if (count($action) !== 2 || !in_array($action['part'] ?? null, ['engine', 'tires', 'nitro'], true)) {
+                    $fail();
+                }
+            } elseif ($action['type'] === 'drive') {
+                if (count($action) !== 5 || !is_int($action['ticks'] ?? null) || $action['ticks'] < 1 || $action['ticks'] > 600
+                    || !is_bool($action['gas'] ?? null) || !is_bool($action['brake'] ?? null) || !is_bool($action['nitro'] ?? null)
+                    || ($ticks += $action['ticks']) > 54_000) {
+                    $fail();
+                }
+            } else {
+                $fail();
+            }
+        }
     }
 
     /** Format and size only. Gameplay and the replay remain the engine's responsibility. */

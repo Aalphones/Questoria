@@ -1,3 +1,4 @@
+import { isHillConfig, isHillGarage, replayHill } from '../features/events/hill-climb/hill.rules';
 import { isStrategyConfig, restoreStrategy } from './strategy-core/simulation';
 import { Service, inject, untracked } from '@angular/core';
 
@@ -335,6 +336,23 @@ function applyAction(
         }
       }
       let nextWorld = worldProgress;
+      const hill = state.run && rules?.missions?.[run.episodeId]?.hillClimbs?.[state.run.eventIndex];
+      if (hill && state.run && run.eventIndex > state.run.eventIndex) {
+        const session = input.hillGarage;
+        if (!isHillConfig(hill) || hill.mode === 'endless' || !session || session.garage_id !== hill.garage_id
+          || session.session !== state.run.cursor?.interaction?.['hillState']) {
+          return reject('invalid', 'run.hillGarage');
+        }
+        const garages = worldProgress.hillGarages ?? {};
+        const existing = Object.hasOwn(garages, hill.garage_id) ? garages[hill.garage_id] : undefined;
+        const replay = replayHill(hill, existing, session.session);
+        if (!replay?.won || !isHillGarage(replay.garage) || (!existing && Object.keys(garages).length >= 24)) {
+          return reject('invalid', 'run.hillGarage.replay');
+        }
+        nextWorld = {...worldProgress, hillGarages: {...garages, [hill.garage_id]: replay.garage}};
+      } else if (input.hillGarage) {
+        return reject('invalid', 'run.hillGarage');
+      }
       if (input.assemblyProject) {
         const { slot, expectedRevision, result } = input.assemblyProject;
         const mission = rules?.missions?.[run.episodeId];

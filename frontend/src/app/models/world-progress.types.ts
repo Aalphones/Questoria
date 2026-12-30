@@ -1,3 +1,4 @@
+import type { HillGarage } from '../features/events/hill-climb/hill.rules';
 import type { SingleGameProgress } from '../features/single-game/single-game.types';
 import type { Roster } from '../features/events/squad-battle/squad.rules';
 import type { CityArea } from './economy.types';
@@ -76,6 +77,8 @@ export interface AssemblyProjectWrite {
   readonly result: string;
 }
 
+export interface HillGarageWrite { readonly garage_id: string; readonly session: string; }
+
 export interface WorldProgress {
   readonly version: 5;
   readonly releaseId: string | null;
@@ -87,6 +90,7 @@ export interface WorldProgress {
   readonly medals: readonly string[];
   readonly cards: readonly string[];
   /** Spielerbezogene Werkstatt-Projekte je stabiler Autoren-ID. */
+  readonly hillGarages?: Readonly<Record<string, HillGarage>>;
   readonly heroRosters?: Readonly<Record<string, Roster>>;
   readonly singleGame?: SingleGameProgress;
   readonly assemblyProjects?: Readonly<Record<string, AssemblyProject>>;

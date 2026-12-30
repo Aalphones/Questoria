@@ -510,6 +510,7 @@ export const EVENT_TYPES = [
   'card_duel',
   'runner',
   'micro_rally',
+  'hill_climb',
   'quantity_board',
   'cell_grid',
   'measuring_tool',

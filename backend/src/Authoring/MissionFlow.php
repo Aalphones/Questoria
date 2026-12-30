@@ -468,6 +468,9 @@ final class MissionFlow
             $target = $config['rounds_to_win'];
             return $result + ['duel_won' => $won, 'duel_draw' => false, 'player_score' => $won ? $target : 0, 'opponent_score' => $won ? 0 : $target, 'rounds' => $target, 'player_points' => $won ? 5 : 2, 'opponent_points' => $won ? 2 : 5];
         }
+        if ($type === 'hill_climb') {
+            return $result + ['distance' => $config['goal'], 'coins' => $choose(2) === 0 ? 0 : array_sum(array_column($config['coins'] ?? [], 'value')), 'ticks' => $config['max_ticks'] ?? 3600];
+        }
         if ($type === 'micro_rally') {
             $time = $choose(2) === 0 ? 1000 : $config['time_limit'] * 1000;
             $rank = $choose($config['opponents'] + 1) + 1;

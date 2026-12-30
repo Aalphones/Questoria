@@ -3,7 +3,7 @@ import type { WorldRelease } from './content.types';
 import type { DataObject, DataOutput, DataValue, MissionData } from './dynamic-data.types';
 import type { CityPerks } from '../services/perks.rules';
 import type { ItemPower } from './economy.types';
-import type { AssemblyProjectWrite } from './world-progress.types';
+import type { AssemblyProjectWrite, HillGarageWrite } from './world-progress.types';
 
 /**
  * Die Außenfläche zwischen Ablauf-Gerüst und Event-Komponente — verbindlich
@@ -23,6 +23,7 @@ export type EventOutcome = (
   /** Typspezifische, vom Autor ausdrücklich deklarierte Ergebnisse. */
   readonly details?: DataObject;
   readonly heroRoster?: RosterWrite;
+  readonly hillGarage?: HillGarageWrite;
   readonly assemblyProject?: AssemblyProjectWrite;
   /** Fehlversuche je Klettertor, in der Reihenfolge der Tore. */
   readonly gateRetries?: readonly number[];

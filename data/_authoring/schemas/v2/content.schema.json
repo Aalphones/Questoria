@@ -6745,7 +6745,8 @@
             "card_duel",
             "lane_tower",
             "strategy_simulation",
-            "dress_up"
+            "dress_up",
+            "hill_climb"
           ]
         },
         "config": {
@@ -6781,6 +6782,25 @@
             "properties": {
               "config": {
                 "$ref": "#/$defs/dress_up_config"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "hill_climb"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "$ref": "#/$defs/hill_climb_config"
               }
             }
           }
@@ -19640,6 +19660,191 @@
           "then": { "properties": { "config": { "$ref": "#/$defs/card_duel_config" } } },
           "else": { "properties": { "config": { "$ref": "#/$defs/micro_rally_config" } } }
         }
+      ],
+      "additionalProperties": false
+    },
+    "hill_climb_config": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "\\S"
+        },
+        "garage_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$",
+          "not": {
+            "enum": [
+              "__proto__",
+              "constructor",
+              "prototype"
+            ]
+          }
+        },
+        "track": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2000
+              },
+              "y": {
+                "type": "number",
+                "minimum": -100,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "x",
+              "y"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 2,
+          "maxItems": 128
+        },
+        "coins": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2000
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 8
+              },
+              "value": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 100
+        },
+        "goal": {
+          "type": "number",
+          "minimum": 20,
+          "maximum": 2000
+        },
+        "initial_coins": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "max_ticks": {
+          "type": "integer",
+          "minimum": 600,
+          "maximum": 10800
+        },
+        "vehicle_asset_id": {
+          "$ref": "#/$defs/file"
+        },
+        "background_asset_id": {
+          "$ref": "#/$defs/file"
+        },
+        "vehicle_label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "\\S"
+        },
+        "vehicle_kind": {
+          "enum": [
+            "wheeled",
+            "mount"
+          ]
+        },
+        "upgrade_labels": {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "\\S"
+            },
+            "tires": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "\\S"
+            },
+            "nitro": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "\\S"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "gas_label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "\\S"
+        },
+        "boost_label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "\\S"
+        },
+        "mode": {
+          "enum": [
+            "distance",
+            "endless"
+          ]
+        },
+        "initial_upgrades": {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5
+            },
+            "tires": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5
+            },
+            "nitro": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "allow_upgrades": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "question",
+        "garage_id",
+        "track",
+        "goal"
       ],
       "additionalProperties": false
     }

@@ -2365,3 +2365,21 @@ Belohnungswege. Drei lauffähige Original-Streckenbeispiele stehen in
 mit endlicher Runde, Zeitfahren und KI-Rennen verwenden denselben Kernel.
 Keine 3D-Meshes, kein Cup-/Werkstatt-/Ghost-System, kein Multiplayer,
 keine physische Geräte-/Performance-Abnahme in dieser ersten Fassung.
+
+### Bergfahrt (hill_climb, V2)
+
+Seitliche 2D-Fahrmechanik für Fahrzeuge oder Reittiere. `track` definiert
+aufsteigende Stützpunkte `{x,y}` in Metern, Start x=0, Ziel `goal` muss
+erreichbar sein. `coins` definieren Position, Höhe relativ zum Gelände und
+Wert. `vehicle_kind` wheeled/mount, optionale `vehicle_asset_id` (sprite) und
+`background_asset_id` (background), individuelle Fahrzeug-/Upgrade-/Gas-/
+Boost-Bezeichnungen. `initial_upgrades` (Stufen 0–5) sorgt dafür, dass ein
+Abenteuer-Level mit vorbereitetem Gefährt ohne verpflichtenden Kauf lösbar ist.
+`garage_id` ist der stabile Schlüssel für dasselbe Gefährt innerhalb einer Welt.
+`allow_upgrades` erlaubt Kauf im Garage-Bildschirm; Kosten und Münzen sind aus
+dem aufgezeichneten 60-Hz-Eingabelog reproduzierbar.
+
+Abenteuer: `mode: distance` (Standard), Abschluss am Ziel. Endlosfahrt:
+`mode: endless` nur im bestehenden Single-Game-Welttyp. Das Höhenprofil wird
+periodisch gespiegelt, die Fahrt endet bei Unfall bzw. begrenzter Sicherheitszeit.
+Keine Übernahme frei behaupteter Münzen, Fahrzeugstufen oder Bestweiten.

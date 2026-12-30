@@ -9560,6 +9560,174 @@
           ]
         }
       }
+    },
+    "hill_climb": {
+      "since": 2,
+      "placement": "inline",
+      "summary": "Generische seitliche 2D-Bergfahrt: dynamische Steigung, Motor-/Hufkraft, Traktion, Sprünge, Sammelmünzen, Boost und speicherbarer Fortschritt. Fahrzeuge und Reittiere verwenden dieselbe Physik.",
+      "combines": [
+        "Kurze begrenzte Abenteuer-Mission im Modus distance oder wiederholbare Single-Game-Endlosfahrt."
+      ],
+      "notes": [
+        "track: aufsteigende Gelände-Stützpunkte in Metern, Start x=0, Ziel ≤ letztem x; Steigung ≤1,4. coins relativ zum Boden, 0–8 Meter. Physik läuft deterministisch in 60Hz, keine Lernabfrage.",
+        "garage_id ist ein stabiler Spieler-Garage-Schlüssel innerhalb der Welt. Motor/Reifen/Nitro sind abstrahierte Leistungswerte; upgrade_labels, vehicle_label, gas_label, boost_label und vehicle_kind mount/wheeled gestalten die Oberfläche. initial_upgrades statt Pflichtkauf in einer einzelnen Mission; initial_coins nur bei neuer Garage.",
+        "mode distance ist für Abenteuer-Missionen, endless nur in single_game. Upgrades und gesammelte Münzen werden aus dem Eingabe-Replay geprüft; kein frei gesetzter Münzstand."
+      ],
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "feldweg",
+                "active_map_id": "karte",
+                "node_id": "start",
+                "background": "feldweg.png",
+                "events": [
+                  {
+                    "type": "hill_climb",
+                    "config": {
+                      "question": "Feldweg",
+                      "garage_id": "landfahrt",
+                      "track": [
+                        {
+                          "x": 0,
+                          "y": 0
+                        },
+                        {
+                          "x": 20,
+                          "y": 0
+                        },
+                        {
+                          "x": 38,
+                          "y": 6
+                        },
+                        {
+                          "x": 44,
+                          "y": 7
+                        },
+                        {
+                          "x": 49,
+                          "y": 3
+                        },
+                        {
+                          "x": 68,
+                          "y": 2
+                        },
+                        {
+                          "x": 92,
+                          "y": 12
+                        },
+                        {
+                          "x": 100,
+                          "y": 12
+                        },
+                        {
+                          "x": 106,
+                          "y": 7
+                        },
+                        {
+                          "x": 127,
+                          "y": 4
+                        },
+                        {
+                          "x": 148,
+                          "y": 10
+                        },
+                        {
+                          "x": 172,
+                          "y": 3
+                        },
+                        {
+                          "x": 205,
+                          "y": 12
+                        },
+                        {
+                          "x": 220,
+                          "y": 9
+                        }
+                      ],
+                      "goal": 220,
+                      "max_ticks": 3600,
+                      "vehicle_label": "Traktor",
+                      "vehicle_kind": "wheeled",
+                      "coins": [
+                        {
+                          "x": 12,
+                          "y": 1.2,
+                          "value": 5
+                        },
+                        {
+                          "x": 23,
+                          "y": 1.2,
+                          "value": 5
+                        },
+                        {
+                          "x": 36,
+                          "y": 1.2,
+                          "value": 5
+                        },
+                        {
+                          "x": 47,
+                          "y": 1.2,
+                          "value": 5
+                        },
+                        {
+                          "x": 63,
+                          "y": 1.2,
+                          "value": 5
+                        },
+                        {
+                          "x": 82,
+                          "y": 1.2,
+                          "value": 5
+                        },
+                        {
+                          "x": 103,
+                          "y": 1.2,
+                          "value": 5
+                        },
+                        {
+                          "x": 127,
+                          "y": 1.2,
+                          "value": 5
+                        },
+                        {
+                          "x": 148,
+                          "y": 1.2,
+                          "value": 5
+                        },
+                        {
+                          "x": 169,
+                          "y": 1.2,
+                          "value": 5
+                        },
+                        {
+                          "x": 195,
+                          "y": 1.2,
+                          "value": 5
+                        },
+                        {
+                          "x": 211,
+                          "y": 1.2,
+                          "value": 5
+                        }
+                      ],
+                      "initial_coins": 30,
+                      "allow_upgrades": true
+                    }
+                  }
+                ],
+                "objectives": [
+                  {
+                    "type": "completed"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }
