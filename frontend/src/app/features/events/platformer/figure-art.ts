@@ -260,6 +260,11 @@ export class FigureArtist {
 
   private paintUmbrella(): void {
     const { context, colors } = this;
+    const authored = this.sprites.trimmed(this.look.umbrella, 2.0, 2.3);
+    if (authored) {
+      paintSprite(context, authored, .18, -.82);
+      return;
+    }
 
     context.save();
     context.translate(0.18, -0.9);
@@ -296,6 +301,11 @@ export class FigureArtist {
     context.globalAlpha *= 0.35;
     fillCircle(context, x, -0.42, 0.34);
     context.globalAlpha /= 0.35;
+    const authored = this.sprites.trimmed(this.look.lantern, .55, .4);
+    if (authored) {
+      paintSprite(context, authored, x, -.25);
+      return;
+    }
     context.strokeStyle = colors.ink;
     context.lineWidth = 0.05;
     context.beginPath();

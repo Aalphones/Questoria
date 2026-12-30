@@ -14,7 +14,7 @@ use PDOStatement;
 
 final readonly class Jobs
 {
-    public const IMAGE_ROLES = ['background', 'map', 'card', 'answer_image', 'icon', 'sprite'];
+    public const IMAGE_ROLES = ['background', 'map', 'card', 'answer_image', 'icon', 'sprite', 'prop'];
     // https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md plus lokaler deutscher Server
     private const KOKORO = [
         'martin', 'af_heart', 'af_alloy', 'af_aoede', 'af_bella', 'af_jessica', 'af_kore', 'af_nicole',
@@ -246,6 +246,7 @@ final readonly class Jobs
         $revision = $draft === null ? null : (int) $this->query('SELECT revision FROM drafts WHERE draft_id = ?', [$draft])->fetchColumn();
         $isAudio = in_array($args['type'], AudioJobs::TYPES, true);
         $input = $isAudio ? AudioJobs::input($args) : ['role' => $args['role'], 'prompt' => $args['prompt'], 'references' => $args['references'] ?? []];
+        $input += ImageSizing::input($args);
         if (!$isAudio && (isset($args['duration_seconds']) || isset($args['bpm']))) {
             throw new DraftError('invalid_audio_input', '/duration_seconds');
         }
@@ -435,6 +436,9 @@ final readonly class Jobs
         $types = array_unique($args['types']);
         $slots = implode(',', array_fill(0, count($types), '?'));
         $filter = ($args['without_references'] ?? false) ? " AND JSON_LENGTH(input, '$.references') = 0" : '';
+        if (!($args['image_sizes'] ?? false)) {
+            $filter .= " AND (j.type <> 'image' OR (JSON_EXTRACT(input, '$.render_size') IS NULL AND JSON_EXTRACT(input, '$.output_size') IS NULL AND JSON_UNQUOTE(JSON_EXTRACT(input, '$.role')) <> 'prop'))";
+        }
         $voices = array_values(array_intersect($args['speech_voices'] ?? [], [...self::ORPHEUS, ...self::KOKORO]));
         if (isset($args['speech_voices'])) {
             if (!$voices) {
@@ -495,6 +499,10 @@ final readonly class Jobs
                 if (($meta['draft_id'] ?? null) !== $job['draft_id'] || ($meta['prompt_ref'] ?? null) !== $job['job_id']
                     || !in_array($role, json_decode($row['roles'], true, flags: JSON_THROW_ON_ERROR), true)) {
                     throw new DraftError('not_found', '/asset_ids');
+                }
+                if ($job['type'] === 'image' && isset($input['output_size']) &&
+                    (($meta['width'] ?? null) !== $input['output_size']['width'] || ($meta['height'] ?? null) !== $input['output_size']['height'])) {
+                    throw new DraftError('invalid_image_size', '/asset_ids', hint: 'Die Bildausgabe entspricht nicht der beauftragten Zielgröße.');
                 }
             }
             if (in_array($job['type'], AudioJobs::TYPES, true)) {

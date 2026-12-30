@@ -4817,6 +4817,26 @@
           },
           "additionalProperties": false
         },
+        "umbrella": {
+          "type": "object",
+          "properties": {
+            "prop": {
+              "$ref": "#/$defs/relativeMedia"
+            }
+          },
+          "required": ["prop"],
+          "additionalProperties": false
+        },
+        "lantern": {
+          "type": "object",
+          "properties": {
+            "prop": {
+              "$ref": "#/$defs/relativeMedia"
+            }
+          },
+          "required": ["prop"],
+          "additionalProperties": false
+        },
         "companion": {
           "type": "object",
           "properties": {
@@ -20503,6 +20523,31 @@
         },
         "vehicle_asset_id": {
           "$ref": "#/$defs/file"
+        },
+        "vehicle_animation": {
+          "type": "object",
+          "properties": {
+            "run": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "properties": {"sprite": {"$ref": "#/$defs/relativeMedia"}},
+                "required": ["sprite"],
+                "additionalProperties": false
+              }
+            },
+            "jump": {
+              "type": "object",
+              "properties": {"sprite": {"$ref": "#/$defs/relativeMedia"}},
+              "required": ["sprite"],
+              "additionalProperties": false
+            },
+            "ground_anchor": {"type": "number", "minimum": 0.5, "maximum": 1}
+          },
+          "required": ["run"],
+          "additionalProperties": false
         },
         "background_asset_id": {
           "$ref": "#/$defs/file"

@@ -11,6 +11,7 @@ export const workflows = {
   answer_image: { graph: krea, role: 'answer', extension: 'png' },
   icon: { graph: krea, role: 'achievement', extension: 'png', cutout: true },
   sprite: { graph: krea, role: 'sprite', extension: 'png', cutout: true },
+  prop: { graph: krea, role: 'prop', extension: 'png', cutout: true },
 };
 
 // Referenzbilder verarbeitet nur Flux, ohne Vorlage gilt das Modell der Rolle.

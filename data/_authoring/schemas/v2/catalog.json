@@ -159,6 +159,8 @@
         "/look/segments": "Lückenlos von Spalte 0 bis zur letzten Spalte.",
         "/look/layers/*/background": "Asset-ID (background).",
         "/look/hero/idle/sprite": "Asset-ID (sprite).",
+        "/look/umbrella/prop": "Asset-ID (prop) des offenen Schirms, wird beim Gleiten gezeichnet.",
+        "/look/lantern/prop": "Asset-ID (prop) der geflickten Laterne, wird bei aktivem Licht gezeichnet.",
         "/look/tiles/thread/prop": "Asset-ID (prop)."
       }
     },
@@ -325,6 +327,7 @@
         "/events/*/config/scenery/*/sprite": "Runner: optionale geschützte Kulissen-Sprites, dekorativ ohne Kollision.",
         "/events/*/config/team_power": "Runner-Trupp: Zahl 0–200 oder typgebundene vorherige Heldenausgabe.",
         "/events/*/config/vehicle_asset_id": "hill_climb: transparentes seitliches Sprite des Gefährts oder Reittiers, Rolle sprite.",
+        "/events/*/config/vehicle_animation": "hill_climb: echte Lauf-/Radframes und optional ein Luftbild; gleicher Bildausschnitt und normierter Bodenkontakt ground_anchor.",
         "/events/*/config/background_asset_id": "hill_climb: optionale Hintergrundillustration der Rolle background."
       }
     },

@@ -93,7 +93,7 @@ function isLook(value: unknown): value is PlatformerLook {
     return false;
   }
 
-  const { hero = {}, companion, segments = [], layers = [], tiles = {} } = value;
+  const { hero = {}, companion, umbrella, lantern, segments = [], layers = [], tiles = {} } = value;
 
   if (!isRecord(hero) || !isRecord(tiles)) {
     return false;
@@ -104,6 +104,7 @@ function isLook(value: unknown): value is PlatformerLook {
 
   return (
     areImages(singleSprites, 'sprite') &&
+    areImages([umbrella, lantern].filter(prop => prop !== undefined), 'prop') &&
     areImages(run, 'sprite') &&
     (stride === undefined || (typeof stride === 'number' && stride > 0)) &&
     areImages(layers, 'background') &&

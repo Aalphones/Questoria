@@ -6,9 +6,16 @@ export class HillRenderer {
   private width=0;private height=0;
   private vehicle?:HTMLImageElement;
   private background?:HTMLImageElement;
+  private readonly runFrames:readonly HTMLImageElement[];
+  private readonly jumpFrame?:HTMLImageElement;
+  private readonly reducedMotion=typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   constructor(private readonly canvas:HTMLCanvasElement,private readonly config:HillConfig,asset:(id:string)=>string){
     const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Canvas nicht verfügbar');this.ctx=ctx;
-    if(config.vehicle_asset_id){this.vehicle=new Image();this.vehicle.src=asset(config.vehicle_asset_id);}
+    const img=(id:string):HTMLImageElement=>{const frame=new Image();frame.src=asset(id);return frame;};
+    this.runFrames=(config.vehicle_animation?.run??[]).map(frame=>img(frame.sprite));
+    const jump=config.vehicle_animation?.jump;
+    if(jump)this.jumpFrame=img(jump.sprite);
+    if(config.vehicle_asset_id)this.vehicle=img(config.vehicle_asset_id);
     if(config.background_asset_id){this.background=new Image();this.background.src=asset(config.background_asset_id);}
   }
   reset():void{this.cameraY=null;}
@@ -73,11 +80,22 @@ export class HillRenderer {
     }
     if(state.boost){ctx.strokeStyle='#ffe5ad';ctx.lineCap='round';for(let i=0;i<7;i++){const f=(state.ticks+i*7)%25/25,dx=(1+f*3)*px;ctx.globalAlpha=(1-f)*.8;ctx.lineWidth=px*.08*(1-f);ctx.beginPath();ctx.moveTo(sx(state.x)-dx,sy(state.y)+(i-3)*px*.18);ctx.lineTo(sx(state.x)-dx-px*.6,sy(state.y)+(i-3)*px*.18);ctx.stroke();}ctx.globalAlpha=1;}
     ctx.save();ctx.translate(sx(state.x),sy(state.y));ctx.rotate(-state.angle);ctx.scale(px,px);
-    if(this.vehicle?.complete&&this.vehicle.naturalWidth){
-      const image=this.vehicle,ratio=image.naturalWidth/image.naturalHeight;
-      const iw=Math.min(3.35,2.4*ratio),ih=iw/ratio;
-      const bob=this.config.vehicle_kind==='mount'&&state.grounded?Math.sin(state.wheel*1.8)*.075:0;
-      ctx.drawImage(image,-iw*.5,-ih+.95+bob,iw,ih);
+    const ready=(im:HTMLImageElement|undefined):im is HTMLImageElement=>!!im&&im.complete&&im.naturalWidth>0;
+    const baseImage=ready(this.vehicle)?this.vehicle:this.runFrames.find(ready);
+    if(baseImage){
+      let image=baseImage;
+      if(!this.reducedMotion){
+        if(!state.grounded&&ready(this.jumpFrame))image=this.jumpFrame;
+        else if(Math.abs(state.vx)>.12&&this.runFrames.length&&this.runFrames.every(ready)){
+          // Distance-based animation, so wheels and legs stop when the vehicle stops.
+          const phase=((state.wheel%(Math.PI*2))+(Math.PI*2))%(Math.PI*2);
+          image=this.runFrames[Math.min(this.runFrames.length-1,Math.floor(phase/(Math.PI*2)*this.runFrames.length))];
+        }
+      }
+      // Constant frame size and baseline from the authored idle canvas prevent flicker and floating feet.
+      const ratio=baseImage.naturalWidth/baseImage.naturalHeight,iw=Math.min(3.35,2.4*ratio),ih=iw/ratio;
+      const anchor=this.config.vehicle_animation?.ground_anchor??1;
+      ctx.drawImage(image,-iw*.5,.94-ih*anchor,iw,ih);
     }else if(this.config.vehicle_kind==='mount')this.mount(state);
     else this.tractor(state);
     ctx.restore();

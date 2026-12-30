@@ -958,6 +958,9 @@ export interface PlatformerLook {
     readonly jump?: PlatformerSprite;
   };
   readonly companion?: PlatformerSprite;
+  /** Echte freigestellte Atelier-Requisiten, statt gezeichneter Ersatzformen. */
+  readonly umbrella?: PlatformerProp;
+  readonly lantern?: PlatformerProp;
   /** Decken alle Spalten lückenlos ab. */
   readonly segments?: readonly {
     readonly from: number;

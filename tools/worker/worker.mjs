@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { connect, put, ToolError } from './connection.mjs';
-import { loadProfile, profileFile, RenderError, renderSize } from './profile.mjs';
+import { loadProfile, profileFile, RenderError, renderSize, outputSizeArgs } from './profile.mjs';
 import { scene } from './scene.mjs';
 import { audio, audioCapabilities, audioModels } from './audio.mjs';
 import { speechCapabilities } from './speech-capabilities.mjs';
@@ -80,7 +80,9 @@ async function image(call, job, dir, profile, report) {
   const workflow = await (await comfy('userdata/workflows%2F' + encodeURIComponent(graph.name) + '.json')).json();
   const prefix = renderPrefix(job.job_id, 'image');
   const file = join(dir, 'workflow.json');
-  const size = renderSize(profile, input.role);
+  const size = renderSize(profile, input.role, input.render_size);
+  const outputSizing = outputSizeArgs(input.output_size);
+  if (input.footprint && outputSizing.length) throw new RenderError('image_size');
   const configured = configure(workflow, input, 'Questoria/' + prefix, size, source);
   verify(configured, profile.max_pixels);
   const model = configured.definitions.subgraphs.flatMap(group => group.nodes)
@@ -106,7 +108,7 @@ async function image(call, job, dir, profile, report) {
   const transparent = join(dir, 'transparent.png');
   if (cutout) await run(python, [join(tools, 'cutout.py'), raw, '--out', transparent], options);
   const target = join(dir, 'image.' + extension);
-  await run(python, [join(tools, 'format_assets.py'), cutout ? transparent : raw, '--kind', role, '--out', target], options);
+  await run(python, [join(tools, 'format_assets.py'), cutout ? transparent : raw, '--kind', role, '--out', target, ...outputSizing], options);
   return { bytes: await readFile(target), role, extension, mime: 'image/' + extension, model: origin };
 }
 
@@ -160,7 +162,7 @@ async function deliver(call, job, { bytes, role, mime, extension, model, result,
 }
 
 async function processNext(call, type, profile, report, capability) {
-  const job = await call('claim_job', { types: [type], without_references: ['speech', 'music', 'sfx'].includes(type), ...(type === 'speech' ? {speech_voices: capability.voices} : {}), idempotency_key: randomUUID() });
+  const job = await call('claim_job', { types: [type], without_references: ['speech', 'music', 'sfx'].includes(type), ...(type === 'speech' ? {speech_voices: capability.voices} : {}), ...(type === 'image' ? {image_sizes: true} : {}), idempotency_key: randomUUID() });
   if (!job.job_id) return;
   let dir;
   let step = 'generation';
@@ -252,7 +254,7 @@ async function main() {
         platform: ['win32', 'linux', 'darwin'].includes(process.platform) ? process.platform : 'other',
         types: ['scene_compile', ...(availableSpeech.voices.length ? ['speech'] : []), 'image', ...Object.keys(availableAudio)],
         models: ['Krea2', 'Flux2', ...availableSpeech.models, 'scene', ...Object.keys(availableAudio).map(type => audioModels[type])],
-        reference_images: true, alpha: true,
+        reference_images: true, alpha: true, image_sizes: true,
         ...audioStates,
         speech_voices: availableSpeech.voices,
         ...event,

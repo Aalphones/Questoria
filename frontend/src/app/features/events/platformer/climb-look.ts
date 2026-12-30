@@ -33,6 +33,8 @@ export interface HeroUrls {
 export interface ClimbLook {
   readonly hero: HeroUrls;
   readonly companion: string | null;
+  readonly umbrella?: string | null;
+  readonly lantern?: string | null;
   readonly segments: readonly ClimbSegment[];
   /** Die hinterste zuerst. */
   readonly layers: readonly string[];
@@ -45,7 +47,7 @@ export function climbLook(
   look: PlatformerLook | undefined,
   urlOf: (assetId: string) => string,
 ): ClimbLook {
-  const { hero, companion, segments = [], layers = [], tiles = {} } = look ?? {};
+  const { hero, companion, umbrella, lantern, segments = [], layers = [], tiles = {} } = look ?? {};
   const optionalUrl = (assetId: string | undefined): string | null =>
     assetId === undefined ? null : urlOf(assetId);
   const tileUrls = Object.entries(tiles).map(
@@ -63,6 +65,8 @@ export function climbLook(
       jump: optionalUrl(hero?.jump?.sprite),
     },
     companion: optionalUrl(companion?.sprite),
+    umbrella: optionalUrl(umbrella?.prop),
+    lantern: optionalUrl(lantern?.prop),
     segments: segments.map(({ from, to, name, facade }: LookSegment) => ({
       from,
       to,
@@ -77,8 +81,8 @@ export function climbLook(
 }
 
 /** Alles, was schon im ersten Bild zu sehen sein kann. Fassaden kommen nach Entfernung dazu. */
-export function firstImageUrls({ hero, companion, layers, tiles }: ClimbLook): readonly string[] {
-  return [hero.idle, ...hero.run, hero.jump, companion, ...layers, ...tiles.values()].filter(
+export function firstImageUrls({ hero, companion, umbrella, lantern, layers, tiles }: ClimbLook): readonly string[] {
+  return [hero.idle, ...hero.run, hero.jump, companion, umbrella ?? null, lantern ?? null, ...layers, ...tiles.values()].filter(
     (url: string | null): url is string => url !== null,
   );
 }

@@ -14,7 +14,9 @@ Abweichungen stehen in `tools/worker/render-profile.json` (nicht in Git), jeder 
 
 Trägt ein Bildauftrag `footprint` (Stadtbild, Rolle `sprite`), läuft statt Freistellen und Figurenformat [`city_sprite.py`](../../data/_authoring/image-tools/city_sprite.py): Das Medium ist ein WebP mit `sprite_base` in seinen Angaben. Besteht das Rohbild die Vorprüfung nicht, scheitert der Auftrag ohne neuen Versuch mit dem Grund im Fehlertext.
 
-`paused: true` hält neue Aufträge an, der laufende wird fertig. `max_pixels` lässt sich nur senken, größere Wunschgrößen verkleinert der Worker passend. Sizes heißen wie die Rollen im Auftrag: `background`, `map`, `card`, `answer_image`, `icon`, `sprite`. Bei einer ungültigen Datei holt der Worker keine Aufträge.
+`paused: true` hält neue Aufträge an, der laufende wird fertig. `max_pixels` lässt sich nur senken, größere Wunschgrößen verkleinert der Worker passend. Sizes heißen wie die Rollen im Auftrag: `background`, `map`, `card`, `answer_image`, `icon`, `sprite`, `prop`. Bei einer ungültigen Datei holt der Worker keine Aufträge.
+
+Kleine Requisiten (`prop`, freigestellt) und einzelne Bilder dürfen optional `render_size: {"width":512,"height":512}` und unabhängig davon `output_size: {"width":256,"height":256}` im Bildauftrag tragen. Ohne Vorgabe bleibt das Rollenprofil erhalten. Die native Größe wird auf 16-Pixel-Raster gerundet und durch die unveränderliche Grenze 2.000.000 Pixel bzw. das kleinere lokale Limit begrenzt. Die Zielgröße wird erst nach dem Freistellen mittels LANCZOS eingepasst (kein Verzerren). Ausgabemaße dürfen nicht mit Stadt-`footprint` kombiniert werden. Server weist falsche Ausgabemaße zurück. Alte Worker können solche Aufträge und neue `prop`-Aufträge nicht übernehmen; neue Worker melden `image_sizes: true` beim Claim. Server zuerst aktualisieren, anschließend Worker. Keine GPU-Probe erforderlich, bis der Rechner wirklich frei ist.
 
 ## Einrichtung unter Windows
 

@@ -11,6 +11,7 @@ export interface HillConfig {
   readonly initial_coins?:number;
   readonly max_ticks?:number;
   readonly vehicle_asset_id?:string;
+  readonly vehicle_animation?:{readonly run:readonly {readonly sprite:string}[];readonly jump?:{readonly sprite:string};readonly ground_anchor?:number;};
   readonly background_asset_id?:string;
   readonly vehicle_label?:string;
   readonly vehicle_kind?:'wheeled'|'mount';
@@ -57,6 +58,12 @@ const int=(v:unknown,min:number,max:number):v is number=>finite(v,min,max)&&Numb
 function record(v:unknown):v is Record<string,unknown>{return !!v&&typeof v==='object'&&!Array.isArray(v);}
 function part(v:unknown):v is HillPart{return v==='engine'||v==='tires'||v==='nitro';}
 function asset(v:unknown):boolean{return v===undefined||typeof v==='string'&&v.length>0&&v.length<=200;}
+function animation(v:unknown):boolean {
+  if(v===undefined)return true;
+  const frame=(f:unknown):boolean=>record(f)&&typeof f['sprite']==='string'&&asset(f['sprite'])&&Object.keys(f).length===1;
+  return record(v)&&Object.keys(v).every(k=>['run','jump','ground_anchor'].includes(k))&&Array.isArray(v['run'])&&v['run'].length>=1&&v['run'].length<=12&&v['run'].every(frame)&&
+    (v['jump']===undefined||frame(v['jump']))&&(v['ground_anchor']===undefined||finite(v['ground_anchor'],.5,1));
+}
 export function isHillGarage(raw:unknown):raw is HillGarage {
   return record(raw)&&Object.keys(raw).length===4&&Object.keys(raw).every(k=>['coins','engine','tires','nitro'].includes(k))&&int(raw['coins'],0,HILL_MAX_COINS)&&int(raw['engine'],0,HILL_MAX_LEVEL)&&int(raw['tires'],0,HILL_MAX_LEVEL)&&int(raw['nitro'],0,HILL_MAX_LEVEL);
 }
@@ -67,7 +74,7 @@ export function isHillConfig(raw:unknown):raw is HillConfig {
     !finite(raw['goal'],20,2000)||!Array.isArray(raw['track'])||raw['track'].length<2||raw['track'].length>128||
     (raw['initial_coins']!==undefined&&!int(raw['initial_coins'],0,HILL_MAX_COINS))||
     (raw['max_ticks']!==undefined&&!int(raw['max_ticks'],600,10800))||
-    !asset(raw['vehicle_asset_id'])||!asset(raw['background_asset_id'])||
+    !asset(raw['vehicle_asset_id'])||!asset(raw['background_asset_id'])||!animation(raw['vehicle_animation'])||
     !optionalLabel(raw['vehicle_label'])||!optionalLabel(raw['gas_label'])||!optionalLabel(raw['boost_label'])||
     raw['mode']!==undefined&&raw['mode']!=='distance'&&raw['mode']!=='endless'||
     raw['vehicle_kind']!==undefined&&raw['vehicle_kind']!=='wheeled'&&raw['vehicle_kind']!=='mount'||

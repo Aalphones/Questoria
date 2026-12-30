@@ -2394,6 +2394,8 @@ keine physische Geräte-/Performance-Abnahme in dieser ersten Fassung.
 
 ### Bergfahrt (hill_climb, V2)
 
+Optional `vehicle_animation.run` mit bis zu zwölf echten Sprite-Frames, optional `jump` und `ground_anchor` (0,5–1). Gleiche Bildfläche je Frame, Bodenanker entspricht der sichtbaren Rad-/Hufkante am Standbild. Animation folgt der Strecke, nicht einer unabhängigen flackernden Skalierung.
+
 Seitliche 2D-Fahrmechanik für Fahrzeuge oder Reittiere. `track` definiert
 aufsteigende Stützpunkte `{x,y}` in Metern, Start x=0, Ziel `goal` muss
 erreichbar sein. `coins` definieren Position, Höhe relativ zum Gelände und

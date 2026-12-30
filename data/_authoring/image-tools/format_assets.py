@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import argparse
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from pathlib import Path
 
@@ -134,8 +134,10 @@ def fit_into_canvas(image: Image.Image, target_width: int, target_height: int) -
     return canvas
 
 
-def convert_image(source_path: Path, target_path: Path, kind: AssetKind) -> None:
+def convert_image(source_path: Path, target_path: Path, kind: AssetKind, size: tuple[int, int] | None = None) -> None:
     target_format = TARGET_FORMATS[kind]
+    if size is not None:
+        target_format = replace(target_format, width=size[0], height=size[1])
 
     with Image.open(source_path) as opened:
         image = opened.convert("RGBA" if target_format.keep_alpha else "RGB")
@@ -175,7 +177,14 @@ def main() -> int:
     parser.add_argument("--out", type=Path, help="Zieldatei (nur bei genau einer Quelle)")
     parser.add_argument("--out-dir", type=Path, help="Zielordner, Dateiname bleibt, Endung wird angepasst")
     parser.add_argument("--kind", type=AssetKind, choices=list(AssetKind), help="Typ erzwingen statt ableiten")
+    parser.add_argument("--width", type=int, help="optionale endgültige Breite")
+    parser.add_argument("--height", type=int, help="optionale endgültige Höhe")
     arguments = parser.parse_args()
+    size = None
+    if arguments.width is not None or arguments.height is not None:
+        if arguments.width is None or arguments.height is None or not 64 <= arguments.width <= 4096 or not 64 <= arguments.height <= 4096 or arguments.width * arguments.height > 4194304:
+            parser.error("Breite/Höhe zusammen 64–4096, höchstens 4.194.304 Ausgabepixel")
+        size = (arguments.width, arguments.height)
 
     if arguments.out is None and arguments.out_dir is None:
         parser.error("--out oder --out-dir angeben")
@@ -196,7 +205,7 @@ def main() -> int:
         else:
             target_path = build_target_path(source_path, arguments.out_dir, kind)
 
-        convert_image(source_path, target_path, kind)
+        convert_image(source_path, target_path, kind, size)
 
     return 0
 

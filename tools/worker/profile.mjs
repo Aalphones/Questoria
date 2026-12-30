@@ -19,6 +19,7 @@ const defaults = {
     answer_image: [1024, 1024],
     icon: [1024, 1024],
     sprite: [1040, 1568],
+    prop: [1024, 1024],
   },
 };
 
@@ -60,11 +61,23 @@ export async function loadProfile() {
 }
 
 // Die Größe, die ComfyUI wirklich rendert. Zielformate entstehen erst danach durch Zuschnitt und Skalierung.
-export function renderSize(profile, role) {
-  let [width, height] = profile.sizes[role].map(edge => Math.ceil(edge / raster) * raster);
+export function renderSize(profile, role, requested) {
+  const edges = requested === undefined ? profile.sizes[role] : [requested?.width, requested?.height];
+  if (!Array.isArray(edges) || edges.length !== 2 || !edges.every(edge => Number.isInteger(edge) && edge >= (requested === undefined ? 256 : 512) && edge <= 4096)) throw new RenderError('image_size');
+  let [width, height] = edges.map(edge => Math.ceil(edge / raster) * raster);
+  if (requested !== undefined && width * height > pixelCeiling) throw new RenderError('image_size');
   if (width * height > profile.max_pixels) {
     const scale = Math.sqrt(profile.max_pixels / (width * height));
     [width, height] = [width, height].map(edge => Math.floor(edge * scale / raster) * raster);
   }
   return { width, height };
+}
+
+
+/** Individuelle Ausgabegröße wird erst nach dem Rendern angewendet. */
+export function outputSizeArgs(requested) {
+  if (requested === undefined) return [];
+  const {width,height} = requested ?? {};
+  if (![width,height].every(edge => Number.isInteger(edge) && edge >= 64 && edge <= 4096) || width*height > 4194304) throw new RenderError('image_size');
+  return ['--width',String(width),'--height',String(height)];
 }
