@@ -1,3 +1,4 @@
+import {validProjectileVisual,shotVisual,validShotVisual,type ProjectileVisual} from './projectile-visuals';
 import type {StrategyCampaign} from './campaign';
 import {advanceOpponentLocal, applyOpponentLocal, initialOpponentLocal, readOpponentLocal, type OpponentLocalState} from './opponent-local';
 import {advanceOpponent, initialOpponent, isOpponentConfig, opponentTrade, readOpponent, type OpponentConfig, type OpponentState, type OpponentTradeCommand} from './opponent';
@@ -26,7 +27,7 @@ export interface StrategyBuilding {
 }
 export interface StrategyUnit {
   id: string; label: string; health: number; move_ticks: number; damage: number; range: number;
-  attack_ticks: number; projectile_ticks: number; costs: Material[]; train_ticks: number; sprite_asset_id?: string; requires_research?: string[]; requires_era?:string;
+  attack_ticks: number; projectile_ticks: number; projectile_visual?:ProjectileVisual; costs: Material[]; train_ticks: number; sprite_asset_id?: string; requires_research?: string[]; requires_era?:string;
 }
 export interface StrategyResearch {
   id:string; label:string; description?:string; sprite_asset_id?:string;
@@ -53,7 +54,7 @@ export interface Troop {
 }
 export type Bolt=DataObject & {
   id: number; fromX: number; fromY: number; toX: number; toY: number;
-  target: string; damage: number; launched: number; arrives: number; source?:string; side: 'player' | 'enemy'; splashRadius?:number; splashDamage?:number; friendlyFire?:boolean;
+  target: string; damage: number; launched: number; arrives: number; source?:string; visualType?:string; visualActor?:string; side: 'player' | 'enemy'; splashRadius?:number; splashDamage?:number; friendlyFire?:boolean;
 }
 export type RecordedCommand = Command & { tick: number };
 export interface StrategyState {
@@ -98,7 +99,7 @@ export function isStrategyConfig(value: unknown): value is StrategyConfig {
   if (!rows<StrategyResource>(c.resources,1,6,r=>authoredId(r.id)&&text(r.label)&&integer(r.capacity,1,100000)&&integer(r.initial,0,r.capacity))||!unique(c.resources)) return false;
   const material=(m:Material)=>id(m.resource_id)&&c.resources.some(r=>r.id===m.resource_id)&&integer(m.amount,1,100000);
   const costs=(v:unknown)=>rows<Material>(v,0,6,material)&&aggregate(v)!==null;
-  if (!rows<StrategyUnit>(c.units,c.management||c.operations?0:1,12,u=>authoredId(u.id)&&text(u.label)&&asset(u.sprite_asset_id)&&integer(u.health,1,10000)&&integer(u.move_ticks,1,200)&&integer(u.damage,1,1000)&&integer(u.range,1,8)&&integer(u.attack_ticks,1,200)&&integer(u.projectile_ticks,1,100)&&costs(u.costs)&&integer(u.train_ticks,1,1200))||!unique(c.units)) return false;
+  if (!rows<StrategyUnit>(c.units,c.management||c.operations?0:1,12,u=>authoredId(u.id)&&text(u.label)&&asset(u.sprite_asset_id)&&integer(u.health,1,10000)&&integer(u.move_ticks,1,200)&&integer(u.damage,1,1000)&&integer(u.range,1,8)&&integer(u.attack_ticks,1,200)&&integer(u.projectile_ticks,1,100)&&validProjectileVisual(u.projectile_visual)&&costs(u.costs)&&integer(u.train_ticks,1,1200))||!unique(c.units)) return false;
   if (!rows<StrategyBuilding>(c.buildings,1,12,b=>authoredId(b.id)&&text(b.label)&&asset(b.sprite_asset_id)&&integer(b.width,1,5)&&integer(b.height,1,5)&&integer(b.health,1,10000)&&integer(b.build_ticks,1,1200)&&costs(b.costs)&&(b.produces===undefined?b.interval_ticks===undefined:obj(b.produces)&&material(b.produces)&&integer(b.interval_ticks,1,1200))&&(b.trains===undefined||Array.isArray(b.trains)&&b.trains.length<=12&&new Set(b.trains).size===b.trains.length&&b.trains.every(t=>c.units.some(u=>u.id===t))))||!unique(c.buildings)) return false;
   if(!isTerrainConfig(c))return false;
   const spawn=(s:StrategySpawn)=>authoredId(s.id)&&side(s.side)&&onMap(c,s);
@@ -342,7 +343,7 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
     const target=c.terrain?.combat?targets.find(e=>rangeTo(e)<=d.range&&terrainCanAttack(c,s,u,e)):targets[0];
     if(target&&rangeTo(target)<=d.range){
       if(armed&&u.attackReady<=s.tick&&s.bolts.length<100){
-        const bolt:Bolt={id:s.nextId++,side:u.side,...(s.development?{source:u.id}:{}),fromX:u.x,fromY:u.y,toX:target.x,toY:target.y,target:target.id,damage:c.terrain?terrainDamage(c,u,target,unitDamage(c,s,u),s):unitDamage(c,s,u),launched:s.tick,arrives:s.tick+d.projectile_ticks};
+        const bolt:Bolt={id:s.nextId++,side:u.side,...(s.development?{source:u.id}:{}),...shotVisual(d.projectile_visual,'unit',u.type,u.id),fromX:u.x,fromY:u.y,toX:target.x,toY:target.y,target:target.id,damage:c.terrain?terrainDamage(c,u,target,unitDamage(c,s,u),s):unitDamage(c,s,u),launched:s.tick,arrives:s.tick+d.projectile_ticks};
         shotAmmo(c,u,bolt);s.bolts.push(bolt);
         u.attackReady=s.tick+d.attack_ticks;
       }
@@ -385,8 +386,8 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
   else if(s.tick>=c.duration_ticks)s.phase='lost';
   return s;
 }
-export function strategyBatch(c:StrategyConfig,s:StrategyState,steps=5):StrategyState {
-  for(let i=0;i<steps&&s.phase==='active';i++)s=advanceStrategy(c,s);
+export function strategyBatch(c:StrategyConfig,s:StrategyState,steps=5,observe?:(state:StrategyState)=>void):StrategyState {
+  for(let i=0;i<steps&&s.phase==='active';i++){s=advanceStrategy(c,s);observe?.(s);}
   return s;
 }
 /** Full state is versioned; only a verified exact definition may be resumed. */
@@ -437,7 +438,7 @@ export function readStrategySnapshot(value:unknown,c?:StrategyConfig):StrategySt
           u.waypointOrder.points.length>=1&&u.waypointOrder.points.length<=8&&integer(u.waypointOrder.next,0,u.waypointOrder.points.length-1)&&
           u.waypointOrder.points.every(p=>obj(p)&&integer(p.x,0,19)&&integer(p.y,0,19)&&(p.level===undefined||p.level===0||p.level===1)))))||
        v.structures.length+v.troops.length>MAX_ENTITIES||!unique([...v.structures,...v.troops])||
-       !rows<Bolt>(v.bolts,0,100,b=>integer(b.id,1,1000000)&&side(b.side)&&id(b.target)&&(b.source===undefined||id(b.source))&&integer(b.damage,1,1000)&&[b.fromX,b.fromY,b.toX,b.toY].every(n=>integer(n,0,19))&&integer(b.launched,0,v.tick)&&integer(b.arrives,v.tick+1,6100)&&(b.splashRadius===undefined?b.splashDamage===undefined&&b.friendlyFire===undefined:integer(b.splashRadius,1,3)&&integer(b.splashDamage,1,1000)&&typeof b.friendlyFire==='boolean')))return null;
+       !rows<Bolt>(v.bolts,0,100,b=>validShotVisual(c,b)&&integer(b.id,1,1000000)&&side(b.side)&&id(b.target)&&(b.source===undefined||id(b.source))&&integer(b.damage,1,1000)&&[b.fromX,b.fromY,b.toX,b.toY].every(n=>integer(n,0,19))&&integer(b.launched,0,v.tick)&&integer(b.arrives,v.tick+1,6100)&&(b.splashRadius===undefined?b.splashDamage===undefined&&b.friendlyFire===undefined:integer(b.splashRadius,1,3)&&integer(b.splashDamage,1,1000)&&typeof b.friendlyFire==='boolean')))return null;
     if(v.troops.some(u=>u.embarkedOn!==undefined&&(!v.troops.some(a=>a.id===u.embarkedOn&&a.id!==u.id&&a.side===u.side&&!a.embarkedOn&&a.x===u.x&&a.y===u.y)||u.waypointOrder!==undefined)))return null;
     if(c&&(v.definition!==c.id||v.tick>c.duration_ticks||Object.keys(v.resources).length!==c.resources.length||!c.resources.every(r=>Object.hasOwn(v.resources,r.id)&&v.resources[r.id]<=r.capacity)||!v.structures.every(b=>c.buildings.some(d=>d.id===b.type)&&onMap(c,b)&&(!b.training||c.units.some(d=>d.id===b.training)))||!v.troops.every(u=>c.units.some(d=>d.id===u.type)&&onMap(c,u))))return null;
     return v;

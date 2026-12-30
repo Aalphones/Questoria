@@ -532,11 +532,14 @@ final class SavegameValidator
             if ($carrier === null || isset($carrier['embarkedOn']) || $carrier['side'] !== $u['side'] || $carrier['x'] !== $u['x'] || $carrier['y'] !== $u['y']) { $fail(); }
         }
         foreach ($value['bolts'] as $bolt) {
-            if (!is_array($bolt) || array_diff(array_keys($bolt), ['id', 'side', 'source', 'fromX', 'fromY', 'toX', 'toY', 'target', 'damage', 'launched', 'arrives', 'splashRadius', 'splashDamage', 'friendlyFire']) !== []
+            if (!is_array($bolt) || array_diff(array_keys($bolt), ['id', 'side', 'source', 'fromX', 'fromY', 'toX', 'toY', 'target', 'damage', 'launched', 'arrives', 'visualType', 'visualActor', 'splashRadius', 'splashDamage', 'friendlyFire']) !== []
                 || !$int($bolt['id'] ?? null, 1, 1000000) || !in_array($bolt['side'] ?? '', ['player', 'enemy'], true) || !$id($bolt['target'] ?? null)
                 || (array_key_exists('source', $bolt) && !$id($bolt['source'])) || !$int($bolt['damage'] ?? null, 1, 1000)
                 || !array_all(['fromX', 'fromY', 'toX', 'toY'], static fn (string $axis): bool => $int($bolt[$axis] ?? null, 0, 19))
                 || !$int($bolt['launched'] ?? null, 0, $value['tick']) || !$int($bolt['arrives'] ?? null, $value['tick'] + 1, 6100)) { $fail(); }
+            if (array_key_exists('visualType', $bolt) || array_key_exists('visualActor', $bolt)) {
+                if (!is_string($bolt['visualType'] ?? null) || preg_match('/^(unit|tower):[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/D', $bolt['visualType']) !== 1 || !$id($bolt['visualActor'] ?? null)) { $fail(); }
+            }
             if (array_key_exists('splashRadius', $bolt)) {
                 if (!$int($bolt['splashRadius'], 1, 3) || !$int($bolt['splashDamage'] ?? null, 1, 1000) || !is_bool($bolt['friendlyFire'] ?? null)) { $fail(); }
             } elseif (array_key_exists('splashDamage', $bolt) || array_key_exists('friendlyFire', $bolt)) { $fail(); }

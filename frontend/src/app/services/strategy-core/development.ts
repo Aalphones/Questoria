@@ -1,3 +1,4 @@
+import {validAbilityAreaVisual,type AbilityAreaVisual} from './projectile-visuals';
 import {canWork} from './economy';
 import {campaignSeed,validCampaignConfig,type CampaignConfig,type StrategyCampaign} from './campaign';
 import type {Material} from '../../models/economy.types';
@@ -21,7 +22,7 @@ export type AdvancedCommand =
 export interface Era {id:string;label:string}
 export interface FactionProfile {id:string;label:string;start_era?:string;end_era?:string;research?:string[];buildings?:string[];units?:string[];parallel?:number;queue?:number;damage_percent?:number}
 export interface Modernization {id:string;label:string;kind:'building'|'unit';from:string;to?:string;mode:'automatic'|'paid'|'new_only'|'appearance';requires_research?:string[];requires_era?:string;costs?:Material[];sprite_asset_id?:string}
-export interface AbilityDef {area_radius?:number;id:string;label:string;unit:string;target:'enemy'|'ally'|'self';effect:'damage'|'heal'|'shield'|'slow';amount:number;range:number;cooldown_ticks:number;duration_ticks?:number;costs:Material[];requires_research?:string[];talent?:string;auto?:boolean;stacking?:'refresh'|'replace'|'add';sprite_asset_id?:string}
+export interface AbilityDef {area_radius?:number;visual?:AbilityAreaVisual;id:string;label:string;unit:string;target:'enemy'|'ally'|'self';effect:'damage'|'heal'|'shield'|'slow';amount:number;range:number;cooldown_ticks:number;duration_ticks?:number;costs:Material[];requires_research?:string[];talent?:string;auto?:boolean;stacking?:'refresh'|'replace'|'add';sprite_asset_id?:string}
 export interface Talent {id:string;label:string;level:number;damage_bonus?:number;ability?:string}
 export interface HeroDef {unit:string;thresholds:number[];xp_hit:number;xp_kill:number;talents:Talent[]}
 export interface HeroLoot {id:string;label:string;x:number;y:number;xp:number;damage_bonus?:number;equipment?:string;sprite_asset_id?:string}
@@ -102,7 +103,7 @@ export function isDevelopmentConfig(c:StrategyConfig):boolean{
  if(d.abilities!==undefined&&(!array<AbilityDef>(d.abilities,24,a=>ident(a.id)&&str(a.label)&&unit(a.unit)&&['enemy','ally','self'].includes(a.target)&&
    ['damage','heal','shield','slow'].includes(a.effect)&&int(a.amount,1,a.effect==='slow'?90:1000)&&int(a.range,0,12)&&int(a.cooldown_ticks,1,1200)&&
    (a.effect==='shield'||a.effect==='slow'?int(a.duration_ticks,1,1200):a.duration_ticks===undefined)&&costs(a.costs)&&list(a.requires_research,12,tech)&&
-   (a.talent===undefined||ident(a.talent))&&(a.auto===undefined||typeof a.auto==='boolean')&&(a.area_radius===undefined||int(a.area_radius,1,5)&&a.target!=='self'&&!a.auto)&&(a.stacking===undefined||['refresh','replace','add'].includes(a.stacking)&&(a.effect==='shield'||a.effect==='slow'))&&image(a.sprite_asset_id))||!unique(d.abilities)))return false;
+   (a.talent===undefined||ident(a.talent))&&(a.auto===undefined||typeof a.auto==='boolean')&&(a.area_radius===undefined||int(a.area_radius,1,5)&&a.target!=='self'&&!a.auto)&&(a.visual===undefined||a.area_radius!==undefined&&validAbilityAreaVisual(a.visual))&&(a.stacking===undefined||['refresh','replace','add'].includes(a.stacking)&&(a.effect==='shield'||a.effect==='slow'))&&image(a.sprite_asset_id))||!unique(d.abilities)))return false;
  if(d.heroes!==undefined&&(!array<HeroDef>(d.heroes,12,h=>unit(h.unit)&&Array.isArray(h.thresholds)&&h.thresholds.length<=8&&h.thresholds.every((t,i)=>int(t,1,1e6)&&(i===0||t>h.thresholds[i-1]))&&int(h.xp_hit,0,1000)&&int(h.xp_kill,0,10000)&&
    array<Talent>(h.talents,16,t=>ident(t.id)&&str(t.label)&&int(t.level,2,h.thresholds.length+1)&&(t.damage_bonus===undefined||int(t.damage_bonus,1,100))&&(t.ability===undefined||d.abilities?.some(a=>a.id===t.ability&&a.unit===h.unit)===true))&&unique(h.talents))||new Set(d.heroes.map(h=>h.unit)).size!==d.heroes.length))return false;
  if(d.abilities?.some(a=>a.talent&&!d.heroes?.some(h=>h.unit===a.unit&&h.talents.some(t=>t.id===a.talent))))return false;

@@ -9149,6 +9149,7 @@
         "Optional civic: cycle_ticks, housing mit Gebäudetyp, Bewohnerkapazität und Bedarf je Einwohner, currency und begrenzte Marktangebote (import/export) mit lokalen Lagerwaren, Preis und Loskontingent. Ziel population zählt tatsächliche Einwohner. civic_lab kombiniert echte Lieferwege, Verkauf, Einkauf und Wachstum.",
         "Optional economy: echte Arbeitskräfte, gestufter lokaler Bedarf, Dienste, Abgaben, Unterhalt, begrenzte Handelspartner mit Bestand/Kasse und Preisgrenzen. logistics.plans schrittweise Rundfahrt (reserve, wait_ticks), track_production erfasst fertiggestellte Mengen. economy_lab demonstriert den integrierten Aufbau.",
         "Optional terrain: Rasteroberflächen, Höhe, Baugrund und Tunnel; Land/Wasser/Luft/Untergrund, bidirektionale passages. Fortifications je Gebäudetyp: Mauer, Tor, Rampe, Turm, Brücke; Mauerlinie atomar, Reparatur, optionale Turmbesatzung, getrennte begehbare Oberseiten. crossing_lab zeigt alle Bewegungsarten und die Brücke. Tordurchgang beeinflusst lokale Warenwege.",
+        "Optionale reine VFX je units[].projectile_visual und terrain.fortifications[].weapon.projectile_visual: style arrow/lob (elliptische Kurve), straight, beam, pulse oder melee (Figur bewegt sich, kein Geschoss). Freie Sprite-/SFX-IDs, trail glow/lightning, spin, returns (nur optisch), area ring/lightning/burst mit Radius/Warnzeit/Dauer. Schaden, Treffer, Flugzeit und Sichtregeln bleiben unabhängig. Bei fehlendem Sprite nur Licht-Effekte; melee hat kein Geschoss-Sprite.",
         "Optional opponent: ausschließlich Solo-Gegner-KI mit eigenem Ressourcenkonto, echten gemeinsamen Bau-/Ausbildungs-/Forschungs-/Bewegungsbefehlen, Wiederaufbau, Prioritäten, Reserven und Reaktionsintervall; authorierte Marktangebote nutzen reale Partnervorräte. Kein Multiplayer. opponent_lab ist kurze Überlebensprobe.",
         "management optional v2: Geld in Cent, Zeit in gemeinsamen 50-ms-Ticks; keine Kampf-/Forschungspflicht. profiles definieren Bedürfnisse und Präferenzen, arrivals Gruppengröße/Ankunft, offers Standort/Treffpunkt, Kapazität/Schalter, Kosten, Ticket und Prozessschritte. Semantische Prüfung und grafisches Stations-/Kassenpanel; Management-Ziel served/revenue/arrived/contracts/satisfaction.",
         "Optionales management.analytics: Zeitfenster/Nachfrage, frei kaufbare Werbekampagnen, Reputation, 24 rollierende Perioden und statistischer Ankunfts-Rückstau nur für nicht reservierte, noch nicht zugelassene Gruppen. Aktive Gäste und Buchungen behalten Identität.",
@@ -9263,6 +9264,7 @@
                           "range": 3,
                           "attack_ticks": 12,
                           "projectile_ticks": 6,
+                          "projectile_visual": {"style": "arrow", "trail": "glow"},
                           "costs": [
                             {
                               "resource_id": "supply",
@@ -9280,6 +9282,7 @@
                           "range": 1,
                           "attack_ticks": 20,
                           "projectile_ticks": 4,
+                          "projectile_visual": {"style": "lob", "trail": "lightning", "spin": true, "returns": true, "area": {"style": "lightning", "radius": 1, "warning_ticks": 2, "duration_ms": 400}},
                           "costs": [],
                           "train_ticks": 25
                         }

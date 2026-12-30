@@ -22,9 +22,9 @@ export function actionsLeft(c:StrategyConfig,s:StrategyState):number{
 export function atPlanningTick(c:StrategyConfig,s:StrategyState):boolean{
   return c.flow?.mode!=='turn_based'||s.tick%c.flow.ticks_per_round===0;
 }
-export function nextWorldRound(c:StrategyConfig,s:StrategyState):StrategyState{
+export function nextWorldRound(c:StrategyConfig,s:StrategyState,observe?:(state:StrategyState)=>void):StrategyState{
   if(c.flow?.mode!=='turn_based'||s.phase!=='active'||!atPlanningTick(c,s))return s;
-  return strategyBatch(c,s,Math.min(c.flow.ticks_per_round,c.duration_ticks-s.tick));
+  return strategyBatch(c,s,Math.min(c.flow.ticks_per_round,c.duration_ticks-s.tick),observe);
 }
 /** Only the existing deterministic primitives change the game. UI, wall time and camera cannot change progress. */
 export function strategyCursor(raw:string):number{

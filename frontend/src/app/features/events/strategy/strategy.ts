@@ -1,4 +1,7 @@
 import {shellDisclosure} from './strategy-shell-state';
+import {ProjectilePresentation,collectProjectileBatch,type ProjectileBatch} from './projectile-presentation';
+import type {AbilityAreaVisual} from '../../../services/strategy-core/projectile-visuals';
+import {GameSound} from '../../../services/game-sound.service';
 import {campaignFor,type StrategyCampaign} from '../../../services/strategy-core/campaign';
 import {managementAdapter} from '../../../services/strategy-core/management-adapter';
 import {ManagementPanel} from './management/management-panel';
@@ -37,7 +40,7 @@ import { StagePause } from '../../episode/stage-pause';
 @Component({
   selector: 'qst-strategy',imports:[OperationsPanel,ManagementPanel,ManagementMap],
   templateUrl: './strategy.html',
-  styleUrls: ['./strategy.scss','./strategy-board.scss','./strategy-mobile.scss','./strategy-research.scss','./strategy-logistics.scss','./strategy-civic.scss','./strategy-economy.scss','./strategy-development.scss','./strategy-terrain.scss','./strategy-controls.scss'],
+  styleUrls: ['./strategy.scss','./strategy-board.scss','./strategy-mobile.scss','./strategy-research.scss','./strategy-logistics.scss','./strategy-civic.scss','./strategy-economy.scss','./strategy-development.scss','./strategy-terrain.scss','./strategy-controls.scss','./strategy-projectile.scss'],
   host: { class: 'episode-stage-fill' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -166,7 +169,14 @@ export class Strategy {
   private readonly board = viewChild.required<ElementRef<HTMLElement>>('board');
   protected readonly canRetry = signal(false);
   protected readonly hits = signal<ReadonlySet<string>>(new Set());
-  protected readonly impacts = signal<readonly (Cell & { id:string })[]>([]);
+  private readonly sound=inject(GameSound);
+  protected readonly projectiles=new ProjectilePresentation(()=>this.config(),p=>this.visiblePoint(p),id=>this.sound.playFile(this.content.assetUrl(this.context(),id)),id=>{
+    const s=this.state(),e=s&&[...s.troops,...s.structures].find(e=>e.id===id);return e&&this.entityVisible(e)?e:undefined;
+  });
+  protected readonly projectileAreas=computed(()=>[...this.projectiles.areas(),...this.projectiles.abilityAreas()]);
+  protected readonly otherImpacts=signal<readonly (Cell & {id:string})[]>([]);
+  protected projectileAsset(id:string):string{return this.content.assetUrl(this.context(),id);}
+  protected meleePose(id:string):string|null{const p=this.projectiles.poses().get(id);return p?'translate('+p.x+'%,'+p.y+'%) rotate('+p.angle+'deg)':null;}
   protected readonly orderMarker=signal<Cell|null>(null);
   private markerTimer:ReturnType<typeof setTimeout>|null=null;
   protected readonly tiles = computed(() => {
@@ -200,7 +210,7 @@ export class Strategy {
     const destroy=inject(DestroyRef);
     const host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     destroy.onDestroy(new BoardNavigation(host).attach());
-    effect(()=>{if(this.stage.isOpen()||this.paused())untracked(()=>{this.gestures?.reset();this.queuedInput=null;});});
+    effect(()=>{if(this.stage.isOpen()||this.paused())untracked(()=>{this.gestures?.reset();this.queuedInput=null;this.projectiles.clear();});});
     effect(()=>{const s=this.state();if(s)untracked(()=>this.pruneSelection(s));});
     const keys=(event:KeyboardEvent)=>this.controlKey(event,host);
     this.doc.addEventListener('keydown',keys);destroy.onDestroy(()=>this.doc.removeEventListener('keydown',keys));
@@ -209,9 +219,9 @@ export class Strategy {
     const timer=setInterval(()=>{
       const s=this.state();
       if(this.turnBased()||this.operationsWorkspace()||!s||s.phase!=='active'||this.paused()||this.writing()||this.fault()||this.doc.hidden||this.stage.isOpen())return;
-      void this.save(strategyBatch(this.config(),s));
+      const batch=collectProjectileBatch(s),next=strategyBatch(this.config(),s,5,batch.observe);void this.save(next,false,batch.finish(next));
     },250);
-    destroy.onDestroy(()=>{this.destroyed=true;this.flush();clearInterval(timer);if(this.markerTimer!==null)clearTimeout(this.markerTimer);this.doc.removeEventListener('visibilitychange',hide);});
+    destroy.onDestroy(()=>{this.destroyed=true;this.projectiles.clear();this.flush();clearInterval(timer);if(this.markerTimer!==null)clearTimeout(this.markerTimer);this.doc.removeEventListener('visibilitychange',hide);});
     effect(()=>{
       const external=this.externalState(),writing=this.writing();
       if(external===null||writing||external===this.lastExternal)return;
@@ -281,7 +291,6 @@ export class Strategy {
     return asset?this.content.assetUrl(this.context(),asset):this.sprite(e.type);
   }
   protected visiblePoint(p:Cell):boolean{return !this.config().development?.fog||this.visible().has(p.y*this.config().columns+p.x);}
-  protected visibleBolt(p:{fromX:number;toX:number;fromY:number;toY:number;launched:number;arrives:number}):boolean{return this.visiblePoint({x:Math.floor(this.boltX(p)),y:Math.floor(this.boltY(p))});}
   protected knownPoint(p:Cell):boolean{const s=this.state();return !!s&&explored(this.config(),s,'player',p);}
   protected entityVisible(e:Structure|Troop):boolean{const s=this.state();return !!s&&canSee(this.config(),s,'player',e);}
   protected relationLabel(r:Relation):string{return ({hostile:'Feindlich',neutral:'Neutral',allied:'Verbündet'})[r];}
@@ -688,7 +697,7 @@ export class Strategy {
   }
   private flush():void{if(this.direct())this.externalFlush()?.();else this.run?.flushInteraction();}
   protected menu():void{this.paused.set(true);this.saveView();this.flush();if(!this.direct())this.stage.isOpen.set(true);}
-  protected endRound():void{const s=this.state();if(!s||!this.turnBased()||this.writing()||this.paused()||this.fault()||this.stage.isOpen())return;const next=nextWorldRound(this.config(),s);if(next!==s)void this.save(next);}
+  protected endRound():void{const s=this.state();if(!s||!this.turnBased()||this.writing()||this.paused()||this.fault()||this.stage.isOpen())return;const batch=collectProjectileBatch(s),next=nextWorldRound(this.config(),s,batch.observe);if(next!==s)void this.save(next,false,batch.finish(next));}
   protected toggle():void{if(this.state()?.phase==='active'&&!this.fault()){this.paused.update(v=>!v);if(this.paused()){this.saveView();this.flush();}this.notice.set('');}}
   protected retrySave():void{if(this.pending&&!this.writing())void this.save(this.pending);}
   protected retry():void{
@@ -697,14 +706,6 @@ export class Strategy {
     void this.save(initialStrategy(this.config(),this.campaign()));
   }
   protected done():void{if(this.state()?.phase==='won'&&!this.writing()&&!this.completed){this.completed=true;this.finish?.({kind:'story'});}}
-  protected boltX(p:{fromX:number;toX:number;launched:number;arrives:number}):number{
-    const t=Math.max(0,Math.min(1,((this.state()?.tick??0)-p.launched)/(p.arrives-p.launched)));
-    return p.fromX+.5+(p.toX-p.fromX)*t;
-  }
-  protected boltY(p:{fromY:number;toY:number;launched:number;arrives:number}):number{
-    const t=Math.max(0,Math.min(1,((this.state()?.tick??0)-p.launched)/(p.arrives-p.launched)));
-    return p.fromY+.5+(p.toY-p.fromY)*t;
-  }
   private markOrder(cell:Cell):void{
     if(this.markerTimer!==null)clearTimeout(this.markerTimer);
     this.orderMarker.set(cell);
@@ -744,7 +745,7 @@ export class Strategy {
     this.notice.set('');if(cmd.kind==='route'){this.shipping.set(null);this.routesOpen.set(true);}if(cmd.kind==='move'||cmd.kind==='build')this.markOrder(cmd);if(cmd.kind==='build'||cmd.kind==='fortify'){this.buildKind.set(null);this.cancelLine();}if(cmd.kind==='formation'){this.brushMode.set(false);this.markOrder(cmd);}if(cmd.kind==='waypoints'){this.editingRoute.set(false);this.plannedRoute.set([]);}if(cmd.kind==='embark')this.notice.set('An Bord.');if(cmd.kind==='terrain_action'){this.markOrder(cmd);this.terrainAction.set(null);}
     void this.save(result.state);
   }
-  private async save(next:StrategyState,forceNotify=false):Promise<void>{
+  private async save(next:StrategyState,forceNotify=false,projectileBatch?:ProjectileBatch):Promise<void>{
     if(this.writing()||this.destroyed)return;
     next={...next,view:{...this.camera(),selected:this.selected(),build:this.buildKind(),research_open:this.researchOpen(),routes_open:this.routesOpen(),selected_tech:this.selectedTech(),selection:[...this.group()],groups:this.controlGroups()}};
     const encoded=JSON.stringify(next);
@@ -768,10 +769,19 @@ export class Strategy {
         const prior=[...previous.structures,...previous.troops],now=[...next.structures,...next.troops];
         const damaged=prior.filter(e=>(now.find(n=>n.id===e.id)?.hp??0)<e.hp);
         this.hits.set(new Set(damaged.map(e=>e.id)));
-        this.impacts.set(damaged.map(e=>({x:e.x,y:e.y,id:e.id+':'+next.tick})));
+        const targets=new Set(projectileBatch?.shots.filter(b=>b.arrives>previous.tick&&b.arrives<=next.tick).map(b=>b.target));
+        this.otherImpacts.set(damaged.filter(e=>!targets.has(e.id)).map(e=>({x:e.x,y:e.y,id:e.id+':'+next.tick})));
         if(next.phase!==previous.phase)pulseHaptic(32,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);
       }
-      this.state.set(next);this.pending=null;this.canRetry.set(false);this.fault.set('');this.flushInput();
+      this.state.set(next);
+      // Only after a successful authoritative journal commit. The same saved area
+      // command is not replayed for audiovisual side effects on resume/retry.
+      const last=next.history.at(-1) as unknown as ({kind:string;seq:number;type:string;x:number;y:number;troop:string}|undefined);
+      if(previous&&last?.kind==='ability_area'&&next.sequence>previous.sequence){
+        const troop=previous.troops.find(u=>u.id===last.troop),ability=this.config().development?.abilities?.find(a=>a.id===last.type&&a.unit===troop?.type) as (AbilityDef & {area_radius?:number;visual?:AbilityAreaVisual})|undefined;
+        if(ability?.area_radius&&this.visiblePoint({x:last.x,y:last.y}))this.projectiles.castArea(String(last.seq),{x:last.x,y:last.y},{...(ability.visual??{style:'ring'}),radius:ability.area_radius},ability.visual?.sound_asset_id);
+      }
+      if(projectileBatch&&!this.paused()&&!this.stage.isOpen())this.projectiles.play(projectileBatch);else if(next.tick===0)this.projectiles.reset();this.pending=null;this.canRetry.set(false);this.fault.set('');this.flushInput();
     }
     else{this.queuedInput=null;this.paused.set(true);this.fault.set('Speichern fehlgeschlagen. Letzter sicherer Stand bleibt erhalten.');}
   }

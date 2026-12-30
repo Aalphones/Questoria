@@ -32,7 +32,7 @@
           @for(b of visibleStructures();track b.id){
             <button class="entity building" [class.enemy]="b.side==='enemy'" [class.selected]="selected()===b.id" [class.constructing]="b.ready>s.tick" [class.gate-open]="fortification(b.type)?.kind==='gate'&&b.open" [class.gate-closed]="fortification(b.type)?.kind==='gate'&&!b.open" [class.hit]="hits().has(b.id)" [class.ability-target]="abilityTarget(b)" [class.ship-target]="shipping() && b.side==='player' && b.id!==shipping()?.source && storageFor(b).length>0"
               [style.left.%]="b.x/config().columns*100" [style.top.%]="b.y/config().rows*100" [style.width.%]="width(b)/config().columns*100" [style.height.%]="height(b)/config().rows*100" (click)="pointerEntity($event,b.id)" [attr.aria-label]="name(b.type)">
-              @if(entitySprite(b);as src){<img [src]="src" alt="">}@else{<span class="structure-art">{{symbol(b)}}</span>}
+              @if(entitySprite(b);as src){<img [src]="src" alt="" [style.transform]="meleePose(b.id)">}@else{<span class="structure-art" [style.transform]="meleePose(b.id)">{{symbol(b)}}</span>}
               <span class="entity-label">{{name(b.type)}}</span>@if(fortification(b.type)?.kind==='gate'){<span class="fort-state" [title]="b.open?'Tor offen':'Tor geschlossen'">{{b.open?'↔':'🔒'}}</span>}<span class="health"><i [style.width.%]="hp(b)"></i></span>
               @if(jobsFor(b);as job){@if(workersAt(b)<job.minimum){<span class="build-progress" aria-label="Personal fehlt">⚒</span>}}
                       @if(household(b);as home){<span class="home-badge" [class.unhappy]="home.happiness<50" [attr.aria-label]="home.residents+' Einwohner, Zufriedenheit '+home.happiness+' Prozent'">{{home.happiness>=75?'☺':home.happiness>=50?'•':'!'}} {{home.residents}}</span>}
@@ -43,7 +43,7 @@
           @for(u of mapTroops(s);track u.id){
             <button class="entity unit" [class.enemy]="u.side==='enemy'" [class.selected]="selected()===u.id||groupSelected(u.id)" [class.upper-unit]="u.level===1" [class.ability-target]="abilityTarget(u)" [class.embark-target]="boarding()&&!boardingReason(u)" [class.hit]="hits().has(u.id)"
               [style.left.%]="(u.x+troopSize(u)/2)/config().columns*100" [style.top.%]="(u.y+troopSize(u)/2)/config().rows*100" [style.width.%]="troopSize(u)>1?troopSize(u)/config().columns*100:null" [style.height.%]="troopSize(u)>1?troopSize(u)/config().rows*100:null" (click)="pointerEntity($event,u.id)" [attr.aria-label]="name(u.type)">
-              @if(entitySprite(u);as src){<img [src]="src" alt="">}@else{<span class="unit-art">{{symbol(u)}}</span>}@if(u.level===1){<span class="upper-badge" aria-label="Auf der Mauer">↑</span>}
+              @if(entitySprite(u);as src){<img [src]="src" alt="" [style.transform]="meleePose(u.id)">}@else{<span class="unit-art" [style.transform]="meleePose(u.id)">{{symbol(u)}}</span>}@if(u.level===1){<span class="upper-badge" aria-label="Auf der Mauer">↑</span>}
               <span class="health"><i [style.width.%]="hp(u)"></i></span>@if(magazine(u);as mag){<span class="ammo-badge" [title]="ammoLabel(u)" [class.empty]="(u.ammo??0)<mag.shot_cost">{{u.reloadReady?'◷':'◈'}} {{u.ammo??0}}/{{mag.capacity}}</span>}@if(transportFor(u);as transport){<span class="passenger-badge" [title]="'Plätze belegt: '+transportSeats(u)+'/'+transport.capacity">↥ {{transportSeats(u)}}/{{transport.capacity}}</span>}
             </button>
           }
@@ -63,8 +63,20 @@
           @for(w of s.operations?.workers??[];track w.id){@if(visiblePoint(w)&&!w.carriedBy){<span class="ops-map-worker" [style.left.%]="(w.x+.5)/config().columns*100" [style.top.%]="(w.y+.5)/config().rows*100" [attr.aria-label]="w.id">@if(operationsStaffSprite(w.id);as src){<img [src]="src" alt="">}@else{<small>♟</small>}@if(w.reservedBy){<b>▣</b>}</span>}}
           @for(v of s.operations?.vehicles??[];track v.id){@if(visiblePoint(v)){<span class="ops-map-vehicle" [style.left.%]="(v.x+.5)/config().columns*100" [style.top.%]="(v.y+.5)/config().rows*100" [attr.aria-label]="v.id">@if(operationsVehicleSprite(v.id);as src){<img [src]="src" alt="">}@else{<small>⇄</small>}@if(v.phase==='blocked'){<b>!</b>}</span>}}
           @if(orderMarker();as marker){<span class="order-marker" aria-hidden="true" [style.left.%]="(marker.x+.5)/config().columns*100" [style.top.%]="(marker.y+.5)/config().rows*100"></span>}
-          @for(impact of impacts();track impact.id){@if(visiblePoint(impact)){<span class="impact" [style.left.%]="(impact.x+.5)/config().columns*100" [style.top.%]="(impact.y+.5)/config().rows*100"></span>}}
-          @for(p of s.bolts;track p.id){@if(visibleBolt(p)){<span class="bolt" [class.enemy]="p.side==='enemy'" [style.left.%]="boltX(p)/config().columns*100" [style.top.%]="boltY(p)/config().rows*100"></span>}}
+          @for(a of projectileAreas();track a.id){
+            <span class="projectile-area" aria-hidden="true" [class.warning]="a.warning" [class.lightning]="a.visual.style==='lightning'" [class.burst]="a.visual.style==='burst'" [style.left.%]="a.x/config().columns*100" [style.top.%]="a.y/config().rows*100" [style.width.%]="(2*a.visual.radius+1)/config().columns*100" [style.height.%]="(2*a.visual.radius+1)/config().rows*100" [style.opacity]="a.alpha" [style.transform]="'translate(-50%,-50%) scale('+a.scale+')'">@if(!a.warning&&a.visual.sprite_asset_id;as id){<img [src]="projectileAsset(id)" alt="">}@else{<i></i>}</span>
+          }
+          @for(p of projectiles.shots();track p.id){
+            @if(p.visual.style==='beam'){
+              <span class="projectile-beam" aria-hidden="true" [class.enemy]="p.side==='enemy'" [style.left.%]="p.fromX/config().columns*100" [style.top.%]="p.fromY/config().rows*100" [style.width.%]="p.length/config().columns*100" [style.transform]="'rotate('+p.angle+'deg)'" [style.opacity]="p.alpha">@if(p.visual.sprite_asset_id;as a){<img [src]="projectileAsset(a)" alt="">}</span>
+            }@else{
+              <span class="projectile-shot" aria-hidden="true" [class.enemy]="p.side==='enemy'" [class.lob]="p.visual.style==='lob'" [class.arrow]="p.visual.style==='arrow'" [class.straight]="p.visual.style==='straight'" [class.trail-glow]="p.visual.trail==='glow'" [class.trail-lightning]="p.visual.trail==='lightning'" [style.left.%]="p.x/config().columns*100" [style.top.%]="p.y/config().rows*100" [style.transform]="'translate(-50%,-50%) rotate('+p.angle+'deg)'">@if(p.visual.sprite_asset_id;as a){<img [src]="projectileAsset(a)" alt="" [style.transform]="'rotate('+p.spin+'deg)'">}@else{<i></i>}</span>
+            }
+          }
+          @for(impact of otherImpacts();track impact.id){@if(visiblePoint(impact)){<span class="impact" [style.left.%]="(impact.x+.5)/config().columns*100" [style.top.%]="(impact.y+.5)/config().rows*100"></span>}}
+          @for(impact of projectiles.impacts();track impact.id){
+            <span class="projectile-impact" aria-hidden="true" [class.enemy]="impact.side==='enemy'" [style.left.%]="impact.x/config().columns*100" [style.top.%]="impact.y/config().rows*100" [style.transform]="'translate(-50%,-50%) scale('+impact.scale+')'" [style.opacity]="impact.alpha">@if(impact.visual.impact_sprite_asset_id;as a){<img [src]="projectileAsset(a)" alt="">}@else{<i></i>}</span>
+          }
         }
       </div>
       @if(band();as box){<span class="selection-band" aria-hidden="true" [style.left.px]="box.from.x<box.to.x?box.from.x:box.to.x" [style.top.px]="box.from.y<box.to.y?box.from.y:box.to.y" [style.width.px]="box.from.x<box.to.x?box.to.x-box.from.x:box.from.x-box.to.x" [style.height.px]="box.from.y<box.to.y?box.to.y-box.from.y:box.from.y-box.to.y"></span>}

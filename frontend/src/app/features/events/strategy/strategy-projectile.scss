@@ -1,0 +1,21 @@
+/* Decorative light only when author did not supply an isolated raster sprite. */
+.projectile-shot,.projectile-beam,.projectile-impact{position:absolute;pointer-events:none;z-index:6;--cast:#fff4af;--glow:#ffd878}
+.projectile-shot.enemy,.projectile-beam.enemy,.projectile-impact.enemy{--cast:#ffd3c3;--glow:#ff7979}
+.projectile-shot{width:26px;height:26px;display:grid;place-items:center;overflow:visible}
+.projectile-shot img,.projectile-impact img{width:100%;height:100%;object-fit:contain;display:block}
+.projectile-shot i{width:9px;height:9px;border-radius:50%;background:var(--cast);box-shadow:0 0 7px 3px var(--glow)}
+.projectile-shot.arrow i,.projectile-shot.straight i{width:15px;height:4px;box-shadow:0 0 6px var(--glow)}
+.projectile-shot.lob i{width:13px;height:13px;box-shadow:0 0 11px 3px var(--glow)}
+.projectile-shot.trail-glow::before,.projectile-shot.trail-lightning::before{content:'';position:absolute;right:50%;width:32px;height:5px;border-radius:100%;background:linear-gradient(90deg,transparent,var(--glow));filter:drop-shadow(0 0 4px var(--glow));z-index:-1}
+.projectile-shot.trail-lightning::before{height:12px;background:var(--cast);clip-path:polygon(0 65%,24% 20%,37% 70%,62% 10%,71% 75%,100% 42%,100% 62%,68% 100%,60% 41%,38% 100%,22% 43%);filter:drop-shadow(0 0 5px #7ed7ff)}
+.projectile-beam{height:5px;transform-origin:0 50%;background:var(--cast);box-shadow:0 0 9px 3px var(--glow);border-radius:8px}
+.projectile-beam img{position:absolute;width:100%;height:19px;top:-7px;object-fit:fill}
+.projectile-impact{width:32px;height:32px;display:grid;place-items:center}
+.projectile-impact i{width:100%;height:100%;border:2px solid var(--cast);border-radius:50%;box-shadow:0 0 12px var(--glow),inset 0 0 8px var(--glow)}
+@media(prefers-reduced-motion:reduce){.projectile-shot,.projectile-beam{display:none}}
+.projectile-area{position:absolute;pointer-events:none;z-index:5;overflow:hidden;display:grid;place-items:center;border:2px solid #fff3ac;border-radius:50%;box-shadow:0 0 15px #fbc86b,inset 0 0 10px #fbc86b;background:radial-gradient(circle,#fff5bc55,transparent 65%)}
+.projectile-area.warning{border:2px dashed #ffe477;box-shadow:none;background:#ffc94b22}
+.projectile-area img{width:100%;height:100%;object-fit:contain}
+.projectile-area.lightning:not(.warning) i{width:33%;height:110%;position:absolute;bottom:40%;background:#c9faff;clip-path:polygon(55% 0,68% 0,43% 42%,76% 34%,29% 78%,56% 68%,38% 100%,24% 100%,29% 82%,8% 87%,49% 45%,18% 52%);filter:drop-shadow(0 0 12px #9fe2ff)}
+.projectile-area.burst:not(.warning){background:radial-gradient(circle,#fff9bd 0,#ecca6f77 35%,transparent 70%)}
+@media(prefers-reduced-motion:reduce){.projectile-area.lightning:not(.warning) i{display:none}}

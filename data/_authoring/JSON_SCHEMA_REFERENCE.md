@@ -2559,3 +2559,41 @@ Zeit und Replay bleiben gemeinsame Regeln. Beispiel: `scenario_lab` über
 
 Questoria ist ausschließlich ein Solospiel, einschließlich KI-Gegnern und
 KI-Handelspartnern. Multiplayer/Online-Lobbys sind nicht Teil des Produkts.
+
+### Strategie: austauschbare Geschoss- und Flächen-VFX
+
+Optional je Einheit in `units[].projectile_visual` oder Turmwaffe in
+`terrain.fortifications[].weapon.projectile_visual`. Ohne Profil bleibt der
+bisherige Lichtimpuls. Profilbeispiele:
+
+```json
+{"style":"arrow","trail":"glow"}
+{"style":"straight"}
+{"style":"beam","sprite_asset_id":"strahl.png"}
+{"style":"lob","sprite_asset_id":"wurfobjekt.png","trail":"lightning","spin":true,"returns":true,
+ "area":{"style":"lightning","radius":2,"warning_ticks":3,"duration_ms":600}}
+{"style":"melee","impact_sprite_asset_id":"treffer.png"}
+```
+
+Stil und Sprite sind unabhängig: `arrow` und `lob` laufen auf unterschiedlich
+hoher elliptischer Bildschirmkurve, `straight` linear, `beam` als direkter
+Lichtstrahl, `pulse` als Lichtpunkt. Nahkampf zeigt die Angriffsbewegung der
+Figur ohne separates Geschoss. Optionale `sprite_asset_id` und
+`impact_sprite_asset_id` gehören zur Medienrolle sprite (freigestelltes Raster,
+waagerechte Ausgangsrichtung nach rechts), `sound_asset_id` und
+`impact_sound_asset_id` zur Medienrolle sfx. Das jeweilige Auftreffen kann
+ein frei parametriertes Kreisgebiet (`area.radius` 1–4, Warnzeit in Ticks,
+Dauer in Millisekunden) mit Stil ring, lightning (Licht von oben) oder burst
+und einem optionalen `area.sprite_asset_id` zeigen. Rückflug verfolgt nur die
+sichtbare Quellfigur und ist rein kosmetisch, genau wie Rotation, Lichtspuren
+und die Flächen-Darstellung. Schaden, Treffer, Angriffstakt, Wegwahl,
+`projectile_ticks`, tatsächliche Flächenschadensregeln und Replay bleiben
+unverändert. Kein gesonderter VFX-Schaden. Unter Nebel werden nicht vollständig
+sichtbare Strahlen und Flächen ausgelassen; reduzierte Bewegung lässt nur
+statische Trefferhinweise zu.
+
+Für tatsächlich flächenbezogene Fähigkeiten verwendet `development.abilities[].visual`
+denselben Flächenstil, optional Sprite und Dauer; die sichtbare Kreisgröße kommt
+aus dem echten `area_radius` der Fähigkeit. Darstellung beginnt ausschließlich
+nach erfolgreicher Speicherung des Flächenbefehls und verursacht keine zweite
+Wirkung. Einzelziel-Fähigkeiten bleiben unverändert.

@@ -157,7 +157,7 @@ final class StrategyDevelopmentRules
             $reference($units, $a['unit'], "$p/unit");
             $references($a['requires_research'] ?? [], $tech, "$p/requires_research");
             $materials($a['costs'], "$p/costs");
-            if (isset($a['area_radius']) && ($a['target'] === 'self' || ($a['auto'] ?? false))) {
+            if (isset($a['visual']) && !isset($a['area_radius']) || isset($a['area_radius']) && ($a['target'] === 'self' || ($a['auto'] ?? false))) {
                 throw new DraftError('invalid_definition', "$p/area_radius");
             }
             if (in_array($a['effect'], ['shield', 'slow'], true) !== isset($a['duration_ticks']) || ($a['effect'] === 'slow' && $a['amount'] > 90)) {

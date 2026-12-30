@@ -1,3 +1,4 @@
+import {validProjectileVisual,shotVisual,type ProjectileVisual} from './projectile-visuals';
 import { canSee, hostile, factionUnlocked, factionTypeAllowed } from './development';
 import { isCombatConfig, allowedCombatTarget, terrainCanAttack, lineOfSight, combatReduction, combatHeightBonus, type TerrainCombat } from './terrain-combat';
 import type { Material } from '../../models/economy.types';
@@ -21,7 +22,7 @@ export interface MovementProfile {unit:string;kind:Movement;max_slope?:number;si
 export type FormationPattern='spread'|'line'|'column'|'wedge'|'square';
 export type Heading='north'|'east'|'south'|'west';
 export interface WaypointOrder {points:NavCell[];loop:boolean;next:number}
-export interface Fortification {building:string;kind:'wall'|'gate'|'ramp'|'tower'|'bridge';build_on?:Surface[];armor?:number;blocks_sight?:boolean;repair?:{amount:number;costs:Material[]};weapon?:{damage:number;range:number;attack_ticks:number;projectile_ticks:number;crew_required?:boolean}}
+export interface Fortification {building:string;kind:'wall'|'gate'|'ramp'|'tower'|'bridge';build_on?:Surface[];armor?:number;blocks_sight?:boolean;repair?:{amount:number;costs:Material[]};weapon?:{damage:number;range:number;attack_ticks:number;projectile_ticks:number;crew_required?:boolean;projectile_visual?:ProjectileVisual}}
 export interface Passage {from:NavCell;to:NavCell;profiles:Movement[]}
 export interface StrategyTerrain {tiles:TerrainTile[];movement:MovementProfile[];fortifications:Fortification[];passages?:Passage[];formations?:FormationPattern[];operations?:TerrainOperation[];combat?:TerrainCombat;collapse:'retreat'|'loss'}
 export type TerrainCommand =
@@ -136,8 +137,8 @@ export function isTerrainConfig(c:StrategyConfig):boolean{
       (f.build_on!==undefined&&(!Array.isArray(f.build_on)||!f.build_on.length||new Set(f.build_on).size!==f.build_on.length||f.build_on.some(p=>!surfaces.includes(p))))||
       (f.armor!==undefined&&!int(f.armor,0,999))||(f.blocks_sight!==undefined&&typeof f.blocks_sight!=='boolean'))return false;
     if(f.repair!==undefined&&(!object(f.repair)||!keys(f.repair,['amount','costs'])||!int(f.repair.amount,1,10000)||!Array.isArray(f.repair.costs)||f.repair.costs.length>6||!f.repair.costs.every(m=>material(c,m))))return false;
-    return f.weapon===undefined||(f.kind==='tower'&&object(f.weapon)&&keys(f.weapon,['damage','range','attack_ticks','projectile_ticks','crew_required'])&&
-      int(f.weapon.damage,1,1000)&&int(f.weapon.range,1,8)&&int(f.weapon.attack_ticks,1,200)&&int(f.weapon.projectile_ticks,1,100)&&
+    return f.weapon===undefined||(f.kind==='tower'&&object(f.weapon)&&keys(f.weapon,['damage','range','attack_ticks','projectile_ticks','crew_required','projectile_visual'])&&
+      int(f.weapon.damage,1,1000)&&int(f.weapon.range,1,8)&&int(f.weapon.attack_ticks,1,200)&&int(f.weapon.projectile_ticks,1,100)&&validProjectileVisual(f.weapon.projectile_visual)&&
       (f.weapon.crew_required===undefined||typeof f.weapon.crew_required==='boolean'));
   })||new Set(t.fortifications.map(f=>f.building)).size!==t.fortifications.length)return false;
   if(!(t.passages??[]).every(p=>object(p)&&keys(p,['from','to','profiles'])&&object(p.from)&&object(p.to)&&keys(p.from,['x','y','level'])&&keys(p.to,['x','y','level'])&&
@@ -336,7 +337,7 @@ export function towerFire(c:StrategyConfig,s:StrategyState):void{
       .sort((a,z)=>(Math.abs(a.x-b.x)+Math.abs(a.y-b.y))-(Math.abs(z.x-b.x)+Math.abs(z.y-b.y))||(a.id<z.id?-1:a.id>z.id?1:0))[0];
     if(!target)continue;
     const damage=Math.max(1,weapon.damage-combatReduction(c,s,target));
-    s.bolts.push({id:s.nextId++,side:b.side,fromX:b.x,fromY:b.y,toX:target.x,toY:target.y,target:target.id,damage,launched:s.tick,arrives:s.tick+weapon.projectile_ticks});
+    s.bolts.push({id:s.nextId++,side:b.side,...shotVisual(weapon.projectile_visual,'tower',b.type,b.id),fromX:b.x,fromY:b.y,toX:target.x,toY:target.y,target:target.id,damage,launched:s.tick,arrives:s.tick+weapon.projectile_ticks});
     b.fortReady=s.tick+weapon.attack_ticks;
   }
 }

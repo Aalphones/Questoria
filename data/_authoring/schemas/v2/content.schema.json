@@ -3,6 +3,184 @@
   "$id": "https://questoria.info/schemas/v2/content.schema.json",
   "title": "Questoria M3 Content v2",
   "$defs": {
+    "strategyProjectileVisual": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "enum": [
+            "arrow",
+            "lob",
+            "straight",
+            "beam",
+            "pulse",
+            "melee"
+          ]
+        },
+        "sprite_asset_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif)$"
+        },
+        "impact_sprite_asset_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif)$"
+        },
+        "sound_asset_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:mp3|wav|ogg)$"
+        },
+        "impact_sound_asset_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:mp3|wav|ogg)$"
+        },
+        "trail": {
+          "enum": [
+            "glow",
+            "lightning"
+          ]
+        },
+        "spin": {
+          "type": "boolean"
+        },
+        "returns": {
+          "type": "boolean"
+        },
+        "area": {
+          "$ref": "#/$defs/strategyAreaVisual"
+        }
+      },
+      "required": [
+        "style"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "style": {
+                "const": "melee"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "sprite_asset_id"
+                  ]
+                },
+                {
+                  "required": [
+                    "trail"
+                  ]
+                },
+                {
+                  "properties": {
+                    "spin": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "spin"
+                  ]
+                },
+                {
+                  "properties": {
+                    "returns": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "returns"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "style": {
+                "const": "beam"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "returns": {
+                "const": false
+              },
+              "spin": {
+                "const": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "strategyAreaVisual": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "enum": [
+            "ring",
+            "lightning",
+            "burst"
+          ]
+        },
+        "radius": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "warning_ticks": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 1500
+        },
+        "sprite_asset_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif)$"
+        }
+      },
+      "required": [
+        "style",
+        "radius"
+      ],
+      "additionalProperties": false
+    },
+    "strategyAbilityAreaVisual": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "enum": [
+            "ring",
+            "lightning",
+            "burst"
+          ]
+        },
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 1500
+        },
+        "sprite_asset_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif)$"
+        },
+        "sound_asset_id": {"type":"string","pattern":"^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:mp3|wav|ogg)$"}
+      },
+      "required": [
+        "style"
+      ],
+      "additionalProperties": false
+    },
     "id": {
       "type": "string",
       "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]*$"
@@ -20039,7 +20217,8 @@
                   "add"
                 ]
               },
-              "area_radius": {"type": "integer", "minimum": 1, "maximum": 5}
+              "area_radius": {"type": "integer", "minimum": 1, "maximum": 5},
+              "visual": {"$ref": "#/$defs/strategyAbilityAreaVisual"}
             },
             "required": [
               "id",
@@ -20831,6 +21010,9 @@
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 100
+              },
+              "projectile_visual": {
+                "$ref": "#/$defs/strategyProjectileVisual"
               },
               "costs": {
                 "type": "array",
@@ -24032,6 +24214,9 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 100
+                  },
+                  "projectile_visual": {
+                    "$ref": "#/$defs/strategyProjectileVisual"
                   },
                   "crew_required": {
                     "type": "boolean"
