@@ -15182,6 +15182,116 @@
           "minimum": 0,
           "maximum": 20000
         },
+        "course": {
+          "type": "object",
+          "required": [
+            "chunks",
+            "sequence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "seed": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483646
+            },
+            "chunks": {
+              "type": "array",
+              "minItems": 4,
+              "maxItems": 32,
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "phase",
+                  "length",
+                  "rows"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$",
+                    "not": {
+                      "enum": [
+                        "__proto__",
+                        "constructor",
+                        "prototype"
+                      ]
+                    }
+                  },
+                  "phase": {
+                    "enum": [
+                      "intro",
+                      "body",
+                      "recovery",
+                      "finish"
+                    ]
+                  },
+                  "length": {
+                    "type": "integer",
+                    "minimum": 4,
+                    "maximum": 2400
+                  },
+                  "rows": {
+                    "type": "array",
+                    "minItems": 0,
+                    "maxItems": 64,
+                    "items": {
+                      "$ref": "#/$defs/runner_course_row"
+                    }
+                  },
+                  "checkpoints": {
+                    "type": "array",
+                    "maxItems": 20,
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2399
+                    }
+                  }
+                }
+              }
+            },
+            "sequence": {
+              "type": "array",
+              "minItems": 4,
+              "maxItems": 32,
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$",
+                    "not": {
+                      "enum": [
+                        "__proto__",
+                        "constructor",
+                        "prototype"
+                      ]
+                    }
+                  },
+                  {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 4,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$",
+                      "not": {
+                        "enum": [
+                          "__proto__",
+                          "constructor",
+                          "prototype"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
         "rows": {
           "type": "array",
           "items": {
@@ -15514,8 +15624,100 @@
         "title",
         "length",
         "speed",
-        "health",
-        "rows"
+        "health"
+      ],
+      "oneOf": [
+        {"required": ["rows"], "not": {"required": ["course"]}},
+        {"required": ["course"], "not": {"required": ["rows"]}}
+      ],
+      "additionalProperties": false
+    },
+    "runner_course_row": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2400
+        },
+        "pieces": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "lane": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "altitude": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "module_id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$"
+              },
+              "kind": {
+                "enum": [
+                  "pickup",
+                  "ring",
+                  "hurdle",
+                  "overhang",
+                  "block",
+                  "enemy",
+                  "gate",
+                  "ally",
+                  "module"
+                ]
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "sprite": {
+                "$ref": "#/$defs/relativeMedia"
+              },
+              "resource_id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+                "not": {
+                  "enum": [
+                    "__proto__",
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "amount": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 200
+              },
+              "operation": {
+                "enum": [
+                  "add",
+                  "subtract",
+                  "multiply",
+                  "divide"
+                ]
+              }
+            },
+            "required": [
+              "lane",
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 9
+        }
+      },
+      "required": [
+        "at",
+        "pieces"
       ],
       "additionalProperties": false
     },

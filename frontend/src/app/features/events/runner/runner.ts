@@ -9,7 +9,7 @@ import { ContentService } from '../../../services/content.service';
 import { GameSound } from '../../../services/game-sound.service';
 import { EpisodeRun } from '../../episode/episode-run';
 import { StagePause } from '../../episode/stage-pause';
-import { advance, Command, RunnerConfig, RunnerState, startRunner, TICK_MS, validTroopRestore } from './runner.rules';
+import { advance, Command, RunnerAuthoringConfig, RunnerState, compileRunnerConfig, startRunner, TICK_MS, validTroopRestore } from './runner.rules';
 import { RunnerMotion } from './runner-projection';
 import { RunnerRenderer } from './runner-render';
 
@@ -37,7 +37,8 @@ export class Runner {
   private readonly run = inject(EpisodeRun);
   private readonly stagePause = inject(StagePause);
   private readonly finishStep = this.run.bindFinish(() => this.context().output);
-  readonly config = input.required<RunnerConfig>();
+  readonly authoredConfig = input.required<RunnerAuthoringConfig>({alias:'config'});
+  readonly config = computed(()=>compileRunnerConfig(this.authoredConfig())!);
   readonly context = input.required<EventContext>();
   private readonly saved = signal<DataObject | null>(null);
   protected readonly active = signal(false);

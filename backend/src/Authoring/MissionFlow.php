@@ -480,6 +480,7 @@ final class MissionFlow
                 'won' => $rank === 1 && $time <= ($config['target_ms'] ?? PHP_INT_MAX)];
         }
         if ($type === 'runner') {
+            $config = RunnerRules::compile($config);
             $team = $config['profile'] === 'troop' ? ($choose(2) === 0 ? 1 : ($config['max_troop'] ?? 200)) : 1;
             // Each passed row contributes at most one action. Model the bounded extremes,
             // not a second simulation in PHP; actual outcome is written by the browser.

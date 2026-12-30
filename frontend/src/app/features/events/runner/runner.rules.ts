@@ -53,6 +53,10 @@ export interface RunnerConfig {
   readonly scenery?: readonly RunnerFrameMedia[];
   readonly checkpoints?: readonly number[];
 }
+export type ChunkPhase='intro'|'body'|'recovery'|'finish';
+export interface RunnerChunk {readonly id:string;readonly phase:ChunkPhase;readonly length:number;readonly rows:readonly CourseRow[];readonly checkpoints?:readonly number[]}
+export interface RunnerCourse {readonly chunks:readonly RunnerChunk[];readonly sequence:readonly (string|readonly string[])[];readonly seed?:number}
+export type RunnerAuthoringConfig=Omit<RunnerConfig,'rows'>&({readonly rows:readonly CourseRow[];readonly course?:never}|{readonly course:RunnerCourse;readonly rows?:never});
 export interface RunnerState {
   readonly ticks: number;
   readonly distance: number;
@@ -137,12 +141,12 @@ export function pieceLabel(piece: Piece): string {
 }
 /** Every row must admit a safe route. Spacing allows even the outer lane/height changes before the next row.
  * The maximum collectable count is then additive across independently reachable rows. */
-export function isRunnerConfig(value: unknown): value is RunnerConfig {
+function validFlat(value: unknown,local=false): value is RunnerConfig {
   if (!object(value)) return false;
   const { profile, title, length, speed, health, rows, initial_troop, max_troop, required_collect, checkpoints, team_power } = value;
   if (profile !== 'ground' && profile !== 'flight' && profile !== 'troop') return false;
-  if (!text(title) || !integer(length, 24, 2400) || !integer(speed, 2, 16) || !integer(health, 1, 10) ||
-      !Array.isArray(rows) || rows.length < 1 || rows.length > 200 ||
+  if (!text(title) || !integer(length, local?4:24, 2400) || !integer(speed, 2, 16) || !integer(health, 1, 10) ||
+      !Array.isArray(rows) || rows.length < (local?0:1) || rows.length > 200 ||
       (initial_troop !== undefined && !integer(initial_troop, 1, MAX_TROOP)) ||
       (max_troop !== undefined && !integer(max_troop, 1, MAX_TROOP)) ||
       (team_power !== undefined && !integer(team_power, 0, 200)) ||
@@ -175,11 +179,11 @@ export function isRunnerConfig(value: unknown): value is RunnerConfig {
   }
   if(value['scenery']!==undefined&&!frames(value['scenery'],12))return false;
   if(value['required_enemies']!==undefined&&(profile!=='troop'||!integer(value['required_enemies'],0,600)))return false;
-  let previous = 0, maximum = 0, enemyCount=0;
+  let previous = local?-speed:0, maximum = 0, enemyCount=0;
   for (const raw of rows) {
     if (!object(raw)) return false;
     const { at, pieces } = raw;
-    if (!integer(at, previous + speed * 2, length - 2) || !Array.isArray(pieces) ||
+    if (!integer(at, previous + speed * 2, length - (local?speed:2)) || !Array.isArray(pieces) ||
         pieces.length < 1 || pieces.length > (profile === 'flight' ? 9 : 3)) return false;
     previous = at;
     const occupied = new Set<number>();
@@ -216,6 +220,40 @@ export function isRunnerConfig(value: unknown): value is RunnerConfig {
     (value['background'] === undefined || text(value['background'], 255)) &&
     (value['player_sprite'] === undefined || text(value['player_sprite'], 255));
 }
+/** Compile a bounded, reusable chunk library to the exact legacy row model.
+ * Selection is fixed by the authored seed, never wall time or runtime randomness.
+ * Every alternative is checked locally; equal phase/length preserves the route
+ * contract, and the final global validator checks transitions and objectives. */
+export function compileRunnerConfig(value:unknown):RunnerConfig|null {
+  if(!object(value))return null;
+  if(value['course']===undefined)return validFlat(value)?value:null;
+  if(value['rows']!==undefined||!object(value['course'])||!integer(value['speed'],2,16)||!integer(value['length'],24,2400))return null;
+  const {course,...base}=value;const {chunks,sequence,seed}=course;
+  if(Object.keys(course).some(k=>!['chunks','sequence','seed'].includes(k))||!Array.isArray(chunks)||chunks.length<4||chunks.length>32||!Array.isArray(sequence)||sequence.length<4||sequence.length>32||(seed!==undefined&&!integer(seed,1,2147483646)))return null;
+  const library=new Map<string,RunnerChunk>();let sourceRows=0;
+  for(const entry of chunks){
+    if(!object(entry)||Object.keys(entry).some(k=>!['id','phase','length','rows','checkpoints'].includes(k))||!moduleId(entry['id'])||library.has(entry['id'])||!['intro','body','recovery','finish'].includes(String(entry['phase']))||!integer(entry['length'],2*value['speed'],2400)||!Array.isArray(entry['rows'])||entry['rows'].length>64)return null;
+    const chunk=entry as unknown as RunnerChunk;sourceRows+=chunk.rows.length;if(sourceRows>400)return null;
+    if(chunk.phase==='body'&&!chunk.rows.length||!validFlat({...base,length:chunk.length,rows:chunk.rows,checkpoints:chunk.checkpoints,curves:undefined,required_collect:0,required_enemies:undefined},true))return null;
+    if(chunk.phase==='recovery'&&chunk.rows.some(row=>row.pieces.some(piece=>!['pickup','ring','ally'].includes(piece.kind))))return null;
+    library.set(chunk.id,chunk);
+  }
+  let random=Number(seed??1),at=0,body=false,recovery=false;const rows:CourseRow[]=[],points:number[]=[];
+  for(const [index,slot] of sequence.entries()){
+    const choices=typeof slot==='string'?[slot]:slot;if(!Array.isArray(choices)||choices.length<1||choices.length>4||new Set(choices).size!==choices.length||choices.some(id=>!moduleId(id)||!library.has(id)))return null;
+    const options=choices.map(id=>library.get(id)!);const first=options[0];if(options.some(ch=>ch.phase!==first.phase||ch.length!==first.length))return null;
+    if(index===0?first.phase!=='intro':index===sequence.length-1?first.phase!=='finish':first.phase!=='body'&&first.phase!=='recovery')return null;
+    if(first.phase==='body')body=true;
+    if(first.phase==='recovery'){if(!body)return null;recovery=true;}
+    random=(random*48271)%2147483647;const selected=options[random%options.length];
+    for(const row of selected.rows)rows.push({...row,at:row.at+at});for(const cp of selected.checkpoints??[])points.push(cp+at);at+=selected.length;
+    if(at>value['length']||rows.length>200||points.length>20)return null;
+  }
+  if(at!==value['length']||!body||!recovery)return null;
+  if(base['checkpoints']!==undefined){if(!Array.isArray(base['checkpoints'])||!base['checkpoints'].every((p,i,a)=>integer(p,1,(value['length'] as number)-1)&&(i===0||p>a[i-1])))return null;points.push(...base['checkpoints']);}
+  points.sort((a,b)=>a-b);const result={...base,rows,...(points.length?{checkpoints:points}:{})};return validFlat(result)?result:null;
+}
+export function isRunnerConfig(value:unknown):value is RunnerAuthoringConfig{return compileRunnerConfig(value)!==null;}
 export function startRunner(config: RunnerConfig): RunnerState {
   return { ticks: 0, distance: 0, lane: 1, altitude: 1, health: config.health,
     troop: config.profile === 'troop' ? Math.min(config.max_troop ?? MAX_TROOP, (config.initial_troop ?? 5) + (config.team_power ?? 0)) : 1, score: 0, pickups: 0, hits: 0, gates: 0, enemies: 0,

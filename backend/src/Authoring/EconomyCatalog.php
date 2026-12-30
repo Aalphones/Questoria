@@ -112,10 +112,15 @@ final class EconomyCatalog
     {
         foreach ($events as $step => $event) {
             if ($event['type'] === 'runner') {
-                foreach ($event['config']['rows'] as $i => $row) {
-                    foreach ($row['pieces'] as $j => $piece) {
-                        if (isset($piece['resource_id'])) {
-                            self::known($targets, 'resource', $piece['resource_id'], "$path/$step/config/rows/$i/pieces/$j/resource_id");
+                $config = $event['config'];
+                $groups = isset($config['course']) ? array_map(static fn (array $chunk): array => $chunk['rows'], $config['course']['chunks']) : [$config['rows']];
+                foreach ($groups as $group => $rows) {
+                    $base = isset($config['course']) ? "$path/$step/config/course/chunks/$group/rows" : "$path/$step/config/rows";
+                    foreach ($rows as $i => $row) {
+                        foreach ($row['pieces'] as $j => $piece) {
+                            if (isset($piece['resource_id'])) {
+                                self::known($targets, 'resource', $piece['resource_id'], "$base/$i/pieces/$j/resource_id");
+                            }
                         }
                     }
                 }

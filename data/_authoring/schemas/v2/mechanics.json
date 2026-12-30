@@ -564,11 +564,136 @@
         "20-Hz-Simulation, feste Reihen in Metern (at), lane 0–2, beim Flug altitude 0–2. Mindestens speed × 2 Meter Abstand zwischen Reihen; pro Spur/Höhe ein Objekt, Torreihen genau drei Tore.",
         "ground: pickup, block, hurdle, overhang. flight: pickup, ring, block, enemy. troop: pickup, gate, ally, enemy, block. pickup/ring amount 1–100, optional resource_id; enemy/ally amount 1–200. gate operation add/subtract/multiply/divide, amount add/subtract 0–200, ×/÷ 1–10. Trupp bleibt zwischen 1 und max_troop, höchstens 200. Tor-Läufer: automatische Energieimpulse auf derselben Spur, enemy amount = Trefferpunkte; überlebende Gegner verursachen beim Kontakt Trupp-/Gesundheitsverlust. Optional required_enemies, troop_projectile {sprite}, player_animation.fire 1–12 {sprite}. troop_modules {initial,loadouts: [{id,label,pattern:pulse|rapid|surge,sprite?,projectile?:{sprite}}]}; module pieces {lane,kind:module,module_id} may form mixed 3-lane gate rows. Rapid fires more frequently; surge causes neighboring-lane splash.",
         "Jede Reihe hat einen sicheren Weg; required_collect begrenzt den nötigen Fundstückwert. Gesundheit 1–10; Verlust führt zu Wiederholung ohne Vergabe. Touch-Wischen, Tasten, Gamepad und sichtbare Tasten; bewusste Pause bei Tabwechsel. Wiederaufnahme am letzten gespeicherten Reihen-/Haltepunkt.",
-        "Bewegte perspektivische Canvas-2,5D-Bahn mit Kurven, mitlaufender Kulisse und flüssigem Spurwechsel, eigenem Flugkorridor mit Höhenraster, Glider/Bank/Pitch, sowie Truppformation. Optionale Bilder background, player_sprite, player_animation (idle/jump/slide {sprite}; run/flight 1–12 {sprite}), scenery (1–12 {sprite}) und je Stück sprite; wenn Lauf-/Sprung-/Rutschbilder fehlen, artikulierte native Pose, im Flug eigener Glider statt Standfigur. curves [{at,offset}] optional; [] gerade, weglassen sanfte Standardbiegung. Keine 3D-GLB-Strecken, Abschnittsgeneratoren, Endless-Modi oder nahtlose Profilwechsel.",
+        "Bewegte perspektivische Canvas-2,5D-Bahn mit Kurven, mitlaufender Kulisse und flüssigem Spurwechsel, eigenem Flugkorridor mit Höhenraster, Glider/Bank/Pitch, sowie Truppformation. Optionale Bilder background, player_sprite, player_animation (idle/jump/slide {sprite}; run/flight 1–12 {sprite}), scenery (1–12 {sprite}) und je Stück sprite; wenn Lauf-/Sprung-/Rutschbilder fehlen, artikulierte native Pose, im Flug eigener Glider statt Standfigur. curves [{at,offset}] optional; [] gerade, weglassen sanfte Standardbiegung. Keine 3D-GLB-Strecken, Endless-Modi oder nahtlose Profilwechsel. Optional course statt rows für wiederverwendbare deklarative Abschnitte.",
         "Numerische Ausgaben team_power, troop_count, score, distance (m), hits, gates_passed, enemies_defeated, completed (bool). Optional team_power als Eingabe im Trupp-Profil statisch oder typgebunden, Anfangszuwachs mit max_troop begrenzt. Ressourcensammlung läuft über vorhandene Missionsergebnisse und Belohnungspakete.",
+        "course: {seed?, chunks:[{id,phase:intro|body|recovery|finish,length,rows:[{at,pieces}],checkpoints?}], sequence:[id oder [id,id,...]]}. Maximal 32 Chunks/Slots, 4 gleich lange Varianten je Slot, fester Seed 1..2147483646; Intro zuerst, Finish zuletzt, Body und Recovery dazwischen. Recovery nur sichere Fundstücke/Ringe/Verbündete. Lokale Reihen mindestens speed m von Chunk-Rändern, global speed × 2 m Abstand, summierte Länge = length; alle Varianten lokal geprüft. Zusammengefügt in denselben Renderer/Simulationskern und Missionsbelohnungsvertrag.",
         "Run-Frames dürfen mirror_x:true enthalten, wenn das komplette symmetrische Figurenbild horizontal gespiegelt die Gegenschrittpose bildet. Keine Teilkörper-Verzerrung; funktioniert in Ground Runner."
       ],
       "examples": {
+        "chunks": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "runner",
+                    "config": {
+                      "profile": "ground",
+                      "title": "Wiesenlauf",
+                      "length": 160,
+                      "speed": 6,
+                      "health": 3,
+                      "required_collect": 3,
+                      "course": {
+                        "seed": 42,
+                        "chunks": [
+                          {
+                            "id": "intro",
+                            "phase": "intro",
+                            "length": 32,
+                            "rows": []
+                          },
+                          {
+                            "id": "body_a",
+                            "phase": "body",
+                            "length": 48,
+                            "rows": [
+                              {
+                                "at": 12,
+                                "pieces": [
+                                  {
+                                    "lane": 0,
+                                    "kind": "pickup",
+                                    "amount": 2
+                                  }
+                                ]
+                              },
+                              {
+                                "at": 30,
+                                "pieces": [
+                                  {
+                                    "lane": 1,
+                                    "kind": "hurdle"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "id": "body_b",
+                            "phase": "body",
+                            "length": 48,
+                            "rows": [
+                              {
+                                "at": 12,
+                                "pieces": [
+                                  {
+                                    "lane": 2,
+                                    "kind": "pickup",
+                                    "amount": 2
+                                  }
+                                ]
+                              },
+                              {
+                                "at": 30,
+                                "pieces": [
+                                  {
+                                    "lane": 0,
+                                    "kind": "overhang"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "id": "recovery",
+                            "phase": "recovery",
+                            "length": 40,
+                            "rows": [
+                              {
+                                "at": 18,
+                                "pieces": [
+                                  {
+                                    "lane": 1,
+                                    "kind": "pickup",
+                                    "amount": 1
+                                  }
+                                ]
+                              }
+                            ],
+                            "checkpoints": [
+                              30
+                            ]
+                          },
+                          {
+                            "id": "finish",
+                            "phase": "finish",
+                            "length": 40,
+                            "rows": []
+                          }
+                        ],
+                        "sequence": [
+                          "intro",
+                          [
+                            "body_a",
+                            "body_b"
+                          ],
+                          "recovery",
+                          "finish"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
         "boden": {
           "operations": [
             {

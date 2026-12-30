@@ -2357,7 +2357,7 @@ Handkarten, Energie, Tinte, Runden, Orten und Regeln immer
 Ein Inline-Event `runner` spielt eine endliche, deklarativ verfasste Strecke
 als autonome 20-Hz-Simulation mit der vorhandenen Missionslaufzeit.
 `profile`: `ground`, `flight`, `troop`; `title`, `length` (24–2400 m),
-`speed` (2–16 m/s), `health` (1–10) und `rows` sind Pflicht.
+`speed` (2–16 m/s), `health` (1–10) sowie entweder `rows` oder `course` sind Pflicht. Bei `course` werden wiederverwendbare `{id,phase,length,rows,checkpoints?}`-Chunks über `sequence` zusammengesetzt: Intro zuerst, Finish zuletzt, Body und Recovery dazwischen. Recovery enthält nur sichere Fundstücke/Ringe/Verbündete. Ein Slot darf 1–4 gleich lange Varianten derselben Phase anbieten; der feste optionale `seed` (1–2147483646, Standard 1) wählt deterministisch je Slot. Es gelten max. 32 Chunks und Slots, 64 Reihen je Chunk, 400 Bibliotheksreihen und 200 zusammengesetzte Reihen. Chunks verwenden lokale Meterwerte mit speed m Puffer an den Rändern; Gesamtlänge muss `length` entsprechen. Lokale Kontrollpunkte werden in globale Werte umgerechnet; alle Varianten werden lokal und die ausgewählte Strecke einschließlich Übergänge und Ziele global geprüft.
 Jede Reihe hat ganzzahliges `at` (Meter), mindestens zwei Sekunden Fahrweg
 Abstand zur vorherigen Reihe und mindestens 2 m Abstand zum Ziel. Ein
 Objekt je `lane` (0–2), beim Flug zusätzlich `altitude` (0–2).

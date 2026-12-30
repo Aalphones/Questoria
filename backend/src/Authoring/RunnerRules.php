@@ -15,6 +15,114 @@ final class RunnerRules
 
     public static function check(array $config, string $path): void
     {
+        self::checkFlat(self::compile($config, $path), $path);
+    }
+
+    /** Fixed-seed reusable chunks compile into the same flat rows as older levels. */
+    public static function compile(array $config, string $path = '/config'): array
+    {
+        if (!isset($config['course'])) {
+            return $config;
+        }
+        $course = $config['course'];
+        $fail = static function (string $where, string $hint) use ($path): never {
+            throw new DraftError('invalid_value', "$path/course/$where", hint: $hint);
+        };
+        if (isset($config['rows']) || !is_array($course) || !is_array($course['chunks'] ?? null) || !is_array($course['sequence'] ?? null)
+            || count($course['chunks']) < 4 || count($course['chunks']) > 32 || count($course['sequence']) < 4 || count($course['sequence']) > 32
+            || array_diff(array_keys($course), ['chunks','sequence','seed']) !== [] || (isset($course['seed']) && (!is_int($course['seed']) || $course['seed'] < 1 || $course['seed'] > 2147483646))) {
+            $fail('', 'Entweder rows oder eine begrenzte Chunk-Bibliothek mit mindestens vier Abschnitten.');
+        }
+        unset($config['course']);
+        $library = [];
+        $sourceRows = 0;
+        foreach ($course['chunks'] as $i => $chunk) {
+            if (!is_array($chunk) || !is_string($chunk['id'] ?? null) || !preg_match('/^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/D', $chunk['id']) || in_array($chunk['id'], ['__proto__','constructor','prototype'], true) || isset($library[$chunk['id']])
+                || !in_array($chunk['phase'] ?? null, ['intro','body','recovery','finish'], true) || !is_int($chunk['length'] ?? null) || $chunk['length'] < 2 * $config['speed'] || $chunk['length'] > 2400 || !is_array($chunk['rows'] ?? null) || count($chunk['rows']) > 64
+                || array_diff(array_keys($chunk), ['id','phase','length','rows','checkpoints']) !== []) {
+                $fail("chunks/$i", 'Eindeutige ID, Phase, Länge und lokale Reihen sind erforderlich.');
+            }
+            $sourceRows += count($chunk['rows']);
+            if ($sourceRows > 400 || ($chunk['phase'] === 'body' && !$chunk['rows'])) {
+                $fail("chunks/$i", 'Body braucht mindestens eine Reihe; Bibliothek höchstens 400 Reihen.');
+            }
+            $local = $config;
+            $local['length'] = $chunk['length'];
+            $local['rows'] = $chunk['rows'];
+            $local['checkpoints'] = $chunk['checkpoints'] ?? [];
+            unset($local['curves'], $local['required_collect'], $local['required_enemies']);
+            self::checkFlat($local, "$path/course/chunks/$i", true);
+            if ($chunk['phase'] === 'recovery') {
+                foreach ($chunk['rows'] as $row) {
+                    if (array_any($row['pieces'], static fn (array $piece): bool => !in_array($piece['kind'], ['pickup','ring','ally'], true))) {
+                        $fail("chunks/$i", 'Erholungsabschnitte enthalten nur Fundstücke, Ringe oder Verbündete.');
+                    }
+                }
+            }
+            $library[$chunk['id']] = $chunk;
+        }
+        $random = $course['seed'] ?? 1;
+        $offset = 0;
+        $body = $recovery = false;
+        $rows = $points = [];
+        foreach ($course['sequence'] as $i => $slot) {
+            $choices = is_string($slot) ? [$slot] : $slot;
+            if (!is_array($choices) || !array_is_list($choices) || count($choices) < 1 || count($choices) > 4 || !array_all($choices, static fn (mixed $id): bool => is_string($id) && isset($library[$id])) || count(array_unique($choices)) !== count($choices)) {
+                $fail("sequence/$i", 'Slot referenziert ein bis vier verschiedene vorhandene Chunks.');
+            }
+            $options = array_map(static fn (string $id): array => $library[$id], $choices);
+            $first = $options[0];
+            if (array_any($options, static fn (array $ch): bool => $ch['phase'] !== $first['phase'] || $ch['length'] !== $first['length'])) {
+                $fail("sequence/$i", 'Varianten eines Slots brauchen gleiche Phase und Länge.');
+            }
+            if ($i === 0 ? $first['phase'] !== 'intro' : ($i === count($course['sequence']) - 1 ? $first['phase'] !== 'finish' : !in_array($first['phase'], ['body','recovery'], true))) {
+                $fail("sequence/$i", 'Intro zuerst, Finish zuletzt, dazwischen Body und Recovery.');
+            }
+            if ($first['phase'] === 'body') {
+                $body = true;
+            }
+            if ($first['phase'] === 'recovery') {
+                if (!$body) {
+                    $fail("sequence/$i", 'Recovery folgt einem Body.');
+                }
+                $recovery = true;
+            }
+            $random = ($random * 48271) % 2147483647;
+            $selected = $options[$random % count($options)];
+            foreach ($selected['rows'] as $row) {
+                $row['at'] += $offset;
+                $rows[] = $row;
+            }
+            foreach ($selected['checkpoints'] ?? [] as $point) {
+                $points[] = $point + $offset;
+            }
+            $offset += $selected['length'];
+            if ($offset > $config['length'] || count($rows) > 200 || count($points) > 20) {
+                $fail("sequence/$i", 'Streckenlänge, Reihen- oder Kontrollpunktlimit überschritten.');
+            }
+        }
+        if ($offset !== $config['length'] || !$body || !$recovery) {
+            $fail('sequence', 'Summierte Längen müssen length ergeben, Body und Recovery sind erforderlich.');
+        }
+        $previous = 0;
+        foreach ($config['checkpoints'] ?? [] as $point) {
+            if ($point <= $previous || $point >= $config['length']) {
+                $fail('sequence', 'Globale Kontrollpunkte müssen aufsteigend innerhalb der Strecke liegen.');
+            }
+            $previous = $point;
+        }
+        $points = [...$points, ...($config['checkpoints'] ?? [])];
+        sort($points, SORT_NUMERIC);
+        if (count($points) > 20 || count(array_unique($points)) !== count($points)) {
+            $fail('sequence', 'Doppelte oder zu viele Kontrollpunkte.');
+        }
+        $config['rows'] = $rows;
+        $config['checkpoints'] = $points;
+        return $config;
+    }
+
+    private static function checkFlat(array $config, string $path, bool $local = false): void
+    {
         $profile = $config['profile'];
         if (trim($config['title']) === '') {
             throw new DraftError('invalid_value', "$path/title");
@@ -50,12 +158,12 @@ final class RunnerRules
             }
             $lastCurve = $curve['at'];
         }
-        $previous = 0;
+        $previous = $local ? -$config['speed'] : 0;
         $maximum = 0;
         $slots = $profile === 'flight' ? 9 : 3;
         foreach ($config['rows'] as $i => $row) {
             $base = "$path/rows/$i";
-            if ($row['at'] < $previous + 2 * $config['speed'] || $row['at'] > $config['length'] - 2) {
+            if ($row['at'] < $previous + 2 * $config['speed'] || $row['at'] > $config['length'] - ($local ? $config['speed'] : 2)) {
                 throw new DraftError('invalid_position', "$base/at", hint: 'Mindestens zwei Sekunden Fahrweg zwischen Reihen, vor dem Ziel enden.');
             }
             $previous = $row['at'];
@@ -125,6 +233,9 @@ final class RunnerRules
         if (($config['required_enemies'] ?? 0) > $enemyCount) {
             throw new DraftError('unreachable_goal', "$path/required_enemies", hint: "Nur $enemyCount Gegner vorhanden.");
         }
+        if (count($config['checkpoints'] ?? []) > 20) {
+            throw new DraftError('invalid_count', "$path/checkpoints");
+        }
         $previous = 0;
         foreach ($config['checkpoints'] ?? [] as $i => $at) {
             if ($at <= $previous || $at >= $config['length']) {
@@ -137,6 +248,7 @@ final class RunnerRules
     /** Player projection: bounded resources and an overall per-run collection cap. */
     public static function loot(array $config): array
     {
+        $config = self::compile($config);
         $totals = [];
         $limit = 0;
         foreach ($config['rows'] as $row) {
@@ -159,6 +271,7 @@ final class RunnerRules
     /** For economy proof use only unavoidable pickups, since different optional lanes can conflict. */
     public static function guaranteed(array $config): array
     {
+        $config = self::compile($config);
         $totals = [];
         $slots = $config['profile'] === 'flight' ? 9 : 3;
         foreach ($config['rows'] as $row) {
@@ -178,6 +291,7 @@ final class RunnerRules
     /** At most one pickup per row; rows have sufficient spacing to reach each chosen lane. */
     public static function yield(array $config, string $resource): int
     {
+        $config = self::compile($config);
         $total = 0;
         foreach ($config['rows'] as $row) {
             $maximum = 0;
