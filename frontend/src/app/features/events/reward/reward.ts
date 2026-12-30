@@ -62,7 +62,7 @@ export class Reward {
   protected readonly heading = computed(() => {
     const award = this.award();
     if (award === undefined) return 'Entdeckung …';
-    if (award?.kind === 'card') return 'Neue Sammelkarte!';
+    if (award?.kind === 'card') return 'Sammelkarte entdeckt!';
     if (award?.kind === 'package') return 'Schatz gefunden!';
     return 'Alles entdeckt';
   });
@@ -76,7 +76,7 @@ export class Reward {
         ? 'Aus dieser Auswahl hast du schon alles. Diesmal gibt es nichts Neues.'
         : 'Weiter zum nächsten Schritt.';
     }
-    return `${label.name} wartet in deiner Schatzsammlung auf den erfolgreichen Missionsabschluss.`;
+    return `${label.name}. Der Fund wird beim Missionsabschluss gutgeschrieben.`;
   });
 
   /** Die Wahl steht vor der Anzeige im Spielstand, ein Neuladen zeigt dieselbe. */
