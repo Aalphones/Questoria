@@ -171,7 +171,7 @@
                   <button type="button" class="pour-bottle" [class.large-bottle]="steps===2" [disabled]="solved() || amount()+steps*t.increment>t.max"
                     [attr.aria-label]="format(steps*t.increment)+' eingießen'"
                     (pointerdown)="pourDown($event,steps)" (pointermove)="pourMove($event)" (pointerup)="pourUp($event)" (pointercancel)="cancelPour($event)" (lostpointercapture)="cancelPour($event)"
-                    (click)="$event.detail===0 && pour(steps)"><span>{{ format(steps*t.increment) }}</span></button>
+                    (click)="$event.detail===0 && pour(steps)"><img src="deco/measure-pour-bottle.webp" alt="" draggable="false" /><span>{{ format(steps*t.increment) }}</span></button>
                 }
                 <button type="button" class="drain" aria-label="Wasser ablassen" [disabled]="solved() || amount()<=t.min" (click)="pour(-1)"><span aria-hidden="true">↓</span></button>
               </div>

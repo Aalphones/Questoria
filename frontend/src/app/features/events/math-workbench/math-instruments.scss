@@ -72,10 +72,10 @@
 .fill-vessel .liquid {border-top:2px solid #8ce2f3;background:linear-gradient(105deg,#207692,#45bbdb 60%,#2685a4);}
 .fill-vessel.drop-hover{outline:3px solid var(--look-primary);outline-offset:3px;}
 .pour-tools{display:grid;gap:clamp(.3rem,2cqh,.8rem);justify-items:center;align-content:center;min-height:0;}
-.pour-bottle{position:relative;display:grid;place-items:center;isolation:isolate;width:clamp(3.2rem,14cqw,6rem);height:clamp(3.2rem,15cqh,8rem);border:2px solid #446e79;border-radius:1rem 1rem .5rem .5rem;background:linear-gradient(90deg,#9ddbefe0,#edfaff,#7cb9d0);color:#163d4b;touch-action:none;cursor:grab;}
-.pour-bottle::before{content:'';position:absolute;inset-block-start:-.4rem;inset-inline-start:32%;width:36%;height:.65rem;background:#3e778b;border-radius:.2rem;}
-.pour-bottle.large-bottle{height:clamp(3.8rem,21cqh,10rem);}
-.pour-bottle span{border-radius:.2rem;background:#fffc;padding:.25rem;font-weight:800;}
+.pour-bottle{position:relative;display:grid;place-items:center;isolation:isolate;width:clamp(3.2rem,14cqw,6rem);height:clamp(3.2rem,15cqh,8rem);border:0;background:transparent;color:#163d4b;touch-action:none;cursor:grab;}
+.pour-bottle img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 .15rem .2rem #143d4955);pointer-events:none;}
+.pour-bottle.large-bottle{height:clamp(3.8rem,21cqh,10rem);width:clamp(3.8rem,17cqw,7rem);}
+.pour-bottle span{position:absolute;top:61%;transform:translateY(-50%);z-index:1;font-size:clamp(.65rem,2cqw,1.1rem);white-space:nowrap;font-weight:800;}
 .pour-bottle:active{transform:rotate(-12deg);}
 .drain{border-radius:50%;font-size:1.75rem;background:#527c80;color:white;}
 .water-stream{position:absolute;top:0;left:45%;width:12%;height:100%;background:repeating-linear-gradient(#a7ecffdd 0 12px,#e6fbff99 12px 20px);animation:water-flow .3s linear infinite;pointer-events:none;}
