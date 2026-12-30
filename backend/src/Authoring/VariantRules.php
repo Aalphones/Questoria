@@ -150,6 +150,15 @@ final class VariantRules
             }
         }
         if (isset($c['categories']) && !self::dynamic([$c['categories'], $c['items']])) {
+            if ($kind === 'sorting' && ($c['presentation'] ?? null) === 'scene') {
+                foreach (['categories', 'items'] as $group) {
+                    foreach ($c[$group] as $i => $entry) {
+                        if (!isset($entry['image']) || !is_string($entry['image']) || trim($entry['image']) === '') {
+                            throw new DraftError('missing_value', "$path/$group/$i/image");
+                        }
+                    }
+                }
+            }
             $categories = self::unique($c['categories'], 'id', "$path/categories");
             self::unique($c['items'], 'id', "$path/items");
             foreach ($c['items'] as $i => $item) {

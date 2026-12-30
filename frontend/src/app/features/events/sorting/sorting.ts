@@ -20,11 +20,12 @@ import { ImageSlot } from '../../../ui/image-slot/image-slot';
 import { PickPlace } from '../../../ui/pick-place/pick-place';
 import { PickSource } from '../../../ui/pick-place/pick-source';
 import { PickTarget } from '../../../ui/pick-place/pick-target';
+import { ReadAloudButton } from '../../../ui/read-aloud-button/read-aloud-button';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { MISS_NOTICE } from '../../../ui/task-card/task-card.types';
 import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
-import { CategoryView, ItemState, ItemView, PlacedItemView, drawPlayedItems } from './sorting.types';
+import { CategoryView, ItemState, ItemView, PlacedItemView, drawPlayedItems, fixedSortingSlots, sortingVisualLabels } from './sorting.types';
 
 /** Wie lange ein falsch einsortierter Gegenstand rot bleibt, bevor er wieder normal aussieht. */
 const WRONG_FEEDBACK_MS = 900;
@@ -44,7 +45,7 @@ const WRONG_FEEDBACK_MS = 900;
  */
 @Component({
   selector: 'qst-sorting',
-  imports: [TaskCard, ImageSlot, PickSource, PickTarget],
+  imports: [TaskCard, ImageSlot, PickSource, PickTarget, ReadAloudButton],
   templateUrl: './sorting.html',
   styleUrl: './sorting.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -89,6 +90,11 @@ export class Sorting {
   private readonly isMissed = signal(false);
 
   private wrongTimeout: ReturnType<typeof setTimeout> | undefined;
+  private readonly dropTimers=new Set<ReturnType<typeof setTimeout>>();
+  protected readonly drops=signal<readonly (PlacedItemView&{category:string})[]>([]);
+  protected receiving(category:string):boolean{return this.drops().some(r=>r.category===category);}
+  protected readonly labelsVisible=computed(()=>sortingVisualLabels(this.config()));
+  protected readonly questionVisible=computed(()=>this.config().presentation!=='scene');
 
   protected readonly tapOnly=signal(false);
   protected toggleTapOnly():void {if(!this.pickPlace.pointerActive)this.tapOnly.update(v=>!v);}
@@ -123,10 +129,7 @@ export class Sorting {
       }));
   });
 
-  protected readonly supplySlots = computed(() => {
-    const available = new Map(this.openItems().map(item => [item.id, item]));
-    return this.playedItems().map(item => available.get(item.id) ?? null);
-  });
+  protected readonly supplySlots = computed(() => fixedSortingSlots(this.playedItems(),this.openItems()));
 
   protected readonly categoryViews = computed<readonly CategoryView[]>(() => {
     const placements = this.placements();
@@ -165,7 +168,7 @@ export class Sorting {
 
   constructor() {
     this.run.trackInteraction({ placements: this.placements, mistakeCount: this.mistakeCount });
-    this.destroyRef.onDestroy(() => clearTimeout(this.wrongTimeout));
+    this.destroyRef.onDestroy(() => {clearTimeout(this.wrongTimeout);for(const timer of this.dropTimers)clearTimeout(timer);});
   }
 
   /**
@@ -182,6 +185,10 @@ export class Sorting {
     this.clearWrongFeedback();
 
     if (item.category === categoryId) {
+      const drop={id:item.id,label:item.label,imageUrl:this.assetUrlOf(item.image),placeholderLabel:item.image??item.label,category:categoryId};
+      this.drops.update(rows=>[...rows,drop]);
+      const timer=setTimeout(()=>{this.drops.update(rows=>rows.filter(r=>r.id!==itemId));this.dropTimers.delete(timer);},650);
+      this.dropTimers.add(timer);
       this.placements.update((placements: Readonly<Record<string, string>>) => ({
         ...placements,
         [itemId]: categoryId,

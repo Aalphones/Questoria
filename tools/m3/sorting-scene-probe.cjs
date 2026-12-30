@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const esbuild=require('../../frontend/node_modules/esbuild'),sass=require('../../frontend/node_modules/sass'),postcss=require('../../frontend/node_modules/postcss');
+const dir=path.join(__dirname,'../../frontend/src/app/features/events/sorting');
+const result=esbuild.buildSync({entryPoints:[path.join(dir,'sorting.types.ts')],bundle:true,write:false,platform:'node',format:'cjs'});
+const mod={exports:{}};new Function('module','exports',result.outputFiles[0].text)(mod,mod.exports);const m=mod.exports;
+const c=require('./sorting-scene-fixture.json');assert(m.isSortingConfig(c));assert(m.sortingFullyIllustrated(c));assert(!m.sortingVisualLabels(c));
+const mixed=structuredClone(c);delete mixed.presentation;delete mixed.items[0].image;assert(m.isSortingConfig(mixed));assert(m.sortingVisualLabels(mixed));
+assert(!m.isSortingConfig({...mixed,presentation:'scene'}));assert(m.sortingVisualLabels({...c,presentation:'labels'}));
+const noBin=structuredClone(c);delete noBin.categories[0].image;assert(!m.isSortingConfig(noBin));
+const played=m.drawPlayedItems(c,()=>.5),open=played.filter(i=>i.id!=='apple'),slots=m.fixedSortingSlots(played,open);
+assert.equal(slots.length,played.length);assert.equal(slots[played.findIndex(i=>i.id==='apple')],null);for(let i=0;i<slots.length;i++)if(slots[i])assert.equal(slots[i].id,played[i].id);
+const html=fs.readFileSync(path.join(dir,'sorting.html'),'utf8'),ts=fs.readFileSync(path.join(dir,'sorting.ts'),'utf8');
+assert(html.includes('[questionVisible]="questionVisible()"'));assert(html.includes('[qstPickSource]="item.id"'));assert(html.includes('[qstPickTarget]="category.id"'));assert(html.includes('(placed)="onPlaced(category.id, $event)"'));assert(html.includes('drop.category===category.id'));assert(ts.includes('this.placements.update'));assert(!html.includes('sorting__basket-content'));assert(!html.includes('sorting__empty'));
+const css=sass.compile(path.join(dir,'sorting.scss')).css;
+const parsed=postcss.parse(css),rules=[];parsed.walkRules(r=>rules.push({selector:r.selector,props:Object.fromEntries(r.nodes.filter(n=>n.type==='decl').map(n=>[n.prop,n.value]))}));
+assert(rules.some(r=>r.selector==='.sorting__supply'&&r.props['grid-row']==='1'));assert(rules.some(r=>r.selector==='.sorting__baskets'&&r.props['grid-row']==='2'));
+assert(rules.some(r=>r.selector.includes('.sorting__item, .sorting__basket')&&r.props.background==='transparent'&&r.props.border==='0'));assert(css.includes('@keyframes sort-drop'));assert(!css.includes('repeating-linear-gradient'));
+console.log('Sorting scene fixture, real image target/source contract, stable removal slots, accessible text fallback, pointer drop binding, raster-only styling and animation pass.');

@@ -758,6 +758,9 @@
     "sorting_config": {
       "type": "object",
       "properties": {
+        "presentation": {
+          "enum": ["scene", "labels"]
+        },
         "question": {"type":"string"},
         "question_simple": {"type":"string"},
         "question_audio_path": {"$ref":"#/$defs/relativeMedia"},
@@ -804,6 +807,9 @@
               "type": "object",
               "properties": {
                 "id": {"$ref":"#/$defs/id"},
+                "presentation": {
+                  "enum": ["scene", "labels"]
+                },
                 "question": {"type":"string"},
                 "question_simple": {"type":"string"},
                 "question_audio_path": {"$ref":"#/$defs/relativeMedia"},
@@ -855,6 +861,9 @@
                 "template": {
                   "type": "object",
                   "properties": {
+                    "presentation": {
+                      "enum": ["scene", "labels"]
+                    },
                     "question": {"type":"string","not":{"$ref":"#/$defs/placeholder"}},
                     "question_simple": {"type":"string","not":{"$ref":"#/$defs/placeholder"}},
                     "categories": {

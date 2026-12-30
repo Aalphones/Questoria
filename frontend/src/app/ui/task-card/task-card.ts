@@ -45,6 +45,8 @@ export class TaskCard {
   readonly tag = input.required<string>();
   /** Bereits in der Fassung, die zum Vorlesemodus passt. */
   readonly question = input.required<string>();
+  /** A self-explanatory illustrated activity may keep its instruction audible and accessible without showing prose. */
+  readonly questionVisible=input(true);
   readonly questionAudioUrl = input<string>();
   /** Für Aufgaben, die die freie Fläche selbst aufteilen, statt darin mittig zu stehen. */
   readonly fill = input<boolean>(false);

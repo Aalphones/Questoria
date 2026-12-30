@@ -4608,6 +4608,9 @@
     "sorting_config": {
       "type": "object",
       "properties": {
+        "presentation": {
+          "enum": ["scene", "labels"]
+        },
         "question": {
           "anyOf": [
             {
@@ -4785,6 +4788,9 @@
                 "id": {
                   "$ref": "#/$defs/id"
                 },
+                "presentation": {
+                  "enum": ["scene", "labels"]
+                },
                 "question": {
                   "anyOf": [
                     {
@@ -4961,6 +4967,9 @@
                 "template": {
                   "type": "object",
                   "properties": {
+                    "presentation": {
+                      "enum": ["scene", "labels"]
+                    },
                     "question": {
                       "anyOf": [
                         {

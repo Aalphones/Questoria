@@ -60,6 +60,7 @@ export function isSortingConfig(config: unknown): config is SortingConfig {
     return false;
   }
 
+  if(candidate.presentation!==undefined&&candidate.presentation!=='scene'&&candidate.presentation!=='labels')return false;
   if (categories.length < MIN_CATEGORIES || categories.length > MAX_CATEGORIES) {
     return false;
   }
@@ -67,6 +68,8 @@ export function isSortingConfig(config: unknown): config is SortingConfig {
   if (!categories.every(isSortingCategory) || !items.every(isSortingItem)) {
     return false;
   }
+
+  if(candidate.presentation==='scene'&&!sortingFullyIllustrated(candidate as SortingConfig))return false;
 
   const categoryIds = categories.map((category: SortingCategory) => category.id);
 
@@ -167,3 +170,11 @@ export function drawPlayedItems(
 
   return shuffle(drawn, random);
 }
+
+/** Only authored imagery warrants hiding redundant labels. Text-only and mixed
+ * tasks retain learning words; explicit scene mode requires all images. */
+export function sortingFullyIllustrated(config:SortingConfig):boolean{return config.categories.every(c=>!!c.image?.trim())&&config.items.every(i=>!!i.image?.trim());}
+export function sortingVisualLabels(config:SortingConfig):boolean{return config.presentation==='labels'||!sortingFullyIllustrated(config);}
+
+/** Preserve physical source positions until the task ends. */
+export function fixedSortingSlots<T extends {id:string}>(played:readonly SortingItem[],open:readonly T[]):readonly (T|null)[]{const available=new Map(open.map(item=>[item.id,item]));return played.map(item=>available.get(item.id)??null);}

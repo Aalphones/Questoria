@@ -844,7 +844,7 @@ export interface SortingCategory {
   /** Eindeutig innerhalb der Variante — `SortingItem.category` verweist darauf. */
   id: string;
   label: string;
-  /** Dateiname unter answers/ — im Vorlesemodus die einzige Information für ein nicht lesendes Kind. */
+  /** Freigestelltes Rendering des Zielobjekts (Korb, Tonne, Fach), in beiden Lesemodi. */
   image?: string;
 }
 
@@ -860,6 +860,8 @@ export interface SortingItem {
 /** Die aufgelöste Konfiguration eines `sorting`-Events (Abschnitt 5.7, ausgelagert). */
 export interface SortingConfig {
   question: string;
+  /** Scene: only actual raster sprites; hide redundant visible instruction and labels. Labels: retain authored learning words. */
+  presentation?: 'scene' | 'labels';
   /** kurze Fassung für den Vorlesemodus, siehe Abschnitt 6 */
   question_simple?: string;
   /** Aufnahme der Frage, voller Unterpfad ab dem Welt-Ordner ("audio/voices/…") — siehe Abschnitt 6 */

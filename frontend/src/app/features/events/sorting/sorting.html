@@ -1,82 +1,57 @@
 <qst-task-card
   tag="Aufgabe · Einsortieren"
   [question]="questionText()"
+  [questionVisible]="questionVisible()"
   [questionAudioUrl]="questionAudioUrl()"
   [solved]="solved()"
   (next)="finish()"
 >
-  <span class="visually-hidden" role="status">{{ notice() }}</span>
+  <span class="visually-hidden" role="status">{{ notice() }} {{placedCount()}} von {{totalCount()}} sortiert.</span>
   <div class="sorting__board" [attr.data-categories]="categoryViews().length" [attr.data-items]="totalCount()">
-    <div class="sort-progress"><span role="status" [attr.aria-label]="placedCount() + ' von ' + totalCount() + ' sortiert'">▦ {{ placedCount() }} / {{ totalCount() }}</span><div aria-hidden="true"><i [style.width.%]="totalCount() ? 100*placedCount()/totalCount() : 0"></i></div></div>
     <ul class="sorting__supply" aria-label="Gegenstände zum Einsortieren">
       @for (item of supplySlots(); track $index) {
-        <li class="sorting__slot">
+        <li class="sorting__slot" [attr.aria-hidden]="item?null:'true'">
           @if (item) {
-          <button
-            type="button"
-            class="sorting__item"
+          <button type="button" class="sorting__item"
+            [class.sorting__item--image]="!!item.imageUrl"
             [class.sorting__item--selected]="item.state === 'selected'"
             [class.sorting__item--wrong]="item.state === 'wrong'"
-            [qstPickSource]="item.id" [qstPickDragEnabled]="!tapOnly()"
-          >
+            [attr.aria-label]="item.label"
+            [qstPickSource]="item.id" [qstPickDragEnabled]="!tapOnly()">
             @if (item.imageUrl; as imageUrl) {
-              <span class="sorting__item-frame">
-                <qst-image-slot [src]="imageUrl" [label]="item.placeholderLabel" [fit]="'contain'" />
-              </span>
+              <span class="sorting__item-frame"><qst-image-slot [src]="imageUrl" [label]="item.label" [fit]="'contain'" /></span>
             }
-
-            <span class="sorting__item-label">{{ item.label }}</span>
+            @if (labelsVisible() || !item.imageUrl) {<span class="sorting__item-label">{{ item.label }}</span>}
           </button>
-          } @else { <span class="sorting__empty" aria-hidden="true">✓</span> }
+          }
         </li>
       }
     </ul>
 
-    <ul class="sorting__baskets">
+    <ul class="sorting__baskets" aria-label="Ablageziele">
       @for (category of categoryViews(); track category.id) {
         <li class="sorting__slot">
-          <button
-            type="button"
-            class="sorting__basket"
-            [attr.aria-label]="category.ariaLabel"
-            [qstPickTarget]="category.id"
-            (placed)="onPlaced(category.id, $event)"
-          >
-            <span class="sorting__basket-head">
-              @if (category.imageUrl; as imageUrl) {
-                <span class="sorting__basket-frame">
-                  <qst-image-slot
-                    [src]="imageUrl"
-                    [label]="category.placeholderLabel"
-                    [fit]="'contain'"
-                  />
+          <button type="button" class="sorting__basket"
+            [class.sorting__basket--image]="!!category.imageUrl"
+            [class.sorting__basket--receiving]="receiving(category.id)"
+            [attr.aria-label]="category.ariaLabel" [qstPickTarget]="category.id"
+            (placed)="onPlaced(category.id, $event)">
+            @if (category.imageUrl; as imageUrl) {
+              <span class="sorting__basket-frame"><qst-image-slot [src]="imageUrl" [label]="category.label" [fit]="'contain'" /></span>
+            }
+            @if (labelsVisible() || !category.imageUrl) {<span class="sorting__basket-label" aria-hidden="true">{{ category.label }}</span>}
+            @for (drop of drops(); track drop.id) {
+              @if(drop.category===category.id){
+                <span class="sorting__drop" aria-hidden="true">
+                  @if(drop.imageUrl;as imageUrl){<qst-image-slot [src]="imageUrl" [label]="drop.label" fit="contain" />}
+                  @else{<span>{{drop.label}}</span>}
                 </span>
               }
-
-              <span class="sorting__basket-label" aria-hidden="true">{{ category.label }}</span>
-            </span>
-
-            <span class="sorting__basket-content" aria-hidden="true">
-              @for (placed of category.placedItems; track placed.id) {
-                <span class="sorting__placed">
-                  @if (placed.imageUrl; as imageUrl) {
-                    <span class="sorting__placed-frame">
-                      <qst-image-slot
-                        [src]="imageUrl"
-                        [label]="placed.placeholderLabel"
-                        [fit]="'contain'"
-                      />
-                    </span>
-                  }
-
-                  <span class="sorting__placed-label">{{ placed.label }}</span>
-                </span>
-              }
-            </span>
+            }
           </button>
         </li>
       }
     </ul>
   </div>
-  <details task-card-options class="qst-mechanic-options" #options><summary aria-label="Optionen">⚙</summary><div class="qst-mechanic-options__panel"><button type="button" [attr.aria-pressed]="tapOnly()" (click)="toggleTapOnly(); options.open=false">{{ tapOnly() ? 'Ziehen wieder aktivieren' : 'Nur antippen (ohne Ziehen)' }}</button></div></details>
+  <details task-card-options class="qst-mechanic-options" #options><summary aria-label="Optionen">⚙</summary><div class="qst-mechanic-options__panel">@if(!questionVisible()){<qst-read-aloud-button [text]="questionText()" [audioUrl]="questionAudioUrl()" [replay]="true" />}<button type="button" [attr.aria-pressed]="tapOnly()" (click)="toggleTapOnly(); options.open=false">{{ tapOnly() ? 'Ziehen wieder aktivieren' : 'Nur antippen (ohne Ziehen)' }}</button></div></details>
 </qst-task-card>

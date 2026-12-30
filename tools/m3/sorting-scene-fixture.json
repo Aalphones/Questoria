@@ -1,0 +1,14 @@
+{
+  "question": "Sortiere den Müll.",
+  "presentation": "scene",
+  "categories": [
+    {"id":"paper","label":"Altpapier","image":"fixture_blue_bin.webp"},
+    {"id":"organic","label":"Biomüll","image":"fixture_brown_bin.webp"}
+  ],
+  "items": [
+    {"id":"newspaper","label":"Zeitung","image":"fixture_newspaper.webp","category":"paper"},
+    {"id":"apple","label":"Apfelrest","image":"fixture_apple_core.webp","category":"organic"},
+    {"id":"box","label":"Karton","image":"fixture_cardboard.webp","category":"paper"},
+    {"id":"peel","label":"Bananenschale","image":"fixture_banana_peel.webp","category":"organic"}
+  ]
+}
