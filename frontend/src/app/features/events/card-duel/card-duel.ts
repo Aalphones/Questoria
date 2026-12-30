@@ -10,11 +10,14 @@ import { BoardNavigation } from '../assembly/board-navigation';
 import { StagePause } from '../../episode/stage-pause';
 import { type DuelConfig, type DuelState, type DuelFrame, type Move, type Replay, type Unit, legalMoves, restoreReplay, validDeck, rowPower, points, locationRevealed, MAX_MOVES } from './card-duel.rules';
 
+interface BoardEffect { kind:'arrival'|'reveal'|'damage'|'boost'|'energy'|'evolve'|'quest'|'attack'; mark:string }
+interface VanishedCard { uid:string; card:string; x:number; y:number; width:number; height:number }
+
 @Component({
   selector:'qst-card-duel',
   imports:[NgTemplateOutlet],
   templateUrl:'./card-duel.html',
-  styleUrls:['./card-duel.scss','./card-duel-legacy-mobile.scss','./card-duel-faithful.scss','./card-duel-profiles.scss','./card-duel-responsive.scss'],
+  styleUrls:['./card-duel.scss','./card-duel-legacy-mobile.scss','./card-duel-faithful.scss','./card-duel-profiles.scss','./card-duel-responsive.scss','./card-duel-visual.scss'],
   changeDetection:ChangeDetectionStrategy.OnPush,
   host:{class:'episode-stage-fill','[class.direct]':'direct()'},
 })
@@ -31,6 +34,7 @@ export class CardDuel {
   private readonly touchDrag:MobileBoardDrag<{index:number;id:string}>;
   protected readonly direct=computed(()=>this.externalReplay()!==null);
   private readonly replay=computed(()=>this.externalReplay()??this.saved());
+  private readonly host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly content=inject(ContentService);
   private readonly inputMode=inject(InputModeService);
   private readonly run=inject(EpisodeRun, {optional:true});
@@ -44,6 +48,12 @@ export class CardDuel {
   protected readonly state=computed(()=>this.shown()??this.canonical());
   protected readonly animating=signal(false);
   protected readonly announcement=signal('');
+  protected readonly effects=signal<Readonly<Record<string,BoardEffect>>>({});
+  protected readonly vanished=signal<readonly VanishedCard[]>([]);
+  protected readonly moment=signal('');
+  protected readonly pileEffect=signal('');
+  protected readonly helpOpen=signal(false);
+  protected readonly inspectOpen=signal(false);
   protected readonly changed=signal<ReadonlySet<string>>(new Set());
   private priorRaw:string|undefined;
   private priorSeed:number|undefined;
@@ -53,17 +63,27 @@ export class CardDuel {
   protected readonly profile=computed(()=>this.config().profile);
   protected readonly faithful=computed(()=>['gwent','pokemon','lorcana','snap'].includes(this.profile()));
   protected readonly purpose=computed(()=>({
-    gwent:'Gewinne zwei Runden durch höhere Gesamtstärke.',
-    pokemon:'Hol dir Preiskarten, indem deine aktive Kreatur die andere besiegt.',
-    lorcana:'Sammle als Erste oder Erster '+(this.config().quest_goal??20)+' Sternpunkte.',
-    snap:'Führe nach sechs Zügen an mehr Orten.'
-  })[this.profile() as 'gwent'|'pokemon'|'lorcana'|'snap']??'');
+    gwent:'2 Runden gewinnen',pokemon:'Alle Preiskarten holen',lorcana:(this.config().quest_goal??20)+' Sternpunkte sammeln',
+    snap:'2 von 3 Orten gewinnen',matching:'Alle Karten ablegen',rows:'Mehr Reihen gewinnen',endurance:this.config().quest_goal?'Sternziel erreichen':'Ausdauer des Gegners senken'
+  })[this.profile()]);
+  protected readonly quickGuide=computed(()=>({
+    gwent:[['▤','➜','⚔','Karte legen'],['⏸','➜','▤','Karten sparen'],['⚔','＋','◆','Gesamtkraft']],
+    pokemon:[['⚡','➜','♥','Energie anlegen'],['▤','↑','✦','Entwickeln'],['⚔','➜','◆','Preise holen']],
+    lorcana:[['▤','➜','◇','Tinte'],['◇','➜','♟','Figur spielen'],['♟','➜','✦','Sterne sammeln']],
+    snap:[['▤','➜','▧','Verdeckt legen'],['❔','➜','✦','Orte enthüllen'],['▧','➜','⚔','Aufdecken']],
+    matching:[['●','＝','●','Farbe'],['2','＝','2','Zahl'],['▤','➜','✦','Ablegen']],
+    rows:[['▤','➜','⚔','Reihe besetzen'],['⚔','➜','◆','Reihen gewinnen'],['⏸','➜','▤','Karten sparen']],
+    endurance:[['⚡','➜','♟','Karte spielen'],['♟','➜','⚔','Angreifen'],['⚔','➜','♥','Ausdauer senken']]
+  })[this.profile()]);
   protected readonly instructions=computed(()=>({
-    gwent:['Eine Karte wählen, dann eine Reihe antippen.','Passen spart deine restlichen Karten für die nächste Runde.','Alle Reihen zählen zusammen.'],
-    pokemon:['Energiekarte antippen, dann die eigene Kreatur.','Grundkarten auf die Bank legen, Entwicklung auf eine passende Kreatur.','Aktive Kreatur wählen und angreifen. Besiegte Gegner bringen Preiskarten.'],
-    lorcana:['Eine geeignete Karte pro Zug ins Tintenfass legen.','Mit Tinte Figuren spielen; neue Figuren warten einen Zug.','Figur antippen → Sterne sammeln oder benutzte Gegner herausfordern.'],
-    snap:['Karte wählen und an einem von drei Orten verdeckt platzieren.','Auch unbekannte Orte sind spielbar; in Zug 1–3 wird je einer enthüllt.','Mit „Aufdecken“ spielen beide Seiten die Karten aus. Zwei Orte gewinnen.']
-  })[this.profile() as 'gwent'|'pokemon'|'lorcana'|'snap']??[]);
+    gwent:['Wähle eine Karte und eine Reihe.','Spare Karten für die nächste Runde, indem du passt.','Die Stärke aller Reihen zählt zusammen.'],
+    pokemon:['Energie einmal je Zug anlegen.','Grundkarte auf die Bank, Entwicklung auf eine passende Kreatur.','Aktive Kreatur wählen und angreifen. K. o. bringt eine Preiskarte.'],
+    lorcana:['Eine markierte Karte je Zug in Tinte verwandeln.','Neue Figuren warten einen Zug.','Sterne sammeln oder benutzte Gegner angreifen.'],
+    snap:['Karten verdeckt platzieren und ggf. zurücknehmen.','In Zügen 1–3 werden die Orte enthüllt.','Beim Aufdecken spielen beide Seiten ihre Karten aus.'],
+    matching:['Gleiches Siegel oder gleiche Zahl ablegen.','Falls nötig vom Stapel nachziehen.','Sonderkarten ändern die Regeln.'],
+    rows:['Karten in Reihen ausspielen.','Mehr gewonnene Reihen entscheiden.','Passen spart Karten für später.'],
+    endurance:['Mit Energie Karten spielen.','Eigene Figur wählen und Gegner derselben Reihe angreifen.','Bei freier Reihe direkt angreifen.']
+  })[this.profile()]);
   protected readonly guide=computed(()=>{
     if(this.state().phase==='over')return '';
     if(this.state().turn===1)return 'Gegner spielt …';
@@ -74,8 +94,14 @@ export class CardDuel {
     if(this.attacking()!==null){if(this.profile()==='pokemon'){const u=this.own().board.find(v=>v.uid===this.attacking());return u?'⚡ '+this.energyText(u)+' / '+(this.card(u.card).attack_energy?.join('+')??'–'):'Angriff oder Wechsel wählen.';}return this.profile()==='lorcana'?'Sterne sammeln oder benutzten Gegner antippen.':'Ziel wählen.';}
     if(this.profile()==='pokemon'&&!this.own().board.some(u=>u.row==='active'))return 'Wähle deine neue aktive Kreatur auf der Bank.';
     if(this.profile()==='lorcana'&&!this.own().charged)return 'Eine deiner Karten als Tinte verwenden.';
-    return this.announcement()||'Wähle eine Handkarte oder eine eigene Figur.';
+    return this.isMatching()?'Passende Karte wählen':'Karte oder Figur wählen';
   });
+  protected readonly cueIcon=computed(()=>this.state().turn===1?'◷':this.placement()!==null?'◎':this.attacking()!==null?'⚔':this.selected()!==null?'➜':this.profile()==='lorcana'&&!this.own().charged?'◇':'▤');
+  protected readonly inspectCard=computed(()=>{const id=this.detail();return id?this.config().cards.find(c=>c.id===id)??null:null});
+  protected toggleInspect(){if(this.inspectCard()){this.helpOpen.set(false);this.inspectOpen.update(v=>!v);}}
+  protected toggleHelp(){this.inspectOpen.set(false);this.helpOpen.update(v=>!v);}
+  protected closeInspect(){this.inspectOpen.set(false);}
+  protected readonly detailsFor=computed(()=>this.inspectCard()?this.effectText(this.inspectCard()!.id):'');
   protected readonly isMatching=computed(()=>this.config().profile==='matching');
   protected readonly moves=computed(()=>this.state().turn===0?legalMoves(this.config(),this.state()):[]);
   protected readonly selected=signal<number|null>(null);
@@ -89,9 +115,23 @@ export class CardDuel {
   protected readonly quickOptions=computed(()=>this.options().filter(m=>m.kind==='charge'||m.kind==='quest'||m.kind==='promote'||m.kind==='retreat'||(m.kind==='attack'&&(!m.target||this.profile()==='pokemon'))));
   protected readonly rowPower=rowPower;
   private finished=false;
+  private priorFocus:HTMLElement|null=null;
   constructor(){
     this.run?.trackInteraction({cardDuelReplay:this.saved});
-    const host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    effect((onCleanup)=>{
+      const open=this.helpOpen()||this.inspectOpen();
+      if(open){
+        this.priorFocus=this.host.ownerDocument.activeElement as HTMLElement|null;
+        const timer=setTimeout(()=>this.host.querySelector<HTMLButtonElement>('.close-inspector')?.focus(),0);
+        onCleanup(()=>clearTimeout(timer));
+      }else if(this.priorFocus){
+        const previous=this.priorFocus;this.priorFocus=null;
+        const timer=setTimeout(()=>{if(previous.isConnected)previous.focus();},0);
+        onCleanup(()=>clearTimeout(timer));
+      }
+    });
+
+    const host=this.host;
     const detach=new BoardNavigation(host).attach();
     this.touchDrag=new MobileBoardDrag(host,g=>this.dragGhost.set(g),v=>{
       if(this.locked()||this.own().hand[v.index]!==v.id||!this.isPlayable(v.index))return false;
@@ -123,7 +163,7 @@ export class CardDuel {
     clearTimeout(this.timer);this.queue=[];
     // A resumed/migrated game opens at the saved state without re-playing history.
     if(oldRaw===undefined||!raw||oldSeed!==config.seed){
-      this.shown.set(canonical);this.announcement.set('');this.changeAnimation(false);return;
+      this.shown.set(canonical);this.announcement.set('');this.effects.set({});this.vanished.set([]);this.moment.set('');this.pileEffect.set('');this.changeAnimation(false);return;
     }
     const before=restoreReplay(config,oldRaw);
     const frames:DuelFrame[]=[];
@@ -137,9 +177,37 @@ export class CardDuel {
   private nextFrame(){
     if(this.pause?.isOpen()){this.timer=setTimeout(()=>this.nextFrame(),100);return}
     const frame=this.queue.shift();
-    if(!frame){this.shown.set(this.canonical());this.changed.set(new Set());this.changeAnimation(false);return}
+    if(!frame){this.shown.set(this.canonical());this.changed.set(new Set());this.effects.set({});this.vanished.set([]);this.moment.set('');this.pileEffect.set('');this.changeAnimation(false);return}
     const previous=this.state(),next=frame.state;
     const oldUnits=previous.sides.flatMap(p=>p.board);
+    const newUnits=next.sides.flatMap(p=>p.board), fx:Record<string,BoardEffect>={};
+    const reduceMotion=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const gone:VanishedCard[]=[];
+    const board=this.host.querySelector('.duel')?.getBoundingClientRect();
+    for(const u of newUnits){
+      const before=oldUnits.find(x=>x.uid===u.uid);
+      if(!before){const wasPending=previous.sides.some(p=>p.pending?.some(v=>v.uid===u.uid));fx[u.uid]={kind:wasPending||this.profile()==='snap'?'reveal':'arrival',mark:wasPending?'✦':'＋'};}
+      else if(before.card!==u.card)fx[u.uid]={kind:'evolve',mark:'↑'};
+      else if((before.attached?.length??0)<(u.attached?.length??0))fx[u.uid]={kind:'energy',mark:'⚡ +1'};
+      else if(before.health>u.health)fx[u.uid]={kind:'damage',mark:'−'+(before.health-u.health)};
+      else if(before.power+before.boost<u.power+u.boost)fx[u.uid]={kind:'boost',mark:'+'+(u.power+u.boost-before.power-before.boost)};
+    }
+    if(frame.move.kind==='quest'){const uid=frame.move.uid,actor=frame.actor??0;
+      fx[uid]={kind:'quest',mark:'✦ +'+((next.sides[actor].quest??0)-(previous.sides[actor].quest??0))};}
+    if(frame.move.kind==='attack'){fx[frame.move.uid]??={kind:'attack',mark:'⚔'};}
+    if(board&&!reduceMotion)for(const u of oldUnits.filter(v=>!newUnits.some(n=>n.uid===v.uid))){
+      const rect=this.host.querySelector<HTMLElement>('[data-duel-unit="'+u.uid+'"]')?.getBoundingClientRect();
+      if(rect&&rect.width&&rect.height)gone.push({uid:u.uid,card:u.card,x:rect.left-board.left,y:rect.top-board.top,width:rect.width,height:rect.height});
+    }
+    for(const u of next.sides.flatMap(p=>p.pending??[]))if(!previous.sides.some(p=>p.pending?.some(v=>v.uid===u.uid)))fx[u.uid]={kind:'arrival',mark:'▧'};
+    this.effects.set(fx);this.vanished.set(gone);
+    this.pileEffect.set(this.isMatching()&&frame.move.kind==='play'?'arrival':'');
+
+    const actor=frame.actor??0;
+    this.moment.set(next.round>previous.round?'◆ Runde '+next.round:frame.move.kind==='charge'?'◇ +1':frame.move.kind==='draw'?'▤ +1':
+      this.profile()==='snap'&&frame.move.kind==='end'?'✦ Aufdecken':this.isMatching()&&frame.move.kind==='play'?'✦':
+      (next.sides[actor].prizeCount??0)>(previous.sides[actor].prizeCount??0)?'◆ +1':'');
+
     this.changed.set(new Set(next.sides.flatMap(p=>p.board).filter(u=>{
       const prev=oldUnits.find(x=>x.uid===u.uid);return !prev||prev.health!==u.health||prev.shield!==u.shield||prev.power+prev.boost!==u.power+u.boost||prev.exhausted!==u.exhausted
     }).map(u=>u.uid)));
@@ -153,8 +221,8 @@ export class CardDuel {
     if(next.round>previous.round)extras.push('Neue Runde '+next.round);
     this.announcement.set((frame.actor===null?'':frame.actor===0?'Du: ':'Gegner: ')+frame.text+(extras.length?' · '+extras.join(' · '):''));
     this.shown.set(next);
-    const reduceMotion=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.timer=setTimeout(()=>this.nextFrame(),reduceMotion?15:frame.actor===1?260:180);
+    const marked=Object.keys(fx).length>0||gone.length>0||!!this.moment();
+    this.timer=setTimeout(()=>this.nextFrame(),reduceMotion?15:marked?430:frame.actor===1?225:170);
   }
   protected effectText(id:string):string{
     const c=this.card(id);if(this.isMatching())return c.match_action==='wild'?'Siegel wählen':c.match_action==='skip'?'Gegner setzt aus':c.match_action==='draw_two'?'Gegner zieht zwei':String(c.rank??'');
@@ -178,6 +246,28 @@ export class CardDuel {
       const m=this.moves().find(m=>m.kind==='promote'&&m.uid===u.uid);if(m){this.move(m);return}
     }this.ownUnit(u);
   }
+  protected cardStats(id:string):readonly {icon:string;value:string;kind:string;label:string;color?:string}[]{
+    const c=this.card(id),p=this.profile();
+    const make=(icon:string,value:number|string,kind:string,label:string,color?:string)=>({icon,value:String(value),kind,label,color});
+    if(p==='matching')return [make('●',this.sealName(c.seal),'seal','Siegel',this.elementColor(c.seal??'joker')),make('',c.match_action==='wild'?'★':c.match_action==='draw_two'?'+2':c.match_action==='skip'?'↷':c.rank??0,'rank',this.effectText(id))];
+    if(p==='gwent')return [make('⚔',c.power,'power','Stärke')];
+    if(p==='pokemon'){
+      if(c.creature_kind==='energy')return [make('⚡',c.element??'','energy','Element',this.elementColor(c.element??''))];
+      return [make('♥',c.health,'health','Leben'),make('⚔',c.power,'power','Angriff'),...(c.creature_kind==='evolution'?[make('↑','', 'evolve','Entwicklung')]:[])];
+    }
+    return [make(p==='lorcana'?'◇':'⚡',c.cost,'energy','Kosten'),make('⚔',c.power,'power','Stärke'),
+      ...(p==='snap'?[]:[make('♥',c.health,'health','Leben')]),...(c.quest_points?[make('✦',c.quest_points,'quest','Sternpunkte')]:[])];
+  }
+  protected energyPips(u:Unit):readonly {element:string;matched:boolean}[]{
+    const supply=(u.attached??[]).map(id=>this.card(id).element??'');
+    const req=this.card(u.card).attack_energy??[];
+    return req.map(element=>{const i=supply.indexOf(element);if(i>=0)supply.splice(i,1);return {element,matched:i>=0};});
+  }
+  protected elementColor(element:string):string{
+    let h=0;for(let i=0;i<element.length;i++)h=(h*31+element.charCodeAt(i))%360;
+    return 'hsl('+h+' 65% 58%)';
+  }
+  protected countMarkers(n:number|undefined):number[]{return Array.from({length:Math.min(12,n??0)},(_,i)=>i);}
   protected statText(id:string):string{
     const c=this.card(id);
     switch(this.profile()){
@@ -197,13 +287,15 @@ export class CardDuel {
   }
   protected target(unit:Unit){
     const choices=this.options().filter(m=>(m.kind==='play'||m.kind==='attack')&&m.target===unit.uid&&(m.kind==='attack'||this.placement()===null||m.row===this.placement()));
-    if(choices.length===1)this.move(choices[0]);else {this.detail.set(unit.card);if(choices.length>1)this.announcement.set('Wähle zuerst eine Reihe.');}
+    if(choices.length===1)this.move(choices[0]);else {this.detail.set(unit.card);if(choices.length>1)this.announcement.set('Wähle zuerst eine Reihe.');else this.inspectOpen.set(true);}
   }
   protected discard(){
     const choices=this.options().filter(m=>m.kind==='play');
     if(choices.length===1)this.move(choices[0]);else if(choices.length>1)this.announcement.set('Wähle das aktive Siegel.');else if(this.topCard())this.detail.set(this.topCard()!);
   }
-  protected ownUnit(unit:Unit){if(this.targetable(unit.uid))this.target(unit);else this.attack(unit)}
+  protected ownUnit(unit:Unit){if(this.targetable(unit.uid))this.target(unit);else if(this.moves().some(m=>'uid' in m&&m.uid===unit.uid))this.attack(unit);else {this.detail.set(unit.card);this.inspectOpen.set(true);}}
+  protected canCharge():boolean{return this.quickOptions().some(m=>m.kind==='charge');}
+  protected chargeSelected():void{const m=this.quickOptions().find(m=>m.kind==='charge');if(m)this.move(m);}
   protected action(kind:'draw'|'end'|'pass'){const move=this.moves().find(m=>m.kind===kind);if(move)this.move(move)}
   protected hasAction(kind:'draw'|'end'|'pass'):boolean{return this.moves().some(m=>m.kind===kind)}
   protected drop(event:DragEvent,row:string){event.preventDefault();this.place(row)}
@@ -231,9 +323,9 @@ export class CardDuel {
     if(!this.locked()&&this.isPlayable(index))this.touchDrag.start(event,{index,id},this.card(id).label,left?'left':'up')
   }
   protected nativeDrag(index:number){return this.isPlayable(index)&&(typeof matchMedia!=='function'||matchMedia('(pointer:fine)').matches)}
-  protected tapCard(event:MouseEvent,index:number){if(this.touchDrag.click(event))this.choose(index)}
-  protected choose(index:number){if(this.locked())return;this.attacking.set(null);this.placement.set(null);this.selected.set(index);this.detail.set(this.own().hand[index])}
-  protected attack(unit:Unit){if(this.locked())return;this.selected.set(null);this.placement.set(null);this.attacking.set(unit.uid);this.detail.set(unit.card)}
+  protected tapCard(event:MouseEvent,index:number){if(!this.touchDrag.click(event))return;if(this.selected()===index){this.toggleInspect();return;}this.choose(index)}
+  protected choose(index:number){if(this.locked())return;this.inspectOpen.set(false);this.attacking.set(null);this.placement.set(null);this.selected.set(index);this.detail.set(this.own().hand[index])}
+  protected attack(unit:Unit){if(this.locked())return;if(this.attacking()===unit.uid){this.toggleInspect();return;}this.inspectOpen.set(false);this.selected.set(null);this.placement.set(null);this.attacking.set(unit.uid);this.detail.set(unit.card)}
   protected name(uid:string){const u=[...this.own().board,...this.enemy().board].find(u=>u.uid===uid);return u?this.card(u.card).label:uid}
   protected describe(m:Move){
     if(m.kind==='charge')return this.profile()==='lorcana'?'◇ Tinte +1':'Für +1 Energie ablegen';
@@ -248,15 +340,15 @@ export class CardDuel {
   }
   protected move(m:Move){
     this.touchDrag.cancel();
-    if(this.locked()||this.finished||!this.moves().some(x=>JSON.stringify(x)===JSON.stringify(m)))return;
+    if(this.helpOpen()||this.inspectOpen()||this.locked()||this.finished||!this.moves().some(x=>JSON.stringify(x)===JSON.stringify(m)))return;
     pulseHaptic(m.kind==='attack'?22:10,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);
     if(this.direct())this.movePlayed.emit(m);
     else {const r=JSON.parse(this.saved()) as Replay;if(r.actions.length>=MAX_MOVES)return;
       r.actions.push(m);this.saved.set(JSON.stringify(r));}
-    this.selected.set(null);this.placement.set(null);this.attacking.set(null);
+    this.inspectOpen.set(false);this.selected.set(null);this.placement.set(null);this.attacking.set(null);
   }
   protected endMove(pass=false){const m=this.moves().find(x=>x.kind===(pass?'pass':'end'));if(m)this.move(m)}
-  protected retry(){if(this.locked())return;this.saved.set('');this.selected.set(null);this.placement.set(null);this.attacking.set(null);this.detail.set(null)}
+  protected retry(){if(this.locked())return;this.inspectOpen.set(false);this.saved.set('');this.selected.set(null);this.placement.set(null);this.attacking.set(null);this.detail.set(null)}
   protected complete(){
     const s=this.state();if(this.finished||s.phase!=='over'||(s.winner!==0&&!this.config().allow_loss)||this.locked())return;
     this.finished=true;

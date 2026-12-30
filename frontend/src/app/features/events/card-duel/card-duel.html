@@ -1,14 +1,25 @@
-<section class="duel" [class.faithful]="faithful()" [attr.data-profile]="profile()" [class.in-play]="faithful()&&state().phase!=='deck'" [class.matching]="isMatching()" [style.--duel-rows]="config().rows.length">
+<section class="duel visual-duel" [class.faithful]="faithful()" [attr.data-profile]="profile()" [class.in-play]="state().phase!=='deck'" [class.matching]="isMatching()" [style.--duel-rows]="config().rows.length">
+  <div class="duel-content" [attr.inert]="helpOpen()||inspectOpen()?'':null">
   <header class="duel-head">
-    <div><small>DUELLARENA</small><h2>{{ config().title }}</h2></div>
+    <div><h2>{{ config().title }}</h2></div><button class="help-icon" type="button" aria-label="Spielregeln" [attr.aria-expanded]="helpOpen()" (click)="toggleHelp()">?</button>
     @if(state().phase!=='deck'){
       <div class="turn" [class.opponent]="state().turn===1" role="status">{{state().phase==='over'?'Partie beendet':state().turn===1?'Gegner spielt …':'Dein Zug'}}</div>
     }
   </header>
   @if(state().phase==='deck'){
     <div class="setup">
-      @if(faithful()){<h3>{{purpose()}}</h3><div class="guide-steps">@for(hint of instructions();track hint;let i=$index){<article><b>{{i+1}}</b><span>{{hint}}</span></article>}</div>}@else{<h3>{{isMatching()?'Lege alle Handkarten ab':config().profile==='rows'?'Erobere mehr Reihen':'Überliste den Gegner'}}</h3>
-      <p>{{isMatching()?'Gleiche Siegel oder Zahlen passen zusammen. Ziehe bei Bedarf vom gemeinsamen Stapel.':config().profile==='rows'?'Spare Karten für die nächsten Runden. Passen beendet deine Teilnahme an der aktuellen Runde.':'Karten einsetzen, Gegner herausfordern und Ausdauer senken.'}}</p>}
+      <h3 class="goal-title"><span>◆</span>{{purpose()}}</h3>
+      <div class="pictogram-guide" aria-label="Kurzanleitung">
+        @for(step of quickGuide();track $index){
+          <article>
+            <div class="guide-diagram" aria-hidden="true"><div class="guide-token">{{step[0]}}</div><i>{{step[1]}}</i><div class="guide-token target-token">{{step[2]}}</div></div>
+            <b>{{step[3]}}</b>
+          </article>
+        }
+      </div>
+      <div class="starter-fan" aria-hidden="true">
+        @for(id of draft().slice(0,5);track $index){<span class="mini-card" [style.--card-index]="$index">@if(card(id).sprite;as src){<img [src]="asset(src)" alt="">}@else{<b>✦</b>}</span>}
+      </div>
       @if(config().deckbuilding){
         <h3>Dein Deck ({{ draft().length }}/{{ config().player_deck.length }})</h3>
         <div class="deck">
@@ -16,8 +27,7 @@
             <article class="card">
               @if(c.sprite){<img [src]="asset(c.sprite)" alt="">}
               <strong>{{ c.label }}</strong>
-              @if(isMatching()){<span>{{sealName(c.seal)}} · {{effectText(c.id)}}</span>}
-              @else{<span>⚡{{c.cost}} · Stärke {{c.power}} · Leben {{c.health}}</span>}
+              <span class="stat-badges">@for(stat of cardStats(c.id);track $index){<span [attr.data-stat]="stat.kind" [style.--stat-color]="stat.color??null" [attr.aria-label]="stat.label+' '+stat.value">{{stat.icon}} {{stat.value}}</span>}</span>
               <p>{{c.description || effectText(c.id)}}</p>
               @if(!unlocked(c.id)){<small>Noch gesperrt</small>}
               <div class="deck-step">
@@ -40,7 +50,7 @@
           @else if(profile()==='pokemon'){◆ {{enemy().prizes?.length}} · ▤ {{enemy().hand.length}}}
           @else if(profile()==='lorcana'){✦ {{enemy().quest}}/{{config().quest_goal}} · ◇ {{enemy().ink?.length}}}
           @else{⚔ {{displayScore(1)}}}
-        </strong>@if(profile()==='gwent'){<small>{{enemy().passed?'Passt':'▤ '+enemy().hand.length}}</small>}@if(profile()==='pokemon'){<small>Preiskarten übrig</small>}</div>
+        </strong>@if(profile()==='gwent'){<small>{{enemy().passed?'Passt':'▤ '+enemy().hand.length}}</small>}@if(profile()==='pokemon'){<div class="prize-markers" aria-label="Verbleibende Preiskarten">@for(i of countMarkers(enemy().prizes?.length);track i){<i>◆</i>}</div>}</div>
         <div class="match-clock">
           @if(profile()==='gwent'){Runde {{state().round}}/3}
           @else if(profile()==='snap'){{{state().turns}}/6 · ⚡ {{own().energy}}}
@@ -52,20 +62,23 @@
           @else if(profile()==='pokemon'){◆ {{own().prizes?.length}} · ▤ {{own().hand.length}}}
           @else if(profile()==='lorcana'){✦ {{own().quest}}/{{config().quest_goal}}}
           @else{⚔ {{displayScore(0)}}}
-        </strong>@if(profile()==='gwent'){<small>{{own().passed?'Passt':'▤ '+own().hand.length}}</small>}@if(profile()==='pokemon'){<small>Preiskarten übrig</small>}</div>
+        </strong>@if(profile()==='gwent'){<small>{{own().passed?'Passt':'▤ '+own().hand.length}}</small>}@if(profile()==='pokemon'){<div class="prize-markers" aria-label="Verbleibende Preiskarten">@for(i of countMarkers(own().prizes?.length);track i){<i>◆</i>}</div>}</div>
       </div>
-      <div class="play-guide" aria-live="polite">{{guide()}}</div>
+      <div class="play-guide" aria-live="polite"><b aria-hidden="true">{{cueIcon()}}</b>{{guide()}}</div><span class="sr-only" aria-live="polite">{{announcement()}}</span>
       <ng-template #unit let-u let-side="side">
         <button type="button" class="field-card card" [attr.data-duel-unit]="u.uid" [attr.data-duel-row]="u.row"
-          [class.hit]="changed().has(u.uid)" [class.targetable]="targetable(u.uid)" [class.can-act]="hasUnitAction(u)"
+          [class.hit]="changed().has(u.uid)" [attr.data-effect]="effects()[u.uid]?.kind" [class.targetable]="targetable(u.uid)" [class.can-act]="hasUnitAction(u)"
           [class.chosen]="attacking()===u.uid" [class.exerted]="profile()==='lorcana'&&u.exhausted"
           [class.drying]="profile()==='lorcana'&&!unitReady(u)&&!u.exhausted" [disabled]="locked()"
           (click)="side===0?fillUnit(u):target(u)">
           @if(card(u.card).sprite;as src){<img [src]="asset(src)" alt="">}@else{<span class="unit-emblem" aria-hidden="true">✦</span>}
           <strong>{{card(u.card).label}}</strong>
-          @if(profile()==='pokemon'){<span>♥ {{u.health}} · ⚔ {{u.power}}</span><meter class="creature-health" [value]="u.health" [max]="card(u.card).health" aria-label="Lebenspunkte"></meter><small>⚡ {{energyText(u)}} / {{card(u.card).attack_energy?.join('+')}}</small>}
+          @if(profile()==='pokemon'){<span>♥ {{u.health}} · ⚔ {{u.power}}</span><meter class="creature-health" [value]="u.health" [max]="card(u.card).health" aria-label="Lebenspunkte"></meter><span class="energy-track" [attr.aria-label]="'Energie '+energyText(u)+' benötigt '+(card(u.card).attack_energy?.join('+')??'')">
+            @for(pip of energyPips(u);track $index){<span [class.filled]="pip.matched" [style.--element]="elementColor(pip.element)" [title]="pip.element">{{pip.element.slice(0,1)}}</span>}
+          </span>}
           @else if(profile()==='lorcana'){<span>⚔ {{u.power+u.boost}} · ♥ {{u.health}} · ✦ {{card(u.card).quest_points}}</span>@if(u.exhausted){<i>Benutzt</i>}@else if(!unitReady(u)){<i>Neu</i>}}
           @else{<span class="power-pill">{{u.power+u.boost}}</span>}
+          @if(effects()[u.uid];as fx){@for(key of [state().moves];track key){<span class="unit-effect" [attr.data-kind]="fx.kind" aria-hidden="true">{{fx.mark}}</span>}}
         </button>
       </ng-template>
       @switch(profile()){
@@ -97,7 +110,7 @@
         @case('lorcana'){
           <div class="faithful-board ink-board">
             <div class="ink-field foe"><span class="zone-tag">Gegner</span>@for(u of boardUnits(1);track u.uid){<ng-container [ngTemplateOutlet]="unit" [ngTemplateOutletContext]="{$implicit:u,side:1}"/>}</div>
-            <div class="ink-separator"><span>✦ Sternenpfad</span><span>◇ {{own().energy}} / {{own().ink?.length}}</span></div>
+            <div class="ink-separator"><span>✦ Sternenpfad</span><button type="button" class="ink-well" [disabled]="locked()||!canCharge()" [class.allowed]="canCharge()" (click)="chargeSelected()" aria-label="Gewählte Karte ins Tintenfass legen"><b>◇</b><span class="ink-markers">@for(i of countMarkers(own().ink?.length);track i){<i [class.used]="i>=own().energy"></i>}</span><strong>{{own().energy}}/{{own().ink?.length}}</strong>@if(canCharge()){<b>＋</b>}</button></div>
             <div class="ink-field ally" [attr.data-duel-row]="config().rows[0].id">@for(u of boardUnits(0);track u.uid){<ng-container [ngTemplateOutlet]="unit" [ngTemplateOutletContext]="{$implicit:u,side:0}"/>}
               <button class="slot-add" [attr.data-duel-row]="config().rows[0].id" [class.allowed]="canPlace(config().rows[0].id)" [disabled]="locked()||!canPlace(config().rows[0].id)" (dragover)="$event.preventDefault()" (drop)="drop($event,config().rows[0].id)" (click)="place(config().rows[0].id)" aria-label="Figur spielen">＋</button>
             </div>
@@ -110,7 +123,7 @@
                 <div class="location-cards foe">@for(u of boardUnits(1,row.id);track u.uid){<ng-container [ngTemplateOutlet]="unit" [ngTemplateOutletContext]="{$implicit:u,side:1}"/>}</div>
                 <header><strong>{{rowPower(enemy(),row.id)}}</strong><div>@if(siteVisible(row.id)){<b>{{row.label}}</b><small>{{rowRule(row)}}</small>}@else{<b>❔</b><small>Unbekannter Ort</small>}</div><strong>{{rowPower(own(),row.id)}}</strong></header>
                 <div class="location-cards ally">@for(u of boardUnits(0,row.id);track u.uid){<ng-container [ngTemplateOutlet]="unit" [ngTemplateOutletContext]="{$implicit:u,side:0}"/>}
-                  @for(u of own().pending;track u.uid){@if(u.row===row.id){<button class="field-card pending" type="button" [disabled]="locked()" (click)="undo(u)" aria-label="Verdeckte Karte zurücknehmen"><span>✦</span><small>↶</small></button>}}
+                  @for(u of own().pending;track u.uid){@if(u.row===row.id){<button class="field-card pending" [attr.data-effect]="effects()[u.uid]?.kind" type="button" [disabled]="locked()" (click)="undo(u)" aria-label="Verdeckte Karte zurücknehmen"><span>✦</span><small>↶</small></button>}}
                   @if(boardUnits(0,row.id).length+pendingAt(row.id)<row.capacity){<button class="slot-add" [attr.data-duel-row]="row.id" [class.allowed]="canPlace(row.id)" [disabled]="locked()||!canPlace(row.id)" (dragover)="$event.preventDefault()" (drop)="drop($event,row.id)" (click)="place(row.id)" [attr.aria-label]="'Karte an '+(siteVisible(row.id)?row.label:'unbekannten Ort')+' legen'">＋</button>}
                 </div>
               </section>
@@ -119,30 +132,29 @@
         }
       }
     }@else{
-    <div class="score">
-      <div class="player-score"><small>GEGNER</small><strong>{{displayScore(1)}}</strong>
-        <span>{{enemy().wins}} Rundensiege · {{enemy().hand.length}} Handkarten</span>
-        <div class="backs" aria-hidden="true">@for(id of enemy().hand;track $index){<i></i>}</div>
+    <div class="match-strip legacy-score">
+      <div class="rival-stat"><span>Gegner</span><strong>{{isMatching()?'▤':profile()==='endurance'?'♥':'⚔'}} {{displayScore(1)}}</strong>
+        <div class="opponent-fan" aria-label="Handkarten des Gegners">@for(i of countMarkers(enemy().hand.length);track i){<i></i>}</div>
       </div>
-      <div class="round-status"><b>Runde {{state().round}}</b><span>Zug {{state().turns}} / {{config().max_turns}}</span>
-      @if(config().profile==='endurance'){<span>⚡ {{own().energy}} / 20</span>}</div>
-      <div class="player-score own-score"><small>DU</small><strong>{{displayScore(0)}}</strong>
-        <span>{{own().wins}} Rundensiege · {{own().hand.length}} Handkarten</span>
-        @if(config().profile!=='matching'){<span>Stapel {{own().deck.length}} · Ablage {{own().discard.length}}</span>}
+      <div class="match-clock">
+        @if(profile()==='rows'){◆ {{enemy().wins}} : {{own().wins}}}
+        @else if(profile()==='endurance'){⚡ {{own().energy}}}
+        @else{▤ {{state().matching?.stock?.length??0}}}
       </div>
+      <div class="own-stat"><span>Du</span><strong>{{isMatching()?'▤':profile()==='endurance'?'♥':'⚔'}} {{displayScore(0)}}</strong><span>▤ {{own().hand.length}}</span></div>
     </div>
-    <div class="feedback" aria-live="polite">{{announcement() || 'Wähle eine Karte aus deiner Hand.'}}</div>
+    <div class="play-guide" aria-live="polite"><b aria-hidden="true">{{cueIcon()}}</b>{{guide()}}</div><span class="sr-only" aria-live="polite">{{announcement()}}</span>
     @if(isMatching()){
       <div class="table">
-        <button class="pile stock" [disabled]="locked()||!hasAction('draw')" (click)="action('draw')"><span class="card-back">✦</span><strong>{{state().matching?.stock?.length ?? 0}}</strong><span>Nachziehen</span></button>
-        <div class="pile"><small>OFFENE ABLAGE</small>
+        <button class="pile stock" [disabled]="locked()||!hasAction('draw')" (click)="action('draw')"><span class="card-back">✦</span><strong>{{state().matching?.stock?.length ?? 0}}</strong><span>＋ Ziehen</span></button>
+        <div class="pile"><small>Ablage</small>
           @if(topCard();as id){
-            <button class="card top" data-duel-discard (click)="discard()" [class.chosen]="options().length>0" [disabled]="locked()">
+            <button class="card top" [attr.data-effect]="pileEffect()||null" data-duel-discard (click)="discard()" [class.chosen]="options().length>0" [disabled]="locked()">
               @if(card(id).sprite;as src){<img [src]="asset(src)" alt="">}
               <strong>{{card(id).label}}</strong><span>{{effectText(id)}}</span>
             </button>
           }
-          <b>Aktives Siegel: {{sealName(state().matching?.seal)}}</b>
+          <b class="active-seal">● {{sealName(state().matching?.seal)}}</b>
         </div>
         <div class="seals">
           @for(seal of config().rows;track seal.id){<button class="seal" [attr.data-duel-row]="seal.id" [class.allowed]="canPlace(seal.id)" [disabled]="locked()||!canPlace(seal.id)" (dragover)="$event.preventDefault()" (drop)="drop($event,seal.id)" (click)="place(seal.id)">{{seal.label}}</button>}
@@ -154,18 +166,20 @@
           <section class="row" [attr.data-duel-row]="row.id"><h3>{{row.label}} <b>{{rowPower(enemy(),row.id)}} : {{rowPower(own(),row.id)}}</b></h3>
             <div class="units enemy">
               @for(u of enemy().board;track u.uid){@if(u.row===row.id){
-                <button class="unit card" [attr.data-duel-unit]="u.uid" [class.hit]="changed().has(u.uid)" [class.targetable]="targetable(u.uid)" [disabled]="locked()" (click)="target(u)" [attr.aria-label]="'Gegner '+card(u.card).label">
+                <button class="unit card" [attr.data-duel-unit]="u.uid" [class.hit]="changed().has(u.uid)" [attr.data-effect]="effects()[u.uid]?.kind" [class.targetable]="targetable(u.uid)" [disabled]="locked()" (click)="target(u)" [attr.aria-label]="'Gegner '+card(u.card).label">
                   @if(card(u.card).sprite;as src){<img [src]="asset(src)" alt="">}
                   <strong>{{card(u.card).label}}</strong><span>⚔ {{u.power+u.boost}} · ♥ {{u.health}} @if(u.shield){· ⛨ {{u.shield}}}</span>
+                  @if(effects()[u.uid];as fx){@for(key of [state().moves];track key){<span class="unit-effect" [attr.data-kind]="fx.kind" aria-hidden="true">{{fx.mark}}</span>}}
                 </button>
               }}
             </div>
             <button class="place" [attr.data-duel-row]="row.id" [class.allowed]="canPlace(row.id)" [class.chosen]="placement()===row.id" [disabled]="locked()||!canPlace(row.id)" (dragover)="$event.preventDefault()" (drop)="drop($event,row.id)" (click)="place(row.id)" [attr.aria-label]="'Karte in ' + row.label + ' spielen, ' + row.capacity + ' Plätze'">＋ {{row.label}}</button>
             <div class="units own">
               @for(u of own().board;track u.uid){@if(u.row===row.id){
-                <button class="unit card" [attr.data-duel-unit]="u.uid" [class.hit]="changed().has(u.uid)" [class.targetable]="targetable(u.uid)" [class.chosen]="attacking()===u.uid" [class.tired]="u.exhausted" [disabled]="locked()" (click)="ownUnit(u)">
+                <button class="unit card" [attr.data-duel-unit]="u.uid" [class.hit]="changed().has(u.uid)" [attr.data-effect]="effects()[u.uid]?.kind" [class.targetable]="targetable(u.uid)" [class.chosen]="attacking()===u.uid" [class.tired]="u.exhausted" [disabled]="locked()" (click)="ownUnit(u)">
                   @if(card(u.card).sprite;as src){<img [src]="asset(src)" alt="">}
                   <strong>{{card(u.card).label}}</strong><span>⚔ {{u.power+u.boost}} · ♥ {{u.health}} @if(u.shield){· ⛨ {{u.shield}}} @if(u.exhausted){· Müde}</span>
+                  @if(effects()[u.uid];as fx){@for(key of [state().moves];track key){<span class="unit-effect" [attr.data-kind]="fx.kind" aria-hidden="true">{{fx.mark}}</span>}}
                 </button>
               }}
             </div>
@@ -182,20 +196,18 @@
       </section>
     }@else{
       <div class="card-dock">
-      <div class="hand-title"><h3>Deine Hand</h3><span>{{own().hand.length}} Karten @if(profile()==='lorcana'){· ◇ {{own().energy}}} @if(profile()==='snap'){· ⚡ {{own().energy}}}</span></div>
+      <div class="hand-title"><h3>▤ {{own().hand.length}}</h3><span> @if(profile()==='lorcana'){· ◇ {{own().energy}}} @if(profile()==='snap'){⚡ {{own().energy}}}</span></div>
       <div class="hand">
         @for(id of own().hand;track $index){
           <button class="card hand-card" [class.playable]="isPlayable($index)" [class.chosen]="selected()===$index"
              [draggable]="nativeDrag($index)" (dragstart)="drag($event,$index)" [disabled]="locked()" (pointerdown)="touchStart($event,$index,id)" (click)="tapCard($event,$index)" [attr.aria-pressed]="selected()===$index">
             @if(card(id).sprite;as src){<img [src]="asset(src)" alt="">}
             <strong>{{card(id).label}}</strong>
-            @if(isMatching()){<span>{{sealName(card(id).seal)}} · {{effectText(id)}}</span>}
-            @else{<span>{{statText(id)}}</span>@if(!faithful()){<small>{{effectText(id)}}</small>}}
+            <span class="stat-badges">@for(stat of cardStats(id);track $index){<span [attr.data-stat]="stat.kind" [style.--stat-color]="stat.color??null" [attr.aria-label]="stat.label+' '+stat.value">{{stat.icon}} {{stat.value}}</span>}</span>
           </button>
         }
       </div>
-      @if(detail();as id){<aside><strong>{{card(id).label}}</strong> {{card(id).description||effectText(id)}} @if(profile()==='pokemon'&&card(id).attack_energy?.length){ · Angriff braucht {{card(id).attack_energy?.join(' + ')}}}</aside>}
-      <div class="actions">
+      <div class="actions"><button class="inspect-button" [disabled]="!inspectCard()" (click)="toggleInspect()" type="button" aria-label="Kartendetails">ⓘ</button>
         @for(m of quickOptions();track $index){<button [disabled]="locked()" (click)="move(m)">{{describe(m)}}</button>}
         @if(hasAction('end')){<button [disabled]="locked()" class="primary" (click)="action('end')">{{profile()==='snap'?'Aufdecken':'Zug beenden'}}</button>}
         @if(hasAction('pass')){<button [disabled]="locked()" (click)="action('pass')">Runde passen</button>}
@@ -203,5 +215,26 @@
       </div>
     }
   }
+  </div>
+  @if(moment();as mark){@for(key of [state().moves];track key){<div class="moment-flash" aria-hidden="true">{{mark}}</div>}}
+  @for(gone of vanished();track gone.uid){<div class="vanish-card" aria-hidden="true" [style.left.px]="gone.x" [style.top.px]="gone.y" [style.width.px]="gone.width" [style.height.px]="gone.height">@if(card(gone.card).sprite;as src){<img [src]="asset(src)" alt="">}<b>✕</b></div>}
+  @if(helpOpen()){
+    <div class="card-overlay" role="dialog" aria-modal="true" aria-label="Spielregeln" (keydown.escape)="helpOpen.set(false)">
+      <div class="card-inspector"><button class="close-inspector" type="button" (click)="helpOpen.set(false)" aria-label="Schließen">×</button><h3>{{purpose()}}</h3>
+        @for(hint of instructions();track $index){<p><b>{{quickGuide()[$index][0]}}</b> {{hint}}</p>}
+      </div>
+    </div>
+  }
+  @if(inspectOpen()){ @if(inspectCard();as inspected){
+    <div class="card-overlay" role="dialog" aria-modal="true" aria-label="Karteninformation" (keydown.escape)="closeInspect()">
+      <div class="card-inspector"><button class="close-inspector" type="button" (click)="closeInspect()" aria-label="Schließen">×</button>
+        @if(inspected.sprite;as src){<img [src]="asset(src)" alt="">}<h3>{{inspected.label}}</h3>
+        <span class="stat-badges">@for(stat of cardStats(inspected.id);track $index){<span [attr.data-stat]="stat.kind" [style.--stat-color]="stat.color??null">{{stat.icon}} {{stat.value}}</span>}</span>
+        @if(inspected.description){<p>{{inspected.description}}</p>}@if(detailsFor()){<p>{{detailsFor()}}</p>}
+        @if(inspected.attack_energy?.length){<p>⚡ Angriff: {{inspected.attack_energy?.join(' + ')}}</p>}
+        @if(inspected.evolves_from){<p>↑ {{card(inspected.evolves_from).label}}</p>}
+      </div>
+    </div>
+  }}
   @if(dragGhost();as g){<span class="drag-ghost" aria-hidden="true" [style.left.px]="g.x" [style.top.px]="g.y">{{g.label}}</span>}
 </section>
