@@ -1,3 +1,5 @@
+import {transportPose} from '../../../services/strategy-core/operations-curve';
+import type {OpsVehicleRun} from '../../../services/strategy-core/operations.types';
 import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import {StrategyPullTab} from './strategy-pull-tab';
 import {anchoredOffset} from '../../../services/strategy-core/viewport-geometry';
@@ -796,6 +798,7 @@ export class Strategy {
   protected operationAction(action:OpsAction):void{const s=this.state();if(!s||this.paused()||this.stage.isOpen())return;if(this.writing()){this.queueInput(()=>this.operationAction(action));return;}this.apply({kind:'operations',seq:s.sequence+1,action});}
   protected operationFocus(id:string):void {const b=this.state()?.structures.find(b=>b.id===id);if(b){this.selected.set(id);this.markOrder(b);}}
   protected operationsStaffSprite(id:string):string|null {const a=this.config().operations?.staff?.find(w=>w.id===id)?.sprite_asset_id;return a?this.content.assetUrl(this.context(),a):null;}
+  protected operationsVehiclePoint(vehicle:OpsVehicleRun,offset=0):Cell{const s=this.state();return s?transportPose(this.config(),s,vehicle,offset):vehicle;}
   protected operationsCarriageSprite(id:string,index:number):string|null{const a=this.config().operations?.vehicles?.find(v=>v.id===id)?.carriages?.[index]?.sprite_asset_id;return a?this.content.assetUrl(this.context(),a):null;}
   protected operationsVehicleSprite(id:string):string|null {const a=this.config().operations?.vehicles?.find(v=>v.id===id)?.sprite_asset_id;return a?this.content.assetUrl(this.context(),a):null;}
   private apply(cmd:Command):void{
