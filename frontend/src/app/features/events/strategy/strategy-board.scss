@@ -19,3 +19,6 @@
 .hazard-overlay.weather:not(.warning){color:#b4edff;background:repeating-linear-gradient(110deg,#61d7eb30 0 2px,transparent 2px 11px);}
 .hazard-overlay.outage:not(.warning){color:#f1dd78;background:#413c6c40;}
 .hazard-overlay b{font-size:clamp(1rem,3cqw,2rem);text-shadow:0 1px 3px #15242a;}
+
+.entity.casting::after{content:'✦';position:absolute;inset:auto 2px 3px auto;font-size:clamp(.65rem,1.9cqw,1.35rem);color:#fff3a7;text-shadow:0 0 5px #475b70;pointer-events:none;}
+.entity.casting{filter:drop-shadow(0 0 4px #ffdf71);}

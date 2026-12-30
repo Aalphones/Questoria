@@ -25,7 +25,7 @@ export type AdvancedCommand =
 export interface Era {id:string;label:string}
 export interface FactionProfile {id:string;label:string;start_era?:string;end_era?:string;research?:string[];buildings?:string[];units?:string[];parallel?:number;queue?:number;damage_percent?:number}
 export interface Modernization {id:string;label:string;kind:'building'|'unit';from:string;to?:string;mode:'automatic'|'paid'|'new_only'|'appearance';requires_research?:string[];requires_era?:string;costs?:Material[];sprite_asset_id?:string}
-export interface AbilityDef {area_radius?:number;visual?:AbilityAreaVisual;id:string;label:string;unit:string;target:'enemy'|'ally'|'self';effect:'damage'|'heal'|'shield'|'slow';amount:number;range:number;cooldown_ticks:number;duration_ticks?:number;costs:Material[];requires_research?:string[];talent?:string;auto?:boolean;stacking?:'refresh'|'replace'|'add';sprite_asset_id?:string}
+export interface AbilityDef {windup_ticks?:number;interrupt_on_damage?:boolean;area_radius?:number;visual?:AbilityAreaVisual;id:string;label:string;unit:string;target:'enemy'|'ally'|'self';effect:'damage'|'heal'|'shield'|'slow';amount:number;range:number;cooldown_ticks:number;duration_ticks?:number;costs:Material[];requires_research?:string[];talent?:string;auto?:boolean;stacking?:'refresh'|'replace'|'add';sprite_asset_id?:string}
 export interface Talent {id:string;label:string;level:number;damage_bonus?:number;ability?:string}
 export interface HeroDef {unit:string;thresholds:number[];xp_hit:number;xp_kill:number;talents:Talent[]}
 export interface HeroLoot {id:string;label:string;x:number;y:number;xp:number;damage_bonus?:number;equipment?:string;sprite_asset_id?:string}
@@ -41,13 +41,14 @@ export interface DevelopmentConfig {
 }
 export type HeroProgress=DataObject & {xp:number;talents:string[];loot:string[];inventory?:string[];equipped?:string|null};
 export interface DroppedEquipment extends DataObject {id:string;item:string;x:number;y:number}
+export interface PendingAbility extends DataObject {caster:string;ability:string;target:string;due:number;x:number;y:number;hp:number}
 export interface UnitEffect extends DataObject {target:string;type:'shield'|'slow';amount:number;until:number;source:string}
 export interface LastSeen extends DataObject {id:string;type:string;x:number;y:number;tick:number}
 export interface FogSide extends DataObject {seen:number[];memory:LastSeen[]}
 export type DevelopmentState=DataObject & {
  eras:{player:string|null;enemy:string|null};enemyResearch:ResearchState;relation:Relation;
  fog?:{player:FogSide;enemy:FogSide};heroes:Record<string,HeroProgress>;claimed:string[];
- cooldowns:Record<string,Record<string,number>>;effects:UnitEffect[];dropped?:DroppedEquipment[];encountered?:string[];
+ cooldowns:Record<string,Record<string,number>>;effects:UnitEffect[];casts?:PendingAbility[];dropped?:DroppedEquipment[];encountered?:string[];
 }
 const SIDES=['player','enemy'] as const;
 const ident=(v:unknown):v is string=>typeof v==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/.test(v)&&!['constructor','prototype'].includes(v);
@@ -106,7 +107,7 @@ export function isDevelopmentConfig(c:StrategyConfig):boolean{
  if(d.abilities!==undefined&&(!array<AbilityDef>(d.abilities,24,a=>ident(a.id)&&str(a.label)&&unit(a.unit)&&['enemy','ally','self'].includes(a.target)&&
    ['damage','heal','shield','slow'].includes(a.effect)&&int(a.amount,1,a.effect==='slow'?90:1000)&&int(a.range,0,12)&&int(a.cooldown_ticks,1,1200)&&
    (a.effect==='shield'||a.effect==='slow'?int(a.duration_ticks,1,1200):a.duration_ticks===undefined)&&costs(a.costs)&&list(a.requires_research,12,tech)&&
-   (a.talent===undefined||ident(a.talent))&&(a.auto===undefined||typeof a.auto==='boolean')&&(a.area_radius===undefined||int(a.area_radius,1,5)&&a.target!=='self'&&!a.auto)&&(a.visual===undefined||a.area_radius!==undefined&&validAbilityAreaVisual(a.visual))&&(a.stacking===undefined||['refresh','replace','add'].includes(a.stacking)&&(a.effect==='shield'||a.effect==='slow'))&&image(a.sprite_asset_id))||!unique(d.abilities)))return false;
+   (a.talent===undefined||ident(a.talent))&&(a.auto===undefined||typeof a.auto==='boolean')&&(a.windup_ticks===undefined||int(a.windup_ticks,1,120)&&a.area_radius===undefined)&&(a.interrupt_on_damage===undefined||a.windup_ticks!==undefined&&typeof a.interrupt_on_damage==='boolean')&&(a.area_radius===undefined||int(a.area_radius,1,5)&&a.target!=='self'&&!a.auto)&&(a.visual===undefined||a.area_radius!==undefined&&validAbilityAreaVisual(a.visual))&&(a.stacking===undefined||['refresh','replace','add'].includes(a.stacking)&&(a.effect==='shield'||a.effect==='slow'))&&image(a.sprite_asset_id))||!unique(d.abilities)))return false;
  if(d.heroes!==undefined&&(!array<HeroDef>(d.heroes,12,h=>unit(h.unit)&&Array.isArray(h.thresholds)&&h.thresholds.length<=8&&h.thresholds.every((t,i)=>int(t,1,1e6)&&(i===0||t>h.thresholds[i-1]))&&int(h.xp_hit,0,1000)&&int(h.xp_kill,0,10000)&&
    array<Talent>(h.talents,16,t=>ident(t.id)&&str(t.label)&&int(t.level,2,h.thresholds.length+1)&&(t.damage_bonus===undefined||int(t.damage_bonus,1,100))&&(t.ability===undefined||d.abilities?.some(a=>a.id===t.ability&&a.unit===h.unit)===true))&&unique(h.talents))||new Set(d.heroes.map(h=>h.unit)).size!==d.heroes.length))return false;
  if(d.abilities?.some(a=>a.talent&&!d.heroes?.some(h=>h.unit===a.unit&&h.talents.some(t=>t.id===a.talent))))return false;
@@ -286,6 +287,8 @@ export function dropDefeated(s:StrategyState,u:Troop):StrategyState{
 export function abilitiesFor(c:StrategyConfig,u:Troop):AbilityDef[]{return c.development?.abilities?.filter(a=>a.unit===u.type)??[];}
 function castReadyReason(c:StrategyConfig,s:StrategyState,u:Troop,a:AbilityDef):string|null{
  if(embarked(u)||u.hp<=0)return 'target';
+ if(s.development?.casts?.some(c=>c.caster===u.id))return 'casting';
+ if(a.windup_ticks&&(u.x!==u.targetX||u.y!==u.targetY||(u.level??0)!==(u.targetLevel??0)))return 'moving';
  if(a.unit!==u.type||!factionUnlocked(c,s,u.side,a.requires_research)||a.talent&&!heroProgress(s,u.id).talents.includes(a.talent))return 'research_locked';
  const gated=heroDef(c,u)?.talents.filter(t=>t.ability===a.id)??[];if(gated.length&&!gated.some(t=>heroProgress(s,u.id).talents.includes(t.id)))return 'research_locked';
  if((s.development?.cooldowns[u.id]?.[a.id]??0)>s.tick)return 'cooldown';
@@ -329,7 +332,13 @@ function applyAbilityEffect(c:StrategyConfig,s:StrategyState,u:Troop,a:AbilityDe
 }
 function cast(c:StrategyConfig,s:StrategyState,u:Troop,a:AbilityDef,target:Structure|Troop):StrategyState|null{
  if(castReason(c,s,u,a,target))return null;
- const paid=spendAbility(c,s,u,a);return paid?applyAbilityEffect(c,paid,u,a,target):null;
+ const paid=spendAbility(c,s,u,a);if(!paid)return null;
+ if(!a.windup_ticks)return applyAbilityEffect(c,paid,u,a,target);
+ const d=paid.development!;
+ if((d.casts?.length??0)>=40)return null;
+ const pending:PendingAbility={caster:u.id,ability:a.id,target:target.id,due:s.tick+a.windup_ticks,x:u.x,y:u.y,hp:u.hp};
+ return {...paid,development:{...d,casts:[...(d.casts??[]),pending]}};
+
 }
 function castArea(c:StrategyConfig,s:StrategyState,u:Troop,a:AbilityDef,p:{x:number;y:number}):StrategyState|null{
  if(abilityAreaReason(c,s,u,a,p))return null;
@@ -424,6 +433,24 @@ export function isAdvancedCommand(m:unknown):boolean{
   default:return false;
  }
 }
+/** A windup can be broken by damage, movement, destruction, transport or loss of the target.
+ * Costs and cooldown start exactly once at launch, even if interrupted. */
+function resolvePendingAbilities(c:StrategyConfig,s:StrategyState):StrategyState{
+ if(!s.development?.casts?.length)return s;
+ let next=s;
+ const pending:PendingAbility[]=[];
+ for(const cast of s.development.casts){
+  const u=next.troops.find(e=>e.id===cast.caster),a=c.development?.abilities?.find(e=>e.id===cast.ability);
+  const target=[...next.structures,...next.troops].find(e=>e.id===cast.target);
+  if(!u||!a||!a.windup_ticks||u.type!==a.unit||u.hp<=0||embarked(u)||u.x!==cast.x||u.y!==cast.y||
+    u.x!==u.targetX||u.y!==u.targetY||(u.level??0)!==(u.targetLevel??0)||(a.interrupt_on_damage!==false&&u.hp<cast.hp)||
+    !target||target.hp<=0||embarked(target)||a.target==='self'&&target.id!==u.id||a.target==='ally'&&target.side!==u.side||
+    a.target==='enemy'&&!hostile(next,u.side,target.side)||!canSee(c,next,u.side,target)||dist(u,target)>a.range)continue;
+  if(cast.due>next.tick){pending.push(cast);continue;}
+  next=applyAbilityEffect(c,next,u,a,target);
+ }
+ return {...next,development:{...next.development!,casts:pending}};
+}
 export function advanceDevelopment(c:StrategyConfig,s:StrategyState):StrategyState{
  if(!s.development)return s;
  let next=updateResearch(c,s,'player');next=updateResearch(c,next,'enemy');
@@ -435,6 +462,7 @@ export function advanceDevelopment(c:StrategyConfig,s:StrategyState):StrategySta
  const d=next.development!;next={...next,development:{...d,effects:d.effects.filter(e=>activeUntil(next.tick,e.until)&&living.has(e.target)),
    heroes:Object.fromEntries(Object.entries(d.heroes).filter(([id])=>living.has(id)||c.development?.campaign?.members.some(m=>m.spawn===id))),
    cooldowns:Object.fromEntries(Object.entries(d.cooldowns).filter(([id])=>living.has(id)))}};
+ next=resolvePendingAbilities(c,next);
  // Optional authored automatic support/offense abilities; stable target order.
  for(const id of next.troops.map(u=>u.id)){
    const u=next.troops.find(x=>x.id===id);if(!u||embarked(u))continue;
@@ -454,6 +482,7 @@ export function readDevelopment(v:unknown,c?:StrategyConfig):boolean{
  if(!Array.isArray(v['claimed'])||!list(v['claimed'],24,ident)||!object(v['cooldowns'])||Object.keys(v['cooldowns']).length>40||!Object.entries(v['cooldowns']).every(([id,row])=>ident(id)&&object(row)&&Object.keys(row).length<=24&&Object.entries(row).every(([k,n])=>ident(k)&&int(n,0,7200))))return false;
  if(!array<UnitEffect>(v['effects'],80,e=>ident(e.target)&&ident(e.source)&&['shield','slow'].includes(e.type)&&int(e.amount,1,1000)&&int(e.until,1,7200)))return false;
  if(v['fog']!==undefined){const fog=v['fog'];if(!object(fog)||!SIDES.every(side=>{const f=fog[side];return object(f)&&Array.isArray(f['seen'])&&f['seen'].length<=400&&new Set(f['seen']).size===f['seen'].length&&f['seen'].every(n=>int(n,0,399))&&array<LastSeen>(f['memory'],40,e=>ident(e.id)&&ident(e.type)&&int(e.x,0,19)&&int(e.y,0,19)&&int(e.tick,0,6000));}))return false;}
+ if(v['casts']!==undefined&&(!array<PendingAbility>(v['casts'],40,e=>ident(e.caster)&&ident(e.ability)&&ident(e.target)&&int(e.due,1,7200)&&int(e.x,0,c?c.columns-1:127)&&int(e.y,0,c?c.rows-1:127)&&int(e.hp,1,10000)&&(!c||!!c.development?.abilities?.some(a=>a.id===e.ability&&a.windup_ticks)))||new Set((v['casts'] as PendingAbility[]).map(e=>e.caster)).size!==(v['casts'] as PendingAbility[]).length))return false;
  if(v['dropped']!==undefined&&(!array<DroppedEquipment>(v['dropped'],40,e=>ident(e.id)&&ident(e.item)&&int(e.x,0,19)&&int(e.y,0,19))||!unique(v['dropped'])))return false;
  if(v['encountered']!==undefined&&(!Array.isArray(v['encountered'])||!list(v['encountered'],24,ident)))return false;
  if(c&&(!c.development||!!c.development.fog!==!!v['fog']||!keys.every(k=>technologies(c).some(t=>t.id===k))))return false;

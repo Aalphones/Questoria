@@ -20797,6 +20797,8 @@
               "sprite_asset_id": {
                 "$ref": "#/$defs/relativeMedia"
               },
+              "windup_ticks": {"type":"integer","minimum":1,"maximum":120},
+              "interrupt_on_damage": {"type":"boolean"},
               "stacking": {
                 "enum": [
                   "refresh",

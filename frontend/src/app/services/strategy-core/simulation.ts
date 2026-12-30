@@ -339,7 +339,7 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
   const troopOrder=offset?[...s.troops.slice(offset),...s.troops.slice(0,offset)]:s.troops;
   const entities=large?[...s.troops,...s.structures]:null;
   for(const u of troopOrder){
-    if(isEmbarked(u))continue;
+    if(isEmbarked(u)||s.development?.casts?.some(c=>c.caster===u.id))continue;
     const conduct=advanceTacticalOrder(c,s,u);if(c.terrain&&!conduct.controlled)nextWaypoint(u);
     const d=c.units.find(d=>d.id===u.type)!;
     const armed=magazineReady(c,s,u);

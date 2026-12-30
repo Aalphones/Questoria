@@ -160,6 +160,9 @@ final class StrategyDevelopmentRules
             if (isset($a['visual']) && !isset($a['area_radius']) || isset($a['area_radius']) && ($a['target'] === 'self' || ($a['auto'] ?? false))) {
                 throw new DraftError('invalid_definition', "$p/area_radius");
             }
+            if (isset($a['windup_ticks'], $a['area_radius']) || isset($a['interrupt_on_damage']) && !isset($a['windup_ticks'])) {
+                throw new DraftError('invalid_definition', "$p/windup_ticks");
+            }
             if (in_array($a['effect'], ['shield', 'slow'], true) !== isset($a['duration_ticks']) || ($a['effect'] === 'slow' && $a['amount'] > 90)) {
                 throw new DraftError('invalid_definition', "$p/effect");
             }

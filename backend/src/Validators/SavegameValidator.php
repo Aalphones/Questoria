@@ -841,7 +841,7 @@ final class SavegameValidator
     private static function strategyDevelopmentCheckpoint(mixed $d, callable $id, callable $int, callable $fail): void
     {
         $smallList = static fn (mixed $v, int $max, callable $valid): bool => is_array($v) && array_is_list($v) && count($v) <= $max && array_all($v, $valid);
-        if (!is_array($d) || array_diff(array_keys($d), ['eras', 'enemyResearch', 'relation', 'fog', 'heroes', 'claimed', 'cooldowns', 'effects', 'dropped', 'encountered']) !== []
+        if (!is_array($d) || array_diff(array_keys($d), ['eras', 'enemyResearch', 'relation', 'fog', 'heroes', 'claimed', 'cooldowns', 'effects', 'casts', 'dropped', 'encountered']) !== []
             || !is_array($d['eras'] ?? null) || count($d['eras']) !== 2
             || !array_key_exists('player', $d['eras']) || !array_key_exists('enemy', $d['eras'])
             || !array_all($d['eras'], static fn (mixed $x): bool => $x === null || $id($x))
@@ -857,6 +857,13 @@ final class SavegameValidator
                 && array_diff(array_keys($e), ['target', 'type', 'amount', 'until', 'source']) === []
                 && $id($e['target'] ?? null) && $id($e['source'] ?? null) && in_array($e['type'] ?? '', ['shield', 'slow'], true)
                 && $int($e['amount'] ?? null, 1, 1000) && $int($e['until'] ?? null, 1, 7200))) {
+            $fail();
+        }
+        if (array_key_exists('casts', $d) && (!$smallList($d['casts'], 40, static fn (mixed $e): bool => is_array($e)
+            && array_diff(array_keys($e), ['caster', 'ability', 'target', 'due', 'x', 'y', 'hp']) === []
+            && $id($e['caster'] ?? null) && $id($e['ability'] ?? null) && $id($e['target'] ?? null)
+            && $int($e['due'] ?? null, 1, 7200) && $int($e['x'] ?? null, 0, 127) && $int($e['y'] ?? null, 0, 127)
+            && $int($e['hp'] ?? null, 1, 10000)) || count(array_unique(array_column($d['casts'], 'caster'))) !== count($d['casts']))) {
             $fail();
         }
         $keys = [...$d['enemyResearch']['completed'], ...array_column($d['enemyResearch']['queue'], 'id')];
