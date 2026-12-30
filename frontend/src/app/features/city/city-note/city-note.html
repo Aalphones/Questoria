@@ -51,7 +51,7 @@
             <qst-icon name="next" />{{ view.offersMaterials ? 'Material holen' : 'Zu „' + mission.name + '“' }}
           </a>
         } @else if (view.offersMaterials) {
-          <a class="city-note__action" [routerLink]="root().concat('timeline')">
+          <a class="city-note__action" [routerLink]="root().concat(worldStep())">
             <qst-icon name="next" />Material holen
           </a>
         }

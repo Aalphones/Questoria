@@ -1,6 +1,6 @@
 @if (world(); as loadedWorld) {
   <header class="collection__header">
-    <qst-round-button icon="back" label="Zur Karte" [link]="['/theme', loadedWorld.world_id, 'timeline']" />
+    <qst-round-button icon="back" [label]="backLabel()" [link]="['/theme', loadedWorld.world_id, backStep()]" />
     <h1>Sammlung</h1>
   </header>
 

@@ -15,7 +15,8 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import type { WorldRelease } from '../../../models/content.types';
+import type { WorldRelease, WorldType } from '../../../models/content.types';
+import { entryStep } from '../../../services/world-type.rules';
 import type { MenuTab } from '../../../services/build-menu.rules';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
@@ -41,7 +42,8 @@ export class CityNote {
   private readonly injector = inject(Injector);
   private readonly narration = inject(NarrationService);
 
-  readonly release = input.required<WorldRelease>();
+  readonly release = input.required<WorldRelease & { readonly world_type?: WorldType }>();
+  protected readonly worldStep = computed(() => entryStep(this.release().world_type));
   readonly note = input.required<CityNoteView>();
   readonly isBusy = input(false);
   /** Dem Haus fehlt sein Weg, das Fenster bietet ihn an. */

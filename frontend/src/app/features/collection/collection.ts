@@ -10,6 +10,7 @@ import { AchievementService } from '../../services/achievement.service';
 import { ContentService } from '../../services/content.service';
 import { ProgressService } from '../../services/progress.service';
 import { allTrophyRewardIds } from '../../services/trophy.rules';
+import { entryLabel, entryStep } from '../../services/world-type.rules';
 import { ContentError } from '../../ui/content-error/content-error';
 import { Icon } from '../../ui/icon/icon';
 import { ImageSlot } from '../../ui/image-slot/image-slot';
@@ -61,6 +62,8 @@ export class Collection {
   private readonly window = inject(DOCUMENT).defaultView;
 
   readonly world = input<WorldContext | null>(null);
+  protected readonly backLabel = computed(() => entryLabel(this.world()?.world_type));
+  protected readonly backStep = computed(() => entryStep(this.world()?.world_type));
   protected readonly selected = signal<Collectible | null>(null);
   protected readonly isDragging = signal(false);
   private drag: Drag | null = null;

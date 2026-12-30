@@ -25,6 +25,7 @@ import { ContentService } from '../../services/content.service';
 import { GameSound } from '../../services/game-sound.service';
 import { ProgressService } from '../../services/progress.service';
 import { WorldActions } from '../../services/world-actions';
+import { entryLabel, entryStep } from '../../services/world-type.rules';
 import { ContentError } from '../../ui/content-error/content-error';
 import { GameMenu } from '../../ui/game-menu/game-menu';
 import { Icon } from '../../ui/icon/icon';
@@ -163,7 +164,7 @@ export class Atelier {
     if (item.isOwned) {
       const opened = this.opened();
 
-      return opened ? this.play(opened) : this.toMap();
+      return opened ? this.play(opened) : this.toWorld();
     }
     if (item.shortfalls.length === 0) return { text: 'Flicken', detail: null, link: null };
     const mission = openMissionFor(item.shortfalls);
@@ -210,14 +211,15 @@ export class Atelier {
     return { text: name, detail: 'Weiter', link: this.path('episode', episodeId) };
   }
 
-  private toMap(): NextMove {
-    return { text: 'Zur Karte', detail: 'Weiter', link: this.path('timeline') };
+  private toWorld(): NextMove {
+    const type = this.world()?.world_type;
+    return { text: entryLabel(type), detail: 'Weiter', link: this.path(entryStep(type)) };
   }
 
-  /** Der nächste Zug der Welt. Führt er wieder hierher, geht es zur Karte. */
+  /** Nur Abenteuer folgen hier dem Missionspfad. */
   private moveOn(): NextMove {
     const world = this.world();
-    if (!world) return this.toMap();
+    if (!world || (world.world_type ?? 'adventure') !== 'adventure') return this.toWorld();
     const step = nextWorldStep(
       world,
       this.rules(),
@@ -227,7 +229,7 @@ export class Atelier {
     );
 
     return step.link.at(-1) === 'atelier'
-      ? this.toMap()
+      ? this.toWorld()
       : { text: step.linkLabel, detail: 'Weiter', link: step.link, params: step.params };
   }
 
