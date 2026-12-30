@@ -5,7 +5,7 @@ const m={exports:{}};new Function('module','exports',result.outputFiles[0].text)
 const c=JSON.parse(fs.readFileSync(path.join(__dirname,'campaign-fixture.json'),'utf8'));
 c.development.diplomacy.initial='hostile';delete c.development.fog;delete c.development.stealth;
 c.starting_units.push({id:'foe-a',side:'enemy',type:'guard',x:4,y:2},{id:'foe-b',side:'enemy',type:'guard',x:5,y:2},{id:'friend',side:'player',type:'guard',x:4,y:3},{id:'far',side:'enemy',type:'guard',x:7,y:5});
-c.development.abilities.push({id:'storm',label:'Sturm',unit:'guard',target:'enemy',effect:'damage',amount:7,range:4,cooldown_ticks:20,area_radius:1,costs:[{resource_id:'supply',amount:2}]});
+c.development.abilities.push({id:'storm',label:'Sturm',unit:'guard',target:'enemy',effect:'damage',amount:7,range:4,cooldown_ticks:20,area_radius:1,visual:{style:'lightning',duration_ms:650,sound_asset_id:'strike.wav'},costs:[{resource_id:'supply',amount:2}]});
 assert(r.isStrategyConfig(c));
 let s=r.initialStrategy(c);const before=s.resources.supply;
 const bad=r.command(c,s,{kind:'ability_area',seq:1,troop:'hero',type:'storm',x:7,y:5});assert(!bad.ok);
