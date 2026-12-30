@@ -9167,6 +9167,8 @@
         "Optionale reine VFX je units[].projectile_visual und terrain.fortifications[].weapon.projectile_visual: style arrow/lob (elliptische Kurve), straight, beam, pulse oder melee (Figur bewegt sich, kein Geschoss). Freie Sprite-/SFX-IDs, trail glow/lightning, spin, returns (nur optisch), area ring/lightning/burst mit Radius/Warnzeit/Dauer. Schaden, Treffer, Flugzeit und Sichtregeln bleiben unabhängig. Bei fehlendem Sprite nur Licht-Effekte; melee hat kein Geschoss-Sprite.",
         "Optional opponent: ausschließlich Solo-Gegner-KI mit eigenem Ressourcenkonto, echten gemeinsamen Bau-/Ausbildungs-/Forschungs-/Bewegungsbefehlen, Wiederaufbau, Prioritäten, Reserven und Reaktionsintervall; authorierte Marktangebote nutzen reale Partnervorräte. Kein Multiplayer. opponent_lab ist kurze Überlebensprobe.",
         "management optional v2: Geld in Cent, Zeit in gemeinsamen 50-ms-Ticks; keine Kampf-/Forschungspflicht. profiles definieren Bedürfnisse und Präferenzen, arrivals Gruppengröße/Ankunft, offers Standort/Treffpunkt, Kapazität/Schalter, Kosten, Ticket und Prozessschritte. Semantische Prüfung und grafisches Stations-/Kassenpanel; Management-Ziel served/revenue/arrived/contracts/satisfaction.",
+        "Management: arrivals.batch_groups (1–1000) verteilt tatsächliche Gruppen pro Zeitfenster; analytics.active_cohort_groups (1–10000) nur bei detail=statistical erlaubt zugelassenen Einlasspuffer aus anonymen, ungeteilten Gruppen mit stabilen ID-Bereichen. Keine Ticket-, Vertrags-, Reservierungs- oder Auftragsinhaber im Aggregat. Erst bei Platz im Detailbudget (max_active 1–160 Gruppen) werden Gäste vollständig materialisiert, Bedürfnisse und Wartealter bleiben erhalten. Nicht gleichbedeutend mit 10000 individuell bewegten Gästen.",
+        "Management offers.queue_mode shared (Standard: FIFO mit Priorität) oder separate (stabile Schalterzuweisung nach Auslastung); profiles.priority, quality_weight, ambience_weight und offers.ambience sind optional. explain_choices speichert nachvollziehbare tatsächliche Angebotsbewertung; ticket_identity nummeriert ausgestellte Tickets. Karte zeigt Auslastung, Warteprognose und Einlasspuffer. Alle laufenden Dienste, Sitzplätze und Transporte bleiben echte, atomare Reservierungen.",
         "Optionales management.analytics: Zeitfenster/Nachfrage, frei kaufbare Werbekampagnen, Reputation, 24 rollierende Perioden und statistischer Ankunfts-Rückstau nur für nicht reservierte, noch nicht zugelassene Gruppen. Aktive Gäste und Buchungen behalten Identität.",
         "Optional operations: Rollen und Qualifikationen, reale Schichten und Mitarbeiterzuweisung, Einsatzaufträge, Kalender, priorisierte Netze, Stationsfahrzeuge und Lagertransfers, Filialbudget sowie begehbare Innenräume und versionierte Montageprodukte. Alle Referenzen auf vorhandene eigene Startgebäude; lokale Bestände über logistics, Kosten über globale currency. Betriebsziel operations wählt task, event oder product+amount, ohne Auswahl alle Aufgaben. Operations-Labor zeigt austauschbare Beispiele, keine Pflichtkampagne. Die Werkstatt nutzt assembly_composer und sichert Entwurf getrennt von Produktionsauftrag.",
         "Optional opponent.local: eigene physische Lager, Träger, Bedarf, Wohnviertel, Arbeitskräfte und bezahlter Unterhalt auf denselben Katalogen/Regeln; optionale eigene Start-Routen/Rundfahrten/Trägerlimit. AI steuert lokale Routen und tatsächlichen Markt, beide Seiten nutzen eine gemeinsame endliche Händlerbilanz. starting_buildings.stock auch für Gegner nur bei aktivem local. Routen können reserve und bis drei fallback eigene Ziellager setzen; bei gesperrtem Weg tatsächliche Reservierung umlegen. opponent_local_lab demonstriert eigenständige Versorgung.",
@@ -12407,6 +12409,188 @@
                             "demand": 100
                           }
                         ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "management_capacity": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "management_capacity",
+                "active_map_id": "karte",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "strategy_simulation",
+                    "config": {
+                      "id": "management_capacity",
+                      "title": "Einlass und zwei Schalter",
+                      "instruction": "Öffne die Stationen und betreue die Gäste.",
+                      "columns": 10,
+                      "rows": 7,
+                      "duration_ticks": 1800,
+                      "blocked": [],
+                      "resources": [
+                        {
+                          "id": "cash",
+                          "label": "Kasse",
+                          "initial": 10000,
+                          "capacity": 100000
+                        },
+                        {
+                          "id": "ingredients",
+                          "label": "Zutaten",
+                          "initial": 100,
+                          "capacity": 1000
+                        }
+                      ],
+                      "buildings": [
+                        {
+                          "id": "attraction",
+                          "label": "Rundfahrt",
+                          "width": 1,
+                          "height": 1,
+                          "health": 100,
+                          "build_ticks": 20,
+                          "costs": []
+                        },
+                        {
+                          "id": "snackbar",
+                          "label": "Imbiss",
+                          "width": 1,
+                          "height": 1,
+                          "health": 100,
+                          "build_ticks": 20,
+                          "costs": []
+                        }
+                      ],
+                      "units": [],
+                      "starting_buildings": [
+                        {
+                          "id": "park",
+                          "type": "attraction",
+                          "side": "player",
+                          "x": 4,
+                          "y": 2
+                        },
+                        {
+                          "id": "cafe",
+                          "type": "snackbar",
+                          "side": "player",
+                          "x": 7,
+                          "y": 2
+                        }
+                      ],
+                      "starting_units": [],
+                      "protect": "park",
+                      "goal": {
+                        "kind": "management",
+                        "metric": "served",
+                        "amount": 25
+                      },
+                      "management": {
+                        "currency": "cash",
+                        "exit": {
+                          "x": 0,
+                          "y": 4
+                        },
+                        "profiles": [
+                          {
+                            "id": "family",
+                            "label": "Familie",
+                            "budget": 10000,
+                            "patience_ticks": 1200,
+                            "move_ticks": 1,
+                            "min_bind_ticks": 20,
+                            "max_visits": 1,
+                            "needs": [
+                              {
+                                "id": "fun",
+                                "initial": 100,
+                                "max": 100,
+                                "rate": 1,
+                                "weight": 3
+                              },
+                              {
+                                "id": "food",
+                                "initial": 100,
+                                "max": 100,
+                                "rate": 1,
+                                "weight": 3
+                              }
+                            ],
+                            "no_offer": "wait",
+                            "group_policy": "together",
+                            "prefer": [
+                              "ride"
+                            ],
+                            "priority": 10,
+                            "quality_weight": 2,
+                            "ambience_weight": 3,
+                            "price_weight": 0
+                          }
+                        ],
+                        "arrivals": [
+                          {
+                            "id": "families",
+                            "profile": "family",
+                            "entry": {
+                              "x": 0,
+                              "y": 3
+                            },
+                            "start_tick": 1,
+                            "every_ticks": 1,
+                            "groups": 25,
+                            "size": 1,
+                            "batch_groups": 25
+                          }
+                        ],
+                        "offers": [
+                          {
+                            "id": "ride",
+                            "label": "Rundfahrt",
+                            "site": "park",
+                            "entry": {
+                              "x": 4,
+                              "y": 3
+                            },
+                            "price": 200,
+                            "capacity": 4,
+                            "servers": 2,
+                            "max_queue": 100,
+                            "duration_ticks": 20,
+                            "min_batch": 1,
+                            "departure_ticks": 1,
+                            "tags": [
+                              "ride"
+                            ],
+                            "fulfill": [
+                              {
+                                "need": "fun",
+                                "amount": 100
+                              }
+                            ],
+                            "quality": 90,
+                            "queue_mode": "separate",
+                            "ambience": 90
+                          }
+                        ],
+                        "max_active": 12,
+                        "analytics": {
+                          "detail": "statistical",
+                          "period_ticks": 100,
+                          "active_cohort_groups": 100,
+                          "backlog_groups": 100
+                        },
+                        "ticket_identity": true,
+                        "explain_choices": true
                       }
                     }
                   }

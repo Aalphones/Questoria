@@ -25656,6 +25656,8 @@
                     "minimum": 0,
                     "maximum": 10000
                   },
+                  "ambience": {"type":"integer","minimum":0,"maximum":100},
+                  "tags": {"type":"array","maxItems":16,"uniqueItems":true,"items":{"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"}},
                   "quality": {
                     "type": "integer",
                     "minimum": 0,
@@ -25824,6 +25826,7 @@
               "minimum": 20,
               "maximum": 6000
             },
+            "active_cohort_groups": {"type":"integer","minimum":1,"maximum":10000},
             "backlog_groups": {
               "type": "integer",
               "minimum": 1,
@@ -25944,6 +25947,8 @@
           ],
           "additionalProperties": false
         },
+        "ticket_identity": {"type":"boolean"},
+        "explain_choices": {"type":"boolean"},
         "currency": {
           "type": "string",
           "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
@@ -25977,6 +25982,9 @@
               "sprite_asset_id": {
                 "$ref": "#/$defs/file"
               },
+              "quality_weight": {"type":"integer","minimum":0,"maximum":100},
+                "ambience_weight": {"type":"integer","minimum":0,"maximum":100},
+                "priority": {"type":"integer","minimum":0,"maximum":100},
               "budget": {
                 "type": "integer",
                 "minimum": 0,
@@ -26193,6 +26201,7 @@
                 "minimum": 1,
                 "maximum": 6000
               },
+              "batch_groups": {"type":"integer","minimum":1,"maximum":1000},
               "groups": {
                 "type": "integer",
                 "minimum": 1,
@@ -26316,6 +26325,8 @@
                 "minimum": 1,
                 "maximum": 100
               },
+              "queue_mode": {"enum":["shared","separate"]},
+                "ambience": {"type":"integer","minimum":0,"maximum":100},
               "servers": {
                 "type": "integer",
                 "minimum": 1,

@@ -1,7 +1,7 @@
 import type {ManagementConfig,ManagementState,VisitorArrival} from './management';
 import type {StrategyConfig,StrategyState} from './simulation';
 
-export interface MarketCompetitor {id:string;label:string;arrival:string;price:number;quality:number;capacity:number;capital:number;cost:number}
+export interface MarketCompetitor {id:string;label:string;arrival:string;price:number;quality:number;ambience?:number;tags?:string[];capacity:number;capital:number;cost:number}
 export interface FranchiseAgreement {id:string;label:string;offers:string[];royalty_percent:number;period_fee:number}
 export interface BranchManager {id:string;label:string;site:string;offer:string;budget:number;adjust_cost:number;every_ticks:number;min_price:number;max_price:number;step:number;target_queue:number}
 export interface ManagementMarketConfig {period_ticks:number;competitors?:MarketCompetitor[];franchises?:FranchiseAgreement[];managers?:BranchManager[]}
@@ -20,7 +20,7 @@ export function isMarketConfig(c:StrategyConfig,d:ManagementConfig):boolean{
   const v=d.market;if(v===undefined)return true;
   if(!obj(v as unknown)||!nat(v.period_ticks,6000,20))return false;
   const offers=d.offers;
-  return (v.competitors===undefined||rows<MarketCompetitor>(v.competitors,r=>label(r.label)&&d.arrivals.some(a=>a.id===r.arrival)&&nat(r.price,10000)&&nat(r.quality,100)&&nat(r.capacity,1000,1)&&nat(r.capital,10000000)&&nat(r.cost,10000)))&&
+  return (v.competitors===undefined||rows<MarketCompetitor>(v.competitors,r=>label(r.label)&&d.arrivals.some(a=>a.id===r.arrival)&&nat(r.price,10000)&&nat(r.quality,100)&&nat(r.ambience??50,100)&&(r.tags===undefined||Array.isArray(r.tags)&&r.tags.length<=16&&r.tags.every(id)&&new Set(r.tags).size===r.tags.length)&&nat(r.capacity,1000,1)&&nat(r.capital,10000000)&&nat(r.cost,10000)))&&
     (v.franchises===undefined||rows<FranchiseAgreement>(v.franchises,r=>label(r.label)&&Array.isArray(r.offers)&&r.offers.length>=1&&r.offers.length<=24&&new Set(r.offers).size===r.offers.length&&r.offers.every(o=>offers.some(x=>x.id===o))&&nat(r.royalty_percent,100)&&nat(r.period_fee,100000)))&&
     new Set((v.franchises??[]).flatMap(r=>r.offers)).size===(v.franchises??[]).reduce((n,r)=>n+r.offers.length,0)&&
     (v.managers===undefined||rows<BranchManager>(v.managers,r=>label(r.label)&&c.operations?.sites?.some(s=>s.id===r.site&&s.buildings.includes(offers.find(o=>o.id===r.offer)?.site??''))===true&&offers.some(o=>o.id===r.offer&&!o.ticket_sale)&&nat(r.budget,10000000)&&nat(r.adjust_cost,100000,1)&&nat(r.every_ticks,6000,20)&&nat(r.min_price,100000)&&nat(r.max_price,100000,r.min_price)&&nat(r.step,100000,1)&&nat(r.target_queue,160)))&&
@@ -40,10 +40,16 @@ export function marketTakes(c:StrategyConfig,d:ManagementConfig,s:StrategyState,
   const period=Math.floor(s.tick/conf.period_ticks);
   if(period!==market.period){market.period=period;for(const x of Object.values(market.competitors))x.periodServed=0;}
   const profile=d.profiles.find(p=>p.id===a.profile)!;const budget=profile.budget;
-  const attractiveness=(price:number,quality:number)=>Math.max(1,Math.floor((50+quality)*Math.max(1,budget-price+1)/Math.max(1,budget+1)));
+  const configured=profile.quality_weight!==undefined||profile.ambience_weight!==undefined||d.explain_choices;
+  const allowed=(tags?:string[])=>!configured||!profile.avoid?.some(tag=>tags?.includes(tag));
+  const attractiveness=(price:number,quality:number,ambience=50,tags?:string[])=>{
+    const taste=configured?(quality*(profile.quality_weight??1)+ambience*(profile.ambience_weight??0)+(profile.prefer??[]).filter(t=>tags?.includes(t)).length*50):quality;
+    const affordability=configured?Math.max(1,budget+1-price*(profile.price_weight??1)):Math.max(1,budget-price+1);
+    return Math.max(1,Math.floor((50+taste)*affordability/Math.max(1,budget+1)));
+  };
   const player=Math.max(0,...d.offers.filter(o=>m.offers[o.id].open&&s.structures.some(b=>b.id===o.site&&b.side==='player'&&b.hp>0&&b.ready<=s.tick)&&
-    (!a.site||c.operations?.sites?.some(site=>site.id===a.site&&site.buildings.includes(o.site)))&&a.size<=o.capacity&&(!o.permission||profile.permissions?.includes(o.permission))&&!o.zone&&!o.requires_ticket).map(o=>{const price=o.ticket_sale?d.tickets?.find(t=>t.id===o.ticket_sale)?.price??m.offers[o.id].price:m.offers[o.id].price;return price<=budget?attractiveness(price,o.quality??50):0;}));
-  const options=candidates.filter(r=>{const x=market.competitors[r.id];return r.price<=budget&&x.periodServed+a.size<=r.capacity&&x.capital>=r.cost*a.size&&x.revenue+r.price*a.size<=1000000000&&x.costs+r.cost*a.size<=1000000000&&x.capital+(r.price-r.cost)*a.size<=1000000000;}).map(r=>({r,weight:attractiveness(r.price,r.quality)}));
+    (!a.site||c.operations?.sites?.some(site=>site.id===a.site&&site.buildings.includes(o.site)))&&a.size<=o.capacity&&(!o.permission||profile.permissions?.includes(o.permission))&&!o.zone&&!o.requires_ticket&&allowed(o.tags)).map(o=>{const price=o.ticket_sale?d.tickets?.find(t=>t.id===o.ticket_sale)?.price??m.offers[o.id].price:m.offers[o.id].price;return price<=budget?attractiveness(price,o.quality??50,o.ambience,o.tags):0;}));
+  const options=candidates.filter(r=>{const x=market.competitors[r.id];return allowed(r.tags)&&r.price<=budget&&x.periodServed+a.size<=r.capacity&&x.capital>=r.cost*a.size&&x.revenue+r.price*a.size<=1000000000&&x.costs+r.cost*a.size<=1000000000&&x.capital+(r.price-r.cost)*a.size<=1000000000;}).map(r=>({r,weight:attractiveness(r.price,r.quality,r.ambience,r.tags)}));
   const sum=player+options.reduce((n,x)=>n+x.weight,0);market.ordinal++;
   // Golden-ratio low-discrepancy integer draw, independent of frame/time randomness.
   let draw=Math.floor((Math.imul(market.ordinal,2654435761)>>>0)/4294967296*sum);

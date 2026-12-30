@@ -1,7 +1,7 @@
 /** Optional demand ledger. No active ticket, booking, party or visitor is merged. */
 export interface DemandWindow {start_tick:number;end_tick:number;percent:number;arrival?:string}
 export interface MarketingCampaign {id:string;label:string;cost:number;duration_ticks:number;boost_percent:number;arrival?:string}
-export interface ManagementAnalyticsConfig {period_ticks:number;backlog_groups?:number;detail?:'individual'|'grouped'|'statistical';windows?:DemandWindow[];campaigns?:MarketingCampaign[];reputation_weight?:number}
+export interface ManagementAnalyticsConfig {period_ticks:number;backlog_groups?:number;active_cohort_groups?:number;detail?:'individual'|'grouped'|'statistical';windows?:DemandWindow[];campaigns?:MarketingCampaign[];reputation_weight?:number}
 export interface DemandCounter {intent:number;budget:number;queue:number;served:number;revenue:number}
 export interface DemandPeriod {start:number;planned:number;demand:number;admitted:number;denied:number;served:number;revenue:number;expense:number;refund:number}
 export interface PendingDemand {arrival:string;tick:number;groups:number}

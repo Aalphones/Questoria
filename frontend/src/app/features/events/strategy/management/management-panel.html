@@ -32,6 +32,7 @@
           <b>◈ {{money(price(o))}}</b>
           <button [disabled]="paused()||!!o.ticket_sale||jobs().length>0" (click)="adjust(o,50)" aria-label="Preis erhöhen">+</button>
         </div>
+        @if(o.queue_mode==='separate'){<div class="summary" aria-label="Getrennte Schalter">@for(k of counters(o);track k.counter){<span [attr.title]="'Schalter '+(k.counter+1)"><i>{{k.busy?'◷':'✓'}}</i><b>{{k.waiting}}</b></span>}</div>}
         <div class="jobs">
           @for(j of jobs();track j.id){<div class="job"><span>♟ {{j.places}} {{j.paused?'Ⅱ':''}}</span><progress [value]="(o.process?.[j.step]?.ticks??o.duration_ticks)-j.remaining" [max]="o.process?.[j.step]?.ticks??o.duration_ticks"></progress><button [disabled]="paused()" (click)="cancel(j.id)" aria-label="Auftrag stornieren und erstatten">×</button></div>}
         </div>
@@ -50,9 +51,10 @@
       }
     }@else if(section()==='demand'){
       @if(model().analytics;as a){
-        <div class="finance"><span><small>Nachfrage</small><strong>{{a.demand}}</strong></span><span><small>Einlass</small><strong>{{model().arrived}}</strong></span><span><small>Reputation</small><strong>{{a.reputation}}%</strong><progress [value]="a.reputation" max="100"></progress></span><span><small>Kein Einlass</small><strong>{{model().denied}}</strong></span></div>
+        <div class="finance"><span><small>Nachfrage</small><strong>{{a.demand}}</strong></span><span><small>Einlass</small><strong>{{model().arrived}}</strong></span><span><small>Reputation</small><strong>{{a.reputation}}%</strong><progress [value]="a.reputation" max="100"></progress></span><span><small>Kein Einlass</small><strong>{{model().denied}}</strong></span><span><small>Abgereist</small><strong>{{model().departed}}</strong></span></div>
         <div class="demand-bars" aria-label="Nachfrage pro Zeitraum">@for(p of a.periods;track p.start){<span [attr.title]="p.demand+' Nachfrage, '+p.admitted+' Einlass'"><i [style.height.%]="p.demand?100*p.admitted/p.demand:0"></i></span>}</div>
         @if(a.pending.length){<small>◷ {{pendingCount()}} wartende Ankunftsgruppen</small>}
+        @if(cohortCount()){<small>◷ {{cohortCount()}} Gäste im Einlasspuffer · {{model().visitors.length}} detaillierte Gruppen</small>}
         <div class="contracts">@for(c of data().analytics?.campaigns??[];track c.id){<button (click)="campaign(c.id)" [disabled]="paused()||(a.active[c.id]??0)>state().tick||(state().resources[data().currency]??0)<c.cost"><i>⚑</i><strong>{{c.label}} · +{{c.boost_percent}}%</strong><small>−{{money(c.cost)}}</small></button>}</div>
         @if(offer();as o){<div class="finance"><span><small>{{o.label}}: Preis-Ablehnungen</small><strong>{{a.offers[o.id].budget}}</strong></span><span><small>Warteschlange voll</small><strong>{{a.offers[o.id].queue}}</strong></span></div>}
       }

@@ -1,3 +1,4 @@
+import {cohortGuests} from '../../../../services/strategy-core/management-cohorts';
 import {DecimalPipe} from '@angular/common';
 import {ChangeDetectionStrategy,Component,computed,inject,input,output,signal} from '@angular/core';
 import type {StrategyConfig,StrategyState} from '../../../../services/strategy-core/simulation';
@@ -23,7 +24,8 @@ export class ManagementPanel{
   protected readonly jobs=computed(()=>this.model().jobs.filter(j=>j.offer===this.offer()?.id));
   protected readonly pendingCount=computed(()=>this.model().analytics?.pending.reduce((n,p)=>n+p.groups,0)??0);
   protected readonly marketShare=computed(()=>{const m=this.model().market;return m&&m.player+m.external?Math.round(m.player/(m.player+m.external)*100):0;});
-  protected readonly guestCount=computed(()=>this.model().visitors.reduce((n,v)=>n+v.size,0));
+  protected readonly cohortCount=computed(()=>cohortGuests(this.model()));
+  protected readonly guestCount=computed(()=>this.model().visitors.reduce((n,v)=>n+v.size,0)+this.cohortCount());
   protected readonly metric=computed(()=>{const goal=this.config().goal as {metric?:ManagementMetric};return managementMetric(this.state(),goal.metric??'served');});
   protected url(name:string|undefined):string|null{return name?this.content.assetUrl(this.context(),name):null;}
   protected stationImage(o:ManagementOffer):string|null{
@@ -32,6 +34,7 @@ export class ManagementPanel{
   protected offerLabel(id:string):string{return this.data().offers.find(o=>o.id===id)?.label??id;}
   protected waitTime(id:string):string{const n=this.wait(id).forecast;return n===null?'–':Math.ceil(n/20)+'s';}
   protected wait(id:string):{waiting:number;forecast:number|null}{return this.waits().find(w=>w.offer===id)??{waiting:0,forecast:null};}
+  protected counters(o:ManagementOffer){return Array.from({length:o.servers},(_,counter)=>({counter,waiting:this.model().visitors.filter(v=>v.target===o.id&&v.counter===counter&&(v.phase==='queue'||v.phase==='walk')).reduce((n,v)=>n+v.size,0),busy:this.model().jobs.some(j=>j.offer===o.id&&j.counter===counter)}));}
   protected activeCount(id:string):number{return this.model().jobs.filter(j=>j.offer===id).reduce((n,j)=>n+j.places,0);}
   protected price(o:ManagementOffer):number{return o.ticket_sale?this.data().tickets?.find(t=>t.id===o.ticket_sale)?.price??0:this.model().offers[o.id].price;}
   protected money(n:number):string{return (n/100).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});}

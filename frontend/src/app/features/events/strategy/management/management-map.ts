@@ -1,3 +1,5 @@
+import {managementAdapter} from '../../../../services/strategy-core/management-adapter';
+import {managementWaits} from '../../../../services/strategy-core/management';
 import {canSee} from '../../../../services/strategy-core/development';
 import {ChangeDetectionStrategy,Component,computed,inject,input,signal} from '@angular/core';
 import {ContentService} from '../../../../services/content.service';
@@ -16,6 +18,17 @@ export class ManagementMap{
   protected readonly model=computed(()=>this.state().management);
   protected readonly data=computed(()=>this.config().management);
   protected readonly detail=computed(()=>this.model()?.visitors.find(v=>v.id===this.selected()));
+  protected readonly waits=computed(()=>managementWaits(this.config(),this.state(),managementAdapter));
+  protected readonly heat=computed(()=>{
+    const cells=new Map<string,{key:string;x:number;y:number;count:number;buffer:number}>();
+    const add=(x:number,y:number,n:number,buffer=0)=>{if(!canSee(this.config(),this.state(),'player',{x,y}))return;
+      const key=x+':'+y,prior=cells.get(key)??{key,x,y,count:0,buffer:0};prior.count+=n;prior.buffer+=buffer;cells.set(key,prior);};
+    for(const v of this.model()?.visitors??[])if(v.phase!=='serving')add(v.x,v.y,v.size);
+    for(const cohort of this.model()?.cohorts??[]){const arrived=this.data()?.arrivals.find(a=>a.id===cohort.arrival);if(arrived)add(arrived.entry.x,arrived.entry.y,cohort.groups*cohort.size,cohort.groups*cohort.size);}
+    return [...cells.values()].filter(x=>x.count>1);
+  });
+  protected intensity(n:number):number{return Math.min(1,n/Math.max(1,this.data()?.path_capacity??100));}
+  protected forecast(offer:string):string{const n=this.waits().find(w=>w.offer===offer)?.forecast;return n===null||n===undefined?'–':Math.ceil(n/20)+'s';}
   protected readonly markers=computed(()=>{
     const groups=new Map<string,Visitor[]>(),detail=this.data()?.analytics?.detail??'grouped';
     for(const v of this.model()?.visitors??[]){if(v.phase==='serving'||!canSee(this.config(),this.state(),'player',v))continue;const protectedGuest=!!v.reservation||v.tickets.length>0;
@@ -29,5 +42,5 @@ export class ManagementMap{
   protected needs(v:Visitor){const p=this.data()?.profiles.find(p=>p.id===v.profile);return (p?.needs??[]).map((n,i)=>({label:n.id,value:v.needs[i],max:n.max}));}
   protected waiting(offer:string):number{return (this.model()?.visitors??[]).filter(v=>v.target===offer&&v.phase==='queue').reduce((n,v)=>n+v.size,0);}
   protected occupied(offer:string):number{return (this.model()?.jobs??[]).filter(j=>j.offer===offer).reduce((n,j)=>n+j.places,0);}
-  protected reason(v:Visitor):string{return ({needs:'Bedürfnis',reservation:'Reservierung',ticket:'Ticket',preference:'Vorliebe',reachable:'Erreichbar',wait:'Wartet zu lange',closed:'Geschlossen',blocked:'Weg blockiert',budget:'Zu teuer',service:'In Bedienung',served:'Bedient',crowd:'Gedränge',no_offer:'Kein Angebot',alternative:'Alternative gesucht',waiting:'Wartet auf Angebot',arrival:'Ankunft',refund:'Storniert',done:'Fertig'} as Record<string,string>)[v.reason]??v.reason;}
+  protected reason(v:Visitor):string{return ({needs:'Bedürfnis',reservation:'Reservierung',ticket:'Ticket',preference:'Vorliebe',reachable:'Erreichbar',wait:'Wartet zu lange',closed:'Geschlossen',blocked:'Weg blockiert',budget:'Zu teuer',service:'In Bedienung',served:'Bedient',crowd:'Gedränge',no_offer:'Kein Angebot',alternative:'Alternative gesucht',waiting:'Wartet auf Angebot',arrival:'Ankunft',entry_buffer:'Einlasspuffer',ambience:'Ambiente',quality:'Qualität',refund:'Storniert',done:'Fertig'} as Record<string,string>)[v.reason]??v.reason;}
 }

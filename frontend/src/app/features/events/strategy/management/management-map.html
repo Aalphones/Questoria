@@ -1,7 +1,14 @@
 @if(data();as d){
+  @for(h of heat();track h.key){
+    <span class="heat-cell" [class.congested]="h.count>=(d.path_capacity??100)*.8" [class.entry-buffer]="h.buffer>0"
+      [style.left.%]="h.x/config().columns*100" [style.top.%]="h.y/config().rows*100"
+      [style.width.%]="100/config().columns" [style.height.%]="100/config().rows" [style.--heat]="intensity(h.count)">
+      @if(h.buffer){<b aria-label="Gäste im Einlasspuffer">◷ {{h.buffer}}</b>}
+    </span>
+  }
   @for(o of d.offers;track o.id){
     <span class="station-mark" [class.crowded]="waiting(o.id)>=o.max_queue*.8" [style.left.%]="(o.entry.x+.5)/config().columns*100" [style.top.%]="(o.entry.y+.1)/config().rows*100" [attr.aria-label]="o.label+': '+waiting(o.id)+' wartend, '+occupied(o.id)+' in Bedienung'">
-      @if(waiting(o.id)||occupied(o.id)){<span>♟ {{waiting(o.id)}}</span><progress [value]="occupied(o.id)" [max]="o.capacity*o.servers"></progress>}
+      @if(waiting(o.id)||occupied(o.id)){<span>♟ {{waiting(o.id)}} · ◷ {{forecast(o.id)}}</span><progress [value]="occupied(o.id)" [max]="o.capacity*o.servers"></progress>}
     </span>
   }
   @for(m of markers();track m.key){
@@ -16,6 +23,8 @@
     <div class="visitor-detail">
       <header><strong>{{label(v)}} · {{v.size}}</strong><button (click)="selected.set(null)" aria-label="Gastdetail schließen">×</button></header>
       <div class="visitor-facts"><span>◈ {{v.budget/100}}</span><span>↳ {{target(v)}}</span><span>{{reason(v)}}</span></div>
+      @if(v.counter!==undefined){<small>Schalter {{v.counter+1}}</small>}
+      @if(v.decision;as choice){<small>Entscheidung {{choice.score}} · Bedarf {{choice.needs}} · Qualität {{choice.quality}} · Ambiente {{choice.ambience}} · Preis −{{choice.price}} · Wartezeit −{{choice.wait}}</small>}
       @for(n of needs(v);track n.label){<label>{{n.label}} <progress [value]="n.value" [max]="n.max"></progress></label>}
     </div>
   }

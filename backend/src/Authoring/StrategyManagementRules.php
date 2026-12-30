@@ -67,6 +67,7 @@ final class StrategyManagementRules
         $point($management['exit'], "$where/exit");
         if (isset($management['analytics'])) {
             $analytics = $management['analytics'];
+            if (isset($analytics['active_cohort_groups']) && ($analytics['detail'] ?? '') !== 'statistical') { throw new DraftError('invalid_value', "$where/analytics/active_cohort_groups", hint: 'Einlassgruppen nur bei statistischer Detailstufe.'); }
             VariantRules::unique($analytics['campaigns'] ?? [], 'id', "$where/analytics/campaigns");
             foreach ($analytics['windows'] ?? [] as $i => $window) {
                 if ($window['end_tick'] < $window['start_tick'] || $window['end_tick'] > $config['duration_ticks'] || (isset($window['arrival']) && !isset($arrivals[$window['arrival']]))) {
