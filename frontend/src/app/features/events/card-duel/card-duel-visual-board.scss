@@ -1,0 +1,39 @@
+.visual-duel .actions{display:flex;gap:.25rem;justify-content:center;flex-wrap:nowrap;overflow-x:auto;min-width:0}
+.visual-duel .actions button{min-height:44px;min-width:44px;white-space:nowrap;font-size:clamp(.75rem,1.9vmin,.95rem);padding:.25rem .55rem}
+.visual-duel .actions .inspect-button{width:44px;padding:.2rem;flex:0 0 44px}
+.opponent-fan{display:flex;justify-content:center;overflow:hidden;height:.8rem}
+.opponent-fan i{width:.65rem;height:.8rem;border:1px solid #f7dd9c;border-radius:.12rem;background:repeating-linear-gradient(45deg,#30576b 0 3px,#173951 3px 6px);margin-left:-.12rem}
+.visual-duel:not(.faithful) .board{grid-template-columns:repeat(var(--duel-rows),minmax(0,1fr));min-height:0;min-width:0;gap:.25rem;overflow:hidden}
+.visual-duel:not(.faithful) .row{display:grid;grid-template-rows:auto minmax(0,1fr) 44px minmax(0,1fr);min-height:0;min-width:0}
+.visual-duel:not(.faithful) .row h3{font-size:clamp(.65rem,1.9vmin,.9rem);gap:.15rem;flex-wrap:wrap}
+.visual-duel:not(.faithful) .units{min-height:0;min-width:0;overflow-x:auto;align-items:stretch;justify-content:flex-start}
+.visual-duel:not(.faithful) .unit{position:relative;min-height:44px;min-width:44px;max-height:100%;flex-basis:clamp(3.4rem,11vmin,6rem);overflow:hidden;grid-template-rows:minmax(0,1fr) auto auto}
+.visual-duel:not(.faithful) .unit img{height:100%;min-height:0;object-fit:contain}
+.visual-duel:not(.faithful) .place{min-height:44px;line-height:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.visual-duel .table{min-height:0;min-width:0;overflow:hidden;padding:.25rem;grid-template-columns:minmax(0,.8fr) minmax(0,1.15fr) minmax(0,1fr);align-content:center;gap:.25rem}
+.visual-duel .table .pile,.visual-duel .table .seals{min-height:0;min-width:0;gap:.2rem}
+.visual-duel .table .top,.visual-duel .table .card-back{width:min(100%,7rem);min-height:44px;aspect-ratio:.75}
+.visual-duel .table .top img{height:min(14dvh,4rem);object-fit:contain}
+.active-seal{color:#f9d694;font-size:clamp(.7rem,2.2vmin,.95rem)}
+.visual-duel .table .seal{min-height:44px;padding:.2rem;line-height:1.05}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.unit-effect{position:absolute;z-index:5;pointer-events:none;left:50%;top:30%;transform:translate(-50%,-50%);background:#143845;color:#fff8ce;border:1px solid #ffd78b;border-radius:.4rem;padding:.1rem .3rem;font-size:clamp(.8rem,3.4vmin,1.5rem)!important;font-weight:900;line-height:1;box-shadow:0 2px 6px #0009;white-space:nowrap;animation:rise-fx .43s both ease-out}
+.unit-effect[data-kind=damage]{background:#8a283c;color:#fff3df}.unit-effect[data-kind=energy],.unit-effect[data-kind=boost]{background:#1b7967;color:white}.unit-effect[data-kind=quest]{background:#7c529b;color:#fff4d4}
+[data-effect=arrival]{animation:card-arrive .42s both cubic-bezier(.15,.7,.25,1.1)!important}
+[data-effect=reveal]{animation:card-reveal .43s both ease-out!important}
+[data-effect=damage]{animation:card-hit .43s both ease-out!important}
+[data-effect=attack]{animation:card-attack .4s both ease-out!important}
+[data-effect=evolve]{animation:card-evolve .43s both ease-out!important}
+[data-effect=energy],[data-effect=quest],[data-effect=boost]{animation:card-gain .43s both ease-out!important}
+@keyframes card-arrive{0%{opacity:0;transform:translateY(45%) scale(.7)}70%{opacity:1;transform:translateY(-4%) scale(1.05)}100%{transform:none}}
+@keyframes card-reveal{from{transform:perspective(10rem) rotateY(90deg);filter:brightness(1.8)}to{transform:none;filter:none}}
+@keyframes card-hit{0%,100%{transform:none}15%{transform:translateX(-6%) rotate(-4deg);filter:brightness(1.9) saturate(1.5)}40%{transform:translateX(6%) rotate(4deg)}}
+@keyframes card-attack{0%,100%{transform:none}28%{transform:scale(1.1) translateY(-12%);filter:brightness(1.35)}}
+@keyframes card-evolve{0%{scale:.68;filter:brightness(2)}60%{scale:1.1;filter:brightness(1.5)}100%{scale:1;filter:none}}
+@keyframes card-gain{0%{filter:brightness(1.8);box-shadow:0 0 1rem #ffe285}100%{filter:none}}
+@keyframes rise-fx{0%{opacity:0;transform:translate(-50%,10%) scale(.65)}20%{opacity:1;transform:translate(-50%,-30%) scale(1.1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-100%) scale(.85)}}
+.moment-flash{position:absolute;z-index:10;pointer-events:none;inset:30% auto auto 50%;transform:translate(-50%,-50%);font-size:clamp(1.1rem,5vmin,2.5rem);font-weight:900;color:#fff4c4;text-shadow:0 2px 9px #000;background:#183c5090;border:1px solid #f8d476;padding:.35rem .85rem;border-radius:.6rem;white-space:nowrap;animation:moment-flash .42s ease-out both}
+@keyframes moment-flash{from{opacity:0;scale:.7}30%,65%{opacity:1;scale:1}to{opacity:0;scale:1.08}}
+.vanish-card{position:absolute;z-index:8;pointer-events:none;display:grid;place-items:center;background:#dbc49a;border:2px solid #d5b370;border-radius:.45rem;animation:vanish-card .43s ease-out both;overflow:hidden}
+.vanish-card img{position:absolute;width:100%;height:100%;object-fit:contain;opacity:.8}.vanish-card b{z-index:1;font-size:1.3rem;color:#b11f38;text-shadow:0 0 4px white}
+@keyframes vanish-card{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(.3) translateY(-60%) rotate(-12deg)}}

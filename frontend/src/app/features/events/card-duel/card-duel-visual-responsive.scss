@@ -1,0 +1,53 @@
+.card-overlay{position:absolute;z-index:25;inset:0;display:grid;place-items:center;background:#06121bc9;backdrop-filter:blur(3px);padding:.5rem;overflow:auto}
+.card-inspector{display:grid;gap:.5rem;justify-items:center;position:relative;padding:1rem;max-width:min(100%,26rem);width:100%;max-height:100%;overflow:auto;border:1px solid #edcd82;border-radius:.7rem;background:#133744;color:#fff1cf;text-align:center}
+.card-inspector h3{font-size:1.18rem;padding-inline:1.5rem}.card-inspector img{height:clamp(3rem,20dvh,9rem);width:100%;object-fit:contain}
+.card-inspector p{margin:0;line-height:1.25;font-size:.88rem}
+.card-inspector p b{color:#f2d18a;font-size:1.15em}
+.close-inspector{position:absolute;right:.25rem;top:.25rem}
+@media(min-width:900px) and (min-height:650px){.visual-duel .hand-card{height:min(18dvh,9rem)}.visual-duel .hand{justify-content:center}.visual-duel .setup{padding:1rem 2rem}}
+@media(orientation:portrait) and (max-width:600px){
+ .visual-duel.in-play{padding:.2rem;gap:.2rem}
+ .visual-duel .hand-card{height:clamp(3.9rem,13dvh,6.6rem);flex-basis:5rem}
+ .visual-duel .actions button{white-space:normal;line-height:1.05}
+ .visual-duel:not(.faithful) .row h3{display:grid;justify-items:center;padding:.15rem}
+ .visual-duel:not(.faithful) .place{white-space:normal}
+ .visual-duel .table{grid-template-columns:.75fr 1.05fr 1fr}
+}
+@media(orientation:landscape) and (max-height:500px){
+ .visual-duel.in-play{grid-template-columns:minmax(0,1fr) minmax(10rem,28%);grid-template-rows:auto auto auto minmax(0,1fr);gap:.2rem;padding:.2rem}
+ .visual-duel .duel-head,.visual-duel .match-strip,.visual-duel .play-guide{grid-column:1/-1}
+ .visual-duel .board,.visual-duel .table,.visual-duel .faithful-board{grid-column:1;grid-row:4}
+ .visual-duel .card-dock{grid-column:2;grid-row:4;grid-template-rows:auto minmax(0,1fr) auto;padding:.15rem;overflow:hidden}
+ .visual-duel .hand-title{display:none}
+ .visual-duel .hand{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:none;min-height:0;overflow-y:auto;overflow-x:hidden;justify-content:stretch;touch-action:pan-y pinch-zoom;padding:.1rem}
+ .visual-duel .hand-card{width:100%;height:4rem;min-width:0;touch-action:pan-y pinch-zoom;font-size:.63rem}
+ .visual-duel .stat-badges{font-size:.6rem}
+ .visual-duel .actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));overflow:visible}
+ .visual-duel .actions button{white-space:normal;line-height:1.05;font-size:.7rem;padding:.15rem}
+ .visual-duel .actions .inspect-button{justify-self:center}
+ .visual-duel .match-strip{padding:.08rem}
+ .visual-duel .match-strip span{display:none}
+ .visual-duel .setup{gap:.3rem;padding:.35rem}
+ .visual-duel .starter-fan{display:none}
+ .visual-duel .pictogram-guide article{padding:.25rem}
+ .visual-duel .legacy-score .opponent-fan{display:none}
+ .visual-duel:not(.faithful) .row{grid-template-rows:auto minmax(0,1fr) 44px minmax(0,1fr)}
+ .visual-duel:not(.faithful) .unit{flex-basis:3rem;padding:.1rem;font-size:.62rem}
+ .visual-duel .table .top img{height:min(12dvh,3rem)}
+}
+@media(prefers-reduced-motion:reduce){.mini-card,.unit-effect,.moment-flash,.vanish-card,[data-effect]{animation:none!important}.vanish-card{display:none}.unit-effect{opacity:1}}
+.stat-badges [style*="--stat-color"]{background:var(--stat-color);color:#142836}
+.ink-well{display:flex;align-items:center;gap:.22rem;min-height:44px;padding:.18rem .3rem;border:1px solid #d5b3e3;border-radius:.5rem;background:#3e285c;color:#fff4db;min-width:44px}
+.ink-well:disabled{opacity:1}.ink-well.allowed{outline:2px solid #ffe480;box-shadow:0 0 .4rem #ffce6b}
+.ink-markers{display:flex;gap:.1rem;flex-wrap:wrap;max-width:5rem}
+.ink-markers i{display:block;width:.6rem;aspect-ratio:1;border-radius:50%;background:#c59cf5;border:1px solid #e8d7ff}
+.ink-markers .used{background:#37264a;opacity:.5}
+.prize-markers{display:flex;gap:.1rem;justify-content:center;min-height:.75rem}
+.prize-markers i{font-style:normal;width:.6rem;min-height:.75rem;border-radius:.12rem;border:1px solid #e9c775;background:#1a3e52;color:#ffe0a2;font-size:.55rem;line-height:1.05}
+@media(orientation:landscape) and (max-height:500px){
+ .ink-well{min-height:44px}.ink-separator{padding:.02rem .2rem}
+ .prize-markers{display:none}
+}
+
+.duel-content{display:contents}
+.card-overlay[role=dialog]{isolation:isolate}

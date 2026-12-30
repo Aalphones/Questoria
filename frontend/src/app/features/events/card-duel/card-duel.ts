@@ -17,7 +17,7 @@ interface VanishedCard { uid:string; card:string; x:number; y:number; width:numb
   selector:'qst-card-duel',
   imports:[NgTemplateOutlet],
   templateUrl:'./card-duel.html',
-  styleUrls:['./card-duel.scss','./card-duel-legacy-mobile.scss','./card-duel-faithful.scss','./card-duel-profiles.scss','./card-duel-responsive.scss','./card-duel-visual.scss'],
+  styleUrls:['./card-duel.scss','./card-duel-legacy-mobile.scss','./card-duel-faithful.scss','./card-duel-profiles.scss','./card-duel-responsive.scss','./card-duel-visual.scss','./card-duel-visual-board.scss','./card-duel-visual-responsive.scss'],
   changeDetection:ChangeDetectionStrategy.OnPush,
   host:{class:'episode-stage-fill','[class.direct]':'direct()'},
 })
