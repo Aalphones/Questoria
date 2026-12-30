@@ -86,6 +86,10 @@ const RECORDERS: Readonly<Partial<Record<EventType, Recorder>>> = {
   text_input: single(textInput),
   number_line: single(numberLine),
   puzzle: single(),
+  logic_path: single(),
+  attention: single(),
+  creative: single(),
+  trace_path: single(),
   arrangement: single(),
   quantity_board: single((config, outcome) => ({
     given: Array.isArray(outcome.answer) ? outcome.answer.join(' / ') : null,

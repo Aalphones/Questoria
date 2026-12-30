@@ -48,20 +48,23 @@ export function specialTitle(eventTypes: readonly EventType[] = []): string {
   return eventTypes.some((type: EventType) => MEMORY_TYPES.has(type)) ? 'Gedächtnisspiel' : 'Spezial';
 }
 
-/** Spielart eines Levels: Klettern, falls enthalten, sonst der erste bewertete Schritt. */
-export function levelIcon(eventTypes: readonly EventType[] = []): EventIcon | null {
-  const type = eventTypes.includes('platformer')
-    ? 'platformer'
-    : eventTypes.find((entry: EventType) => SCORED_EVENT_TYPES.has(entry) || entry === 'gesture' || entry === 'assembly_composer');
-    : eventTypes.find((entry: EventType) => SCORED_EVENT_TYPES.has(entry) || ['gesture', 'creative', 'trace_path'].includes(entry));
+/** Nicht gewertete interaktive Ereignisse bekommen ebenfalls ein Spielsymbol. */
+const INTERACTIVE_TYPES: ReadonlySet<EventType> = new Set<EventType>([
+  'gesture', 'assembly_composer', 'interaction_scene', 'storybook', 'creative', 'trace_path',
+]);
 
+function hasGameIcon(type: EventType): boolean {
+  return SCORED_EVENT_TYPES.has(type) || INTERACTIVE_TYPES.has(type);
+}
+
+/** Spielart eines Levels: Klettern, falls enthalten, sonst der erste interaktive Schritt. */
+export function levelIcon(eventTypes: readonly EventType[] = []): EventIcon | null {
+  const type = eventTypes.includes('platformer') ? 'platformer' : eventTypes.find(hasGameIcon);
   return type === undefined ? null : EVENT_ICONS[type];
 }
 
 /** Ein Spezialknoten zeigt, was außer dem Klettern darin steckt. */
 export function specialIcon(eventTypes: readonly EventType[] = []): EventIcon | null {
-  const type = eventTypes.find((entry: EventType) => SCORED_EVENT_TYPES.has(entry) || entry === 'gesture' || entry === 'assembly_composer');
-  const type = eventTypes.find((entry: EventType) => SCORED_EVENT_TYPES.has(entry) || ['gesture', 'creative', 'trace_path'].includes(entry));
-
+  const type = eventTypes.find(hasGameIcon);
   return type === undefined ? levelIcon(eventTypes) : EVENT_ICONS[type];
 }

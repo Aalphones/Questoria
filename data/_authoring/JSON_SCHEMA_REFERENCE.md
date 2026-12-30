@@ -868,9 +868,9 @@ referenzieren generierte Welten Events, die es nicht gibt.
 | `creative` | `Creative` | inline, V2, Kreativatelier | nein |
 | `storybook` | `Storybook` | inline, V2, Abschnitt 5.13 | nein |
 | `gesture` | `Gesture` | inline, V2, [Gestenmagie](#gestenmagie-v2) | nein |
-| `quantity_board` | `MathWorkbench` | inline oder Lernstufenvarianten, V2 | mit Ziel |
-| `cell_grid` | `MathWorkbench` | inline oder Lernstufenvarianten, V2 | mit Ziel |
-| `measuring_tool` | `MathWorkbench` | inline oder Lernstufenvarianten, V2 | mit Ziel |
+| `quantity_board` | `MathWorkbench` | inline oder Lernstufenvarianten, V2 | ja |
+| `cell_grid` | `MathWorkbench` | inline oder Lernstufenvarianten, V2 | ja |
+| `measuring_tool` | `MathWorkbench` | inline oder Lernstufenvarianten, V2 | ja |
 | `memory` | `Memory` | ausgelagert oder inline, V2, Abschnitt 5.11 | ja |
 | `light_sequence` | `LightSequence` | ausgelagert oder inline, V2, Abschnitt 5.12 | ja |
 | `generate` | `DataStep` | inline, V2, [Auswahl](#datenpools-und-dynamische-felder) | nein |
