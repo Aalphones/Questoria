@@ -105,6 +105,20 @@ function readInteraction(value: unknown) {
   return Object.fromEntries<DataValue>(
     Object.entries(interaction).map(([key, field]) => {
     switch (key) {
+      case 'interactionScene': {
+        const state = record(field, ['scene', 'values', 'completed', 'progress']);
+        check(Array.isArray(state['values']) && state['values'].length <= 20);
+        const completed = ids(state['completed']);
+        check(completed.length <= 24);
+        const progress = dictionary(state['progress'], entry => {
+          check(Array.isArray(entry) && entry.length <= 36);
+          const cells = entry.map(count);
+          check(cells.every(cell => cell < 36));
+          return cells;
+        });
+        check(Object.keys(progress).length <= 24);
+        return [key, { scene: id(state['scene']), values: state['values'].map(count), completed, progress }] as const;
+      }
       case 'climb':
         return [key, readClimb(field)] as const;
       case 'placements':

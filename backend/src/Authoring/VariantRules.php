@@ -52,6 +52,9 @@ final class VariantRules
         if ($kind === 'attention' && !DataValues::isDynamic($c)) {
             LogicAttentionRules::attention($c, $path);
         }
+        if ($kind === 'interaction_scene') {
+            InteractionRules::config($c, $path);
+        }
         if ($kind === 'gesture') {
             GestureRules::shape($c, $path);
         }

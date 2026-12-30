@@ -458,7 +458,7 @@ final class MissionFlow
         if ($type === 'attention' && ($config['free'] ?? false)) {
             return $result;
         }
-        if (in_array($type, ['dialog', 'reward', 'gesture'], true) || ($type === ClimbRules::TYPE && empty($config['gates']))) {
+        if (in_array($type, ['dialog', 'reward', 'gesture', 'interaction_scene'], true) || ($type === ClimbRules::TYPE && empty($config['gates']))) {
             return $result;
         }
         if ($type === 'multiple_choice') {

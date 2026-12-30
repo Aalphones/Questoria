@@ -1,0 +1,85 @@
+<section class="panel">
+  <header>
+    @if (action(); as active) {
+      <p>{{ active.prompt }}</p>
+      <button type="button" (click)="replay()">Vorlesen</button>
+    } @else {
+      <p>{{ complete() ? (config().end_text || 'Alles geschafft!') : 'Wähle einen anderen Ort oder nimm einen Schritt zurück.' }}</p>
+    }
+    <span role="status">{{ completedCount() }} / {{ requiredCount() }} erledigt</span>
+  </header>
+  <div class="stage" #stage [style.background-image]="'url(' + url(scene().background) + ')'"
+    (pointerdown)="pointerStart($event)" (pointermove)="pointerMove($event)"
+    (pointerup)="pointerEnd($event)" (pointercancel)="pointerCancel($event)">
+    @for (layer of visibleLayers(); track layer.id) {
+      <img class="layer" [src]="url(layerSprite(layer))" alt=""
+        [style.left.%]="100 * layer.x" [style.top.%]="100 * layer.y"
+        [style.width.%]="100 * layer.width" [style.height.%]="100 * layer.height"
+        [style.z-index]="layer.z ?? 0" [draggable]="false">
+    }
+    @for (a of sceneActions(); track a.id) {
+      @if (a.gesture === 'stroke' && a.effect) {
+        <div class="mask" [attr.data-effect]="a.effect" [style.left.%]="a.zone.x * 100"
+          [style.top.%]="a.zone.y * 100" [style.width.%]="a.zone.width * 100"
+          [style.height.%]="a.zone.height * 100">
+          @for (cell of cells; track cell) {
+            <i [class.covered]="hasCell(a, cell)"></i>
+          }
+        </div>
+      }
+      @if ((hint() || config().help === 'always') && action()?.id === a.id) {
+        <div class="zone" [style.left.%]="a.zone.x * 100" [style.top.%]="a.zone.y * 100"
+          [style.width.%]="a.zone.width * 100" [style.height.%]="a.zone.height * 100"></div>
+      }
+    }
+    @if (cursor(); as pos) {
+      <div class="tool-cursor" [attr.data-effect]="touching()?.effect"
+        [style.left.%]="100 * pos.x" [style.top.%]="100 * pos.y">
+        @if (currentTool().sprite; as sprite) { <img [src]="url(sprite)" alt=""> }
+        @else { <span>✦</span> }
+      </div>
+    }
+  </div>
+  <nav class="tool-list" aria-label="Werkzeuge">
+    @for (tool of tools(); track tool.id) {
+      <button type="button" [attr.aria-pressed]="currentTool().id === tool.id" (click)="select(tool.id)"
+        (pointerdown)="toolStart($event, tool.id)" (pointermove)="pointerMove($event)"
+        (pointerup)="pointerEnd($event)" (pointercancel)="pointerCancel($event)">
+        @if (tool.sprite; as sprite) { <img [src]="url(sprite)" alt=""> }
+        <span>{{ tool.label }}</span>
+      </button>
+    }
+  </nav>
+  @if (config().mode !== 'guided') {
+    <nav class="choices" aria-label="Mögliche Aufgaben">
+      @for (item of choices(); track item.id) {
+        <button type="button" [attr.aria-pressed]="action()?.id === item.id" (click)="choose(item)">{{ item.label }}</button>
+      }
+    </nav>
+  }
+  @if (config().scene_choice) {
+    <nav class="choices" aria-label="Orte">
+      @for (place of config().scenes; track place.id) {
+        <button type="button" [attr.aria-pressed]="scene().id === place.id" (click)="visit(place.id)">{{ place.label }}</button>
+      }
+    </nav>
+  }
+  @if (config().variables.length) {
+    <div class="values">
+      @for (v of config().variables; track v.id; let i = $index) {
+        <span>{{ v.label }}: {{ state().values[i] }}/{{ v.max }}</span>
+      }
+    </div>
+  }
+  <footer>
+    <p role="status">{{ notice() }}</p>
+    @if (action(); as active) {
+      <progress [value]="progress(active)" max="100" [attr.aria-label]="active.label"></progress>
+      <button type="button" (click)="alternative(active)" [disabled]="active.tool !== currentTool().id">Anwenden</button>
+      <button type="button" (click)="hint.set(!hint())" [attr.aria-pressed]="hint()">Hilfe</button>
+    }
+    <button type="button" (click)="undo()" [disabled]="!canUndo()">Zurücknehmen</button>
+    @if (complete() || config().mode === 'free') { <button type="button" (click)="end()">Fertig</button> }
+    @if (!complete() && config().allow_skip) { <button type="button" (click)="end(true)">Überspringen</button> }
+  </footer>
+</section>

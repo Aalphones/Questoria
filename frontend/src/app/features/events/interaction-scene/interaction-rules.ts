@@ -1,0 +1,90 @@
+import type { Action, Condition, InteractionConfig, InteractionState, Region } from './interaction-scene.types';
+
+export function initialState(config: InteractionConfig): InteractionState {
+  return { scene: config.start_scene, values: config.variables.map(variable => variable.initial), completed: [], progress: {} };
+}
+
+export function requirement(config: InteractionConfig, state: InteractionState, condition: Condition): boolean {
+  const idx = config.variables.findIndex(variable => variable.id === condition.key);
+  return idx >= 0 && state.values[idx] >= condition.min;
+}
+
+export function available(config: InteractionConfig, state: InteractionState, action: Action): boolean {
+  if (state.scene !== action.scene || (!action.repeatable && state.completed.includes(action.id)) ||
+      !(action.after ?? []).every(id => state.completed.includes(id)) ||
+      !(action.requires ?? []).every(condition => requirement(config, state, condition))) return false;
+  return config.variables.every((variable, i) => {
+    let value = state.values[i];
+    for (const change of action.changes ?? []) if (change.key === variable.id) {
+      value = change.mode === 'set' ? change.value : value + change.value;
+      if (value < 0 || value > variable.max) return false;
+    }
+    return true;
+  });
+}
+
+/** Erledigte Schritte werden nur einmal gezählt, wiederholbare Effekte jedoch erneut angewandt. */
+export function addProgress(config: InteractionConfig, state: InteractionState, action: Action,
+  cells: readonly number[] = []): InteractionState {
+  if (!available(config, state, action)) return state;
+  const previous = state.progress[action.id] ?? [];
+  const goal = action.goal ?? (action.gesture === 'stroke' ? 28 : action.gesture === 'hold' ? 6 : 1);
+  const added = action.gesture === 'stroke' ? [...new Set([...previous, ...cells.filter(cell =>
+    Number.isInteger(cell) && cell >= 0 && cell < 36)])] : [...previous, previous.length];
+  if (added.length === previous.length) return state;
+  const progress = { ...state.progress };
+  for (const id of action.mask_remove ?? []) {
+    progress[id] = (progress[id] ?? []).filter(cell => !added.includes(cell));
+  }
+  progress[action.id] = added;
+  if (added.length < goal) return { ...state, progress };
+  for (const id of action.mask_remove ?? []) progress[id] = [];
+  const values = [...state.values];
+  for (const change of action.changes ?? []) {
+    const idx = config.variables.findIndex(variable => variable.id === change.key);
+    values[idx] = change.mode === 'set' ? change.value : values[idx] + change.value;
+  }
+  return { scene: action.next_scene ?? state.scene, values,
+    completed: state.completed.includes(action.id) ? state.completed : [...state.completed, action.id],
+    progress: { ...progress, [action.id]: action.repeatable ? [] : action.gesture === 'stroke' ?
+      Array.from({ length: 36 }, (_, i) => i) : added } };
+}
+
+export function inZone(zone: Region, x: number, y: number, tolerance = 0): boolean {
+  return x >= zone.x - tolerance && x <= zone.x + zone.width + tolerance &&
+    y >= zone.y - tolerance && y <= zone.y + zone.height + tolerance;
+}
+
+/** Werkzeugradius von etwas mehr als einer Zelle; die Abdeckung bleibt auf das Ziel begrenzt. */
+export function strokeCells(zone: Region, x: number, y: number): number[] {
+  const cx = (x - zone.x) / zone.width * 6;
+  const cy = (y - zone.y) / zone.height * 6;
+  return Array.from({ length: 36 }, (_, i) => i).filter(i =>
+    Math.hypot(i % 6 + .5 - cx, Math.floor(i / 6) + .5 - cy) <= 1.4);
+}
+export function percent(action: Action, state: InteractionState): number {
+  if (!action.repeatable && state.completed.includes(action.id)) return 100;
+  const goal = action.goal ?? (action.gesture === 'stroke' ? 28 : action.gesture === 'hold' ? 6 : 1);
+  return Math.min(100, Math.round((state.progress[action.id]?.length ?? 0) * 100 / goal));
+}
+
+export function solved(config: InteractionConfig, state: InteractionState): boolean {
+  return config.actions.every(action => action.optional || state.completed.includes(action.id));
+}
+
+/** Resumed interaction data is accepted only if it still fits this exact scene config. */
+export function restoreState(config: InteractionConfig, saved: unknown): InteractionState {
+  if (!saved || typeof saved !== 'object') return initialState(config);
+  const state = saved as Partial<InteractionState>;
+  if (!config.scenes.some(scene => scene.id === state.scene) || !Array.isArray(state.values) ||
+      state.values.length !== config.variables.length ||
+      !state.values.every((value, i) => Number.isInteger(value) && value >= 0 && value <= config.variables[i].max) ||
+      !Array.isArray(state.completed) ||
+      !state.completed.every(id => config.actions.some(action => action.id === id)) ||
+      !state.progress || typeof state.progress !== 'object') return initialState(config);
+  for (const [id, cells] of Object.entries(state.progress)) {
+    if (!config.actions.some(action => action.id === id) || !Array.isArray(cells) ||
+        cells.length > 36 || !cells.every(cell => Number.isInteger(cell) && cell >= 0 && cell < 36)) return initialState(config);
+  }
+  return state as InteractionState;
+}

@@ -491,6 +491,7 @@ export const EVENT_TYPES = [
   'gesture',
   'logic_path',
   'attention',
+  'interaction_scene',
   'generate',
   'reveal',
   'compose',

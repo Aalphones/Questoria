@@ -1,0 +1,157 @@
+export interface Region {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+export interface Condition {
+  readonly key: string;
+  readonly min: number;
+}
+export interface StateVariable {
+  readonly id: string;
+  readonly label: string;
+  readonly initial: number;
+  readonly max: number;
+}
+export interface SceneLayer extends Region {
+  readonly id: string;
+  readonly sprite: string;
+  readonly when?: Condition;
+  readonly z?: number;
+  readonly idle?: Clip;
+}
+export interface Clip {
+  readonly frames: readonly { readonly sprite: string }[];
+  readonly frame_ms?: number;
+  readonly loop?: boolean;
+}
+export interface Scene {
+  readonly id: string;
+  readonly label: string;
+  readonly background: string;
+  readonly layers: readonly SceneLayer[];
+}
+export interface Tool {
+  readonly id: string;
+  readonly label: string;
+  readonly sprite?: string;
+}
+export interface Mutation {
+  readonly key: string;
+  readonly mode: 'add' | 'set';
+  readonly value: number;
+}
+export interface Action {
+  readonly id: string;
+  readonly scene: string;
+  readonly label: string;
+  readonly prompt: string;
+  readonly audio_path?: string;
+  readonly tool: string;
+  readonly zone: Region;
+  readonly gesture: 'tap' | 'drop' | 'stroke' | 'hold';
+  readonly goal?: number;
+  readonly optional?: boolean;
+  readonly repeatable?: boolean;
+  readonly after?: readonly string[];
+  readonly requires?: readonly Condition[];
+  readonly changes?: readonly Mutation[];
+  readonly next_scene?: string;
+  readonly reaction?: Clip & { readonly layer: string };
+  readonly mask_remove?: readonly string[];
+  readonly effect?: 'clean' | 'foam' | 'water' | 'sparkle' | 'dust' | 'feed';
+  readonly success?: string;
+  readonly feedback_asset_id?: string;
+  readonly sound_asset_id?: string;
+}
+export interface InteractionConfig {
+  readonly mode: 'guided' | 'free' | 'process';
+  readonly start_scene: string;
+  readonly scenes: readonly Scene[];
+  readonly tools: readonly Tool[];
+  readonly variables: readonly StateVariable[];
+  readonly actions: readonly Action[];
+  readonly scene_choice?: boolean;
+  readonly allow_skip?: boolean;
+  readonly help?: 'always' | 'on_request';
+  readonly end_text?: string;
+}
+export interface InteractionState {
+  readonly scene: string;
+  readonly values: readonly number[];
+  readonly completed: readonly string[];
+  // A small 6x6 coverage mask (unique indexes) per action; hold/tap counts use counters.
+  readonly progress: Readonly<Record<string, readonly number[]>>;
+}
+
+const record = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const bounded = (value: unknown, min: number, max: number): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
+const integer = (value: unknown, min: number, max: number): value is number =>
+  bounded(value, min, max) && Number.isInteger(value);
+const string = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
+const id = (value: unknown): value is string => string(value) && /^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$/.test(value) &&
+  !['__proto__', 'constructor', 'prototype'].includes(value);
+function unique(items: unknown, max: number, min = 0): items is (Record<string, unknown> & { id: string })[] {
+  return Array.isArray(items) && items.length >= min && items.length <= max &&
+    items.every(item => record(item) && id(item['id'])) &&
+    new Set(items.map(item => item.id)).size === items.length;
+}
+function region(value: unknown): value is Region {
+  return record(value) && bounded(value['x'], 0, 1) && bounded(value['y'], 0, 1) &&
+    bounded(value['width'], .04, 1) && bounded(value['height'], .04, 1) &&
+    value['x'] + value['width'] <= 1.00001 && value['y'] + value['height'] <= 1.00001;
+}
+function clip(value: unknown): boolean {
+  return record(value) && Array.isArray(value['frames']) && value['frames'].length >= 1 &&
+    value['frames'].length <= 24 && value['frames'].every(frame => record(frame) && string(frame['sprite'])) &&
+    (value['frame_ms'] === undefined || integer(value['frame_ms'], 50, 2000)) &&
+    (value['loop'] === undefined || typeof value['loop'] === 'boolean');
+}
+export function isInteractionConfig(value: unknown): value is InteractionConfig {
+  if (!record(value) || !['guided', 'free', 'process'].includes(String(value['mode'])) ||
+      !unique(value['scenes'], 8, 1) || !unique(value['tools'], 12, 1) ||
+      !unique(value['variables'], 20) || !unique(value['actions'], 24, 1)) return false;
+  const { scenes, tools, variables, actions } = value;
+  const condition = (v: unknown): boolean => record(v) && variables.some(variable =>
+    variable.id === v['key'] && integer(v['min'], 0, Number(variable['max'])));
+  if (!scenes.some(scene => scene.id === value['start_scene']) ||
+      !variables.every(v => string(v['label']) && integer(v['max'], 1, 1000) && integer(v['initial'], 0, v['max'])) ||
+      !tools.every(tool => string(tool['label']) && (tool['sprite'] === undefined || string(tool['sprite']))) ||
+      !scenes.every(scene => string(scene['label']) && string(scene['background']) &&
+        unique(scene['layers'], 16) && scene['layers'].every(layer => region(layer) && string(layer['sprite']) &&
+          (layer['when'] === undefined || condition(layer['when'])) && (layer['idle'] === undefined || clip(layer['idle']))))) return false;
+  for (const action of actions) {
+    const scene = scenes.find(item => action['scene'] === item.id);
+    if (!scene || !string(action['label']) || !string(action['prompt']) || !tools.some(t => t.id === action['tool']) ||
+        !region(action['zone']) || !['tap', 'drop', 'stroke', 'hold'].includes(String(action['gesture'])) ||
+        (action['goal'] !== undefined && !integer(action['goal'], 1, action['gesture'] === 'stroke' ? 36 : 20)) ||
+        (action['after'] !== undefined && (!Array.isArray(action['after']) || !action['after'].every(a =>
+          a !== action.id && actions.some(other => other.id === a)))) ||
+        (action['requires'] !== undefined && (!Array.isArray(action['requires']) || !action['requires'].every(condition))) ||
+        (action['changes'] !== undefined && (!Array.isArray(action['changes']) || !action['changes'].every(change =>
+          record(change) && variables.some(variable => variable.id === change['key'] && integer(change['value'],
+            change['mode'] === 'add' ? -Number(variable['max']) : 0, Number(variable['max']))) &&
+          ['set', 'add'].includes(String(change['mode']))))) ||
+        (action['next_scene'] !== undefined && !scenes.some(s => s.id === action['next_scene'])) ||
+        (action['reaction'] !== undefined && (!record(action['reaction']) || !clip(action['reaction']) ||
+          !Array.isArray(scene['layers']) || !scene['layers'].some(layer => layer.id === (action['reaction'] as Record<string, unknown>)['layer'])))) return false;
+  }
+  for (const action of actions) {
+    if (action['mask_remove'] !== undefined && (!Array.isArray(action['mask_remove']) ||
+        action['gesture'] !== 'stroke' || !action['mask_remove'].every(id =>
+          actions.some(other => other.id === id && other['scene'] === action['scene'] &&
+            other['gesture'] === 'stroke' && region(other['zone']) && region(action['zone']) &&
+            other['zone'].x === action['zone'].x && other['zone'].y === action['zone'].y &&
+            other['zone'].width === action['zone'].width && other['zone'].height === action['zone'].height && id !== action.id)))) return false;
+  }
+  const reached = new Set<string>();
+  let previousSize = -1;
+  while (previousSize !== reached.size) {
+    previousSize = reached.size;
+    for (const a of actions) if (!Array.isArray(a['after']) || a['after'].every(id => reached.has(id))) reached.add(a.id);
+  }
+  return reached.size === actions.length && (value['mode'] === 'free' || actions.some(a => !a['optional']));
+}

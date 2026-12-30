@@ -808,6 +808,7 @@ referenzieren generierte Welten Events, die es nicht gibt.
 | `platformer` | `Platformer` | ausgelagert oder auch inline, V2, Abschnitt 5.10 | ja |
 | `logic_path` | `LogicPath` | inline, V2, Roboterpfad und Leitungen. | ja |
 | `attention` | `Attention` | inline, V2, Reizfilter, Go/No-Go, Reihenfolge. | außer free |
+| `interaction_scene` | `InteractionScene` | inline, V2, [Mitmach- und Prozessszenen](#mitmach--und-prozessszenen-v2) | nein |
 | `gesture` | `Gesture` | inline, V2, [Gestenmagie](#gestenmagie-v2) | nein |
 | `memory` | `Memory` | ausgelagert oder inline, V2, Abschnitt 5.11 | ja |
 | `light_sequence` | `LightSequence` | ausgelagert oder inline, V2, Abschnitt 5.12 | ja |
@@ -1757,3 +1758,35 @@ Bewegung lässt sich pausieren; auch ohne Ton und ohne Zeitdruck spielbar.
 `free: true` zählt nicht als bewertete Aufgabe. Mit Hilfe bleibt Abschluss
 erreichbar. Siehe `get_schema(type, 2)` für vollständige Felder,
 MCP-Arbeitsbeispiele und Medienrollen.
+
+### Mitmach- und Prozessszenen (V2)
+
+Ein Inline-Event `interaction_scene` läuft ohne zusätzliche REST-Route. Die
+MCP-Mechanikbeschreibung liefert vollständige Beispiele für Waschen und Rezept.
+`mode` ist `guided`, `free` oder `process`; in allen drei Modi gelten
+dieselben Aktionen. Szene und Werkzeug können frei durch Inhalte definiert
+werden. Region `x,y,width,height` ist jeweils ein normierter Anteil der Bühne.
+Layer verwenden geschützte Sprite-IDs, `idle` und `reaction` enthalten bis
+zu 24 konsistente Frames, `frame_ms` in 50–2000 ms. Layer mit `when` erscheinen
+ab dem genannten Variablenminimum. `next_scene` löst Ortswechsel aus;
+`scene_choice` erlaubt freie Wahl. `after` und `requires` sperren Aktionen
+bis erledigten Vorgängern bzw. Mindestzuständen, `changes` setzen oder
+addieren Mengen atomar innerhalb der definierten Grenzen.
+
+`tap`, `drop`, `stroke`, `hold`: Pointer-Eingabe und gleichwertige
+Werkzeugwahl+Anwenden-Alternative. Streichen zählt eindeutige Zellen der
+6×6-Zielmaske; `mask_remove` entfernt Einträge auf derselben Region während
+der Folgeaktion. Standardziel 28/36, bei Halten 6×180 ms, bei Tippen/Ablegen
+ein Kontakt. Erledigte Aktionen zählen einmal; `repeatable` erlaubt
+Mehrfachwirkung innerhalb der Grenzen. `optional` erlaubt Nebenhandlungen;
+`allow_skip` und `scene_choice` sind ausdrücklich optional. Freies Spielen
+ist ohne Scheinwertung abschließbar, Pflichtaktionen in geführten Szenen
+führen zum normalen Missionsfortschritt. Vorlese-Audio und Effektton sind
+austauschbare geschützte Asset-Referenzen. Bei Pause/Fortsetzen bleiben
+Variablen, Masken, Szene und erledigte Schritte im laufenden Spielstand.
+Keine permanente Begleiterinstanz quer zu abgeschlossenen Missionen.
+
+Ausführbare, versionierte Konfigurationen und Referenzpfade stehen im
+`get_schema(type=interaction_scene, version=2)`-Ergebnis. Beispielwelten
+müssen die Beispielmedien durch existierende Asset-IDs ersetzen; keine
+Vorlagenmedien werden automatisch erzeugt.

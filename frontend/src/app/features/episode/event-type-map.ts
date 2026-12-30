@@ -4,6 +4,7 @@ import { EpisodeEvent, EventType, PlatformerConfig, SCORED_EVENT_TYPES } from '.
 import { ClimbRule } from '../../models/world-actions.types';
 import { isLogicConfig } from '../events/logic-path/logic-path.rules';
 import { AttentionConfig, isAttentionConfig } from '../events/attention/attention.rules';
+import { isInteractionConfig } from '../events/interaction-scene/interaction-scene.types';
 import { isGestureConfig } from '../events/gesture/gesture.types';
 import { isDialogConfig } from '../events/dialog/dialog.types';
 import { isImageSearchConfig } from '../events/image-search/image-search.types';
@@ -51,6 +52,7 @@ export const EVENT_COMPONENTS: Readonly<Partial<Record<EventType, () => Promise<
       import('../events/pokemon-catch/pokemon-catch').then((module) => module.PokemonCatch),
     logic_path: () => import('../events/logic-path/logic-path').then(module => module.LogicPath),
     attention: () => import('../events/attention/attention').then(module => module.Attention),
+    interaction_scene: () => import('../events/interaction-scene/interaction-scene').then(module => module.InteractionScene),
     gesture: () => import('../events/gesture/gesture').then((module) => module.Gesture),
     platformer: () => import('../events/platformer/platformer').then((module) => module.Platformer),
   };
@@ -105,6 +107,7 @@ const EVENT_CONFIG_GUARDS: Readonly<Partial<Record<EventType, (config: unknown) 
   gesture: isGestureConfig,
   logic_path: isLogicConfig,
   attention: isAttentionConfig,
+  interaction_scene: isInteractionConfig,
 };
 
 function isStepData(config: unknown): boolean {
