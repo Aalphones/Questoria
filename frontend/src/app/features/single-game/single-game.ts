@@ -10,12 +10,13 @@ import { WorldActions } from '../../services/world-actions';
 import { ContentError } from '../../ui/content-error/content-error';
 import { MicroRally } from '../events/micro-rally/micro-rally';
 import { HillSingle } from './hill-single';
+import { Strategy } from '../events/strategy/strategy';
 import { CardDuel } from '../events/card-duel/card-duel';
 import type { Move } from '../events/card-duel/card-duel.rules';
 import { duelFor, EMPTY_SINGLE_GAME, isSingleGameConfig, stepCount, type RallyInputBatch } from './single-game.types';
 
 @Component({
-  selector:'qst-single-game',imports:[RouterLink,CardDuel,MicroRally,HillSingle,ContentError],templateUrl:'./single-game.html',styleUrl:'./single-game.scss',
+  selector:'qst-single-game',imports:[RouterLink,CardDuel,MicroRally,HillSingle,Strategy,ContentError],templateUrl:'./single-game.html',styleUrl:'./single-game.scss',
   changeDetection:ChangeDetectionStrategy.OnPush,
   host: { 'data-game-surface': '' },
 })
@@ -42,6 +43,9 @@ export class SingleGame {
   protected readonly duel=computed(()=>{const g=this.config();return g?.kind==='card_duel'?duelFor(g,this.stats().serial+(this.starting()?1:0)):null});
   protected readonly faithfulActive=computed(()=>!!this.duel()&&!this.starting()&&this.match()?.phase==='active');
   protected readonly hill=computed(()=>{const g=this.config();return g?.kind==='hill_climb'?g:null;});
+  protected readonly strategy=computed(()=>{const g=this.config();return g?.kind==='strategy_simulation'?g.config:null;});
+  protected readonly freshStrategy=signal(false);
+  protected readonly strategyActive=computed(()=>!!this.strategy()&&!this.starting()&&this.match()?.phase==='active');
   protected readonly rally=computed(()=>{const g=this.config();return g?.kind==='micro_rally'?g.config:null;});
   protected readonly context=computed<EventContext|null>(()=>{const w=this.world();return w?{world_id:w.world_id,release_id:w.release_id,difficultyLevelId:'',powers:[],perks:NO_PERKS,ownedItems:this.inventory().items}:null});
   protected readonly ready=computed(()=>!!this.config()&&this.inventory().releaseId===this.world()?.release_id);
@@ -49,11 +53,11 @@ export class SingleGame {
   protected readonly hasCity=computed(()=>!!this.world()?.base_id);
   protected asset(id:string){const w=this.world();return w?this.content.assetUrl(w,id):''}
   protected owned(key?:string){return !key||(this.inventory().items[key]??0)>0}
-  private async dispatch(input:WorldActionInput){
+  private async dispatch(input:WorldActionInput,notify=true){
     if(this.busy()||!this.ready())return false;
     this.busy.set(true);this.error.set('');
     try{
-      const result=await this.actions.dispatch(this.themeId(),input);
+      const result=await (notify?this.actions.dispatch(this.themeId(),input):this.actions.dispatchLocal(this.themeId(),input));
       if(!result.ok){this.error.set('Der Zug konnte nicht gespeichert werden. Bitte erneut versuchen.');return false}
       return true;
     }finally{this.busy.set(false)}
@@ -61,6 +65,15 @@ export class SingleGame {
   protected async start(deck:readonly string[]){
     if(await this.dispatch({type:'single_game_start',expected:this.stats().serial,deck})){this.setup.set(false);this.confirmAbandon.set(false)}
   }
+  protected async strategyStart(){
+    if(await this.dispatch({type:'single_game_strategy_start',expected:this.stats().serial})){
+      this.freshStrategy.set(true);this.setup.set(false);this.confirmAbandon.set(false);
+    }
+  }
+  protected strategyCommit=(next:string,notify:boolean):Promise<boolean>=>this.dispatch({
+    type:'single_game_strategy_checkpoint',serial:this.stats().serial,expected:stepCount(this.match()?.replay??'','strategy_simulation'),replay:next
+  },notify);
+  protected strategyFlush=()=>this.actions.notifyPending(this.themeId());
   protected async raceStart(choice:{vehicle:number;assisted:boolean}){
     if(await this.dispatch({type:'single_game_rally_start',expected:this.stats().serial,vehicle:choice.vehicle,assisted:choice.assisted})){this.setup.set(false);this.confirmAbandon.set(false)}
   }
@@ -73,5 +86,5 @@ export class SingleGame {
     if(await this.dispatch({type:'single_game_abandon',serial:this.stats().serial,expected:stepCount(this.match()?.replay??'',this.match()?.kind)}))this.confirmAbandon.set(false);
   }
   protected equip(cosmetic:string){return this.dispatch({type:'single_game_equip',cosmetic})}
-  protected again(){this.setup.set(true);this.error.set('')}
+  protected again(){this.freshStrategy.set(false);this.setup.set(true);this.error.set('')}
 }

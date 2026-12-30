@@ -17,6 +17,7 @@ import {
   researchUnlocked, researchAvailability, readyResearchFacility,
   command, initialStrategy, readStrategySnapshot, restoreStrategy, strategyBatch,
 } from '../../../services/strategy-core/simulation';
+import {actionsLeft, nextWorldRound, roundOf} from '../../../services/strategy-core/session';
 import { EpisodeRun } from '../../episode/episode-run';
 import { StrategyGestures } from './strategy-gestures';
 import { approachTarget } from './strategy-target';
@@ -33,12 +34,22 @@ import { StagePause } from '../../episode/stage-pause';
 export class Strategy {
   readonly config = input.required<StrategyConfig>();
   readonly context = input.required<EventContext>();
+  /** Direct worlds use the same rendered simulation and a local canonical journal adapter. */
+  readonly externalState=input<string|null>(null);
+  readonly externalCommit=input<((next:string,notify:boolean)=>Promise<boolean>)|null>(null);
+  readonly externalFlush=input<(()=>void)|null>(null);
+  readonly directFresh=input(false);
+  protected readonly direct=computed(()=>this.externalState()!==null);
+  protected readonly turnBased=computed(()=>this.config().flow?.mode==='turn_based');
+  protected readonly round=computed(()=>this.state()?roundOf(this.config(),this.state()!):1);
+  protected readonly roundActions=computed(()=>this.state()?actionsLeft(this.config(),this.state()!):0);
+
   private readonly content = inject(ContentService);
   private readonly inputMode = inject(InputModeService);
-  private readonly run = inject(EpisodeRun);
+  private readonly run = inject(EpisodeRun,{optional:true});
   private readonly doc = inject(DOCUMENT);
-  protected readonly stage = inject(StagePause);
-  private readonly finish = this.run.bindFinish();
+  protected readonly stage = inject(StagePause,{optional:true})??new StagePause();
+  private readonly finish = this.run?.bindFinish();
   protected readonly state = signal<StrategyState | null>(null);
   protected readonly paused = signal(true);
   protected readonly writing = signal(false);
@@ -149,14 +160,27 @@ export class Strategy {
     const host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     destroy.onDestroy(new BoardNavigation(host).attach());
     effect(()=>{if(this.stage.isOpen()||this.paused())untracked(()=>{this.gestures?.reset();this.queuedInput=null;});});
-    const hide=()=>{if(this.doc.hidden){this.paused.set(true);this.run.flushInteraction();}};
+    const hide=()=>{if(this.doc.hidden){this.paused.set(true);this.flush();}};
     this.doc.addEventListener('visibilitychange',hide);
     const timer=setInterval(()=>{
       const s=this.state();
-      if(!s||s.phase!=='active'||this.paused()||this.writing()||this.fault()||this.doc.hidden||this.stage.isOpen())return;
+      if(this.turnBased()||!s||s.phase!=='active'||this.paused()||this.writing()||this.fault()||this.doc.hidden||this.stage.isOpen())return;
       void this.save(strategyBatch(this.config(),s));
     },250);
-    destroy.onDestroy(()=>{this.destroyed=true;this.run.flushInteraction();clearInterval(timer);if(this.markerTimer!==null)clearTimeout(this.markerTimer);this.doc.removeEventListener('visibilitychange',hide);});
+    destroy.onDestroy(()=>{this.destroyed=true;this.flush();clearInterval(timer);if(this.markerTimer!==null)clearTimeout(this.markerTimer);this.doc.removeEventListener('visibilitychange',hide);});
+    effect(()=>{
+      const external=this.externalState(),writing=this.writing(),current=this.state();
+      if(external===null||writing||!current||external===JSON.stringify(current))return;
+      untracked(()=>{
+        // While a local callback finishes, current may be the previous frame. Only
+        // adopt a distinct canonical checkpoint once no local write is in flight.
+        if(this.pending)return;
+        const next=restoreStrategy(this.config(),external);
+        if(!next){this.paused.set(true);this.fault.set('Der gespeicherte Partiestand passt nicht zur Regelversion.');return;}
+        this.paused.set(true);this.state.set(next);this.queuedInput=null;
+        if(next.view){this.selected.set(next.view.selected);this.buildKind.set(next.view.build);this.camera.set({zoom:next.view.zoom,x:next.view.x,y:next.view.y});}
+      });
+    });
     afterNextRender(()=>{
       const view=this.viewport().nativeElement;
       const gestures=new StrategyGestures({
@@ -172,7 +196,7 @@ export class Strategy {
       this.gestures=gestures;
       const dispose=gestures.attach(view);
       destroy.onDestroy(dispose);
-      const prior=this.run.cursor()?.interaction?.['strategyState'];
+      const prior=this.externalState()??this.run?.cursor()?.interaction?.['strategyState'];
       if(prior!==undefined){
         const restored=restoreStrategy(this.config(),prior);
         if(!restored){this.fault.set('Der gespeicherte Partiestand passt nicht zur Regelversion. Er bleibt unverändert.');return;}
@@ -180,6 +204,7 @@ export class Strategy {
         this.selected.set(restored.view?.selected??null);
         this.buildKind.set(restored.view?.build??null);
         if(restored.view)this.camera.set({zoom:restored.view.zoom,x:restored.view.x,y:restored.view.y});
+        if(this.direct()&&this.directFresh())this.paused.set(false);
 
       }else{
         // On a small touch screen open with practical tile size; the overview
@@ -461,15 +486,17 @@ export class Strategy {
     const c=this.camera(),view=this.viewport().nativeElement.getBoundingClientRect(),zoom=Math.max(1,Math.min(3,c.zoom*factor)),d=zoom/c.zoom;
     this.camera.set(this.constrain(zoom,(c.x-(anchor.x-view.width/2))*d+(anchor.x-view.width/2),(c.y-(anchor.y-view.height/2))*d+(anchor.y-view.height/2)));
   }
-  protected menu():void{this.paused.set(true);this.run.flushInteraction();this.stage.isOpen.set(true);}
-  protected toggle():void{if(this.state()?.phase==='active'&&!this.fault()){this.paused.update(v=>!v);if(this.paused())this.run.flushInteraction();this.notice.set('');}}
+  private flush():void{if(this.direct())this.externalFlush()?.();else this.run?.flushInteraction();}
+  protected menu():void{this.paused.set(true);this.flush();if(!this.direct())this.stage.isOpen.set(true);}
+  protected endRound():void{const s=this.state();if(!s||!this.turnBased()||this.writing()||this.paused()||this.fault()||this.stage.isOpen())return;const next=nextWorldRound(this.config(),s);if(next!==s)void this.save(next);}
+  protected toggle():void{if(this.state()?.phase==='active'&&!this.fault()){this.paused.update(v=>!v);if(this.paused())this.flush();this.notice.set('');}}
   protected retrySave():void{if(this.pending&&!this.writing())void this.save(this.pending);}
   protected retry():void{
-    if(this.writing()||!['lost','draw'].includes(this.state()?.phase??'active'))return;
+    if(this.direct()||this.writing()||!['lost','draw'].includes(this.state()?.phase??'active'))return;
     this.paused.set(true);this.selected.set(null);this.buildKind.set(null);this.cancelLine();this.grouping.set(false);this.group.set([]);
     void this.save(initialStrategy(this.config()));
   }
-  protected done():void{if(this.state()?.phase==='won'&&!this.writing()&&!this.completed){this.completed=true;this.finish({kind:'story'});}}
+  protected done():void{if(this.state()?.phase==='won'&&!this.writing()&&!this.completed){this.completed=true;this.finish?.({kind:'story'});}}
   protected boltX(p:{fromX:number;toX:number;launched:number;arrives:number}):number{
     const t=Math.max(0,Math.min(1,((this.state()?.tick??0)-p.launched)/(p.arrives-p.launched)));
     return p.fromX+.5+(p.toX-p.fromX)*t;
@@ -486,7 +513,7 @@ export class Strategy {
   private apply(cmd:Command):void{
     const s=this.state();if(!s||this.writing()||this.paused()||this.stage.isOpen()||this.fault())return;
     const result=command(this.config(),s,cmd);
-    if(!result.ok){this.notice.set(({terrain:'Hier ist kein Baugrund.',occupied:'Feld belegt.',insufficient:'Vorrat fehlt.',route:'Kein freier Weg.',unavailable:'Gebäude noch nicht bereit.',limit:'Einheitenlimit erreicht.',workforce:'Keine freien Arbeitskräfte.',research_locked:'Forschung fehlt.',facility:'Forschungsgebäude fehlt.',queue:'Warteschlange voll.',already:'Schon eingereiht.',excluded:'Forschungszweig ausgeschlossen.',era:'Epoche fehlt.',cooldown:'Noch nicht bereit.',range:'Ziel außer Reichweite.',target:'Falsches Ziel.'} as Record<string,string>)[result.reason]??'Befehl nicht möglich.');return;}
+    if(!result.ok){this.notice.set(({turn_budget:'Keine Aktionen übrig. Runde beenden.',terrain:'Hier ist kein Baugrund.',occupied:'Feld belegt.',insufficient:'Vorrat fehlt.',route:'Kein freier Weg.',unavailable:'Gebäude noch nicht bereit.',limit:'Einheitenlimit erreicht.',workforce:'Keine freien Arbeitskräfte.',research_locked:'Forschung fehlt.',facility:'Forschungsgebäude fehlt.',queue:'Warteschlange voll.',already:'Schon eingereiht.',excluded:'Forschungszweig ausgeschlossen.',era:'Epoche fehlt.',cooldown:'Noch nicht bereit.',range:'Ziel außer Reichweite.',target:'Falsches Ziel.'} as Record<string,string>)[result.reason]??'Befehl nicht möglich.');return;}
     pulseHaptic(12,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);
     this.notice.set('');if(cmd.kind==='route'){this.shipping.set(null);this.routesOpen.set(true);}if(cmd.kind==='move'||cmd.kind==='build')this.markOrder(cmd);if(cmd.kind==='build'||cmd.kind==='fortify'){this.buildKind.set(null);this.cancelLine();}if(cmd.kind==='formation'){this.grouping.set(false);this.group.set([]);this.markOrder(cmd);}
     void this.save(result.state);
@@ -499,9 +526,10 @@ export class Strategy {
     this.writing.set(true);this.pending=next;this.canRetry.set(true);
     // Strict local journal every displayed batch; server sync at most every two seconds plus commands and final state.
     const notify=next.phase!=='active'||next.tick===0||next.sequence!==this.state()?.sequence||performance.now()-this.lastSync>=2000;
-    const saved=await this.run.commitInteraction({strategyState:encoded},notify);
+    const callback=this.externalCommit();
+    const saved=this.direct()?await callback?.(encoded,notify)===true:await this.run?.commitInteraction({strategyState:encoded},notify)===true;
     if(saved&&notify)this.lastSync=performance.now();
-    if(saved&&this.doc.hidden)this.run.flushInteraction();
+    if(saved&&this.doc.hidden)this.flush();
     if(this.destroyed)return;
     this.writing.set(false);
     if(saved){

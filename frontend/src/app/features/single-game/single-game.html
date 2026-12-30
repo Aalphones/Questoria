@@ -3,9 +3,9 @@
 }@else if(hill();as game){
   @if(context();as ctx){<qst-hill-single [game]="game" [context]="ctx" [title]="world()?.title??'Bergfahrt'" [hasCity]="hasCity()"/>}
 }@else{
-  <main class="single-game" [class.card-surface]="faithfulActive()" [class.rally-shell]="rally()">
+  <main class="single-game" [class.card-surface]="faithfulActive()||strategyActive()" [class.strategy-shell]="strategy()" [class.rally-shell]="rally()">
     <nav><a routerLink="/">‹ Galaxie</a>@if(hasCity()&&!faithfulActive()){<a [routerLink]="['/stadt',themeId()]">Stadt</a>}
-      @if(faithfulActive() || (rally() && !starting() && match()?.phase==='active')){<div class="game-exit">
+      @if(faithfulActive() || strategyActive() || (rally() && !starting() && match()?.phase==='active')){<div class="game-exit">
         @if(confirmAbandon()){<button (click)="confirmAbandon.set(false)">Bleiben</button>}
         <button [disabled]="busy() || cardAnimating()" (click)="abandon()">{{confirmAbandon()?'Jetzt abbrechen':'Abbrechen'}}</button>
       </div>}
@@ -34,6 +34,13 @@
         <qst-card-duel [config]="game" [context]="ctx" [externalReplay]="replay()" [busy]="busy()" (deckStarted)="start($event)" (movePlayed)="move($event)" (animationChanged)="cardAnimating.set($event)" />
       }
     }
+    @if(strategy();as game){
+      @if(starting()){
+        <section class="strategy-start"><div aria-hidden="true">✦</div><h2>{{game.title}}</h2><p>{{game.flow?.mode==='turn_based'?'Rundenstrategie':'Echtzeitstrategie'}} @if(game.sandbox){· Sandbox}</p><button [disabled]="busy()" (click)="strategyStart()">Spielen ▶</button></section>
+      }@else if(context();as ctx){
+        <qst-strategy [config]="game" [context]="ctx" [externalState]="replay()" [externalCommit]="strategyCommit" [externalFlush]="strategyFlush" [directFresh]="freshStrategy()" />
+      }
+    }
     @if(rally();as game){
       @if(context();as ctx){
         <qst-micro-rally [config]="game" [context]="ctx" [externalState]="replay()" [busy]="busy()" (raceStarted)="raceStart($event)" (raceAdvanced)="raceAdvance($event)" (restartRequested)="again()" />
@@ -44,10 +51,10 @@
         <h2>Partie beendet</h2>
         @if(match()?.gains?.length){<ul>@for(gain of match()?.gains;track $index){<li>{{gain}}</li>}</ul>}
         @else{<p>Keine weiteren Belohnungen ins Lager gebucht.</p>}
-        @if(duel()){<button (click)="again()">Neue Partie</button>}
+        @if(duel()||strategy()){<button (click)="again()">Neue Partie</button>}
       </section>
     }
-    @if(!starting() && match()?.phase==='active' && !faithfulActive() && !rally()){
+    @if(!starting() && match()?.phase==='active' && !faithfulActive() && !strategyActive() && !rally()){
       <div class="abandon">
         @if(confirmAbandon()){<span>Diese Partie endet ohne Belohnung.</span><button (click)="confirmAbandon.set(false)">Weiterspielen</button>}
         <button [disabled]="busy() || cardAnimating()" (click)="abandon()">{{confirmAbandon()?'Jetzt abbrechen':'Partie abbrechen'}}</button>

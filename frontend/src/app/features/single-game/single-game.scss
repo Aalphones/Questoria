@@ -38,3 +38,10 @@ button,a{min-height:44px;touch-action:manipulation}
 .rally-shell .cosmetics{position:absolute;right:.4rem;top:.3rem;z-index:6;max-width:70%;padding:.4rem}
 
 .rally-shell nav .game-exit{margin-left:auto}.rally-shell nav .game-exit button{padding:.35rem .65rem;background:#204552;color:#fff4d6;border:1px solid #6d969d;font-size:.8rem}
+
+.card-surface qst-strategy{height:100%;min-height:0;min-width:0;display:grid}
+.strategy-shell:has(.summary){min-height:100dvh;grid-template-rows:auto minmax(0,1fr) auto}
+.strategy-shell qst-strategy{min-height:0;min-width:0}
+.strategy-start{min-height:min(65dvh,28rem);display:grid;place-content:center;justify-items:center;gap:.7rem;text-align:center;border-radius:1rem;background:radial-gradient(ellipse,#366664,#14333f)}
+.strategy-start>div{font-size:clamp(3rem,16vmin,7rem);color:#f7d086}
+.strategy-start h2,.strategy-start p{margin:0}
