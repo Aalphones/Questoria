@@ -177,3 +177,10 @@ export function estimateFlick(
   const reach=Math.min(upper,Math.max(lower,speed*FLICK_REACH_SECONDS*touchFactor));
   return {x:offset.x+vx/speed*reach,y:offset.y+vy/speed*reach,distance:reach,durationMs:duration(reach)};
 }
+
+/** Visual ring cycles while the ball is held and freezes at release.
+ * Time and visual diameter are the same value used by hitQuality. */
+export function catchRingScale(elapsedMs:number,speed:PokemonCatchSpeed):number {
+  const period={langsam:2200,normal:1700,schnell:1200}[speed];
+  return 1-.72*((Math.max(0,elapsedMs)%period)/period);
+}

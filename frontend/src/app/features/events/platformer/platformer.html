@@ -17,12 +17,12 @@
       title="Bildschirmtasten immer anzeigen" (click)="inputMode.toggleTouchControls(); returnFocus()">⌨</button>
     <qst-stock-bar #stockBar [items]="stock()" />
     @if (assistAvailable()) {
-      <button type="button" class="platformer__auto-toggle" [class.on]="assistedRun().enabled"
-        [attr.aria-pressed]="assistedRun().enabled"
-        [attr.aria-label]="assistedRun().enabled ? 'Auto-Lauf ausschalten, klassische Steuerung' : 'Auto-Lauf einschalten, zum Springen tippen oder hochwischen'"
-        title="Auto-Lauf: Tippen oder hochwischen zum Springen" (click)="toggleAssistMode()">
-        <span aria-hidden="true">{{ assistedRun().enabled ? (assistedRun().direction > 0 ? '→' : assistedRun().direction < 0 ? '←' : 'Ⅱ') : '✦' }}</span>
-        <span class="platformer__toggle-label">Auto-Lauf</span>
+      <button type="button" class="platformer__auto-toggle" [class.on]="assistedRun().enabled || fingerMode()"
+        [attr.aria-pressed]="assistedRun().enabled || fingerMode()"
+        [attr.aria-label]="assistedRun().enabled ? 'Auto-Lauf: zu Tasten wechseln' : fingerMode() ? 'Fingersteuerung: zu Auto-Lauf wechseln' : 'Tasten: zu Fingersteuerung wechseln'"
+        title="Steuerung wechseln: Tasten, Finger, Auto-Lauf" (click)="toggleAssistMode()">
+        <span aria-hidden="true">{{ assistedRun().enabled ? (assistedRun().direction > 0 ? '→' : assistedRun().direction < 0 ? '←' : 'Ⅱ') : fingerMode() ? '☝' : '↔' }}</span>
+        <span class="platformer__toggle-label">{{ assistedRun().enabled ? 'Auto' : fingerMode() ? 'Finger' : 'Tasten' }}</span>
       </button>
     }
     @if (help(); as text) {
@@ -66,13 +66,13 @@
 <div
   #runPad
   class="platformer__run-pad"
-  [class.platformer__run-pad--visible]="hasPads() && !assistedRun().enabled"
+  [class.platformer__run-pad--visible]="showButtonPads() && !assistedRun().enabled"
   aria-hidden="true"
 >
   <span class="platformer__key platformer__key--left"><qst-icon name="previous" /></span>
   <span class="platformer__key platformer__key--right"><qst-icon name="next" /></span>
 </div>
-@if (assistedRun().enabled && hasPads()) {
+@if (assistedRun().enabled && showButtonPads()) {
   <div class="platformer__assist-pad" role="group" aria-label="Auto-Lauf Steuerung">
     <button type="button" class="platformer__assist-key"
       [attr.aria-label]="assistedRun().lastDirection === 1 ? 'Umkehren und nach links laufen' : 'Umkehren und nach rechts laufen'"
@@ -91,7 +91,7 @@
 <div
   #jumpPad
   class="platformer__jump-pad"
-  [class.platformer__jump-pad--visible]="hasPads()"
+  [class.platformer__jump-pad--visible]="showButtonPads()"
   aria-hidden="true"
 >
   <span class="platformer__key platformer__key--jump">

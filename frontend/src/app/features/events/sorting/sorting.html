@@ -3,14 +3,15 @@
   [question]="questionText()"
   [questionAudioUrl]="questionAudioUrl()"
   [solved]="solved()"
-  [notice]="notice()"
   (next)="finish()"
 >
-  <div class="sorting__board">
-    <div class="sort-progress"><span role="status" [attr.aria-label]="placedCount() + ' von ' + totalCount() + ' sortiert'">▦ {{ placedCount() }} / {{ totalCount() }}</span><button type="button" class="tap-mode" [attr.aria-pressed]="tapOnly()" (click)="toggleTapOnly()">{{ tapOnly() ? '↔ Ziehen' : '☝ Tippen' }}</button><div aria-hidden="true"><i [style.width.%]="totalCount() ? 100*placedCount()/totalCount() : 0"></i></div></div>
+  <span class="visually-hidden" role="status">{{ notice() }}</span>
+  <div class="sorting__board" [attr.data-categories]="categoryViews().length" [attr.data-items]="totalCount()">
+    <div class="sort-progress"><span role="status" [attr.aria-label]="placedCount() + ' von ' + totalCount() + ' sortiert'">▦ {{ placedCount() }} / {{ totalCount() }}</span><button type="button" class="tap-mode" title="Zwischen Ziehen und Antippen wechseln" aria-label="Nur antippen" [attr.aria-pressed]="tapOnly()" (click)="toggleTapOnly()">{{ tapOnly() ? '↔' : '☝' }}</button><div aria-hidden="true"><i [style.width.%]="totalCount() ? 100*placedCount()/totalCount() : 0"></i></div></div>
     <ul class="sorting__supply" aria-label="Gegenstände zum Einsortieren">
-      @for (item of openItems(); track item.id) {
+      @for (item of supplySlots(); track $index) {
         <li class="sorting__slot">
+          @if (item) {
           <button
             type="button"
             class="sorting__item"
@@ -26,6 +27,7 @@
 
             <span class="sorting__item-label">{{ item.label }}</span>
           </button>
+          } @else { <span class="sorting__empty" aria-hidden="true">✓</span> }
         </li>
       }
     </ul>

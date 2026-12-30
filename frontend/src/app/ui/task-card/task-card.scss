@@ -77,3 +77,14 @@
     max-inline-size: calc(100% - 50px);
   }
 }
+
+/* Links nur die echte Pause freihalten, nicht symmetrisch eine zweite leere
+   Ecke abziehen. Lange Fragen erhalten damit auch quer mehr Platz. */
+.task-card__top {
+  justify-self:stretch;justify-items:center;
+  margin-inline-start:calc(var(--size-frame-round,44px) + .35rem);
+  max-inline-size:calc(100% - var(--size-frame-round,44px) - .35rem);
+  gap:0;
+}
+.task-card__body:has(.memory__table,.sorting__board,.light-sequence) {align-content:stretch;grid-template-rows:minmax(0,1fr);}
+.task-card__actions {align-items:center;}

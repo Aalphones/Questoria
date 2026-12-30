@@ -1743,7 +1743,7 @@
       ],
       "notes": [
         "Dynamischer Text und audio_path schließen sich aus.",
-        "V2: presentation cinematic, auto_advance true und subtitles brief oder hidden; nach tatsächlichem erfolgreichen Sprachende geht es weiter. Bei Stumm, Lesemodus oder Audiofehler bleibt der ganze Dialogtext zugänglich und der Spieler steuert selbst.",
+        "V2: presentation cinematic, auto_advance standardmäßig true und subtitles standardmäßig full; nach Sprachende oder ausreichender wortzahlabhängiger Lesezeit geht es weiter. Auto ist jederzeit abschaltbar.",
         "Pose je Zeile aus vorhandenen Sprites; motion und transition bestimmen nur die Bühnenreaktion, nicht die Erkennung oder Medienreferenz."
       ],
       "examples": {

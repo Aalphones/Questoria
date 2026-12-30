@@ -933,7 +933,7 @@ Sprechblase hängt fest an ihrem Platz — es gibt **keine** x/y-Koordinaten,
   "config": {
     "background": "string (optional, nur schema_version 2) — Hintergrundbild statt dem der Mission, solange dieser Dialog läuft",
     "presentation": "classic | cinematic (V2, Standard classic)",
-    "auto_advance": "boolean (V2, Standard false) — automatisch nach erfolgreich beendeter Stimme",
+    "auto_advance": "boolean (V2, Standard true) — automatisch nach Sprachende oder ausreichender Lesezeit",
     "subtitles": "full | brief | hidden (V2, Standard full)",
     "lines": [
       {
@@ -973,16 +973,11 @@ ergänzt nur eine kleine Bühnenreaktion, keine künstliche Gesichtsanimation.
 `transition` wählt einen unmittelbaren Schnitt, einen Helligkeitsfokus oder
 leichtes Einrücken. Reduzierte Bewegung am Gerät hat Vorrang.
 
-`auto_advance: true` läuft nur bei tatsächlich erfolgreicher beendeter Stimme
-und aktivem Vorlesemodus. Erfundene Zeitdauern ersetzen kein Sprachende.
-Bei Lesemodus, stummgeschaltetem Ton, Fehler oder blockierter Wiedergabe
-bleibt der volle Text sichtbar und der Spieler entscheidet über Weiter.
-`subtitles: brief` nutzt `subtitle`, dann `text_simple`, dann den vollen Text;
-`hidden` blendet ihn nur bei bestätigter oder erfolgreich beendeter Stimme aus.
-Spieler können den vollen Text jederzeit anzeigen, Auto ein-/ausschalten,
-zurück, weiter, Wiedergabe pausieren bzw. starten und ausdrücklich überspringen.
-Das Pausenmenü und der Hintergrundtab halten Stimme/Automatik an. Der
-Spielstand bleibt beim bisherigen Zeilenindex und Eventabschluss.
+`auto_advance` ist standardmäßig aktiv. Bei einer tatsächlich beendeten
+Sprachaufnahme wechselt die Zeile selbstständig. Bei ausgeschaltetem Ton,
+Lesemodus oder Audiofehler bleibt der ganze Dialogtext für eine großzügige,
+wortzahlabhängige Lesezeit sichtbar. Auto kann jederzeit ausgeschaltet werden;
+Pause und die beiden Blätterknöpfe bleiben jederzeit verfügbar.
 
 🟡 Mehr als zwei gleichzeitige Sprecher (z. B. Gruppenszenen) sind im MVP nicht
 vorgesehen. Falls nötig: hier nachtragen, sobald ein echter Bedarf auftaucht —

@@ -46,3 +46,8 @@
     font-size: var(--font-size-frame-side);
   }
 }
+@media (max-width: 35rem), (max-height: 30rem) {
+  .stock-bar {gap:.35rem;padding:.2rem .4rem;min-height:44px;font-size:1rem;}
+  .stock-bar__image {height:1.55rem;}
+  .stock-bar__item {gap:.2rem;}
+}

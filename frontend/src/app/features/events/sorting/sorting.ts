@@ -123,6 +123,11 @@ export class Sorting {
       }));
   });
 
+  protected readonly supplySlots = computed(() => {
+    const available = new Map(this.openItems().map(item => [item.id, item]));
+    return this.playedItems().map(item => available.get(item.id) ?? null);
+  });
+
   protected readonly categoryViews = computed<readonly CategoryView[]>(() => {
     const placements = this.placements();
     const items = this.playedItems();

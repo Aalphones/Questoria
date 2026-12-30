@@ -31,10 +31,10 @@
     position: absolute;
     inset: var(--size-frame-block-start) var(--size-frame-inline) auto;
     display: grid;
-    grid-template-columns: minmax(var(--size-frame-round), 1fr) minmax(0, auto) minmax(auto, 1fr);
+    grid-template-columns:44px minmax(0,1fr) auto;
     align-items: start;
-    gap: var(--size-frame-gap);
-    pointer-events: none;
+    gap:.3rem;
+    pointer-events:none;
   }
 
   &__question {
@@ -132,7 +132,7 @@
     display: none;
     align-items: end;
     padding: var(--space-4) var(--size-frame-inline) max(var(--size-frame-block-end), env(safe-area-inset-bottom));
-    min-block-size: 32%;
+    min-block-size:0;
     touch-action: none;
 
     &--visible {
@@ -153,7 +153,7 @@
     justify-content: end;
     padding-inline-end: max(var(--size-frame-inline), env(safe-area-inset-right));
     min-inline-size: 42%;
-    min-block-size: 34%;
+
   }
 
   &__key {
@@ -188,30 +188,6 @@
   &__jump-pad[data-held='jump'] &__key--jump {
     border-color: var(--look-focus-inner);
     scale: 0.92;
-  }
-}
-
-// Hochkant steht die Frage in der ganzen Breite unter Pause und Vorrat, Meldungen über den Tasten.
-@media (max-width: #{bp.$frame-narrow}) {
-  .platformer {
-    &__top {
-      grid-template-columns: var(--size-frame-round) minmax(0, 1fr);
-      grid-template-rows: minmax(var(--size-frame-round), auto) auto;
-    }
-
-    &__question {
-      grid-row: 2;
-      grid-column: 1 / -1;
-      justify-content: space-between;
-    }
-
-    &__stock {
-      grid-column: 2;
-    }
-
-    &__messages {
-      grid-row: 3;
-    }
   }
 }
 
@@ -295,4 +271,37 @@
   .platformer__auto-toggle,.platformer__hud-details summary {min-width:44px;justify-content:center;padding:.25rem;}
   .platformer__bubble,.platformer__note {font-size:clamp(.8rem,2.4vw,1rem);}
   .platformer__messages {max-block-size:20dvh;}
+}
+
+/* Hochkant liegen Daumenflächen in einer kleinen eigenen Zone unter der
+   tatsächlichen Canvasfläche. Spielfigur und Boden werden nicht überdeckt. */
+:host {min-width:0;min-height:0;}
+.platformer__stock {min-width:0;max-width:100%;gap:.25rem;}
+
+.platformer__messages {max-width:min(100%,36rem);justify-self:center;max-height:22dvh;}
+.platformer__bubble {padding:.25rem .4rem;gap:.3rem;font-size:clamp(.85rem,2.4vmin,1.05rem);}
+
+.platformer__key--jump {width:clamp(62px,17vmin,92px);height:clamp(62px,17vmin,92px);}
+.platformer__run-pad {gap:.4rem;padding:.4rem;justify-content:space-between;}
+.platformer__jump-pad {padding:.4rem;min-inline-size:0;}
+
+@media (orientation:portrait) {
+  :host.platformer--touch {
+    --control-deck:calc(clamp(76px,20vw,112px) + env(safe-area-inset-bottom));
+    background:var(--look-ground);
+  }
+  :host.platformer--touch .platformer__canvas {block-size:calc(100% - var(--control-deck));inset-block-end:var(--control-deck);}
+  .platformer__top {grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto auto;}
+  .platformer__stock {grid-column:2;grid-row:1;}
+  .platformer__question {grid-column:1/-1;grid-row:2;}
+  .platformer__messages {grid-row:3;grid-column:1/-1;}
+  .platformer__run-pad,.platformer__jump-pad {height:var(--control-deck);align-items:center;padding-bottom:max(.3rem,env(safe-area-inset-bottom));}
+  .platformer__run-pad {width:min(58%,20rem);justify-content:space-around;}
+  .platformer__key--left,.platformer__key--right {width:clamp(54px,19vw,84px);height:clamp(54px,19vw,84px);}
+  .platformer__jump-pad {min-width:36%;justify-content:center;}
+}
+@media (orientation:landscape) and (max-height:30rem) {
+  .platformer__key {width:54px;height:54px;opacity:.92;}
+  .platformer__key--jump {width:66px;height:66px;}
+
 }

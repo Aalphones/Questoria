@@ -21,7 +21,7 @@ import { Icon } from '../../../ui/icon/icon';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
 import { EpisodeRun } from '../../episode/episode-run';
 import { StageFigure } from './dialog.types';
-import { mayAutoAdvance, visibleSubtitle, VoiceStatus } from './dialog-playback';
+import { autoAdvanceDelay, visibleSubtitle, VoiceStatus } from './dialog-playback';
 
 const MOTION_STYLE: Record<NonNullable<DialogueLine['motion']>,Readonly<Record<string,string>>> = {
   still: {'--pose':'none'},
@@ -61,7 +61,7 @@ export class Dialog {
   private readonly lineIndex = signal(0);
   protected readonly cinematic = computed(() => this.config().presentation !== 'classic');
   protected readonly cinemaCaption = computed(() => this.cinematic() || this.config().subtitles !== undefined);
-  protected readonly auto = linkedSignal(() => this.config().auto_advance === true);
+  protected readonly auto = linkedSignal(() => this.config().auto_advance !== false);
   protected readonly paused = signal(false);
   private readonly hidden = signal(this.document.hidden);
   protected readonly isPaused = computed(() => this.paused() || this.menu.isOpen() || this.hidden());
@@ -115,7 +115,7 @@ export class Dialog {
 
   protected readonly transition = computed(() => this.currentLine()?.transition ?? 'slide');
   protected readonly subtitleMode = computed(() => visibleSubtitle(
-    this.config().subtitles ?? (this.cinematic() ? 'hidden' : 'full'),
+    this.config().subtitles ?? 'full',
     this.voiceStatus() === 'playing' && !this.isSpeaking() ? 'idle' : this.voiceStatus(),
     this.narration.soundOn(), this.isPaused(), this.narration.mode() === 'read', this.fullSubtitle(),
   ));
@@ -124,11 +124,6 @@ export class Dialog {
     if(!line)return '';
     return this.subtitleMode()==='brief' ? line.subtitle ?? line.text_simple ?? line.text : line.text;
   });
-  protected readonly wantsPause = computed(() => !this.isPaused() &&
-    ((this.voiceStatus()==='playing' || this.voiceStatus()==='waiting') && this.narration.spokenLine()!==null ||
-      (this.auto() && this.voiceStatus()==='ended' && this.narration.soundOn() && this.narration.mode()==='listen')));
-
-
   protected previous(): void {
     if (!this.menu.isOpen() && !this.finished && !this.atStart()) this.lineIndex.update(index => index - 1);
   }
@@ -180,14 +175,15 @@ export class Dialog {
 
   private readonly autoAdvance = effect(cleanup => {
     const index=this.lineIndex(),line=this.currentLine();
-    const canAdvance=mayAutoAdvance(this.auto(),this.voiceStatus(),this.narration.soundOn(),
-      this.isPaused(),this.narration.mode()==='listen');
-    if (!canAdvance || !line || this.finished) return;
-    const time=this.document.defaultView?.setTimeout(()=>{
-      if(index===this.lineIndex() && !this.finished && mayAutoAdvance(this.auto(),this.voiceStatus(),
-        this.narration.soundOn(),this.isPaused(),this.narration.mode()==='listen')) this.next();
-    },line.linger_ms ?? 450);
-    cleanup(()=>{if(time!==undefined)this.document.defaultView?.clearTimeout(time);});
+    if (!line || this.finished) return;
+    const delay=()=>autoAdvanceDelay(this.auto(),this.voiceStatus(),this.narration.soundOn(),
+      this.isPaused(),this.narration.mode()==='listen',line.text,line.linger_ms ?? 450);
+    const wait=delay();
+    if (wait===null) return;
+    const timer=this.document.defaultView?.setTimeout(()=>{
+      if(index===this.lineIndex() && !this.finished && delay()!==null)this.next();
+    },wait);
+    cleanup(()=>{if(timer!==undefined)this.document.defaultView?.clearTimeout(timer);});
   });
 
   private wasPaused = false;
@@ -240,26 +236,9 @@ export class Dialog {
     }
   }
 
-  private pressedToStart=false;
-  protected rememberPlaybackIntent():void {this.pressedToStart=this.narration.autoplayBlocked() || this.voiceStatus()==='blocked';}
-
-  protected togglePlayback():void {
-    const start=this.pressedToStart;this.pressedToStart=false;
-    if(this.menu.isOpen() || this.hidden() || !this.narration.soundOn() || this.finished)return;
-    if(start){if(!this.isSpeaking())this.playVoice(true);return;}
-    if(this.paused()){
-      this.paused.set(false);
-      if(['idle','error','blocked'].includes(this.voiceStatus()) && !this.waitingToStart)this.playVoice(true);
-    } else if(this.wantsPause()) this.paused.set(true);
-    else this.playVoice(true);
-  }
-
-  protected toggleSubtitle():void {
-    this.fullSubtitle.update(value=>!value);
-  }
-
   protected toggleAuto():void {
     this.auto.update(value=>!value);
+    if(this.auto() && this.narration.soundOn() && this.narration.mode()==='listen' && this.voiceStatus()==='blocked')this.playVoice(true);
   }
 
   protected next(): void {

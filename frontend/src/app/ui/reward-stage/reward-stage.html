@@ -2,26 +2,37 @@
   <div class="stage__rays" aria-hidden="true"></div>
   @if (presentation() === 'chest') {
     <button class="stage__object stage__chest" type="button" aria-label="Schatztruhe öffnen"
-      [disabled]="isOpen() || loading()" (click)="open()">
-      <svg viewBox="0 0 360 265" aria-hidden="true">
-        <ellipse cx="180" cy="244" rx="150" ry="15" fill="#030b13" opacity=".6"/>
-        <path d="M37 134 L82 111 L323 118 L278 144 Z" fill="#eabf56"/>
-        <path class="chest__inside" d="M47 132 L85 117 L304 128 L273 144 Z" fill="#fff5a2"/>
-        <g class="chest__lid">
-          <path d="M35 134 L35 102 Q37 42 100 40 L262 40 Q325 42 325 104 L325 133 L278 151 L278 112 Q278 69 236 69 L102 69 Q63 69 63 110 L63 140 Z" fill="#81502d" stroke="#38231d" stroke-width="4"/>
-          <path d="M35 102 Q37 42 100 40 L262 40 Q325 42 325 104 L278 119 Q278 69 236 69 L102 69 Q63 69 63 110 Z" fill="#ba7736"/>
-          <path d="M35 102 L82 90 L82 61 L69 48 L48 69 Z M270 42 Q325 57 325 104 L303 111 Q302 71 282 63 Z" fill="#e8b44e"/>
-          <path d="M35 133 L35 108 L278 119 L278 150 Z" fill="#af6c31" stroke="#38231d" stroke-width="3"/>
-          <path d="M35 119 L278 131 L325 115" fill="none" stroke="#f4c864" stroke-width="9"/>
-          <rect x="144" y="126" width="31" height="27" rx="5" fill="#f3c665" stroke="#6b4021" stroke-width="3"/>
+      [disabled]="isOpen() || loading()" (pointerdown)="startTear($event)"
+      (pointerup)="endChestTap($event)" (pointercancel)="cancelTear()" (lostpointercapture)="cancelTear()"
+      (click)="chestClick($event)">
+      <svg viewBox="0 0 360 270" aria-hidden="true">
+        <ellipse cx="180" cy="247" rx="150" ry="15" fill="#030b13" opacity=".6"/>
+        <!-- Open interior, rear hinge and solid body. The lid is a single
+             closed silhouette, never a hollow arch. -->
+        <path d="M37 145 L84 108 L321 108 L323 144 L278 166 Z" fill="#57351e" stroke="#38231d" stroke-width="4"/>
+        <path class="chest__inside" d="M48 143 L90 115 L310 116 L315 139 L277 155 Z" fill="#ffef98"/>
+        <path d="M83 112 H319" stroke="#deb15c" stroke-width="7" stroke-linecap="round"/>
+        <g class="chest__hinges" opacity="0" fill="#cc9b46" stroke="#79552d" stroke-width="2">
+          <rect x="88" y="83" width="12" height="33" rx="4"/>
+          <rect x="290" y="88" width="12" height="28" rx="4"/>
         </g>
-        <path d="M35 137 L278 151 L325 133 L325 215 L279 241 L35 220 Z" fill="#85502b" stroke="#38231d" stroke-width="4"/>
-        <path d="M35 137 L278 151 L278 241 L35 220 Z" fill="#aa6833" stroke="#38231d" stroke-width="3"/>
-        <path d="M37 157 L277 174 M37 190 L277 209" stroke="#694126" stroke-width="3" opacity=".8"/>
-        <path d="M35 137 L278 151 L325 133 M35 220 L279 241 L325 215" fill="none" stroke="#e8b44e" stroke-width="10" stroke-linejoin="round"/>
-        <path d="M52 140 L52 222 M255 150 L255 239 M309 143 L309 224" stroke="#f2bc57" stroke-width="12"/>
-        <rect x="140" y="145" width="38" height="42" rx="6" fill="#e9b64d" stroke="#684422" stroke-width="4"/>
-        <path d="M156 159 a5 5 0 1 1 8 4 l2 10 h-12 l3 -10 a5 5 0 0 1 -1 -4" fill="#573519"/>
+        <g class="chest__lid">
+          <path d="M37 145 V101 Q37 49 91 47 H268 Q322 49 322 103 L323 143 L278 164 Z" fill="#a16b37" stroke="#38231d" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M37 101 Q37 49 91 47 H268 Q322 49 322 103 L278 116 Q278 62 232 62 H86 Q52 62 37 101 Z" fill="#d9954e"/>
+          <path d="M37 102 Q47 67 86 66 H232 Q278 66 278 116 V164 L37 145 Z" fill="#b7793e" stroke="#6b4028" stroke-width="3"/>
+          <path d="M278 116 L322 103 V143 L278 164 Z" fill="#80512d" stroke="#38231d" stroke-width="3"/>
+          <path d="M51 94 L51 141 M253 79 L253 160 M305 80 L305 149" fill="none" stroke="#e8b44e" stroke-width="10"/>
+          <path d="M37 134 L278 153 L322 133" fill="none" stroke="#f4c864" stroke-width="9" stroke-linejoin="round"/>
+          <path d="M76 90 L222 102 M65 119 L231 132" fill="none" stroke="#8a512c" stroke-width="3" opacity=".65"/>
+          <rect x="143" y="130" width="31" height="28" rx="5" fill="#f3c665" stroke="#6b4021" stroke-width="3"/>
+        </g>
+        <path d="M37 145 L278 164 L323 143 V217 L278 244 L37 224 Z" fill="#80512d" stroke="#38231d" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M37 145 L278 164 V244 L37 224 Z" fill="#ad6b36" stroke="#38231d" stroke-width="3"/>
+        <path d="M40 172 L277 190 M40 200 L277 220" stroke="#724324" stroke-width="3" opacity=".8"/>
+        <path d="M37 145 L278 164 L323 143 M37 224 L278 244 L323 217" fill="none" stroke="#e8b44e" stroke-width="9" stroke-linejoin="round"/>
+        <path d="M52 150 V225 M252 162 V239 M309 149 V222" stroke="#f2bc57" stroke-width="12"/>
+        <rect x="140" y="148" width="38" height="42" rx="6" fill="#e9b64d" stroke="#684422" stroke-width="4"/>
+        <path d="M156 162 a5 5 0 1 1 8 4 l2 10 h-12 l3 -10 a5 5 0 0 1 -1 -4" fill="#573519"/>
       </svg>
     </button>
   } @else if (presentation() === 'booster' && (!isOpen() || !canReveal())) {
@@ -34,7 +45,7 @@
     </button>
   }
   @if (!isOpen()) {
-    <span class="stage__hint" aria-hidden="true">✦</span>
+    @if (presentation() !== 'chest') { <span class="stage__hint" aria-hidden="true">✦</span> }
   } @else if (!canReveal()) {
     @if (animationDone()) { <p role="status">…</p> }
   } @else if (!summary()) {
@@ -58,14 +69,16 @@
     }
   } @else if (summary()) {
     <div class="stage__loot">
-      <h2>{{ tiles().length ? 'Dein Fund' : 'Alles entdeckt' }}</h2>
-      @if (tiles().length) { <qst-read-aloud-button [text]="rewardText()" /> }
+      @if (tiles().length !== 1 || presentation() === 'chest') {
+        <h2>{{ tiles().length ? 'Dein Fund' : 'Alles entdeckt' }}</h2>
+        @if (tiles().length) { <qst-read-aloud-button [text]="rewardText()" /> }
+      }
       <ul class="stage__tiles" aria-label="Belohnungen">
         @for (tile of tiles(); track tile.key; let i = $index) {
           <li [style.--delay]="i < 9 ? i * 70 + 'ms' : '0ms'">
             @if (tile.imageUrl; as url) { <img [src]="url" alt="" /> }
             @else { <span aria-hidden="true" class="stage__symbol">{{ tile.card ? '✦' : '◆' }}</span> }
-            <strong>{{ tile.amount }}</strong><span>{{ tile.name }}</span>
+            <span>@if (!tile.card || tile.amount !== '×1') { <strong>{{ tile.amount }}</strong> } {{ tile.name }}</span>
           </li>
         }
       </ul>

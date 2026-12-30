@@ -79,18 +79,22 @@ export function isMistake(first: MemoryCard, second: MemoryCard, seen: readonly 
 }
 
 export function memoryColumns(count: number, width: number, height: number, gap: number, minWidth: number): number {
-  const maxColumns = Math.min(8, count, Math.max(1, Math.floor((width + gap) / (minWidth + gap))));
-  if (width <= 6 * minWidth) return Math.min(4, maxColumns);
-
-  let best = Math.min(3, maxColumns);
-  let bestSize = 0;
-  for (let columns = best; columns <= maxColumns; columns++) {
+  const availableWidth = Math.max(0, width);
+  const availableHeight = Math.max(0, height);
+  if (!availableWidth || !availableHeight) return Math.min(3, count);
+  const maxColumns = Math.min(8, count, Math.max(1, Math.floor((availableWidth + gap) / (minWidth + gap))));
+  let best = 1;
+  let bestScore = -1;
+  for (let columns = 1; columns <= maxColumns; columns++) {
     const rows = Math.ceil(count / columns);
-    const size = Math.min((width + gap) / columns, (height + gap) / rows);
-    if (size > bestSize) {
-      bestSize = size;
-      best = columns;
-    }
+    const cardWidth = (availableWidth - (columns - 1) * gap) / columns;
+    const cardHeight = (availableHeight - (rows - 1) * gap) / rows;
+    if (cardHeight < 44 && columns < maxColumns) continue;
+    // Slightly portrait-shaped playing cards; favour complete rows over holes
+    // when the resulting image size is approximately the same.
+    const size = Math.min(cardWidth, cardHeight * .82);
+    const score = size * (count % columns === 0 ? 1 : .97);
+    if (score > bestScore) { bestScore = score; best = columns; }
   }
   return best;
 }

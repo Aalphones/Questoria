@@ -45,6 +45,7 @@ import {
   TargetSlot,
   ThrowState,
   landingQuality,
+  catchRingScale,
   estimateFlick,
 } from './pokemon-catch.types';
 
@@ -155,6 +156,9 @@ export class PokemonCatch implements OnInit {
   private introTimer: number | null = null;
   private flightTimer: number | null = null;
   private aimOrigin = { x: 0, y: 0 };
+  private ringFrame: number | null = null;
+  private ringScale = 1;
+  private ringStarted = 0;
 
   protected readonly targetName = computed<string>(() => this.target().name);
 
@@ -239,6 +243,7 @@ export class PokemonCatch implements OnInit {
   constructor() {
     effect(()=>{if(this.pause?.isOpen())untracked(()=>this.cancelOnBlur());});
     inject(DestroyRef).onDestroy(() => {
+      this.stopRing();
       this.clearReturnTimer();
       this.clearTimer(this.hopTimer);
       this.clearTimer(this.hopMotionTimer);
@@ -336,6 +341,7 @@ export class PokemonCatch implements OnInit {
     this.weakFlick.set(false);
     this.applyDragOffset();
     this.throwState.set('zieht');
+    this.startRing();
 
     // Das Mitziehen schreibt nur Custom Properties — dafür muss Angular nicht
     // bei jedem Zwischenschritt neu zeichnen.
@@ -439,6 +445,7 @@ export class PokemonCatch implements OnInit {
     this.document.removeEventListener('visibilitychange',this.cancelOnHide);
     ballElement?.removeEventListener('lostpointercapture', this.handlePointerCancel);
     this.clearPreview();
+    this.stopRing();
     this.activePointerId = null;
 
     if (ballElement?.hasPointerCapture(pointerId) === true) {
@@ -460,6 +467,7 @@ export class PokemonCatch implements OnInit {
     }
 
     this.introVisible.set(false);
+    this.setRing(.72);
     this.dragOffset = { x: 0, y: 0 };
     this.applyDragOffset();
     this.missed.set(false);
@@ -538,7 +546,7 @@ export class PokemonCatch implements OnInit {
       this.quality.set(hit);
       this.narration.stop();
       this.sound.play('collect');
-      pulseHaptic(22);
+      pulseHaptic(hit === 'Volltreffer' ? 45 : 22);
       this.throwState.set('gefangen');
 
       return;
@@ -566,10 +574,11 @@ export class PokemonCatch implements OnInit {
     const share =
       this.throwCount() >= EASY_FROM_THROW ? HIT_TOLERANCE_SHARE * 2 : HIT_TOLERANCE_SHARE;
 
-    return landingQuality(
-      centerX(targetBox) - centerX(ballBox), centerY(targetBox) - centerY(ballBox),
-      targetBox.width * share, targetBox.height * share,
-    );
+    const dx=centerX(targetBox)-centerX(ballBox), dy=centerY(targetBox)-centerY(ballBox);
+    const outer=landingQuality(dx,dy,targetBox.width*share,targetBox.height*share);
+    if (!outer) return null;
+    const precise=landingQuality(dx,dy,targetBox.width*share*this.ringScale,targetBox.height*share*this.ringScale);
+    return precise && this.ringScale<=.60 ? 'Volltreffer' : 'Treffer';
   }
 
   /** Kurzer Rückweg an den Startplatz, danach ist der Ball wieder greifbar. */
@@ -587,6 +596,7 @@ export class PokemonCatch implements OnInit {
     }
     this.dragOffset = { x: 0, y: 0 };
     this.applyDragOffset();
+    this.setRing(1);
     this.throwState.set('zurueck');
     this.clearReturnTimer();
 
@@ -637,6 +647,34 @@ export class PokemonCatch implements OnInit {
       distance,
       durationMs: clamp((distance / FLIGHT_PIXELS_PER_SECOND) * 1000, 450, MAX_FLIGHT_MS),
     };
+  }
+
+  private startRing(): void {
+    this.stopRing();
+    const win=this.document.defaultView;
+    this.ringStarted=performance.now();
+    this.setRing(this.reducedMotion() ? .65 : 1);
+    if (!win || this.reducedMotion()) return;
+    this.zone.runOutsideAngular(()=>{
+      const draw=(now:number):void=>{
+        if(this.activePointerId===null)return;
+        this.setRing(catchRingScale(now-this.ringStarted,this.config().speed));
+        this.ringFrame=win.requestAnimationFrame(draw);
+      };
+      this.ringFrame=win.requestAnimationFrame(draw);
+    });
+  }
+
+  private setRing(scale:number):void {
+    this.ringScale=scale;
+    const style=this.hostElement.nativeElement.style;
+    style.setProperty('--catch-ring',String(scale));
+    style.setProperty('--catch-ring-color',scale<=.60?'#77f5a1':'#ffd36a');
+  }
+
+  private stopRing():void {
+    if(this.ringFrame!==null)this.document.defaultView?.cancelAnimationFrame(this.ringFrame);
+    this.ringFrame=null;
   }
 
   private applyDragOffset(): void {

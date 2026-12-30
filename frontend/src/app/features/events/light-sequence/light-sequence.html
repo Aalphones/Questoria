@@ -3,7 +3,6 @@
   [question]="questionText()"
   [questionAudioUrl]="questionAudioUrl()"
   [solved]="solved()"
-  [notice]="notice()"
   (questionFinished)="startAfterQuestion()"
   (next)="finish()"
 >
@@ -15,7 +14,7 @@
         <span role="status">♪ {{ taps() }}</span>
       } @else {
         <span role="status">{{ progress() }} / {{ progressTotal() }}</span>
-        <span class="visually-hidden">{{ phase() }}</span>
+        <span aria-hidden="true">{{ phase() === 'Hören & merken' ? '◉' : phase() === 'Du spielst' ? '☝' : '◇' }}</span><span class="visually-hidden">{{ phase() }}</span>
       }
       @if(instrument()) {
         <button type="button" class="pad-toggle" [attr.aria-pressed]="padBank()" (click)="togglePadBank()">{{ padBank() ? 'Instrument' : 'Große Pads' }}</button>
@@ -54,6 +53,8 @@
         <button
           type="button"
           class="light-sequence__signal"
+          [class.image-pad]="!!view.image && !instrument()"
+          [attr.aria-label]="view.label"
           [class.light-sequence__signal--lit]="lit()?.id === view.id || showHint()===view.id"
           [class.light-sequence__signal--pressed]="pressed().includes(view.id)"
           [attr.aria-disabled]="locked() || null"
@@ -86,7 +87,7 @@
     </div>
 
     </div>
-    <p class="visually-hidden" aria-live="assertive">{{ announcement() }}</p>
+    <p class="visually-hidden" aria-live="assertive">{{ announcement() || notice() }}</p>
   </div>
 
   @if ((isRepeat() || guided()) && !solved()) {

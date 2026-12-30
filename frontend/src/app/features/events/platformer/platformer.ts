@@ -80,6 +80,8 @@ const PRAISE_MS = 2600;
     role: 'group',
     '[attr.aria-label]': 'keyHelp()',
     tabindex: '-1',
+    '[class.platformer--touch]': 'showButtonPads()',
+    '[class.platformer--finger]': 'fingerMode()',
   },
 })
 export class Platformer {
@@ -151,6 +153,8 @@ export class Platformer {
   protected readonly inputMode = inject(InputModeService);
   protected readonly hasPads = computed(() => this.inputMode.showTouchControls());
   protected readonly assistedRun = signal<AssistedRun>(CLASSIC_RUN);
+  protected readonly fingerMode = signal(false);
+  protected readonly showButtonPads = computed(() => this.hasPads() && !this.fingerMode());
   protected readonly assistAvailable = computed(() => this.game() !== null);
   /** Ohne Bilder geht es sofort los, dann blitzte der Hinweis nur auf. */
   protected readonly isLoading = computed<boolean>(
@@ -282,7 +286,19 @@ export class Platformer {
 
   protected toggleAssistMode(): void {
     if (this.pause.isOpen() || this.activeSpell() !== null) return;
-    this.game()?.setAssistedMode(!this.assistedRun().enabled);
+    const game=this.game();
+    if (!game) return;
+    if (this.assistedRun().enabled) {
+      game.setAssistedMode(false);
+      this.fingerMode.set(false);
+    } else if (this.fingerMode()) {
+      game.setFingerMode(false);
+      this.fingerMode.set(false);
+      game.setAssistedMode(true);
+    } else {
+      game.setFingerMode(true);
+      this.fingerMode.set(true);
+    }
     this.returnFocus();
   }
 

@@ -92,6 +92,7 @@ export type Direction = -1 | 0 | 1;
 
 export interface PlatformerInput {
   readonly run: Direction;
+  readonly runStrength?: number;
   readonly isJumpHeld: boolean;
 }
 
@@ -315,7 +316,7 @@ function moveFigure(
   const body: Body = {
     x: state.x,
     y: state.y,
-    velocityX: runVelocity(state.velocityX, input.run, state.powers.shoes > 0),
+    velocityX: runVelocity(state.velocityX, input.run, state.powers.shoes > 0, input.runStrength),
     velocityY: state.velocityY,
     isGrounded: false,
     shape: shapeFor(state.isBig),
@@ -426,8 +427,8 @@ function bodyOf(state: PlatformerState): Body {
 
 // ── Laufen und Abspringen ──────────────────────────────────────────────────
 
-function runVelocity(velocityX: number, run: Direction, hasShoes: boolean): number {
-  const speed = RUN_SPEED * (hasShoes ? SHOES_FACTOR : 1);
+function runVelocity(velocityX: number, run: Direction, hasShoes: boolean, strength = 1): number {
+  const speed = RUN_SPEED * (hasShoes ? SHOES_FACTOR : 1) * (Number.isFinite(strength) ? Math.min(1, Math.max(0, strength)) : 1);
   const target = run * speed;
   const isSpeedingUp = run !== 0 && velocityX * run >= 0 && Math.abs(velocityX) < speed;
   const change = (isSpeedingUp ? ACCELERATION : BRAKING) * STEP_SECONDS;

@@ -110,3 +110,26 @@
 @container(max-height:12rem){.memory__pairs{gap:.25rem;padding:0;}.memory__pairs span{inline-size:1.3rem;block-size:1.3rem;font-size:.95rem;}.memory__table .memory__board{block-size:100%;grid-auto-rows:clamp(var(--size-touch-target),calc((100cqh - 1.8rem - (var(--memory-rows) - 1)*var(--memory-gap))/var(--memory-rows)),var(--memory-card-max));}}
 
 .memory__face:not(:has(qst-image-slot)){grid-template-rows:minmax(0,1fr);}.memory__text{font-size:clamp(.875rem,2cqw,1.5rem);}.memory__card>span{min-height:0;}
+
+/* Karte misst sich am tatsächlich verbleibenden Raster, nicht am Viewport und
+   nicht an einer künstlichen 4-Spalten-Regel. Zwei Spalten bei sechs Karten
+   hochkant, drei oder mehr bei breiten Bühnen. */
+.memory__table {grid-template-rows:auto minmax(0,1fr);}
+.memory__table .memory__board {
+  container-type:size;
+  grid-template-columns:repeat(var(--memory-columns),minmax(0,1fr));
+  grid-template-rows:repeat(var(--memory-rows),minmax(44px,1fr));
+  grid-auto-rows:minmax(44px,1fr); align-content:stretch; justify-content:stretch;
+  padding:.25rem; gap:clamp(.3rem,1.2cqw,.8rem);
+}
+.memory__card {
+  width:100%;height:100%;min-height:44px;max-width:100%;
+  justify-self:center;align-self:center;
+}
+.memory__back,.memory__face {padding:clamp(.25rem,1cqw,.6rem);}
+.memory__back {font-size:clamp(1.7rem,8cqw,4rem);}
+.memory__card--picture .memory__face {grid-template-rows:minmax(0,1fr) auto;}
+.memory__text {font-size:clamp(.88rem,2.6cqw,1.35rem);line-height:1.12;}
+.memory__number {font-size:.75rem;line-height:1.4;}
+.memory__pairs {padding:.15rem;gap:.3rem;}
+.memory__pairs span{inline-size:1.45rem;block-size:1.45rem;}

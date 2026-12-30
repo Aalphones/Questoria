@@ -43,15 +43,7 @@
 // wackeln mit Pausen dazwischen, zum Schluss aufblitzen. Eine zusammenhängende
 // Bildfolge — kein Zeitgeber, der die Schritte einzeln nachstellt.
 @keyframes eqPokeballCatch {
-  0% {
-    translate: 0 0;
-    rotate: 0deg;
-    scale: 1;
-  }
-
-  6.25% {
-    translate: 0 0;
-  }
+  0%,6.25% {translate:0 0;rotate:0deg;scale:1;}
 
   15% {
     translate: 0 var(--size-pokemon-fall);
@@ -209,10 +201,10 @@
     display: flex;
     position: absolute;
     z-index: 1;
-    inset-block-start: var(--space-4);
-    inset-inline-end: var(--space-4);
+    inset-block-start:.35rem;
+    inset-inline-end:.4rem;
     justify-content: flex-end;
-    max-inline-size: min(26rem, 65%);
+    max-inline-size:min(37rem,calc(100% - 3.5rem));
     transition:
       opacity var(--duration-pokemon-intro-fade) var(--easing-standard),
       translate var(--duration-pokemon-intro-fade) var(--easing-standard);
@@ -225,7 +217,7 @@
 
     // Hochkant bekommt die Ansage die ganze Breite, sonst bricht sie Wort für Wort um.
     @media (max-width: #{bp.$frame-narrow}) {
-      inset-inline: calc(var(--size-frame-round) + var(--space-4)) var(--space-4);
+      inset-inline:3.3rem .4rem;
       justify-content: end;
       max-inline-size: none;
     }
@@ -248,8 +240,8 @@
     p {
       margin: 0;
       max-inline-size: var(--measure-dialog-text);
-      font-size: clamp(.85rem,2.4vw,1.1rem);
-      max-block-size: 20dvh;
+      font-size:clamp(.9rem,2.4vmin,1.1rem);
+      max-block-size:24dvh;
       overflow:auto;
       font-weight: 600;
       line-height: var(--line-height-body);
@@ -263,18 +255,22 @@
     position: relative;
     justify-items: center;
     align-content: center;
-    gap: .25rem;
-    min-block-size: 0;
+    gap:.35rem;
+    min-block-size:0;
+    container-type:size;
+    padding-inline:.35rem;
   }
 
   // Die Fläche, auf der das Ziel steht. `container-type` macht ihre Breite als
   // `cqi` messbar — dadurch kennen die drei Plätze ihren Abstand, ohne dass
   // jemand sie in Pixeln ausrechnet.
   &__lane {
-    container-type: inline-size;
+    container-type:size;
     position: relative;
     inline-size: 100%;
-    block-size: min(100%, 50dvh);
+    block-size:100%;
+    min-height:0;
+    align-self:stretch;
   }
 
   // Drei feste Plätze statt einer Dauerbewegung: Das Ziel steht, springt nach
@@ -282,10 +278,11 @@
   // Übergang, keine Bildfolge — deshalb kann er jederzeit unterbrochen werden.
   &__target {
     position: absolute;
-    inset-block-end: 0;
-    inset-inline-start: 0;
-    inline-size: min(33vw,22rem);
-    block-size: 100%;
+    inset-block-end:clamp(12px,12cqh,6rem);
+    inset-inline-start:0;
+    --catch-size:min(32cqi,72cqh,22rem);
+    inline-size:var(--catch-size);
+    block-size:var(--catch-size);
     transition: translate var(--duration-pokemon-hop) var(--easing-standard);
 
     &--links {
@@ -307,8 +304,8 @@
   // beim Ziehen ist er abgeschaltet, sonst hinkt der Ball dem Finger nach.
   &__ball {
     position: relative;
-    inline-size: clamp(48px, 17dvh, var(--size-pokemon-ball));
-    block-size: clamp(48px, 17dvh, var(--size-pokemon-ball));
+    inline-size: clamp(62px,min(22cqw,24cqh),9rem);
+    block-size: clamp(62px,min(22cqw,24cqh),9rem);
     touch-action: none;
     cursor: grab;
     // Invisible child expands the actual touch target without enlarging the displayed ball.
@@ -428,7 +425,7 @@
   transform-origin: center bottom;
   animation: eqCatchCreatureIdle 1.9s ease-in-out infinite;
 }
-.pokemon-catch__creature qst-image-slot { display:block; width:100%; height:100%; }
+
 .pokemon-catch__target--hopping .pokemon-catch__creature { animation:eqCatchHop 420ms ease-in-out both; }
 .pokemon-catch__ball-body--flying { animation:eqCatchSpin var(--pokemon-catch-flight,500ms) linear both; }
 .pokemon-catch__reticle {
@@ -440,8 +437,9 @@
   &::after {
     content: '';
     position: absolute;
-    inset: 27.5%;
-    border: 2px dashed #ffe29a;
+    inset:0;
+    scale:var(--catch-ring,1);
+    border:3px solid var(--catch-ring-color,#ffd36a);
     border-radius: 50%;
   }
 }
@@ -459,16 +457,10 @@
 .pokemon-catch__ball--return {
   animation: eqCatchReturn 320ms cubic-bezier(.16,.85,.36,1) both;
 }
-.pokemon-catch__ball-body { z-index: 1; }
+
 .pokemon-catch__capture-ripple {
   position:absolute; inset:-45%; border:3px solid #fff3ae;
   border-radius:50%; pointer-events:none; animation:eqCatchRipple .75s ease-out both;
-}
-.pokemon-catch__quality {
-  position:absolute; top:-1.6rem; left:50%; translate:-50% 0;
-  white-space:nowrap; padding:.25rem .6rem; border-radius:1rem;
-  color:#183042; background:#fff1b1; font-weight:800;
-  animation:eqCatchQuality 1.5s ease both; pointer-events:none;
 }
 @keyframes eqCatchHop {
   from,to { transform:translateY(0); }
@@ -492,13 +484,19 @@
 @keyframes eqCatchRipple {
   from { scale:.3; opacity:1; } to { scale:2.4; opacity:0; }
 }
-@keyframes eqCatchQuality {
-  0% { opacity:0; translate:-50% 12px; }
-  15%,65% { opacity:1; translate:-50% -6px; }
-  100% { opacity:0; translate:-50% -22px; }
-}
 @media (prefers-reduced-motion: reduce) {
   .pokemon-catch__creature, .pokemon-catch__target--hopping .pokemon-catch__creature, .pokemon-catch__ball-body--flying, .pokemon-catch__ball--return, .pokemon-catch__capture-ripple { animation:none; }
   .pokemon-catch__target--captured .pokemon-catch__creature { animation:none; opacity:0; }
-  .pokemon-catch__quality { animation:none; }
+
+}
+
+
+.pokemon-catch__footer {padding:0 .4rem max(.25rem,env(safe-area-inset-bottom));min-width:0;}
+@media (orientation:portrait) {
+  .pokemon-catch__target {inset-block-end:clamp(20px,20cqh,10rem);}
+  .pokemon-catch__footer {justify-content:center;flex-wrap:wrap;}
+}
+@media (orientation:landscape) and (max-height:30rem) {
+  .pokemon-catch__target {inset-block-end:.35rem;}
+  .pokemon-catch__ball {inline-size:clamp(48px,18cqh,70px);block-size:clamp(48px,18cqh,70px);}
 }

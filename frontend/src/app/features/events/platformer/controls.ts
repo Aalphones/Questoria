@@ -40,6 +40,7 @@ export interface ControlHandlers {
   /** Jede echte Geste: erst danach darf der Browser Ton ausgeben. */
   readonly gestureMade: () => void;
   readonly assistChanged?: (state: AssistedRun) => void;
+  readonly heroScreenX?: () => number;
 }
 
 /**
@@ -57,7 +58,8 @@ export class PlatformerControls {
   private assisted: AssistedRun = CLASSIC_RUN;
   private padReady = false;
   private padHeld: readonly boolean[] = [];
-  private stagePointer: {id:number; x:number; y:number; time:number; height:number; jumped:boolean} | null = null;
+  private fingerMode = false;
+  private stagePointer: {id:number; x:number; y:number; fingerX:number; jumpY:number; time:number; height:number; jumped:boolean} | null = null;
 
   constructor(private readonly handlers: ControlHandlers) {}
 
@@ -121,7 +123,7 @@ export class PlatformerControls {
 
     if (surfaces.stage) {
       surfaces.stage.addEventListener('pointerdown',this.stageDown,options);
-      surfaces.stage.addEventListener('pointermove',this.stageMove,options);
+      window.addEventListener('pointermove',this.stageMove,options);
       surfaces.stage.addEventListener('lostpointercapture',this.onPointerCancel,options);
       surfaces.stage.addEventListener('contextmenu',(event)=>event.preventDefault(),options);
     }
@@ -139,7 +141,14 @@ export class PlatformerControls {
 
     this.unreadJumps.clear();
 
-    return { run: this.assisted.enabled ? this.assisted.direction : runDirection(actions), isJumpHeld };
+    const manual = runDirection(actions);
+    if (this.fingerMode && this.stagePointer && manual === 0 && this.surfaces?.stage) {
+      const bounds = this.surfaces.stage.getBoundingClientRect();
+      const heroX = this.handlers.heroScreenX?.() ?? bounds.left + bounds.width/2;
+      const follow = fingerDrive(this.stagePointer.fingerX - heroX, bounds.width);
+      return { run: follow.direction, runStrength: follow.strength, isJumpHeld };
+    }
+    return { run: this.assisted.enabled ? this.assisted.direction : manual, isJumpHeld };
   }
 
   /** Standard controller: stick/D-pad, A jump, down stops assisted run, Start pauses. */
@@ -194,10 +203,18 @@ export class PlatformerControls {
     this.showHeld();
   }
 
+  setFingerMode(enabled: boolean): void {
+    if (this.fingerMode === enabled) return;
+    this.releaseAll();
+    if (enabled && this.assisted.enabled) this.setAssistedMode(false);
+    this.fingerMode = enabled;
+  }
+
   /** Ein bewusst gewählter Modus, nie eine automatische Eingabe ohne Zustimmung. */
   setAssistedMode(enabled: boolean): void {
     if (enabled === this.assisted.enabled) return;
     this.releaseAll();
+    if (enabled) this.fingerMode = false;
     this.assisted = {
       enabled,
       direction: enabled && this.handlers.isPlaying() ? 1 : 0,
@@ -262,21 +279,32 @@ export class PlatformerControls {
 
   private readonly stageDown=(event:PointerEvent):void=>{
     const stage=this.surfaces?.stage;
-    if(!this.assisted.enabled || !this.handlers.isPlaying() || !stage || this.stagePointer ||
+    if(!this.handlers.isPlaying() || !stage || this.stagePointer ||
+      (event.pointerType==='mouse' && !this.fingerMode && !this.assisted.enabled) ||
       event.button!==0 || this.pointers.has(event.pointerId))return;
     event.preventDefault();
-    this.stagePointer={id:event.pointerId,x:event.clientX,y:event.clientY,time:event.timeStamp,
-      height:stage.getBoundingClientRect().height,jumped:false};
+    this.stagePointer={id:event.pointerId,x:event.clientX,y:event.clientY,fingerX:event.clientX,
+      jumpY:event.clientY,time:event.timeStamp,height:stage.getBoundingClientRect().height,jumped:false};
     try{stage.setPointerCapture(event.pointerId);}catch{/* Window release fallback. */}
   };
 
   private readonly stageMove=(event:PointerEvent):void=>{
     const tracking=this.stagePointer;
-    if(!tracking || tracking.id!==event.pointerId || tracking.jumped)return;
-    if (isJumpSwipe(event.clientX-tracking.x,event.clientY-tracking.y,tracking.height)) {
-      tracking.jumped=true;
-      this.press(`stage-${tracking.id}`,'jump');
+    if(!tracking || tracking.id!==event.pointerId)return;
+    tracking.fingerX=event.clientX;
+    const source=`stage-${tracking.id}`;
+    if (tracking.jumped && event.clientY-tracking.jumpY>26) {
+      // Lowering the same finger releases the jump; it can swipe again.
+      this.release(source);
+      tracking.jumped=false;
+      tracking.x=event.clientX;
+      tracking.y=event.clientY;
     }
+    if (!tracking.jumped && (this.fingerMode ? isFingerLift(event.clientY-tracking.y, tracking.height) : isJumpSwipe(event.clientX-tracking.x,event.clientY-tracking.y,tracking.height))) {
+      tracking.jumped=true;tracking.jumpY=event.clientY;
+      this.press(source,'jump');
+      if(event.pointerType!=='mouse')pulseHaptic(16);
+    } else if (tracking.jumped) tracking.jumpY=Math.min(tracking.jumpY,event.clientY);
   };
 
   private releaseStage(cancelled:boolean,event?:PointerEvent):void {
@@ -285,12 +313,12 @@ export class PlatformerControls {
     this.stagePointer=null;
     const source=`stage-${tracking.id}`;
     if(cancelled) this.unreadJumps.delete(source);
-    else if(event && !tracking.jumped && this.assisted.enabled && this.handlers.isPlaying()) {
+    else if(event && !tracking.jumped && this.handlers.isPlaying()) {
       // Schnelle Wischer können auf älteren Mobilgeräten nur ein Down/Up-Paar
       // liefern. Auch sie nutzen exakt denselben gepufferten Sprungeingang.
       const dx=event.clientX-tracking.x,dy=event.clientY-tracking.y;
-      if(isJumpSwipe(dx,dy,tracking.height) ||
-          (Math.hypot(dx,dy)<=10 && event.timeStamp-tracking.time<=600))this.press(source,'jump');
+      if((this.fingerMode ? isFingerLift(dy,tracking.height) : isJumpSwipe(dx,dy,tracking.height)) ||
+          (this.assisted.enabled && Math.hypot(dx,dy)<=10 && event.timeStamp-tracking.time<=600))this.press(source,'jump');
     }
     this.release(source);
     const stage=this.surfaces?.stage;
@@ -425,4 +453,18 @@ function runDirection(actions: readonly Action[]): Direction {
   }
 
   return 1;
+}
+
+/** Upward component of a continuous finger motion; diagonal movement is intentional. */
+export function isFingerLift(dy:number,height:number):boolean {
+  return -dy>=Math.min(42,Math.max(20,height*.055));
+}
+
+/** Relative finger-to-hero distance, normalized to the actual playable
+ * width. A neutral zone prevents overshooting when the hero reaches the finger. */
+export function fingerDrive(delta: number, width: number): {direction:Direction;strength:number} {
+  const deadZone=Math.max(12,width*.035);
+  if (!Number.isFinite(delta) || width<=0 || Math.abs(delta)<=deadZone) return {direction:0,strength:0};
+  const travel=Math.max(48,width*.25);
+  return {direction:delta<0?-1:1,strength:Math.min(1,Math.max(.18,(Math.abs(delta)-deadZone)/travel))};
 }

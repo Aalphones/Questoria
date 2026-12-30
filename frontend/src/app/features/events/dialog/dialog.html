@@ -1,3 +1,4 @@
+<div class="dialog__scene">
 @if (leftFigure(); as figure) {
   <div
     class="dialog__figure dialog__figure--left"
@@ -30,10 +31,7 @@
     <qst-image-slot [src]="figure.spriteUrl" [label]="figure.name" fit="contain" />
   </div>
 }
-@if (!auto() || !narration.soundOn()) {
-  <button type="button" class="dialog__advance" aria-label="Nächste Dialogzeile" (click)="next()"></button>
-}
-
+</div>
 @if (cinemaCaption()) {
   <span class="visually-hidden" aria-live="polite">{{ speakerName() }}: {{ currentLine()?.text }}</span>
   @if (subtitleMode() !== 'hidden') {
@@ -61,22 +59,12 @@
   </div>
 }
 
-  <nav class="dialog__controls dialog__controls--cinema" aria-label="Gespräch steuern">
-    <button type="button" class="dialog__nav" [disabled]="atStart()" (click)="previous()" aria-label="Vorherige Zeile"><qst-icon name="previous"/></button>
-    <button type="button" class="dialog__nav" [disabled]="!narration.soundOn()"
-        [attr.aria-label]="wantsPause() ? 'Wiedergabe pausieren' : 'Wiedergabe starten oder fortsetzen'"
-        (pointerdown)="rememberPlaybackIntent()" (click)="togglePlayback()"><qst-icon [name]="wantsPause() ? 'pause' : 'sound'"/></button>
-    @if (cinematic() || (config().subtitles !== undefined && config().subtitles !== 'full')) {
-      <button type="button" class="dialog__nav" [attr.aria-pressed]="fullSubtitle()"
-          [attr.aria-label]="fullSubtitle() ? 'Gewählte Untertitel wiederherstellen' : 'Vollständigen Dialogtext einblenden'"
-          (click)="toggleSubtitle()">CC</button>
-    }
-    <button type="button" class="dialog__nav dialog__position dialog__auto" [class.on]="auto()"
-      [attr.aria-pressed]="auto()" [attr.aria-label]="'Automatisch weiter: '+(auto()?'ein':'aus')+'. Zeile '+lineProgress().current+' von '+lineProgress().total"
-      (click)="toggleAuto()">
-      <span class="dialog__meter" aria-hidden="true"><span [style.--line-progress]="lineProgress().current / lineProgress().total"></span></span>
-      <span aria-hidden="true">{{ lineProgress().current }}/{{ lineProgress().total }} · ↻</span>
-    </button>
-    <button type="button" class="dialog__nav dialog__nav--next" (click)="next()" [attr.aria-label]="atEnd() ? 'Gespräch abschließen' : 'Nächste Zeile'"><qst-icon name="next"/></button>
-    <button type="button" class="dialog__nav" (click)="skip()" aria-label="Gesamtes Gespräch überspringen">»</button>
-  </nav>
+<nav class="dialog__controls dialog__controls--cinema" aria-label="Gespräch steuern">
+  <button type="button" class="dialog__nav" [disabled]="atStart()" (click)="previous()" aria-label="Vorherige Zeile"><qst-icon name="previous"/></button>
+  <button type="button" class="dialog__nav dialog__auto" [class.on]="auto()" [attr.aria-pressed]="auto()"
+    [attr.aria-label]="auto() ? 'Auto an, zum Ausschalten tippen' : 'Auto aus, zum Einschalten tippen'" (click)="toggleAuto()">
+    <strong>Auto {{ auto() ? '✓' : 'Ⅱ' }}</strong>
+    <span class="dialog__meter" aria-hidden="true"><span [style.--line-progress]="lineProgress().current / lineProgress().total"></span></span>
+  </button>
+  <button type="button" class="dialog__nav dialog__nav--next" (click)="next()" [attr.aria-label]="atEnd() ? 'Gespräch abschließen' : 'Nächste Zeile'"><qst-icon name="next"/></button>
+</nav>

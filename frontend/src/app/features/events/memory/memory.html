@@ -3,10 +3,10 @@
   [question]="questionText()"
   [questionAudioUrl]="questionAudioUrl()"
   [solved]="solved()"
-  [notice]="notice()"
   (next)="finish()"
 >
   <div class="memory__table">
+  <span class="visually-hidden" role="status">{{ notice() }}</span>
   <div class="memory__pairs" [attr.aria-label]="pairCount() + ' von ' + config().pairs.length + ' Paaren gefunden'">
     @for (pair of config().pairs; track $index) { <span [class.collected]="$index < pairCount()" aria-hidden="true">{{ $index < pairCount() ? '★' : '◇' }}</span> }
   </div>
@@ -25,6 +25,7 @@
         class="memory__card"
         [class.memory__card--open]="isOpen(card)"
         [class.memory__card--matched]="isMatched(card)"
+        [class.memory__card--picture]="!!card.image"
         [attr.aria-label]="cardLabel(card, position)"
         [attr.aria-disabled]="(isMatched(card) || (comparing() && !isOpen(card))) || null"
         [tabindex]="activePosition() === position ? 0 : -1"

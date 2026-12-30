@@ -163,6 +163,7 @@ export class PlatformerGame {
       // Die Freigabe des Browsers für Ton holt sich `AudioOutputService` selbst.
       gestureMade: () => undefined,
       assistChanged: handlers.assistChanged,
+      heroScreenX: () => elements.canvas.getBoundingClientRect().left + this.stage.toScreen(this.stage.state).x,
     });
     this.detachControls = this.controls.attach(elements.controls);
     this.resizeObserver.observe(elements.canvas);
@@ -224,6 +225,10 @@ export class PlatformerGame {
 
   setAssistedMode(enabled: boolean): void {
     this.controls.setAssistedMode(enabled);
+  }
+
+  setFingerMode(enabled: boolean): void {
+    this.controls.setFingerMode(enabled);
   }
 
   reverseAssistedRun(): void {

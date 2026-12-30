@@ -86,7 +86,7 @@
     </div>
     @if (caught()) {
       <span class="pokemon-catch__capture-ripple" aria-hidden="true"></span>
-      <span class="pokemon-catch__quality" aria-hidden="true">{{ quality() }}</span>
+      <span class="visually-hidden" role="status">{{ quality() }}</span>
     }
   </div>
 </div>

@@ -27,6 +27,7 @@ export class RewardStage {
   private readonly pause = inject(StagePause, { optional: true });
   protected readonly paused = computed(() => this.pause?.isOpen() ?? false);
   private openingRemaining = 650;
+  private skipChestClick = false;
   private tearStart: { id: number; x: number; y: number } | null = null;
   readonly presentation = input.required<RewardPresentation>();
   readonly tiles = input.required<readonly RewardTile[]>();
@@ -74,7 +75,8 @@ export class RewardStage {
   protected startTear(event: PointerEvent): void {
     if (!event.isPrimary || event.button !== 0 || this.opening()) return;
     this.tearStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
-    (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+    this.skipChestClick=false;
+    try {(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);} catch { /* native click fallback */ }
   }
 
   protected endTear(event: PointerEvent): void {
@@ -82,6 +84,19 @@ export class RewardStage {
     this.tearStart = null;
     if (start?.id !== event.pointerId) return;
     if (Math.hypot(event.clientX - start.x, event.clientY - start.y) >= 24) this.open();
+  }
+
+  protected endChestTap(event: PointerEvent): void {
+    const start=this.tearStart;
+    this.tearStart=null;
+    if (start?.id!==event.pointerId) return;
+    this.skipChestClick=Math.hypot(event.clientX-start.x,event.clientY-start.y)>24;
+    if (!this.skipChestClick) this.open();
+  }
+
+  protected chestClick(event: MouseEvent): void {
+    if (event.detail === 0 || !this.skipChestClick) this.open();
+    this.skipChestClick=false;
   }
 
   protected cancelTear(): void {

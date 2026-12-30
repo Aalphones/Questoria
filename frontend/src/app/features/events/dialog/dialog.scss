@@ -54,22 +54,6 @@
     }
   }
 
-  &__advance {
-    position: absolute;
-    z-index: 2;
-    inset: 0;
-    inline-size: 100%;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    cursor: pointer;
-
-    &:focus-visible {
-      outline: var(--border-width-frame) solid var(--look-focus-inner);
-      outline-offset: calc(-1 * var(--border-width-frame));
-    }
-  }
-
   &__bubble {
     position: absolute;
     z-index: 3;
@@ -87,71 +71,13 @@
     color: var(--look-on-paper);
     box-shadow: var(--shadow-md);
 
-    &::before {
-      position: absolute;
-      inset: var(--space-4) auto auto calc(-1 * var(--space-2));
-      inline-size: var(--space-4);
-      block-size: var(--space-4);
-      rotate: 45deg;
-      background: inherit;
-      content: '';
-      pointer-events: none;
-    }
-
-    &--right {
-      inset-inline: auto 34%;
-
-      &::before {
-        inset-inline: auto calc(-1 * var(--space-2));
-      }
-    }
+    &--right {inset-inline:auto 34%;}
   }
 
-  &__line {
-    display: block;
-    position: relative;
-    flex: 1;
-    align-self: stretch;
-    min-inline-size: 0;
-    overflow: auto;
-    touch-action: pan-y;
-    overscroll-behavior: contain;
-    padding: var(--space-2);
-    border: 0;
-    border-radius: var(--look-radius);
-    background: none;
-    color: inherit;
-    font: inherit;
-    font-size: var(--font-size-frame-text);
-    text-align: start;
-    overflow-wrap: anywhere;
-    &:focus-visible {
-      @include frame.focus;
-    }
-  }
+  &__line {flex:1;min-width:0;overflow:auto;touch-action:pan-y;padding:.25rem;font-size:var(--font-size-frame-text);overflow-wrap:anywhere;}
+  &__copy, &__utterance {display:grid;gap:.2rem;}
 
-  &__copy, &__utterance {
-    display: grid;
-    gap: var(--space-1);
-  }
 
-  &__utterance {
-    animation: dialogLine var(--duration-enter) var(--easing-standard) both;
-  }
-
-  &__controls {
-    display: flex;
-    position: absolute;
-    inset: auto var(--size-frame-inline) var(--size-frame-block-end) auto;
-    z-index: 4;
-    align-items: center;
-    gap: var(--space-2);
-    border-radius: var(--look-radius);
-    padding: var(--space-2);
-    background: var(--look-paper);
-    color: var(--look-on-paper);
-    box-shadow: var(--shadow-md);
-  }
 
   &__position {
     display: grid;
@@ -210,56 +136,31 @@
       --bubble-top: calc(max(var(--size-frame-menu-block-start), 17%) + var(--bubble-drop) * var(--figure-size));
       inset-inline-start: var(--size-frame-inline);
       inline-size: calc(100% - 2 * var(--size-frame-inline));
+      inset-inline-end: auto;
 
-      &::before {
-        inset: auto auto calc(-1 * var(--space-2)) 20%;
-      }
-
-      &--right::before {
-        inset-inline: auto 20%;
-      }
     }
   }
 }
 
 /* Kleine, lesbare Bühnenbewegung statt Skalierungs-Sprung oder Sprite-Flackern. */
 @keyframes dialogSpeak { 0%, 100% { translate: 0 0; } 50% { translate: 0 -.16rem; } }
-@keyframes dialogLine { from { opacity: 0; translate: 0 .4rem; } to { opacity: 1; translate: 0 0; } }
+
 
 @media (prefers-reduced-motion: reduce) {
-  .dialog__figure--talking qst-image-slot, .dialog__utterance { animation: none; }
-  .dialog__figure { translate: none; transition: none; }
+  .dialog__figure--talking qst-image-slot { animation: none; }
+  .dialog__figure { transition: none; }
 }
 
-/* Mobile: Only explicit navigation advances the story; keep the text scrollable. */
-@media (pointer: coarse), (max-width: 600px) {
-  .dialog {
-    &__advance { touch-action: manipulation; }
-    &__controls {
-      inset-inline: max(var(--size-frame-inline), env(safe-area-inset-left)) max(var(--size-frame-inline), env(safe-area-inset-right));
-      inset-block-end: max(var(--size-frame-block-end), env(safe-area-inset-bottom));
-      justify-content: space-between;
-      gap: var(--space-1);
-      padding: var(--space-1);
-    }
-    &__nav { min-inline-size: 44px; min-block-size: 44px; }
-    &__bubble {
-      --bubble-top: max(var(--size-frame-menu-block-start), 12%);
-      max-block-size: max(3.2rem, calc(100% - var(--bubble-top) - 5.5rem - env(safe-area-inset-bottom)));
-    }
-    &__position { min-inline-size: 2rem; }
-  }
+@media (max-width: 600px) {
+  .dialog__bubble {--bubble-top:max(var(--size-frame-menu-block-start),12%);max-block-size:max(3.2rem,calc(100% - var(--bubble-top) - 5.5rem));}
 }
-
 /* Bildfüllende Bühne und kompakte Captions. */
 :host.cinematic .dialog__figure {
-  --figure-width:min(45%,96cqh);
-  --figure-height:96%;
   opacity:.8;
   transition:filter .35s,translate .35s,opacity .35s;
   &--active { opacity:1;translate:4% 0; }
   &--right.dialog__figure--active {translate:-4% 0;}
-  &--solo {--figure-width:min(72%,96cqh);inset-inline:calc(50% + var(--figure-shift)) auto;translate:-50% 0;}
+  &--solo.dialog__figure {inset-inline:calc(50% + var(--figure-shift)) auto;translate:-50% 0;}
   &[data-transition='cut'] {transition:none;}
   &[data-transition='fade']:not(.dialog__figure--solo) {translate:0 0;}
   &--talking qst-image-slot {animation:var(--pose,cinemaPose) var(--pose-period,1.7s) ease-in-out infinite;}
@@ -268,37 +169,60 @@
   0%,100% {rotate:0deg;translate:0 0;}
   50% {rotate:var(--pose-tilt,1.6deg);translate:0 var(--pose-rise,0px);}
 }
-.dialog__cinema-caption {
-  position:absolute;
-  z-index:3;
-  inset:auto 1rem calc(max(.5rem,env(safe-area-inset-bottom)) + 4rem);
-  margin-inline:auto;
-  max-width:min(94%,44rem);
-  max-height:32%;
-  overflow:auto;
-  touch-action:pan-y;
-  color:#fff9e6;
-  background:#071d2cbd;
-  border-radius:.5rem;
-  padding:.35rem .65rem;
-  font-size:var(--font-size-frame-text);
-  p {margin:0;overflow-wrap:anywhere;}
-  strong {color:#ffd793;}
+ .dialog__cinema-caption {position:absolute;z-index:3;inset:auto 1rem 5rem;max-height:32%;padding:.4rem;
+  overflow:auto; touch-action:pan-y; color:#fff9e6; background:#071d2cbd; border-radius:.6rem;
+  p {margin:0;overflow-wrap:anywhere;} strong {color:#ffd793;}
 }
 .dialog__controls--cinema {
-  inset:auto max(.5rem,env(safe-area-inset-right)) max(.5rem,env(safe-area-inset-bottom)) max(.5rem,env(safe-area-inset-left));
-  margin-inline:auto;
-  width:fit-content;
-  gap:clamp(2px,.7vw,8px);
-  padding:.25rem;
-  background:#102a38ed;
-  color:#fff9e6;
-  .dialog__nav {display:grid;place-items:center;min-width:44px;min-height:44px;padding:.25rem;}
-  qst-icon {width:20px;height:20px;}
+  position:absolute;z-index:4;inset:auto .5rem max(.5rem,env(safe-area-inset-bottom)) .5rem;
+  margin-inline:auto;background:#102a38ed;color:#fff9e6;border-radius:var(--look-radius);
 }
-.dialog__auto {font-size:.75rem;}
-.dialog__auto.on {background:#2e6d60;color:#fff4b7;}
 @media (prefers-reduced-motion: reduce) {
   :host.cinematic .dialog__figure {transition:none;}
   :host.cinematic .dialog__figure--talking qst-image-slot {animation:none!important;}
+}
+
+/* Die Figuren, die lesbare Untertitelzeile und die Navigation haben eigene
+   Zeilen. Keine unsichtbare Weiter-Fläche, die unbeabsichtigt Dialoge überspringt. */
+.dialog__scene { position:absolute; inset:0; pointer-events:none; }
+:host.cinematic {
+  display:grid;
+  grid-template-rows:minmax(0,1fr) auto auto;
+  gap:.35rem;
+  padding:max(.35rem,env(safe-area-inset-top)) max(.45rem,env(safe-area-inset-right)) max(.45rem,env(safe-area-inset-bottom)) max(.45rem,env(safe-area-inset-left));
+}
+:host.cinematic .dialog__scene {
+  position:relative; inset:auto; grid-row:1; container-type:size; min-height:0;
+  --figure-size:min(44cqw,100cqh);
+}
+:host.cinematic .dialog__figure {
+  --figure-width:min(47%,100cqh); --figure-height:100%;
+  &--solo { --figure-width:min(86%,100cqh); }
+}
+:host.cinematic .dialog__cinema-caption {
+  grid-row:2; position:relative; inset:auto; width:min(100%,52rem); max-width:none;
+  max-height:32cqh; min-height:0; justify-self:center;
+  padding:.55rem .85rem; font-size:clamp(1rem,2.4vmin,1.35rem);
+  line-height:1.35; text-align:start; box-shadow:0 .2rem .8rem #0005;
+  .dialog__utterance {gap:.15rem;}
+}
+:host.cinematic .dialog__controls {
+  grid-row:3; position:relative; inset:auto; justify-self:center; width:min(100%,34rem);
+}
+.dialog__controls--cinema {
+  display:grid;grid-template-columns: minmax(54px,1fr) minmax(78px,1.2fr) minmax(54px,1fr);
+  gap:.35rem; padding:.3rem; width:min(calc(100% - 1rem),34rem);
+  .dialog__nav {min-width:0;min-height:clamp(48px,8cqh,64px);padding:.25rem;}
+  qst-icon {width:clamp(24px,5vmin,36px);height:clamp(24px,5vmin,36px);}
+  .dialog__auto {gap:.2rem;font-size:1rem;}
+  .dialog__auto .dialog__meter {width:75%;}
+  .dialog__auto.on {background:#34755f;color:#fff4b7;}
+}
+@media (orientation:portrait) {
+  :host.cinematic .dialog__figure {--figure-width:53%;--figure-height:100%;}
+  :host.cinematic .dialog__figure--solo {--figure-width:min(94%,100cqh);}
+}
+@media (orientation:landscape) and (max-height:30rem) {
+  :host.cinematic .dialog__cinema-caption {max-height:35cqh;padding:.3rem .65rem;font-size:1rem;}
+  .dialog__controls--cinema {gap:.25rem;padding:.2rem;}
 }
