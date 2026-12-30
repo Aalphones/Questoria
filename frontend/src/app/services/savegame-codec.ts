@@ -159,6 +159,25 @@ function readInteraction(value: unknown) {
       case 'assemblyStarted':
         check(typeof field === 'boolean');
         return [key, field] as const;
+      case 'commands':
+        return [key, listOf(field, 40, entry => {
+          const command = id(entry);
+          check(['forward', 'back', 'left', 'right', 'north', 'east', 'south', 'west', 'act', 'twice', 'if_blocked'].includes(command));
+          return command;
+        })] as const;
+      case 'rotations':
+        return [key, listOf(field, 64, entry => {
+          const turns = count(entry);
+          check(turns <= 3);
+          return turns;
+        })] as const;
+      case 'selected':
+        return [key, listOf(field, 20, id)] as const;
+      case 'roundIndex': {
+        const index = count(field);
+        check(index <= 20);
+        return [key, index] as const;
+      }
       case 'climb':
         return [key, readClimb(field)] as const;
       case 'placements':
