@@ -64,3 +64,21 @@
 .instrument-side:empty {display:none;}
 .instrument-mode:has(.clock) {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;}
 .instrument-mode:has(.clock) .instrument-side {justify-items:center;}
+/* The vessels themselves are the playfield. Bottles can be tapped or dragged
+   to pour one measured amount; the drain is placed within the same scene. */
+.fill-station {display:grid;grid-template-columns:minmax(0,1fr) minmax(4.5rem,28%);gap:.5rem;align-items:center;width:min(100%,36rem);height:100%;padding-block:.6rem;box-sizing:border-box;}
+.fill-station .vessel-scale {height:100%;min-height:0;}
+.fill-vessel {position:relative;width:clamp(4rem,24cqw,14rem);border-radius:.7rem .7rem 2rem 2rem;background:linear-gradient(90deg,#d9faff90,#fff5 35%,#9ddded70);}
+.fill-vessel .liquid {border-top:2px solid #8ce2f3;background:linear-gradient(105deg,#207692,#45bbdb 60%,#2685a4);}
+.fill-vessel.drop-hover{outline:3px solid var(--look-primary);outline-offset:3px;}
+.pour-tools{display:grid;gap:clamp(.3rem,2cqh,.8rem);justify-items:center;align-content:center;min-height:0;}
+.pour-bottle{position:relative;display:grid;place-items:center;isolation:isolate;width:clamp(3.2rem,14cqw,6rem);height:clamp(3.2rem,15cqh,8rem);border:2px solid #446e79;border-radius:1rem 1rem .5rem .5rem;background:linear-gradient(90deg,#9ddbefe0,#edfaff,#7cb9d0);color:#163d4b;touch-action:none;cursor:grab;}
+.pour-bottle::before{content:'';position:absolute;inset-block-start:-.4rem;inset-inline-start:32%;width:36%;height:.65rem;background:#3e778b;border-radius:.2rem;}
+.pour-bottle.large-bottle{height:clamp(3.8rem,21cqh,10rem);}
+.pour-bottle span{border-radius:.2rem;background:#fffc;padding:.25rem;font-weight:800;}
+.pour-bottle:active{transform:rotate(-12deg);}
+.drain{border-radius:50%;font-size:1.75rem;background:#527c80;color:white;}
+.water-stream{position:absolute;top:0;left:45%;width:12%;height:100%;background:repeating-linear-gradient(#a7ecffdd 0 12px,#e6fbff99 12px 20px);animation:water-flow .3s linear infinite;pointer-events:none;}
+@keyframes water-flow{to{background-position-y:20px;}}
+@media(prefers-reduced-motion:reduce){.water-stream{animation:none;}}
+@container(max-height:18rem){.pour-tools{grid-template-columns:repeat(2,minmax(44px,1fr));gap:.15rem;}.pour-tools .drain{grid-column:1/-1;}.pour-bottle,.pour-bottle.large-bottle{height:3rem;width:100%;}}

@@ -14,7 +14,7 @@ import type { DisplayData, Face } from './presentation';
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './data-step.html',
   styleUrl: './data-step.scss',
-  host:{class:'episode-stage-fill'},
+  host:{class:'episode-stage-fill','data-game-surface':''},
 })
 export class DataStep implements OnInit {
   readonly config = input.required<MissionData | DisplayData>();
@@ -30,10 +30,11 @@ export class DataStep implements OnInit {
   private readonly doc = inject(DOCUMENT);
   private readonly hidden = signal(this.doc.hidden);
   private readonly rendered = signal(false);
+  protected readonly optionsOpen=signal(false);
   private readonly imagesReady = signal(false);
   private readonly imageDeadline = new VisibleDelay(() => { this.imagesReady.set(true); });
   private readonly advance = new VisibleDelay(() => {
-    if (this.menu.isOpen() || this.doc.hidden || this.narration.spokenLine()) return false;
+    if (this.menu.isOpen() || this.optionsOpen() || this.doc.hidden || this.narration.spokenLine()) return false;
     this.finish({ kind: 'story' });
     return true;
   });
@@ -102,12 +103,12 @@ export class DataStep implements OnInit {
       }
     });
     effect(cleanup => {
-      if (!this.rendered() || this.imagesReady() || this.menu.isOpen() || this.hidden()) return;
+      if (!this.rendered() || this.imagesReady() || this.menu.isOpen() || this.optionsOpen() || this.hidden()) return;
       this.imageDeadline.resume();
       cleanup(() => this.imageDeadline.pause());
     });
     effect(cleanup => {
-      if (!this.rendered() || !this.imagesReady() || this.menu.isOpen() || this.hidden() || this.narration.spokenLine()) return;
+      if (!this.rendered() || !this.imagesReady() || this.menu.isOpen() || this.optionsOpen() || this.hidden() || this.narration.spokenLine()) return;
       if (this.phase !== 'visible' && this.phase !== 'blocked') return;
       this.advance.resume();
       cleanup(() => this.advance.pause());

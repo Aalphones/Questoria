@@ -44,6 +44,10 @@ export class MathWorkbench {
   private activePointer: number | null = null;
   private instrumentSource:HTMLElement|null=null;
   private sliderActive=false;
+  private pourPointer: { id:number; x:number; y:number; steps:number; element:HTMLElement; moving?:boolean } | null = null;
+  protected readonly pouring = signal(false);
+  protected readonly overVessel = signal(false);
+  private pourAnimation: ReturnType<typeof setTimeout> | null = null;
   private readonly dragScroll=new EdgeDragScroll();
   private readonly preview=new FingerDragPreview();
   protected readonly gridPan=signal(false);
@@ -132,7 +136,7 @@ export class MathWorkbench {
   constructor() {
     const navigation = new BoardNavigation(this.host);
     inject(DestroyRef).onDestroy(navigation.attach());
-    inject(DestroyRef).onDestroy(()=>{this.endToken();this.endPiece();this.endPaint();this.endInstrument();this.dragScroll.stop();});
+    inject(DestroyRef).onDestroy(()=>{this.endToken();this.endPiece();this.endPaint();this.endInstrument();this.cancelPour();if(this.pourAnimation!==null)clearTimeout(this.pourAnimation);this.dragScroll.stop();});
     const finishSlider=(event:PointerEvent):void=>{if(this.sliderActive)this.dialEnd(event);};
     this.host.ownerDocument.addEventListener('pointerup',finishSlider);
     this.host.ownerDocument.addEventListener('pointercancel',finishSlider);
@@ -160,7 +164,7 @@ export class MathWorkbench {
   }
 
   private get gestureBusy():boolean {
-    return this.activePointer!==null||this.gridPointer!==null||this.quantityPointer!==null||this.piecePointer!==null;
+    return this.pourPointer!==null||this.activePointer!==null||this.gridPointer!==null||this.quantityPointer!==null||this.piecePointer!==null;
   }
   private physicalClickBlocked(event:MouseEvent):boolean {
     return event.detail>0&&(this.gestureBusy||('isPrimary' in event&&!(event as PointerEvent).isPrimary));
@@ -442,6 +446,48 @@ export class MathWorkbench {
   protected pieceTap(event:MouseEvent,index:number):void {
     if(this.physicalClickBlocked(event)||event.detail>0&&this.suppressPieceClick){this.suppressPieceClick=false;return;}
     this.adjustPiece(index,1);
+  }
+  protected instrumentStep(steps:number):void {
+    const t=this.tool();
+    if(!t||this.solved()||this.gestureBusy)return;
+    const before=this.amount();
+    this.setAmount(before+steps*t.increment);
+    if(this.amount()!==before){this.sound.play('tap');this.haptic(12);}
+  }
+  protected pour(steps:number):void {
+    const t=this.tool();
+    if(!t||t.instrument!=='fill'||t.denominations?.length||this.solved()||this.gestureBusy)return;
+    if(this.amount()+steps*t.increment>t.max||this.amount()+steps*t.increment<t.min)return;
+    this.instrumentStep(steps);
+    if(steps>0){
+      this.pouring.set(true);
+      if(this.pourAnimation!==null)clearTimeout(this.pourAnimation);
+      this.pourAnimation=setTimeout(()=>{this.pouring.set(false);this.pourAnimation=null;},420);
+    }
+  }
+  protected pourDown(event:PointerEvent,steps:number):void{
+    if(!startPointer(event)||this.gestureBusy||this.solved())return;
+    const element=event.currentTarget as HTMLElement;
+    this.pourPointer={id:event.pointerId,x:event.clientX,y:event.clientY,steps,element};
+    if(!capturePointer(element,event.pointerId))this.cancelPour();
+  }
+  protected pourMove(event:PointerEvent):void{
+    const p=this.pourPointer;if(!p||p.id!==event.pointerId)return;
+    if(Math.hypot(event.clientX-p.x,event.clientY-p.y)<touchSlop(event.pointerType))return;
+    if(!p.moving){p.moving=true;this.preview.begin(p.element,{x:p.x,y:p.y});}
+    this.preview.move({x:event.clientX,y:event.clientY});
+    this.overVessel.set(!!pointedElement(this.host.ownerDocument,event.clientX,event.clientY,'[data-fill-target]',this.host));
+  }
+  protected pourUp(event:PointerEvent):void{
+    const p=this.pourPointer;if(!p||p.id!==event.pointerId)return;
+    const target=!!pointedElement(this.host.ownerDocument,event.clientX,event.clientY,'[data-fill-target]',this.host);
+    const tap=Math.hypot(event.clientX-p.x,event.clientY-p.y)<touchSlop(event.pointerType);
+    this.cancelPour();
+    if(tap||target)this.pour(p.steps);
+  }
+  protected cancelPour(event?:PointerEvent):void{
+    const p=this.pourPointer;if(!p||(event&&p.id!==event.pointerId))return;
+    this.pourPointer=null;this.overVessel.set(false);this.preview.stop();releasePointer(p.element,p.id);
   }
   protected sliderDown(event:PointerEvent):void{
     if(!startPointer(event)||this.gestureBusy||this.solved())return;

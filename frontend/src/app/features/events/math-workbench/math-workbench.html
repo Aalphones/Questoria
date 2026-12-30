@@ -140,18 +140,34 @@
         }
         @case ('thermometer') {
           <div class="vessel-scale">
-            <div class="vessel thermometer direct-scale" (pointerdown)="scaleDown($event,true)" (pointermove)="scaleMove($event,true)" (pointerup)="scaleRelease($event,true)" (pointercancel)="dialEnd($event)" (lostpointercapture)="dialEnd($event)" aria-hidden="true"><div [style.height.%]="rulerPercent(amount())"></div></div>
+            <div class="vessel thermometer direct-scale" (pointerdown)="scaleDown($event,true)" (pointermove)="scaleMove($event,true)" (pointerup)="scaleRelease($event,true)" (pointercancel)="dialEnd($event)" (lostpointercapture)="dialEnd($event)" role="slider" tabindex="0" aria-label="Temperatur" [attr.aria-valuemin]="t.min" [attr.aria-valuemax]="t.max" [attr.aria-valuenow]="amount()" [attr.aria-valuetext]="format(amount())" (keydown.arrowup)="instrumentStep(1);$event.preventDefault()" (keydown.arrowdown)="instrumentStep(-1);$event.preventDefault()"><div [style.height.%]="rulerPercent(amount())"></div></div>
             <div class="scale-labels">
               @for (tick of ticks(); track tick) { <span [class.edge-tick]="$first || $last" [style.bottom.%]="rulerPercent(tick)">{{ format(tick) }}</span> }
             </div>
           </div>
         }
         @case ('fill') {
-          <div class="vessel-scale">
-            <div class="vessel direct-scale" (pointerdown)="scaleDown($event,true)" (pointermove)="scaleMove($event,true)" (pointerup)="scaleRelease($event,true)" (pointercancel)="dialEnd($event)" (lostpointercapture)="dialEnd($event)" aria-hidden="true"><div [style.height.%]="rulerPercent(amount())"></div></div>
-            <div class="scale-labels">
-              @for (tick of ticks(); track tick) { <span [class.edge-tick]="$first || $last" [style.bottom.%]="rulerPercent(tick)">{{ format(tick) }}</span> }
+          <div class="fill-station">
+            <div class="vessel-scale">
+              <div class="vessel fill-vessel" data-fill-target data-piece-target [class.pouring]="pouring()" [class.drop-hover]="overVessel() || movingPiece()?.over">
+                <div class="liquid" [style.height.%]="rulerPercent(amount())"></div>
+                @if (pouring()) { <i class="water-stream" aria-hidden="true"></i> }
+              </div>
+              <div class="scale-labels">
+                @for (tick of ticks(); track tick) { <span [class.edge-tick]="$first || $last" [style.bottom.%]="rulerPercent(tick)">{{ format(tick) }}</span> }
+              </div>
             </div>
+            @if (!t.denominations?.length) {
+              <div class="pour-tools">
+                @for (steps of [1,2]; track steps) {
+                  <button type="button" class="pour-bottle" [class.large-bottle]="steps===2" [disabled]="solved() || amount()+steps*t.increment>t.max"
+                    [attr.aria-label]="format(steps*t.increment)+' eingießen'"
+                    (pointerdown)="pourDown($event,steps)" (pointermove)="pourMove($event)" (pointerup)="pourUp($event)" (pointercancel)="cancelPour($event)" (lostpointercapture)="cancelPour($event)"
+                    (click)="$event.detail===0 && pour(steps)"><span>{{ format(steps*t.increment) }}</span></button>
+                }
+                <button type="button" class="drain" aria-label="Wasser ablassen" [disabled]="solved() || amount()<=t.min" (click)="pour(-1)"><span aria-hidden="true">↓</span></button>
+              </div>
+            }
           </div>
         }
         @case ('cash') {
@@ -161,7 +177,7 @@
           </div>
         }
         @default {
-          <div class="ruler direct-scale" (pointerdown)="scaleDown($event,false)" (pointermove)="scaleMove($event,false)" (pointerup)="scaleRelease($event,false)" (pointercancel)="dialEnd($event)" (lostpointercapture)="dialEnd($event)" aria-hidden="true">
+          <div class="ruler direct-scale" (pointerdown)="scaleDown($event,false)" (pointermove)="scaleMove($event,false)" (pointerup)="scaleRelease($event,false)" (pointercancel)="dialEnd($event)" (lostpointercapture)="dialEnd($event)" role="slider" tabindex="0" aria-label="Messwert" [attr.aria-valuemin]="t.min" [attr.aria-valuemax]="t.max" [attr.aria-valuenow]="amount()" [attr.aria-valuetext]="format(amount())" (keydown.arrowright)="instrumentStep(1);$event.preventDefault()" (keydown.arrowleft)="instrumentStep(-1);$event.preventDefault()">
             @if (t.instrument === 'ruler' && t.measure !== undefined) {
               <div class="workpiece" [style.width.%]="rulerPercent(t.measure)"></div>
             }
@@ -175,7 +191,7 @@
       </div>
       <div class="instrument-side">
       @if (t.show_values !== false && t.instrument !== 'cash' && t.instrument !== 'balance') { <output class="readout" role="status">{{ format(amount()) }}</output> }
-      @if (t.instrument !== 'clock' && t.instrument !== 'calendar' && !t.denominations?.length) {
+      @if ((t.instrument === 'balance' || t.instrument === 'cash') && !t.denominations?.length) {
         <div class="controls instrument-controls">
           <input type="range" [min]="t.min" [max]="t.max" [step]="t.increment" [value]="amount()" [disabled]="solved()" aria-label="Messwert" (pointerdown)="sliderDown($event)" (pointerup)="dialEnd($event)" (pointercancel)="dialEnd($event)" (lostpointercapture)="dialEnd($event)" (input)="slide($event)" (change)="sliderChanged()" />
         </div>

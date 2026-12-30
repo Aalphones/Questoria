@@ -44,9 +44,9 @@
     <span class="wait" role="status" aria-label="Wird aufgedeckt"><span aria-hidden="true">✦</span></span>
   }
   @if (narration.soundOn() && canSpeak(side)) {
-    <details class="qst-game-options">
+    <details class="qst-mechanic-options presentation-options" #options (toggle)="optionsOpen.set(options.open)">
       <summary aria-label="Optionen">⚙</summary>
-      <button type="button" class="sound-button" (click)="speak(side)">Vorlesen</button>
+      <div class="qst-mechanic-options__panel"><button type="button" (click)="speak(side); options.open=false">Vorlesen</button></div>
     </details>
   }
 }
