@@ -25,27 +25,26 @@
     touch-action: none;
   }
 
-  // Links steht der Pausenknopf des Gerüsts, deshalb bleibt die erste Spalte leer. Gleich breite
-  // Seiten halten die Frage in der Mitte, solange Platz ist.
+  // Pause steht in der gemeinsamen Episodenleiste; die Spiel-HUD-Zeile nutzt den Platz komplett.
   &__top {
     position: absolute;
     inset: var(--size-frame-block-start) var(--size-frame-inline) auto;
     display: grid;
-    grid-template-columns:44px minmax(0,1fr) auto;
+    grid-template-columns:minmax(0,1fr) auto;
     align-items: start;
     gap:.3rem;
     pointer-events:none;
   }
 
   &__question {
-    grid-column: 2;
+    grid-column: 1;
     max-block-size: 24dvh;
     overflow: auto;
     pointer-events: auto;
   }
 
   &__stock {
-    grid-column: 3;
+    grid-column: 2;
     grid-row: 1;
     justify-self: end;
     display: flex;
@@ -291,8 +290,8 @@
     background:var(--look-ground);
   }
   :host.platformer--touch .platformer__canvas {block-size:calc(100% - var(--control-deck));inset-block-end:var(--control-deck);}
-  .platformer__top {grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto auto;}
-  .platformer__stock {grid-column:2;grid-row:1;}
+  .platformer__top {grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;}
+  .platformer__stock {grid-column:1;grid-row:1;}
   .platformer__question {grid-column:1/-1;grid-row:2;}
   .platformer__messages {grid-row:3;grid-column:1/-1;}
   .platformer__run-pad,.platformer__jump-pad {height:var(--control-deck);align-items:center;padding-bottom:max(.3rem,env(safe-area-inset-bottom));}

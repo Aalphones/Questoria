@@ -1,13 +1,16 @@
 @use '../../../../styles/breakpoints' as bp;
 
 :host {
+  --size-frame-touch: 44px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: .45em;
+  justify-content: safe center;
+  gap: .35em;
   min-inline-size: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
   block-size: 44px;
-  padding-inline: var(--size-frame-inline);
+  padding-inline: 0;
   background: var(--look-ground);
   color: var(--look-text);
   font-family: var(--font-body);
@@ -22,7 +25,7 @@
 .run-progress {
   &__track {
     flex: 0 1 18rem;
-    min-inline-size: 3rem;
+    min-inline-size: 1rem;
     block-size: 0.6rem;
     overflow: hidden;
     border-radius: var(--radius-pill);
@@ -40,12 +43,17 @@
   &__round { white-space: nowrap; color: var(--look-muted); }
 
   &__count {
+    flex: none;
     font-variant-numeric: tabular-nums;
   }
 
   &__finds {
     display: flex;
-    gap: 0.4em;
+    flex: 0 1 auto;
+    gap: 0.3em;
+    min-inline-size: 0;
+    overflow-x: auto;
+    scrollbar-width: thin;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -56,6 +64,7 @@
     --size-frame-icon: 1.1em;
 
     display: grid;
+    flex: none;
     place-items: center;
     inline-size: 1.75em;
     block-size: 1.75em;
@@ -98,7 +107,8 @@
 
 @media (max-width: #{bp.$frame-narrow}) {
   :host {
-    gap: 0.6em;
+    gap: 0.25em;
+    justify-content: safe flex-end;
   }
 
   // Der Name steht im vorgelesenen Satz.

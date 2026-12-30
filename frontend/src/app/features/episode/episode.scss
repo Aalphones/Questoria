@@ -10,28 +10,55 @@
   --size-frame-round: 44px;
   --size-frame-progress: 44px;
   --size-frame-main: max(44px, 3rem);
+  position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
   block-size: 100%;
 }
 
-// Die Leiste hat ihre eigene Zeile, damit sie weder Pausenknopf noch Antworten verdeckt.
-.episode__progress {
+// Eine echte gemeinsame Zeile für Pause und Fortschritt; keine Ecke im Aufgabenfeld belegen.
+.episode__hud {
   grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  gap: var(--size-frame-gap);
+  min-inline-size: 0;
+  padding: env(safe-area-inset-top) max(.35rem, env(safe-area-inset-right)) 0 var(--size-frame-inline);
+  background: var(--look-ground);
+  z-index: 3;
+
+  // Die Dialoge bleiben im DOM und können weiterhin geöffnet werden; die unsichtbare
+  // Trigger-Zeile trägt aber bei Präsentationen und fertigen Ergebnissen keine Höhe.
+  &--empty {
+    position: absolute;
+    padding: 0;
+    inline-size: 0;
+    block-size: 0;
+    overflow: visible;
+  }
+}
+
+.episode__progress {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+.episode__menu {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  min-block-size: 44px;
+}
+
+.episode__hud--empty .episode__menu {
+  min-block-size: 0;
 }
 
 .episode,
 :host > .episode__note,
 :host > qst-content-error {
   grid-area: 2 / 1;
-}
-
-.episode__menu {
-  grid-area: 2 / 1;
-  place-self: start;
-  z-index: 2;
-  margin: var(--size-frame-block-start) 0 0 var(--size-frame-inline);
 }
 
 .episode__note {
@@ -79,16 +106,10 @@
   position: relative;
   grid-template-rows: minmax(0, 1fr);
   min-block-size: 0;
-  // Oben bleibt der Pausenknopf frei.
-  padding: calc(var(--size-frame-block-start) + var(--size-frame-round) + var(--size-frame-gap)) var(--size-frame-inline)
-    var(--size-frame-block-end);
+  // Der Pausenknopf ist bereits in der Kopfzeile.
+  padding: .3rem max(.35rem, env(safe-area-inset-right)) var(--size-frame-block-end) var(--size-frame-inline);
   background: var(--color-stage-bg);
   isolation: isolate;
-
-  // Die Fragezeile steht zwischen den Ecken, deshalb beginnt die Aufgabe ganz oben.
-  &:has(qst-task-card) {
-    padding-block-start: var(--size-frame-block-start);
-  }
 
   // Bühnenbild: liegt hinter dem laufenden Event, nicht daneben.
   &__backdrop {
@@ -117,10 +138,6 @@
 
   &:has(> .episode__stage > .episode-stage-fill) {
     padding: 0;
-  }
-
-  &:has(> .episode__stage > .episode-stage-fill) &__title {
-    display: none;
   }
 
   &__stage {
@@ -164,8 +181,7 @@
   }
 
   .episode__backdrop { opacity: 1; }
-  .episode__title { display: none; }
-  .episode__menu { grid-area: 1 / 1; margin: 0; }
+  .episode__hud { grid-area: 1 / 1; }
 }
 
 .episode__presentation-pause {

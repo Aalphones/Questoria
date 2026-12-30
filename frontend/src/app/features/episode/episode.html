@@ -1,22 +1,23 @@
-<qst-game-menu
-  class="episode__menu"
-  [world]="world()"
-  [hasTrigger]="!immersiveStage() && !(isEpisodeFinished() && completion() === 'saved')"
-  [isPause]="true"
-  [mapLink]="mapBackLink()"
-  [extraWays]="pause.ways()"
-  [(isOpen)]="pause.isOpen"
-/>
+<div class="episode__hud" [class.episode__hud--empty]="immersiveStage() || (isEpisodeFinished() && completion() === 'saved')">
+  <qst-game-menu
+    class="episode__menu"
+    [world]="world()"
+    [hasTrigger]="!immersiveStage() && !(isEpisodeFinished() && completion() === 'saved')"
+    [isPause]="true"
+    [mapLink]="mapBackLink()"
+    [extraWays]="pause.ways()"
+    [(isOpen)]="pause.isOpen"
+  />
+  @if (isRunning() && !immersiveStage() && world(); as context) {
+    <qst-run-progress class="episode__progress" [world]="context" [episodeId]="episodeId()" [roundNumber]="displayRound()" [roundTotal]="displayRoundTotal()" />
+  }
+</div>
 
 @if (immersiveStage() && currentEvent()?.type !== 'strategy_simulation') {
   <button type="button" class="episode__presentation-pause" aria-label="Pause" title="Pause"
     aria-haspopup="dialog" (click)="pause.isOpen.set(true)">
     <qst-icon name="pause" />
   </button>
-}
-
-@if (isRunning() && !immersiveStage() && world(); as context) {
-  <qst-run-progress class="episode__progress" [world]="context" [episodeId]="episodeId()" [roundNumber]="displayRound()" [roundTotal]="displayRoundTotal()" />
 }
 
 @let episode = episodeState();

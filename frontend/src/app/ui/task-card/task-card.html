@@ -1,10 +1,12 @@
-<div class="task-card__top">
-  <qst-question-strip
-    [question]="question()"
-    [audioUrl]="questionAudioUrl()"
-    [notice]="notice()"
-  />
-</div>
+@if (question().trim() || questionAudioUrl() || notice()) {
+  <div class="task-card__top">
+    <qst-question-strip
+      [question]="question()"
+      [audioUrl]="questionAudioUrl()"
+      [notice]="notice()"
+    />
+  </div>
+}
 
 <div class="task-card__body">
   <ng-content />
