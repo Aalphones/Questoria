@@ -8,9 +8,16 @@
  @for (h of config().heroes; track h.id) {
   <article [class.chosen]="p.roster.team.includes(h.id)">
    @if (picture(h); as src) {<img [src]="src" alt="">}
-   <b>{{h.name}}</b><span>{{role(h)}} · {{h.hp}} LP · {{h.attack}} Stärke</span>
+   <b>{{h.name}}</b><span>{{role(h)}} · {{stats(h).hp}} LP · {{stats(h).attack}} Stärke</span>
    @if (p.roster.levels[h.id]) {
-    <span>Stufe {{p.roster.levels[h.id]}}</span>
+    <span>Stufe {{p.roster.levels[h.id]}} · Rang {{rank(h)}}</span>
+    @if (h.rank_cost && rank(h)<(h.max_rank??1)) {
+     <button (click)="purchase(h,'rank')" [disabled]="rankFunds(h)<h.rank_cost">Rang erhöhen: {{h.rank_cost}} {{h.rank_item_id??h.rank_resource_id}} ({{rankFunds(h)}} vorhanden)</button>
+    }
+    @for (slot of equipped(h); track slot[0]) { <span>{{slot[0]}}: {{slot[1]}} <button (click)="unequip(h,slot[0])">Ablegen</button></span> }
+    @for (g of h.equipment??[]; track g.slot+':'+g.item_id) {
+     <button [disabled]="p.roster.equipment?.[h.id]?.[g.slot]===g.item_id||gearFunds(g)<1" (click)="equip(h,g)">{{g.label}} ({{g.slot}}), {{gearFunds(g)}} vorhanden<br>+{{g.hp??0}} LP · +{{g.attack??0}} Stärke · +{{g.speed??0}} Tempo · +{{g.shield??0}} Schild</button>
+    }
     <button (click)="pick(h)" [attr.aria-pressed]="p.roster.team.includes(h.id)">{{p.roster.team.includes(h.id)?'Im Team':'Aufstellen'}}</button>
     @if (p.roster.team.includes(h.id)) {<button (click)="rotate(h.id)">Nach vorn</button>}
     @if (h.train_cost && p.roster.levels[h.id] < (h.max_level ?? 1)) {<button (click)="purchase(h,'train')" [disabled]="cost(h)<h.train_cost">Trainieren: {{h.train_cost}} {{h.train_resource_id}} ({{cost(h)}} vorhanden)</button>}
@@ -21,7 +28,7 @@
   </article>
  }
  </div>
- <p>Aufstellung: {{p.roster.team.join(' · ')}}. Training und Rekrutierung werden beim Sieg verbucht. Eine Niederlage kostet nichts.</p>
+ <p>Aufstellung: {{p.roster.team.join(' · ')}}. Training, Rekrutierung, Rang und Ausrüstung werden beim Sieg verbucht. Eine Niederlage kostet nichts.</p>
  <h3>Gegner</h3>
  @for (wave of config().waves; track $index) { <p>Welle {{$index+1}}: @for (h of wave; track h.id) { {{h.name}} ({{h.hp}} LP) · }</p> }
  <button class="primary" (click)="begin()">Kampf starten</button>
@@ -34,7 +41,7 @@
    @for (u of side; track u.key) {
     <button class="unit" [class.active]="current()?.key===u.key" [class.target]="canTarget(u)" [disabled]="!canTarget(u)" (click)="chooseTarget(u)">
      @if (picture(u.hero); as src) {<img [src]="src" alt="">}
-     <b>{{u.hero.name}}</b><small>{{u.front?'Vorne':'Hinten'}}</small>
+     <b>{{u.hero.name}}</b><small>{{u.front?'Vorne':'Hinten'}} · Rang {{u.rank}} · Stärke {{u.hero.attack}} · Tempo {{u.hero.speed}}</small>@if(u.gear.length){<small>{{u.gear.join(', ')}}</small>}
      <progress [max]="u.max" [value]="u.hp"></progress><span>{{u.hp}}/{{u.max}} LP · Schild {{u.shield}}</span>
      @if(u.poison){<span>Gift {{u.poison}} Züge</span>} @if(u.weakness){<span>Schwach {{u.weakness}} Züge</span>}
     </button>

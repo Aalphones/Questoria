@@ -6148,13 +6148,14 @@
     "squad_battle": {
       "since": 2,
       "placement": "inline",
-      "summary": "Rundenbasierte Begegnung mit Heldensammlung, Aufstellung, Spezialaktionen, KI und Gegnerwellen.",
+      "summary": "Rundenbasierte Begegnung mit Heldensammlung, Aufstellung, Spezialaktionen, KI, Gegnerwellen, Rängen und Ausrüstung.",
       "combines": [
         "Mit reward und first_clear_reward_ids Materialien oder Fragmente vergeben. Runner team_power optional als reinforcements-Input binden (0 bis 200; Schild maximal 20)."
       ],
       "notes": [
         "Heldenkatalog bei gleicher roster_id identisch halten. Vorbereitungen werden erst beim Sieg atomar verbucht. Kein Zufall, keine Echtgeldmechaniken.",
-        "Beispiel setzt vorhandene Ressourcen holz und Item scout_fragment voraus. Ohne Material-Referenzen bleiben Startfiguren vollständig spielbar."
+        "Beispiel setzt vorhandene Ressourcen holz und Item scout_fragment voraus. Ohne Material-Referenzen bleiben Startfiguren vollständig spielbar. Für das Ausrüstungsbeispiel zusätzlich scout_staff anlegen.",
+        "Rangaufstieg setzt eigene Kosten und max_rank voraus. Ausrüstungen werden an bis zu vier Slots aus dem Inventar zugeteilt; Ablegen gibt das Item zurück."
       ],
       "examples": {
         "minimal": {
@@ -6264,7 +6265,18 @@
                           "recruit_cost": 3,
                           "train_resource_id": "holz",
                           "train_cost": 2,
-                          "max_level": 5
+                          "max_level": 5,
+                          "max_rank": 3,
+                          "rank_cost": 2,
+                          "rank_item_id": "scout_fragment",
+                          "equipment": [
+                            {
+                              "slot": "hand",
+                              "item_id": "scout_staff",
+                              "label": "Pfadstab",
+                              "attack": 4
+                            }
+                          ]
                         }
                       ],
                       "waves": [

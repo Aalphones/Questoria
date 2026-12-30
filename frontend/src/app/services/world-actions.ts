@@ -353,8 +353,9 @@ function applyAction(
           || JSON.stringify(session.team)!==JSON.stringify(team) || !session.started
           || replayBattle(battleConfig,p.roster,session.moves)?.status!=='won') return reject('invalid','heroRoster.battle');
         if (Object.keys(rosters).length >= 24 && !existing) return reject('limit','heroRoster');
-        nextWorld = { ...nextWorld, resources:p.resources, items:p.items,
-          heroRosters:{...rosters,[c.roster_id]:{...p.roster,revision:expectedRevision+1}} };
+        const heroRosters={...rosters,[c.roster_id]:{...p.roster,revision:expectedRevision+1}};
+        if (new TextEncoder().encode(JSON.stringify(heroRosters)).length>98304) return reject('limit','heroRoster.size');
+        nextWorld = { ...nextWorld, resources:p.resources, items:p.items, heroRosters };
       }
       const step = expected?.runId === run.runId ? expected.step + 1 : 1;
       return done({

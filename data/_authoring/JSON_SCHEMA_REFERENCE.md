@@ -2061,7 +2061,14 @@ Nur ein gewonnener Kampf geht weiter. Vorbereitung und Aufstellung werden beim
 Sieg im selben Journalzug gespeichert, mit erneuter deterministischer Prüfung
 des Zugverlaufs und Ressourcenabzug; ein wiederholter Journalzug erzeugt keine
 zweite Buchung. Während des Spiels wird der Zugverlauf im Missionsschritt
-gesichert. Ausrüstung, Ränge, Fähigkeitsbäume und dedizierte Stadt-Trainingsgebäude
+gesichert. Rangaufstieg: `max_rank` 2–5, `rank_cost` und genau eine
+`rank_item_id` oder `rank_resource_id`. Jeder Rang erhöht LP und Stärke um
+15 % der Grundwerte, zusätzlich zum Stufenbonus. Optionale `equipment`-Liste:
+bis zu 12 Optionen für höchstens vier Slots mit `slot`, `item_id`, `label` und
+einem oder mehreren Boni `hp`, `attack`, `speed`, `shield`. Ein vorhandenes Item
+wird aus dem Inventar in den Slot übernommen; Ablegen oder Wechsel gibt das alte
+Item zurück. Alle Buchungen laufen atomar beim Sieg. Gegner verwenden die
+festgelegten Grundwerte. Fähigkeitsbäume und dedizierte Stadt-Trainingsgebäude
 sind noch nicht Teil dieses Vertrags. Der Mechanikenkatalog enthält ein vollständiges
 Konfigurationsbeispiel (Ressourcen/Items dort bei Bedarf vorher anlegen).
 

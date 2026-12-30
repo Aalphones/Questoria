@@ -16253,6 +16253,100 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 60
+        },
+        "max_rank": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 5
+        },
+        "rank_cost": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "rank_item_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$",
+          "not": {
+            "enum": [
+              "__proto__",
+              "constructor",
+              "prototype"
+            ]
+          }
+        },
+        "rank_resource_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$",
+          "not": {
+            "enum": [
+              "__proto__",
+              "constructor",
+              "prototype"
+            ]
+          }
+        },
+        "equipment": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "properties": {
+              "slot": {
+                "type": "string",
+                "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$",
+                "not": {
+                  "enum": [
+                    "__proto__",
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "item_id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$",
+                "not": {
+                  "enum": [
+                    "__proto__",
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "hp": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 500
+              },
+              "attack": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "speed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 25
+              },
+              "shield": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "slot",
+              "item_id",
+              "label"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [

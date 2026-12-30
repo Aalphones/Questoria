@@ -480,7 +480,7 @@ function readAssemblyProjects(value: unknown): Record<string, AssemblyProject> {
 
 function readHeroRosters(value:unknown) {
   const values=record(value);
-  check(Object.keys(values).length<=24&&Object.keys(values).every(validId));
+  check(Object.keys(values).length<=24&&Object.keys(values).every(validId)&&new TextEncoder().encode(JSON.stringify(values)).length<=98304);
   return dictionary(values,v=>{check(isRoster(v));return v;});
 }
 function readWorld(value: unknown, version: number): WorldProgress {

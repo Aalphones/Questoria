@@ -110,6 +110,22 @@ final class SavegameValidator
                 if (!is_string($hero)||!preg_match('/^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/D',$hero)||!is_int($level)||$level<1||$level>60)
                     throw new ApiException(422,'Ungültige Heldenstufe');
             }
+            $ranks=$row['ranks']??[];
+            $equipment=$row['equipment']??[];
+            if (!is_array($ranks)||count($ranks)>64||!is_array($equipment)||count($equipment)>64) {
+                throw new ApiException(422,'Ungültige Heldenausstattung');
+            }
+            foreach ($ranks as $hero=>$rank) {
+                if (!isset($row['levels'][$hero])||!is_int($rank)||$rank<1||$rank>5) throw new ApiException(422,'Ungültiger Heldenrang');
+            }
+            foreach ($equipment as $hero=>$slots) {
+                if (!isset($row['levels'][$hero])||!is_array($slots)||count($slots)>4) throw new ApiException(422,'Ungültige Heldenausrüstung');
+                foreach ($slots as $slot=>$item) {
+                    if (!is_string($slot)||!is_string($item)||!preg_match('/^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/D',$slot)
+                        ||!preg_match('/^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/D',$item)||in_array($slot,['__proto__','constructor','prototype'],true)
+                        ||in_array($item,['__proto__','constructor','prototype'],true)) throw new ApiException(422,'Ungültiger Ausrüstungsplatz');
+                }
+            }
             foreach ($row['team'] as $hero) {
                 if (!is_string($hero)||!isset($row['levels'][$hero])) throw new ApiException(422,'Unbekannter Held');
             }

@@ -1,8 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, signal, untracked } from '@angular/core';
 import { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { EpisodeRun } from '../../episode/episode-run';
-import { Ability, actor, autoMove, available, Battle, Hero, Move, play, prepare, Purchase, readSession, replay, Session, SquadConfig, targets, Unit } from './squad.rules';
+import { StagePause } from '../../episode/stage-pause';
+import { BoardNavigation } from '../assembly/board-navigation';
+import { Ability, actor, autoMove, available, Battle, Gear, Hero, heroStats, Move, play, prepare, Purchase, readSession, replay, Session, SquadConfig, targets, Unit } from './squad.rules';
 
 @Component({
  selector:'qst-squad-battle', changeDetection:ChangeDetectionStrategy.OnPush,
@@ -10,6 +12,7 @@ import { Ability, actor, autoMove, available, Battle, Hero, Move, play, prepare,
 })
 export class SquadBattle {
  readonly config=input.required<SquadConfig>(); readonly context=input.required<EventContext>();
+ private readonly pause=inject(StagePause);
  private readonly content=inject(ContentService); private readonly run=inject(EpisodeRun);
  private readonly finish=this.run.bindFinish(()=>this.context().output);
  private readonly stored=signal('');
@@ -33,6 +36,8 @@ export class SquadBattle {
  protected readonly enemies=computed(()=>this.battle()?.units.filter(u=>u.side==='enemy')??[]);
  constructor(){
   this.run.trackInteraction({ squadSession:this.stored });
+  const detach=new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement).attach();
+  inject(DestroyRef).onDestroy(detach);
   effect(()=>{const c=this.config();untracked(()=>{
    const world=this.run.rosterProgress(), prior=world?.heroRosters?.[c.roster_id];
    if(!this.prep()||this.session()?.started&&!this.battle()){
@@ -43,8 +48,8 @@ export class SquadBattle {
   });});
   effect(onCleanup=>{
    const b=this.battle(),s=this.session(),u=this.current();
-   if(b?.status!=='playing'||!s||!u||(!s.auto&&u.side==='hero'))return;
-   const timer=setTimeout(()=>{if(this.battle()===b){const m=autoMove(b);if(m)this.move(m);}},420);
+   if(this.pause.isOpen()||b?.status!=='playing'||!s||!u||(!s.auto&&u.side==='hero'))return;
+   const timer=setTimeout(()=>{if(!this.pause.isOpen()&&this.battle()===b){const m=autoMove(b);if(m)this.move(m);}},420);
    onCleanup(()=>clearTimeout(timer)); 
   });
  }
@@ -55,8 +60,11 @@ export class SquadBattle {
   if(team.length&&team.length<=this.config().team_size)this.save({...s,team});
  }
  protected rotate(id:string){const s=this.session();if(!s||s.started)return;this.save({...s,team:[id,...s.team.filter(x=>x!==id)]});}
- protected purchase(h:Hero,kind:Purchase['kind']){const s=this.session(),world=this.run.rosterProgress(),c=this.config();if(!s||s.started)return;
-  const purchases=[...s.purchases,{hero:h.id,kind}];
+ protected purchase(h:Hero,kind:'recruit'|'train'|'rank'){this.applyPurchase({hero:h.id,kind});}
+ protected equip(h:Hero,g:Gear){this.applyPurchase({hero:h.id,kind:'equip',slot:g.slot,item:g.item_id});}
+ protected unequip(h:Hero,slot:string){this.applyPurchase({hero:h.id,kind:'unequip',slot});}
+ private applyPurchase(p:Purchase){const s=this.session(),world=this.run.rosterProgress(),c=this.config();if(!s||s.started)return;
+  const purchases=[...s.purchases,p];
   if(prepare(c,world?.heroRosters?.[c.roster_id],world?.resources??{},world?.items??{},purchases,s.team))this.save({...s,purchases});
   else this.message.set('Die Voraussetzungen oder Materialien fehlen.');
  }
@@ -68,7 +76,7 @@ export class SquadBattle {
  protected choose(a:Ability){this.selection.set(a.id);}
  protected canTarget(v:Unit){const b=this.battle(),u=this.current(),a=u?.hero.abilities.find(a=>a.id===this.selection());return !!(b&&u&&u.side==='hero'&&a&&available(b,u,a)&&targets(b,u,a).some(t=>t.key===v.key));}
  protected chooseTarget(v:Unit){if(this.canTarget(v)&&this.selection())this.move({ability:this.selection()!,target:v.key});}
- private move(m:Move){const b=this.battle(),s=this.session();if(!b||!s||!play(this.config(),b,m))return;
+ private move(m:Move){const b=this.battle(),s=this.session();if(this.pause.isOpen()||!b||!s||!play(this.config(),b,m))return;
   this.selection.set(null);this.save({...s,moves:[...s.moves,m]});
  }
  protected complete(){const s=this.session(),b=this.battle(),p=this.prep();if(!s||!p||b?.status!=='won'||this.submitting())return;
@@ -77,5 +85,10 @@ export class SquadBattle {
   this.finish({kind:'story',details:{victory:true,survivors:alive.length,rounds:b.round,team_power:alive.reduce((sum,u)=>sum+p.roster.levels[u.hero.id],0)},heroRoster:{expectedRevision:s.revision,team:s.team,purchases:s.purchases,session:this.stored()}});
  }
  protected cost(h:Hero){const p=this.prep();return p?.roster.levels[h.id]?p.resources[h.train_resource_id??'']??0:p?.items[h.fragment_item_id??'']??0;}
+ protected rank(h:Hero){return this.prep()?.roster.ranks?.[h.id]??1;}
+ protected rankFunds(h:Hero){const p=this.prep();return h.rank_item_id?p?.items[h.rank_item_id]??0:p?.resources[h.rank_resource_id??'']??0;}
+ protected gearFunds(g:Gear){return this.prep()?.items[g.item_id]??0;}
+ protected equipped(h:Hero){return Object.entries(this.prep()?.roster.equipment?.[h.id]??{});}
+ protected stats(h:Hero){const r=this.prep()?.roster;return heroStats(h,r?.levels[h.id]??1,r?.ranks?.[h.id]??1,r?.equipment?.[h.id]);}
  protected unitName(b:Battle,key:string){return b.units.find(u=>u.key===key)?.hero.name??key;}
 }
