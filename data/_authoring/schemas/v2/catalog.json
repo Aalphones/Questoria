@@ -10,7 +10,14 @@
     "dialog": {
       "reference_rules": {
         "/background": "Asset-ID (background). Ersetzt das Hintergrundbild der Mission, solange dieser Dialog läuft.",
-        "/lines/*/sprite": "Asset-ID (sprite).",
+        "/presentation": "classic (Standard) oder cinematic: Figuren vor einem szenenfüllenden Hintergrund, kompakte Regie und optionaler Untertitel.",
+        "/auto_advance": "true: Nur nach nachweislich erfolgreich beendeter Stimme automatisch weiter. Bei stumm, Lesemodus oder Fehler bleibt der Text zugänglich und der Spieler navigiert selbst.",
+        "/subtitles": "full (Standard), brief (subtitle, sonst text_simple, sonst Text), hidden (nur wenn Stimme wirklich läuft oder erfolgreich endete; jederzeit einblendbar).",
+        "/lines/*/sprite": "Asset-ID (sprite), je Zeile kann eine andere vorhandene Pose gewählt werden.",
+        "/lines/*/subtitle": "Optionaler kurzer, statischer Untertitel (höchstens 280 Zeichen), keine zweite Voice.",
+        "/lines/*/motion": "still, nod, bright oder thoughtful; kleine Bühnenreaktion während der Stimmenwiedergabe.",
+        "/lines/*/transition": "cut, fade oder slide zwischen aktivem und inaktivem Bühnenplatz; Standard slide im Kinomodus.",
+        "/lines/*/linger_ms": "0–5000 ms Pause nach tatsächlich beendeter Stimme; Standard 450 ms.",
         "/lines/*/sprite_scale": "Größe der Figur, 0.1 bis 1.5, ohne Angabe 1. Wie die drei folgenden Felder gilt sie auch für spätere Zeilen derselben Figur (gleiche Seite und gleicher name), bis eine Zeile einen neuen Wert nennt.",
         "/lines/*/flip_x": "true spiegelt nur das Bild der Figur, die Seite bleibt. Zurück mit false.",
         "/lines/*/offset_x": "Verschiebung zur Bühnenmitte in Prozent der Bühnenbreite, -30 bis 30, ohne Angabe 0.",

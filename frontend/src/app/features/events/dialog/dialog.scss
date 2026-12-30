@@ -139,13 +139,6 @@
     animation: dialogLine var(--duration-enter) var(--easing-standard) both;
   }
 
-  &__cue {
-    display: block;
-    text-align: end;
-    color: var(--look-on-paper);
-    font-weight: 700;
-  }
-
   &__controls {
     display: flex;
     position: absolute;
@@ -256,4 +249,56 @@
     }
     &__position { min-inline-size: 2rem; }
   }
+}
+
+/* Bildfüllende Bühne und kompakte Captions. */
+:host.cinematic .dialog__figure {
+  --figure-width:min(45%,96cqh);
+  --figure-height:96%;
+  opacity:.8;
+  transition:filter .35s,translate .35s,opacity .35s;
+  &--active { opacity:1;translate:4% 0; }
+  &--right.dialog__figure--active {translate:-4% 0;}
+  &--solo {--figure-width:min(72%,96cqh);inset-inline:calc(50% + var(--figure-shift)) auto;translate:-50% 0;}
+  &[data-transition='cut'] {transition:none;}
+  &[data-transition='fade']:not(.dialog__figure--solo) {translate:0 0;}
+  &--talking qst-image-slot {animation:var(--pose,cinemaPose) var(--pose-period,1.7s) ease-in-out infinite;}
+}
+@keyframes cinemaPose {
+  0%,100% {rotate:0deg;translate:0 0;}
+  50% {rotate:var(--pose-tilt,1.6deg);translate:0 var(--pose-rise,0px);}
+}
+.dialog__cinema-caption {
+  position:absolute;
+  z-index:3;
+  inset:auto 1rem calc(max(.5rem,env(safe-area-inset-bottom)) + 4rem);
+  margin-inline:auto;
+  max-width:min(90%,40rem);
+  max-height:32%;
+  overflow:auto;
+  touch-action:pan-y;
+  color:#fff9e6;
+  background:#102a38e8;
+  border-radius:1rem;
+  padding:.45rem .8rem;
+  font-size:var(--font-size-frame-text);
+  p {margin:0;overflow-wrap:anywhere;}
+  strong {color:#ffd793;}
+}
+.dialog__controls--cinema {
+  inset:auto max(.5rem,env(safe-area-inset-right)) max(.5rem,env(safe-area-inset-bottom)) max(.5rem,env(safe-area-inset-left));
+  margin-inline:auto;
+  width:fit-content;
+  gap:clamp(2px,.7vw,8px);
+  padding:.25rem;
+  background:#102a38ed;
+  color:#fff9e6;
+  .dialog__nav {display:grid;place-items:center;min-width:44px;min-height:44px;padding:.25rem;}
+  qst-icon {width:20px;height:20px;}
+}
+.dialog__auto {font-size:.75rem;}
+.dialog__auto.on {background:#2e6d60;color:#fff4b7;}
+@media (prefers-reduced-motion: reduce) {
+  :host.cinematic .dialog__figure {transition:none;}
+  :host.cinematic .dialog__figure--talking qst-image-slot {animation:none!important;}
 }

@@ -559,6 +559,14 @@ export interface DialogueLine {
   offset_x?: number;
   /** über dem Boden, in % der normalen Figurenhöhe */
   offset_y?: number;
+  /** Vom Autor geschriebene Kurzcaption, nicht die gesprochene Zeile. */
+  subtitle?: string;
+  /** Kleine Bühnenreaktion passend zum vorhandenen Pose-Sprite, nur cinematic. */
+  motion?: 'still' | 'nod' | 'bright' | 'thoughtful';
+  /** Kamerafokus zwischen den Bühnenplätzen. */
+  transition?: 'cut' | 'fade' | 'slide';
+  /** Zusätzliche sichtbare Pause nach erfolgreich beendeter Stimme. */
+  linger_ms?: number;
 }
 
 /** Die aufgelöste Konfiguration eines `dialog`-Events (Abschnitt 5.1, inline). */
@@ -566,6 +574,9 @@ export interface DialogConfig {
   /** ersetzt das Hintergrundbild der Mission, solange dieser Dialog läuft */
   background?: string;
   lines: DialogueLine[];
+  presentation?: 'classic' | 'cinematic';
+  auto_advance?: boolean;
+  subtitles?: 'full' | 'brief' | 'hidden';
 }
 
 /** Eine Antwortmöglichkeit eines Quiz-Events (Abschnitt 5.3). */

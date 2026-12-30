@@ -17,6 +17,8 @@ interface NarrationSettings {
   readonly soundOn: boolean;
 }
 
+export type NarrationPlaybackEvent = 'started' | 'ended' | 'error' | 'blocked';
+
 export interface SpokenLine {
   readonly text: string;
   readonly audioUrl: string | undefined;
@@ -50,6 +52,7 @@ export class NarrationService {
   private pendingText: string | null = null;
   private pendingAudioUrl: string | undefined;
   private unlockListenerAttached = false;
+  private playbackListener: ((event: NarrationPlaybackEvent) => void) | undefined;
 
   /** Was seit Beginn der laufenden Aufgabe zu hören war, für das Lernprotokoll. */
   private wasReadAloud = false;
@@ -112,13 +115,15 @@ export class NarrationService {
     return this.mode() === 'listen' ? (simple ?? full) : full;
   }
 
-  speak(text: string, audioUrl?: string): void {
+  speak(text: string, audioUrl?: string, listener?: (event: NarrationPlaybackEvent) => void): void {
     this.stop();
 
     if (!this.soundOn()) {
+      listener?.('error');
       return;
     }
 
+    this.playbackListener = listener;
     this.currentLine.set({ text, audioUrl });
 
     if (audioUrl) {
@@ -151,6 +156,7 @@ export class NarrationService {
     const audio = this.currentAudio;
     this.currentAudio = null;
     this.currentUtterance = null;
+    this.playbackListener = undefined;
     this.currentLine.set(null);
     this.pendingText = null;
     this.pendingAudioUrl = undefined;
@@ -170,11 +176,12 @@ export class NarrationService {
 
     const text = this.pendingText;
     const audioUrl = this.pendingAudioUrl;
+    const listener = this.playbackListener;
     this.pendingText = null;
     this.pendingAudioUrl = undefined;
 
     if (text !== null) {
-      this.speak(text, audioUrl);
+      this.speak(text, audioUrl, listener);
     }
   }
 
@@ -190,9 +197,13 @@ export class NarrationService {
 
     const audio = new audioCtor(audioUrl);
     this.currentAudio = audio;
+    audio.addEventListener('playing', () => {
+      if (this.currentAudio === audio) this.playbackListener?.('started');
+    });
     audio.addEventListener('ended', () => {
       if (this.currentAudio === audio) {
         this.currentLine.set(null);
+        this.completePlayback('ended');
       }
     });
     audio.addEventListener('error', () => {
@@ -200,10 +211,11 @@ export class NarrationService {
         this.currentLine.set(null);
         this.hasAudioFailed = true;
         this.preview.report('media_missing', this.preview.assetOf(audioUrl));
+        this.completePlayback('error');
       }
     });
     audio.play().catch(() => {
-      if (this.currentAudio === audio) {
+      if (this.currentAudio === audio && this.currentLine() !== null) {
         this.markAutoplayBlocked(text, audioUrl);
       }
     });
@@ -222,14 +234,18 @@ export class NarrationService {
     utterance.lang = 'de-DE';
     utterance.voice = this.germanVoice(speechSynthesis);
     this.currentUtterance = utterance;
-    const finish = (): void => {
+    const finish = (event: NarrationPlaybackEvent): void => {
       if (this.currentUtterance === utterance) {
         this.currentUtterance = null;
         this.currentLine.set(null);
+        this.completePlayback(event);
       }
     };
-    utterance.addEventListener('end', finish);
-    utterance.addEventListener('error', finish);
+    utterance.addEventListener('start', () => {
+      if (this.currentUtterance === utterance) this.playbackListener?.('started');
+    });
+    utterance.addEventListener('end', () => finish('ended'));
+    utterance.addEventListener('error', () => finish('error'));
     if (speechSynthesis.paused) speechSynthesis.resume();
     speechSynthesis.speak(utterance);
 
@@ -249,11 +265,19 @@ export class NarrationService {
     );
   }
 
+  /** Actual natural end or failure, never stop/replacement. Listeners are one-shot. */
+  private completePlayback(event: NarrationPlaybackEvent): void {
+    const listener = this.playbackListener;
+    this.playbackListener = undefined;
+    listener?.(event);
+  }
+
   private markAutoplayBlocked(text: string, audioUrl?: string): void {
     this.currentLine.set(null);
     this.pendingText = text;
     this.pendingAudioUrl = audioUrl;
     this.autoplayBlocked.set(true);
+    this.playbackListener?.('blocked');
     this.attachUnlockListener();
   }
 

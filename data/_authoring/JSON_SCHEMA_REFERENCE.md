@@ -928,6 +928,9 @@ Sprechblase hängt fest an ihrem Platz — es gibt **keine** x/y-Koordinaten,
   "type": "dialog",
   "config": {
     "background": "string (optional, nur schema_version 2) — Hintergrundbild statt dem der Mission, solange dieser Dialog läuft",
+    "presentation": "classic | cinematic (V2, Standard classic)",
+    "auto_advance": "boolean (V2, Standard false) — automatisch nach erfolgreich beendeter Stimme",
+    "subtitles": "full | brief | hidden (V2, Standard full)",
     "lines": [
       {
         "position": "enum: left | right",
@@ -939,7 +942,11 @@ Sprechblase hängt fest an ihrem Platz — es gibt **keine** x/y-Koordinaten,
         "sprite_scale": "number (optional, nur schema_version 2) — Größe der Figur, 0.1 bis 1.5, Standard 1",
         "flip_x": "boolean (optional) — spiegelt nur das Figurenbild, Standard false",
         "offset_x": "number (optional) — zur Bühnenmitte in % der Bühnenbreite, -30 bis 30, Standard 0",
-        "offset_y": "number (optional) — schwebt über dem Boden, in % der normalen Figurenhöhe, 0 bis 80. Alle vier Werte gelten für spätere Zeilen derselben Figur (Seite und name) weiter"
+        "offset_y": "number (optional) — schwebt über dem Boden, in % der normalen Figurenhöhe, 0 bis 80. Alle vier Werte gelten für spätere Zeilen derselben Figur (Seite und name) weiter",
+        "subtitle": "string (V2, optional) — kurzer statischer Untertitel, maximal 280 Zeichen",
+        "motion": "still | nod | bright | thoughtful (V2, optional)",
+        "transition": "cut | fade | slide (V2, optional)",
+        "linger_ms": "integer 0–5000 (V2, optional) — Pause nach tatsächlichem Sprachende, Standard 450"
       }
     ]
   }
@@ -954,6 +961,24 @@ das Schema simpel hält.
 Zwei Figuren auf der Bühne: eine auf `left`, eine auf `right`. Eine dritte Figur
 „betritt" die Szene, indem eine folgende Zeile denselben Platz mit anderem
 Sprite/Name belegt — die vorherige Figur „verlässt" die Bühne damit implizit.
+
+**Cinematic (V2):** Sprechende Figur im Vordergrund, andere bereits eingeführt
+bzw. in der filmischen Zweierregie zunächst mit ihrer ersten Pose auf der Bühne.
+Die vorhandene freigestellte Pose wird über `sprite` je Zeile gewählt; `motion`
+ergänzt nur eine kleine Bühnenreaktion, keine künstliche Gesichtsanimation.
+`transition` wählt einen unmittelbaren Schnitt, einen Helligkeitsfokus oder
+leichtes Einrücken. Reduzierte Bewegung am Gerät hat Vorrang.
+
+`auto_advance: true` läuft nur bei tatsächlich erfolgreicher beendeter Stimme
+und aktivem Vorlesemodus. Erfundene Zeitdauern ersetzen kein Sprachende.
+Bei Lesemodus, stummgeschaltetem Ton, Fehler oder blockierter Wiedergabe
+bleibt der volle Text sichtbar und der Spieler entscheidet über Weiter.
+`subtitles: brief` nutzt `subtitle`, dann `text_simple`, dann den vollen Text;
+`hidden` blendet ihn nur bei bestätigter oder erfolgreich beendeter Stimme aus.
+Spieler können den vollen Text jederzeit anzeigen, Auto ein-/ausschalten,
+zurück, weiter, Wiedergabe pausieren bzw. starten und ausdrücklich überspringen.
+Das Pausenmenü und der Hintergrundtab halten Stimme/Automatik an. Der
+Spielstand bleibt beim bisherigen Zeilenindex und Eventabschluss.
 
 🟡 Mehr als zwei gleichzeitige Sprecher (z. B. Gruppenszenen) sind im MVP nicht
 vorgesehen. Falls nötig: hier nachtragen, sobald ein echter Bedarf auftaucht —

@@ -1,7 +1,10 @@
 @if (leftFigure(); as figure) {
   <div
     class="dialog__figure dialog__figure--left"
+    [class.dialog__figure--solo]="cinematic() && !rightFigure()"
     [class.dialog__figure--flipped]="figure.isFlipped"
+    [style]="figure.motion"
+    [attr.data-transition]="transition()"
     [class.dialog__figure--active]="!isSpeakingRight()"
     [class.dialog__figure--talking]="!isSpeakingRight() && isSpeaking()"
     [style.--figure-scale]="figure.scale"
@@ -14,7 +17,10 @@
 @if (rightFigure(); as figure) {
   <div
     class="dialog__figure dialog__figure--right"
+    [class.dialog__figure--solo]="cinematic() && !leftFigure()"
     [class.dialog__figure--flipped]="figure.isFlipped"
+    [style]="figure.motion"
+    [attr.data-transition]="transition()"
     [class.dialog__figure--active]="isSpeakingRight()"
     [class.dialog__figure--talking]="isSpeakingRight() && isSpeaking()"
     [style.--figure-scale]="figure.scale"
@@ -24,31 +30,71 @@
     <qst-image-slot [src]="figure.spriteUrl" [label]="figure.name" fit="contain" />
   </div>
 }
-<button type="button" class="dialog__advance" aria-label="Weiter" (click)="next()"></button>
+@if (!modernControls()) {
+  <button type="button" class="dialog__advance" aria-label="Weiter" (click)="next()"></button>
+}
 
-<div class="dialog__bubble" [class.dialog__bubble--right]="isSpeakingRight()" [style.--bubble-drop]="bubbleDrop()">
-  <div class="dialog__line" tabindex="0">
-    <span class="dialog__copy" aria-live="polite">
+@if (cinemaCaption()) {
+  <span class="visually-hidden" aria-live="polite">{{ speakerName() }}: {{ currentLine()?.text }}</span>
+  @if (subtitleMode() !== 'hidden') {
+    <div class="dialog__cinema-caption" tabindex="0">
       @for (step of [lineProgress().current]; track step) {
-        <span class="dialog__utterance">
-          <strong>{{ speakerName() }}</strong>
-          <span>{{ lineText() }}</span>
-        </span>
+        <div class="dialog__utterance">
+          <strong aria-hidden="true">{{ speakerName() }}</strong>
+          <p aria-hidden="true">{{ subtitleText() }}</p>
+        </div>
       }
-    </span>
-  </div>
-  @if (lineText(); as line) {
-    <qst-read-aloud-button [text]="line" [audioUrl]="audioUrl()" [replay]="true" />
+    </div>
   }
-</div>
+} @else {
+  <div class="dialog__bubble" [class.dialog__bubble--right]="isSpeakingRight()" [style.--bubble-drop]="bubbleDrop()">
+    <div class="dialog__line" tabindex="0">
+      <span class="dialog__copy" aria-live="polite">
+        @for (step of [lineProgress().current]; track step) {
+          <span class="dialog__utterance">
+            <strong>{{ speakerName() }}</strong>
+            <span>{{ lineText() }}</span>
+          </span>
+        }
+      </span>
+    </div>
+    @if (!modernControls()) {
+      @if (lineText(); as line) {
+        <qst-read-aloud-button [text]="line" [audioUrl]="audioUrl()" [replay]="true" />
+      }
+    }
+  </div>
+}
 
-<nav class="dialog__controls" aria-label="Gespräch">
-  <button type="button" class="dialog__nav" [disabled]="atStart()" (click)="previous()" aria-label="Vorherige Zeile">‹</button>
-  <span class="dialog__position" aria-live="off">
-    <span class="dialog__meter" aria-hidden="true">
-      <span [style.--line-progress]="lineProgress().current / lineProgress().total"></span>
+@if (modernControls()) {
+  <nav class="dialog__controls dialog__controls--cinema" aria-label="Gespräch steuern">
+    <button type="button" class="dialog__nav" [disabled]="atStart()" (click)="previous()" aria-label="Vorherige Zeile"><qst-icon name="previous"/></button>
+    <button type="button" class="dialog__nav" [disabled]="!narration.soundOn()"
+        [attr.aria-label]="wantsPause() ? 'Wiedergabe pausieren' : 'Wiedergabe starten oder fortsetzen'"
+        (pointerdown)="rememberPlaybackIntent()" (click)="togglePlayback()"><qst-icon [name]="wantsPause() ? 'pause' : 'sound'"/></button>
+    @if (config().subtitles !== undefined && config().subtitles !== 'full') {
+      <button type="button" class="dialog__nav" [attr.aria-pressed]="fullSubtitle()"
+          [attr.aria-label]="fullSubtitle() ? 'Gewählte Untertitel wiederherstellen' : 'Vollständigen Dialogtext einblenden'"
+          (click)="toggleSubtitle()">CC</button>
+    }
+    <button type="button" class="dialog__nav dialog__position dialog__auto" [class.on]="auto()"
+      [attr.aria-pressed]="auto()" [attr.aria-label]="'Automatisch weiter: '+(auto()?'ein':'aus')+'. Zeile '+lineProgress().current+' von '+lineProgress().total"
+      (click)="toggleAuto()">
+      <span class="dialog__meter" aria-hidden="true"><span [style.--line-progress]="lineProgress().current / lineProgress().total"></span></span>
+      <span aria-hidden="true">{{ lineProgress().current }}/{{ lineProgress().total }} · A</span>
+    </button>
+    <button type="button" class="dialog__nav dialog__nav--next" (click)="next()" [attr.aria-label]="atEnd() ? 'Gespräch abschließen' : 'Nächste Zeile'"><qst-icon name="next"/></button>
+    <button type="button" class="dialog__nav" (click)="skip()" aria-label="Gesamtes Gespräch überspringen">»</button>
+  </nav>
+} @else {
+  <nav class="dialog__controls" aria-label="Gespräch">
+    <button type="button" class="dialog__nav" [disabled]="atStart()" (click)="previous()" aria-label="Vorherige Zeile">‹</button>
+    <span class="dialog__position" aria-live="off">
+      <span class="dialog__meter" aria-hidden="true">
+        <span [style.--line-progress]="lineProgress().current / lineProgress().total"></span>
+      </span>
+      {{ lineProgress().current }} / {{ lineProgress().total }}
     </span>
-    {{ lineProgress().current }} / {{ lineProgress().total }}
-  </span>
-  <button type="button" class="dialog__nav dialog__nav--next" (click)="next()">{{ atEnd() ? 'Los!' : 'Weiter' }} <span aria-hidden="true">›</span></button>
-</nav>
+    <button type="button" class="dialog__nav dialog__nav--next" (click)="next()">{{ atEnd() ? 'Los!' : 'Weiter' }} <span aria-hidden="true">›</span></button>
+  </nav>
+}

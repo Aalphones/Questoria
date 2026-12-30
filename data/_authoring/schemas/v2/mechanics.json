@@ -1736,13 +1736,15 @@
     "dialog": {
       "since": 1,
       "placement": "inline",
-      "summary": "Figuren sprechen nacheinander auf zwei Plätzen, der Spieler blättert weiter.",
+      "summary": "Figuren sprechen nacheinander auf zwei Plätzen. Klassisch manuell oder V2 filmisch mit optionaler Voice-Automatik und sparsamen Untertiteln.",
       "combines": [
         "Liest gezogene und berechnete Werte im Text.",
         "Mit outputs liefert er completed."
       ],
       "notes": [
-        "Dynamischer Text und audio_path schließen sich aus."
+        "Dynamischer Text und audio_path schließen sich aus.",
+        "V2: presentation cinematic, auto_advance true und subtitles brief oder hidden; nach tatsächlichem erfolgreichen Sprachende geht es weiter. Bei Stumm, Lesemodus oder Audiofehler bleibt der ganze Dialogtext zugänglich und der Spieler steuert selbst.",
+        "Pose je Zeile aus vorhandenen Sprites; motion und transition bestimmen nur die Bühnenreaktion, nicht die Erkennung oder Medienreferenz."
       ],
       "examples": {
         "minimal": {

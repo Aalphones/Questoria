@@ -145,6 +145,22 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 80
+              },
+              "subtitle": {
+                "type": "string",
+                "maxLength": 280,
+                "pattern": "^[\\s\\S]{0,280}$"
+              },
+              "motion": {
+                "enum": ["still", "nod", "bright", "thoughtful"]
+              },
+              "transition": {
+                "enum": ["cut", "fade", "slide"]
+              },
+              "linger_ms": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 5000
               }
             },
             "required": [
@@ -159,6 +175,15 @@
         },
         "background": {
           "$ref": "#/$defs/relativeMedia"
+        },
+        "presentation": {
+          "enum": ["classic", "cinematic"]
+        },
+        "auto_advance": {
+          "type": "boolean"
+        },
+        "subtitles": {
+          "enum": ["full", "brief", "hidden"]
         }
       },
       "required": [
