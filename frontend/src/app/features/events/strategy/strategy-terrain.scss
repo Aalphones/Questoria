@@ -1,0 +1,15 @@
+.tile.terrain-water{background-color:#306e82;background-image:repeating-linear-gradient(15deg,#427f914d 0 2px,transparent 2px 9px);border-color:#b0d7d24f}
+.tile.terrain-rock{background-color:#777568;background-image:linear-gradient(140deg,#a4a3965c,#49493a52)}
+.tile[style*="url("]{background-size:cover;background-position:center}
+.tile.route-preview{box-shadow:inset 0 0 0 2px #c7f7a8;background-color:#94b66b}
+.tile.line-preview{box-shadow:inset 0 0 0 3px #e6d17b;background-color:#dbc46a75}
+.tile.line-invalid{box-shadow:inset 0 0 0 3px #e9a08c;background-color:#a86a5275}
+.entity.gate-open{box-shadow:inset 0 0 0 2px #bde897}
+.entity.gate-closed{box-shadow:inset 0 0 0 2px #dca284}
+.fort-state,.upper-badge{position:absolute;right:4%;top:0;padding:.1rem .25rem;background:#173d35ed;color:#f4df9c;border-radius:.3rem;z-index:5;font-weight:bold}
+.entity.upper-unit{z-index:9;filter:drop-shadow(0 5px 2px #14332899)}
+.layer-control.active,.formation-control.active,.line-controls button.active{background:#e8c66c;color:#153a30}
+.line-controls,.fort-controls{display:flex;align-items:center;gap:.3rem;flex-wrap:wrap;font-size:.8rem;padding:.3rem}
+.line-controls button,.fort-controls button,.formation-control{min-height:44px;padding:.3rem .6rem;border-radius:.5rem;background:#365d43;border:1px solid #9acc9c;color:#fcf1d0}
+.line-controls button:disabled,.fort-controls button:disabled{opacity:.55}
+.line-controls small{color:#ffd4b1}

@@ -60,6 +60,7 @@ final class StrategyRules
                 }
             }
         }
+        StrategyTerrainRules::check($config, $path, $units, $buildings, $resources);
         $occupied = [];
         foreach ($config['blocked'] as $i => $cell) {
             $rect = $area($cell);
@@ -86,6 +87,17 @@ final class StrategyRules
                 $rect = $area($item, $definition['width'] ?? 1, $definition['height'] ?? 1);
                 if (!$inside($rect) || array_any($occupied, static fn (array $r): bool => CityGrid::overlaps($rect, $r))) {
                     throw new DraftError('occupied', "$where/x", hint: 'Freie Grundfläche im Kartenraster wählen.');
+                }
+                if ($kind === 'starting_buildings') {
+                    for ($y = $rect['y']; $y < $rect['y'] + $rect['rows']; ++$y) {
+                        for ($x = $rect['x']; $x < $rect['x'] + $rect['columns']; ++$x) {
+                            if (!StrategyTerrainRules::buildGround($config, $item['type'], ['x' => $x, 'y' => $y])) {
+                                throw new DraftError('invalid_terrain', "$where/x");
+                            }
+                        }
+                    }
+                } elseif (!StrategyTerrainRules::unitGround($config, $item['type'], $item)) {
+                    throw new DraftError('invalid_terrain', "$where/x");
                 }
                 $occupied[] = $rect;
                 $enemy = $enemy || $item['side'] === 'enemy';

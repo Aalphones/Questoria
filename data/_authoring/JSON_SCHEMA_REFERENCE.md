@@ -2245,6 +2245,39 @@ Quellort und `wait_ticks` vor Abfahrt. `active` startet die Route automatisch;
 sonst kann Spieler sie aktivieren. Nur echte Ankunft schaltet nächsten Stopp
 frei. `track_production` aktiviert kumulative tatsächlich erzeugte Mengen.
 Beispiel `economy_lab` demonstriert Personaleinsatz, Markt, gestufte Versorgung.
+Optionales Modul `terrain`: `tiles` überschreibt die Standardoberfläche
+(Land, Höhe 0) pro Rasterfeld mit `surface` land/water/rock, `height` 0–9,
+optional `biome`, `buildable`, `tunnel` und eigener Rastergrafik
+`sprite_asset_id` (Rolle sprite). `blocked` bleibt ein harter Bodenblock.
+`movement` ordnet Einheitentypen (`unit`) die Profile land, water, air,
+underground zu; optional maximale Steigung (`max_slope`, Standard 1 für
+Land) und Belagerungsbonus gegen Gebäude (`siege_bonus`). Luft ignoriert
+statische Bodenhindernisse; Untergrund braucht Tunnelzellen. `passages`
+enthält bidirektionale Übergänge zwischen Zellen (`from`, `to`, optional
+`level` 0 oder 1) und erlaubte Profile. Zielzellen müssen tatsächlich
+begehbar sein. Normale Einheiten und Bodenwaren folgen unabhängig
+berechneten Wegen; Waren umgehen Einheiten und erkennen offene Tore und
+fertige Brücken, benutzen aber keine separaten Untergrund-/Oberseitenknoten.
+
+`fortifications` ordnet einfeldrigen Gebäudetypen (`building`) Rollen
+wall/gate/ramp/tower/bridge zu. `build_on` erlaubt ausdrücklich
+angegebene Oberflächen (Standard Land, Brücke Wasser). Ein geschlossenes
+Tor sperrt nur den Boden; Oberseiten begehbarer Befestigungen (Level 1)
+verbinden sich über fertige Rampen. Der Spieler schaltet Boden-/Oberseitenziel
+um. Die Karte zeichnet eine Mauerlinie aus Start, orthogonalem Eckpunkt und
+Ende; ein optionales Tor in der Mitte ersetzt ein Segment. Bestätigung bucht
+alle Kosten atomar oder keine. Tore lassen sich nicht auf einer eigenen
+stehenden Bodeneinheit bzw. einem Warenkurier schließen. `armor` reduziert
+Schaden, `repair` stellt pro bezahltem Befehl eine feste Menge (`amount`)
+bis Maximalgesundheit her. Türme können eine Waffe mit `damage`, `range`,
+`attack_ticks`, `projectile_ticks`, optional `crew_required` tragen.
+`collapse` bestimmt retreat (nächstes legal unbesetztes Bodenfeld) oder
+loss (Verlust eingeschlossener Einheit) bei Einsturz. Gruppen verteilen sich
+auf verschiedene erreichbare Nachbarziele und warten bei Engpässen; neue
+Wege werden pro Bewegung aus dem aktuellen Zustand berechnet. Befehle,
+Befestigungszustände und Ebene sind Teil der deterministischen Wiederholung.
+Das unveröffentlichte MCP-Beispiel `crossing_lab` zeigt alle Rollen.
+Ohne das Modul gilt der bisherige Bewegungs- und Bauvertrag unverändert.
 
 Für `card_duel` sind die neuen eigenständigen Profile `gwent`, `pokemon`,
 `lorcana` und `snap` vorgesehen (eigene Weltthemen und Medien, keine

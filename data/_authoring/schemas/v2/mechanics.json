@@ -9146,7 +9146,8 @@
         "Optional logistics: step_ticks 1–200 je Rasterfeld, max_carriers 1–12, starting_routes (0–12). Lokale storage je Gebäudetyp mit Kapazität pro Ware, recipe mit inputs, outputs, duration_ticks. Startbestand nur per starting_buildings.stock. Bestehende globale Ressourcen bleiben für Bau/Ausbildung/Forschung getrennt. Routen laden am Quelllager, reservieren Zielplatz; Wegblockade wartet und prüft erneut, Abbruch oder Zielverlust sendet Fracht zurück. goal delivery zählt tatsächlich am Ziel eingegangene Ware (destination, resource, amount).",
         "Lokale Träger mit carrier_sprite_asset_id, Gebäude mit sprite_asset_id, jeweils echte passende Weltmedien (sprite). logistics_lab verweist auf wiederverwendbare Nachtatelier-Medien; vor Veröffentlichung im Zielkontext kopieren und ggf. IDs ersetzen. Keine Pflicht für andere Strategieprofile.",
         "Optional civic: cycle_ticks, housing mit Gebäudetyp, Bewohnerkapazität und Bedarf je Einwohner, currency und begrenzte Marktangebote (import/export) mit lokalen Lagerwaren, Preis und Loskontingent. Ziel population zählt tatsächliche Einwohner. civic_lab kombiniert echte Lieferwege, Verkauf, Einkauf und Wachstum.",
-        "Optional economy: echte Arbeitskräfte, gestufter lokaler Bedarf, Dienste, Abgaben, Unterhalt, begrenzte Handelspartner mit Bestand/Kasse und Preisgrenzen. logistics.plans schrittweise Rundfahrt (reserve, wait_ticks), track_production erfasst fertiggestellte Mengen. economy_lab demonstriert den integrierten Aufbau."
+        "Optional economy: echte Arbeitskräfte, gestufter lokaler Bedarf, Dienste, Abgaben, Unterhalt, begrenzte Handelspartner mit Bestand/Kasse und Preisgrenzen. logistics.plans schrittweise Rundfahrt (reserve, wait_ticks), track_production erfasst fertiggestellte Mengen. economy_lab demonstriert den integrierten Aufbau.",
+        "Optional terrain: Rasteroberflächen, Höhe, Baugrund und Tunnel; Land/Wasser/Luft/Untergrund, bidirektionale passages. Fortifications je Gebäudetyp: Mauer, Tor, Rampe, Turm, Brücke; Mauerlinie atomar, Reparatur, optionale Turmbesatzung, getrennte begehbare Oberseiten. crossing_lab zeigt alle Bewegungsarten und die Brücke. Tordurchgang beeinflusst lokale Warenwege."
       ],
       "examples": {
         "harbour": {
@@ -10669,6 +10670,408 @@
                             "max_price": 7
                           }
                         ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "crossing_lab": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "strategy_simulation",
+                    "config": {
+                      "id": "crossing",
+                      "title": "Wacht am Übergang",
+                      "instruction": "Öffne das Tor, nutze den Aufgang und schütze die Wacht.",
+                      "columns": 10,
+                      "rows": 7,
+                      "duration_ticks": 1600,
+                      "blocked": [],
+                      "resources": [
+                        {
+                          "id": "stone",
+                          "label": "Stein",
+                          "initial": 50,
+                          "capacity": 100
+                        }
+                      ],
+                      "buildings": [
+                        {
+                          "id": "keep",
+                          "label": "Wacht",
+                          "width": 1,
+                          "height": 1,
+                          "health": 100,
+                          "build_ticks": 10,
+                          "costs": [
+                            {
+                              "resource_id": "stone",
+                              "amount": 20
+                            }
+                          ]
+                        },
+                        {
+                          "id": "wall",
+                          "label": "Mauer",
+                          "width": 1,
+                          "height": 1,
+                          "health": 30,
+                          "build_ticks": 10,
+                          "costs": [
+                            {
+                              "resource_id": "stone",
+                              "amount": 3
+                            }
+                          ]
+                        },
+                        {
+                          "id": "gate",
+                          "label": "Tor",
+                          "width": 1,
+                          "height": 1,
+                          "health": 36,
+                          "build_ticks": 10,
+                          "costs": [
+                            {
+                              "resource_id": "stone",
+                              "amount": 4
+                            }
+                          ]
+                        },
+                        {
+                          "id": "ramp",
+                          "label": "Aufgang",
+                          "width": 1,
+                          "height": 1,
+                          "health": 30,
+                          "build_ticks": 10,
+                          "costs": [
+                            {
+                              "resource_id": "stone",
+                              "amount": 2
+                            }
+                          ]
+                        },
+                        {
+                          "id": "tower",
+                          "label": "Turm",
+                          "width": 1,
+                          "height": 1,
+                          "health": 50,
+                          "build_ticks": 10,
+                          "costs": [
+                            {
+                              "resource_id": "stone",
+                              "amount": 8
+                            }
+                          ]
+                        },
+                        {
+                          "id": "bridge",
+                          "label": "Brücke",
+                          "width": 1,
+                          "height": 1,
+                          "health": 35,
+                          "build_ticks": 10,
+                          "costs": [
+                            {
+                              "resource_id": "stone",
+                              "amount": 5
+                            }
+                          ]
+                        }
+                      ],
+                      "units": [
+                        {
+                          "id": "guard",
+                          "label": "Hüter",
+                          "health": 25,
+                          "move_ticks": 4,
+                          "damage": 5,
+                          "range": 2,
+                          "attack_ticks": 12,
+                          "projectile_ticks": 4,
+                          "costs": [],
+                          "train_ticks": 20
+                        },
+                        {
+                          "id": "siege",
+                          "label": "Belagerer",
+                          "health": 25,
+                          "move_ticks": 4,
+                          "damage": 5,
+                          "range": 1,
+                          "attack_ticks": 12,
+                          "projectile_ticks": 4,
+                          "costs": [],
+                          "train_ticks": 20
+                        },
+                        {
+                          "id": "ship",
+                          "label": "Kahn",
+                          "health": 25,
+                          "move_ticks": 4,
+                          "damage": 2,
+                          "range": 2,
+                          "attack_ticks": 12,
+                          "projectile_ticks": 4,
+                          "costs": [],
+                          "train_ticks": 20
+                        },
+                        {
+                          "id": "scout",
+                          "label": "Flieger",
+                          "health": 25,
+                          "move_ticks": 4,
+                          "damage": 2,
+                          "range": 1,
+                          "attack_ticks": 12,
+                          "projectile_ticks": 4,
+                          "costs": [],
+                          "train_ticks": 20
+                        },
+                        {
+                          "id": "miner",
+                          "label": "Gräber",
+                          "health": 25,
+                          "move_ticks": 4,
+                          "damage": 1,
+                          "range": 1,
+                          "attack_ticks": 12,
+                          "projectile_ticks": 4,
+                          "costs": [],
+                          "train_ticks": 20
+                        }
+                      ],
+                      "starting_buildings": [
+                        {
+                          "id": "home",
+                          "type": "keep",
+                          "side": "player",
+                          "x": 0,
+                          "y": 2
+                        },
+                        {
+                          "id": "cross",
+                          "type": "bridge",
+                          "side": "player",
+                          "x": 4,
+                          "y": 3
+                        },
+                        {
+                          "id": "door",
+                          "type": "gate",
+                          "side": "player",
+                          "x": 5,
+                          "y": 3
+                        },
+                        {
+                          "id": "steps",
+                          "type": "ramp",
+                          "side": "player",
+                          "x": 5,
+                          "y": 2
+                        },
+                        {
+                          "id": "parapet",
+                          "type": "wall",
+                          "side": "player",
+                          "x": 6,
+                          "y": 2
+                        },
+                        {
+                          "id": "lookout",
+                          "type": "tower",
+                          "side": "player",
+                          "x": 7,
+                          "y": 2
+                        }
+                      ],
+                      "starting_units": [
+                        {
+                          "id": "hero",
+                          "type": "guard",
+                          "side": "player",
+                          "x": 3,
+                          "y": 3
+                        },
+                        {
+                          "id": "attacker",
+                          "type": "siege",
+                          "side": "enemy",
+                          "x": 8,
+                          "y": 3
+                        },
+                        {
+                          "id": "boat",
+                          "type": "ship",
+                          "side": "player",
+                          "x": 4,
+                          "y": 0
+                        },
+                        {
+                          "id": "air",
+                          "type": "scout",
+                          "side": "player",
+                          "x": 1,
+                          "y": 1
+                        },
+                        {
+                          "id": "dig",
+                          "type": "miner",
+                          "side": "player",
+                          "x": 1,
+                          "y": 6
+                        }
+                      ],
+                      "protect": "home",
+                      "goal": {
+                        "kind": "defeat"
+                      },
+                      "terrain": {
+                        "tiles": [
+                          {
+                            "x": 4,
+                            "y": 0,
+                            "surface": "water",
+                            "height": 0
+                          },
+                          {
+                            "x": 4,
+                            "y": 1,
+                            "surface": "water",
+                            "height": 0
+                          },
+                          {
+                            "x": 4,
+                            "y": 2,
+                            "surface": "water",
+                            "height": 0
+                          },
+                          {
+                            "x": 4,
+                            "y": 3,
+                            "surface": "water",
+                            "height": 0
+                          },
+                          {
+                            "x": 4,
+                            "y": 4,
+                            "surface": "water",
+                            "height": 0
+                          },
+                          {
+                            "x": 4,
+                            "y": 5,
+                            "surface": "water",
+                            "height": 0
+                          },
+                          {
+                            "x": 4,
+                            "y": 6,
+                            "surface": "water",
+                            "height": 0
+                          },
+                          {
+                            "x": 1,
+                            "y": 6,
+                            "surface": "land",
+                            "height": 0,
+                            "tunnel": true
+                          },
+                          {
+                            "x": 3,
+                            "y": 6,
+                            "surface": "land",
+                            "height": 0,
+                            "tunnel": true
+                          }
+                        ],
+                        "movement": [
+                          {
+                            "unit": "siege",
+                            "kind": "land",
+                            "siege_bonus": 7
+                          },
+                          {
+                            "unit": "ship",
+                            "kind": "water"
+                          },
+                          {
+                            "unit": "scout",
+                            "kind": "air"
+                          },
+                          {
+                            "unit": "miner",
+                            "kind": "underground"
+                          }
+                        ],
+                        "fortifications": [
+                          {
+                            "building": "wall",
+                            "kind": "wall",
+                            "armor": 2,
+                            "repair": {
+                              "amount": 8,
+                              "costs": [
+                                {
+                                  "resource_id": "stone",
+                                  "amount": 1
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "building": "gate",
+                            "kind": "gate"
+                          },
+                          {
+                            "building": "ramp",
+                            "kind": "ramp"
+                          },
+                          {
+                            "building": "tower",
+                            "kind": "tower",
+                            "weapon": {
+                              "damage": 4,
+                              "range": 3,
+                              "attack_ticks": 12,
+                              "projectile_ticks": 4,
+                              "crew_required": true
+                            }
+                          },
+                          {
+                            "building": "bridge",
+                            "kind": "bridge"
+                          }
+                        ],
+                        "passages": [
+                          {
+                            "from": {
+                              "x": 1,
+                              "y": 6
+                            },
+                            "to": {
+                              "x": 3,
+                              "y": 6
+                            },
+                            "profiles": [
+                              "underground"
+                            ]
+                          }
+                        ],
+                        "collapse": "retreat"
                       }
                     }
                   }

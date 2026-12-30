@@ -1,12 +1,14 @@
+import { terrainApproach, type NavCell } from '../../../services/strategy-core/terrain';
 import { command, type StrategyConfig, type StrategyState, type Structure, type Troop } from '../../../services/strategy-core/simulation';
 import type { Cell } from '../../../services/strategy-core/grid';
 
 /** A tapped opponent becomes a normal, replayable Move to a legal firing
  * position. Combat still follows the authoritative automatic target rules. */
-export function approachTarget(config:StrategyConfig,state:StrategyState,troop:Troop,target:Troop|Structure):Cell|null {
+export function approachTarget(config:StrategyConfig,state:StrategyState,troop:Troop,target:Troop|Structure):NavCell|null {
   if(troop.side!=='player' || target.side===troop.side)return null;
   const unit=config.units.find(u=>u.id===troop.type);
   if(!unit)return null;
+  if(config.terrain){const path=terrainApproach(config,state,troop,target,unit.range);return path===null?null:path.at(-1)??{x:troop.x,y:troop.y,level:troop.level??0};}
   const building='ready' in target?config.buildings.find(b=>b.id===target.type):undefined;
   const width=building?.width??1,height=building?.height??1;
   const range=unit.range;

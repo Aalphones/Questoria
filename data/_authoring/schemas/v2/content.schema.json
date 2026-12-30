@@ -20001,6 +20001,7 @@
     "strategy_simulation_config": {
       "type": "object",
       "properties": {
+        "terrain": { "$ref": "#/$defs/strategy_terrain_config" },
         "id": {
           "type": "string",
           "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
@@ -22603,6 +22604,313 @@
         "garage_id",
         "track",
         "goal"
+      ],
+      "additionalProperties": false
+    },
+    "strategy_terrain_config": {
+      "type": "object",
+      "properties": {
+        "tiles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 19
+              },
+              "y": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 19
+              },
+              "surface": {
+                "enum": [
+                  "land",
+                  "water",
+                  "rock"
+                ]
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9
+              },
+              "biome": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "buildable": {
+                "type": "boolean"
+              },
+              "tunnel": {
+                "type": "boolean"
+              },
+              "sprite_asset_id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\\.(png|webp|jpe?g|avif)$"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "surface",
+              "height"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 400
+        },
+        "movement": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "unit": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+              },
+              "kind": {
+                "enum": [
+                  "land",
+                  "water",
+                  "air",
+                  "underground"
+                ]
+              },
+              "max_slope": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9
+              },
+              "siege_bonus": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 900
+              }
+            },
+            "required": [
+              "unit",
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 12
+        },
+        "fortifications": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "building": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+              },
+              "kind": {
+                "enum": [
+                  "wall",
+                  "gate",
+                  "ramp",
+                  "tower",
+                  "bridge"
+                ]
+              },
+              "build_on": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "land",
+                    "water",
+                    "rock"
+                  ]
+                },
+                "minItems": 1,
+                "maxItems": 3
+              },
+              "armor": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 999
+              },
+              "repair": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000
+                  },
+                  "costs": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "resource_id": {
+                          "type": "string",
+                          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                        },
+                        "amount": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100000
+                        }
+                      },
+                      "required": [
+                        "resource_id",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 0,
+                    "maxItems": 6
+                  }
+                },
+                "required": [
+                  "amount",
+                  "costs"
+                ],
+                "additionalProperties": false
+              },
+              "weapon": {
+                "type": "object",
+                "properties": {
+                  "damage": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000
+                  },
+                  "range": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 8
+                  },
+                  "attack_ticks": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200
+                  },
+                  "projectile_ticks": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  },
+                  "crew_required": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "damage",
+                  "range",
+                  "attack_ticks",
+                  "projectile_ticks"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "building",
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 12
+        },
+        "passages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 19
+                  },
+                  "y": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 19
+                  },
+                  "level": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "additionalProperties": false
+              },
+              "to": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 19
+                  },
+                  "y": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 19
+                  },
+                  "level": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "additionalProperties": false
+              },
+              "profiles": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "land",
+                    "water",
+                    "air",
+                    "underground"
+                  ]
+                },
+                "minItems": 1,
+                "maxItems": 4
+              }
+            },
+            "required": [
+              "from",
+              "to",
+              "profiles"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "collapse": {
+          "enum": [
+            "retreat",
+            "loss"
+          ]
+        }
+      },
+      "required": [
+        "tiles",
+        "movement",
+        "fortifications",
+        "collapse"
       ],
       "additionalProperties": false
     }

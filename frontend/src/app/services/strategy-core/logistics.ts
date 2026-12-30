@@ -1,4 +1,4 @@
-import {scenarioCellBlocked} from './scenario';
+import { terrainCarrierPassable, scenarioCellBlocked } from './terrain';
 import {prepareRecipe, remainingCapacity} from './economic-primitives';
 import {canWork, carrierCapacity, economyWorkStatus} from './economy';
 import type { Material } from '../../models/economy.types';
@@ -124,7 +124,9 @@ export function logisticsCommand(c:StrategyConfig,s:StrategyState,cmd:LogisticsC
   return {ok:true,logistics:l};
 }
 function passable(c:StrategyConfig,s:StrategyState,p:Cell):boolean{
-  return p.x>=0&&p.x<c.columns&&p.y>=0&&p.y<c.rows&&!c.blocked.some(b=>b.x===p.x&&b.y===p.y)&&!scenarioCellBlocked(s,p)&&!s.structures.some(b=>contains(area(c,b),p));
+  if(scenarioCellBlocked(s,p))return false;
+  if(c.terrain)return terrainCarrierPassable(c,s,p);
+  return p.x>=0&&p.x<c.columns&&p.y>=0&&p.y<c.rows&&!c.blocked.some(b=>b.x===p.x&&b.y===p.y)&&!s.structures.some(b=>contains(area(c,b),p));
 }
 function borders(c:StrategyConfig,s:StrategyState,b:Structure):Cell[]{
   const a=area(c,b),points:Cell[]=[];
