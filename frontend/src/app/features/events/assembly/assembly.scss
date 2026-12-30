@@ -115,3 +115,14 @@ button:disabled { cursor: default; }
 .tray-shell .tray{flex:1;background:transparent;border:0;}
 .rail-scroll{min-width:44px;min-height:44px;padding:0;flex:none;}
 @media(orientation:portrait),(max-width:680px){.tray-shell{flex-direction:row;align-items:center;}.tray-shell .tray{min-width:0;}}
+
+.workspace {display:flex;flex-direction:column;}
+.build-area,.segment-row {flex:1;min-height:0;}
+.tools:empty {display:none;}
+.compact-sequence .build-area {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;}
+.compact-sequence .scroll-board {width:min(100%,calc((100cqh - 4.5rem)*var(--board-ratio)));background:transparent;box-shadow:none;}
+.compact-sequence .board {background:transparent;box-shadow:none;}
+.compact-sequence .tray-shell {flex-direction:row;align-items:center;}
+.compact-sequence .tray {display:flex;flex-wrap:nowrap;overflow-x:auto;min-width:0;height:4.2rem;align-items:center;}
+.compact-sequence .piece {flex:0 0 3.8rem;width:3.8rem;height:3.8rem;font-size:clamp(1rem,3cqw,2rem);}
+.compact-sequence .placed,.compact-sequence .slot {font-size:clamp(1rem,4cqw,2.4rem);}

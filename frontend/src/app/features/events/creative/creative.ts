@@ -184,6 +184,8 @@ export class Creative implements OnInit {
         this.config().regions?.some(r => r.id === id) && this.config().palette.some(c => c.id === color)));
       this.setArt({ ...this.art(), fills });
       this.mixed.set(this.value());
+      const valid = this.config().mode === "mix" ? this.mixed() === this.config().mix_target : filledCorrectly(this.config(),this.art());
+      if(valid) this.check();
     }
   }
 
@@ -261,7 +263,10 @@ export class Creative implements OnInit {
     this.value.set(result);
     this.notice.set(null);
     this.sound.play('collect');pulseHaptic(12);
-    if (this.scored() && this.config().mode === 'mix' && result !== this.config().mix_target) this.retries.update(n => n + 1);
+    if (this.scored() && this.config().mode === 'mix') {
+      if(result === this.config().mix_target) this.check();
+      else {this.retries.update(n => n + 1);this.notice.set('Probiere zwei andere Farben.');}
+    }
     // Keep the result visible. Return to the picture explicitly with the new pigment.
   }
   protected useMixedColor(): void {
@@ -280,6 +285,7 @@ export class Creative implements OnInit {
   protected fill(id: string): void {
     if (this.pointer.active||this.readOnly()) return;
     this.change({ ...this.art(), fills: { ...this.art().fills, [id]: this.color() } });
+    if(this.scored() && this.config().regions?.every(r => Object.hasOwn(this.art().fills,r.id))) this.check();
   }
   protected keyboard(event: KeyboardEvent): void {
     if (event.target !== event.currentTarget) return;
@@ -501,7 +507,7 @@ export class Creative implements OnInit {
     if (!this.scored() || this.readOnly() || (this.config().mode === 'mix' && this.ingredients().length)) return;
     const ok = this.config().mode === 'mix' ? this.mixed() === this.config().mix_target :
       filledCorrectly(this.config(), this.art());
-    if (ok) { this.notice.set('Geschafft!'); this.solved.set(true); }
+    if (ok) { this.notice.set('Geschafft!'); this.solved.set(true); this.sound.play('gate_right');pulseHaptic(24); }
     else { this.notice.set('Schau noch einmal auf die Hinweise.'); this.retries.update(n => n + 1); }
   }
   protected hint(): void {

@@ -12,7 +12,7 @@ import { PointerInput, inRect, touchSlop } from './pointer-input';
 import { lifted, scrollRail } from './palette-drag';
 import { BoardNavigation } from './board-navigation';
 import { TaskCard } from '../../../ui/task-card/task-card';
-import { BoardConfig, BoardPart, BoardSlot, Placement, arrangementAnswer, assemblyResult, availableCount, checkBoard, cropClip, initialState, restoredBoard, projectDefinition, assemblyProjectBytes, MAX_ASSEMBLY_PROJECT_BYTES, MAX_ASSEMBLY_RESULT_BYTES, MAX_ASSEMBLY_PROJECTS,
+import { BoardConfig, BoardPart, BoardSlot, Placement, arrangementAnswer, assemblyResult, availableCount, automaticBoard, completedBoard, fullBoard, cropClip, initialState, restoredBoard, projectDefinition, assemblyProjectBytes, MAX_ASSEMBLY_PROJECT_BYTES, MAX_ASSEMBLY_RESULT_BYTES, MAX_ASSEMBLY_PROJECTS,
   isAvailable, isSequence, matches, metricValue, nearestSlot, rearrangePlacement, clampFreePlacement, parentOf, partsFor, removeTree, slotPosition, slotsFor } from './assembly.rules';
 
 /** Embedded product workbench uses the same board without claiming the episode cursor. */
@@ -82,7 +82,10 @@ export class Assembly {
   protected mayStore = false;
   protected readonly storageBlocked = signal(false);
   protected readonly zoom = signal(1);
-  protected readonly moreTools=signal(false);
+  protected readonly automatic = computed(() => automaticBoard(this.config(),this.embedded));
+  private lastWrong = "";
+  protected readonly compactSequence = computed(() => this.config().mode === "sequence" && this.partList().every(p => !p.image && !p.crop) && this.slotList().every(s => Math.abs((s.y ?? .5)-.5)<.2));
+  protected readonly displayRatio = computed(() => this.compactSequence() ? Math.max(this.config().ratio ?? 1.6,2.8) : this.config().ratio ?? 1.6);
   protected readonly activePart = computed(() => this.partList().find(part => part.id === this.selected()));
   protected readonly metrics = computed(() => (this.config().metrics ?? []).map(metric => ({
     label: metric.label, value: metricValue(metric, this.partList(), this.placed()), unit: metric.unit,
@@ -129,6 +132,16 @@ export class Assembly {
         }
         this.assistance.set(config.assistance ?? (config.mode === 'free_mount' ? 'none' : 'full'));
         this.serial = this.placed().length;
+      });
+    });
+    effect(() => {
+      const config=this.config(), placed=this.placed(), cuts=this.cuts();
+      if(!this.started() || this.done() || !this.automatic() || this.pause.isOpen()) return;
+      untracked(() => {
+        if (completedBoard(config,placed,cuts)) { this.check(); return; }
+        const complete=config.mode === "segment" ? cuts.length>0 && cuts.length>=Math.max(...(config.cuts ?? []).map(c=>c.length)) : this.requiredSlots().length>0 && fullBoard(config,placed);
+        const signature=JSON.stringify([placed.map(p=>[p.part,p.slot,p.angle]),cuts]);
+        if(complete && signature!==this.lastWrong){this.lastWrong=signature;this.attempts.update(n=>n+1);this.notice.set("Fast! Ordne noch etwas um.");}
       });
     });
     const navigation = new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement);
@@ -203,9 +216,7 @@ export class Assembly {
     this.lastInserted.set(id);
     this.notice.set(null);
     this.sound.play('collect');pulseHaptic(12);
-    const config=this.config();
-    if (['grid','contour','free_mount'].includes(config.mode) &&
-      this.requiredSlots().length===this.slotList().length && checkBoard(config,this.placed())) this.check();
+
   }
   protected usePlaced(placement: Placement,event?:MouseEvent): void {
     const slot = this.slotList().find(s => s.id === placement.slot);
@@ -403,8 +414,7 @@ export class Assembly {
   }
   protected check(): void {
     if (this.done()) return;
-    const correct = this.segment() ? this.config().cuts?.some(row => row.length === this.cuts().length &&
-      row.every((cut,i) => cut === this.cuts()[i])) : checkBoard(this.config(),this.placed());
+    const correct = completedBoard(this.config(),this.placed(),this.cuts());
     if (!correct) {
       this.attempts.update(n => n+1); this.notice.set('Noch nicht ganz richtig. Du kannst ändern und erneut prüfen.');
       return;
@@ -413,6 +423,7 @@ export class Assembly {
     this.done.set(true); this.notice.set(this.config().success ?? 'Geschafft!');
     this.narration.speak(this.config().success ?? 'Geschafft!',this.audio(this.config().audio_path));
     this.sound.play('gate_right');pulseHaptic(24);
+    if (this.embedded) this.finish();
   }
   protected saveDraft(): void {
     if(this.embedded&&!this.done()){this.embeddedDraft.emit(assemblyResult(this.config(),this.placed()));return;}
@@ -438,7 +449,7 @@ export class Assembly {
   }
   protected continueWithoutProject(): void {
     if (!this.storageBlocked()) return;
-    if (!this.config().allow_incomplete && !checkBoard(this.config(),this.placed())) {
+    if (!this.config().allow_incomplete && !completedBoard(this.config(),this.placed(),this.cuts())) {
       this.notice.set('Prüfe zuerst die neue Zusammenstellung.');
       this.storageBlocked.set(false); return;
     }

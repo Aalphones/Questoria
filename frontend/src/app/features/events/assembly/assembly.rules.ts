@@ -374,3 +374,16 @@ export function projectDefinition(result: string): { definitionId: string; defin
     return { definitionId:value['definition_id'], definitionRevision:Number(value['definition_revision']) };
   } catch { return undefined; }
 }
+
+/** Open-ended projects and embedded editors require an intentional submit. */
+export function automaticBoard(config: BoardConfig, embedded = false): boolean {
+  if (embedded || config.allow_incomplete || config.mode === 'free_design') return false;
+  if (config.mode === 'segment') return !!config.cuts?.length;
+  return slotsFor(config).some(s => s.required !== false) || !!config.solutions?.length ||
+    !!config.metrics?.some(m => m.min !== undefined || m.max !== undefined);
+}
+
+export function completedBoard(config: BoardConfig, placed: readonly Placement[], cuts: readonly number[]): boolean {
+  return config.mode === 'segment' ? !!config.cuts?.some(row => row.length === cuts.length &&
+    row.every((cut,i) => cut === cuts[i])) : checkBoard(config, placed);
+}

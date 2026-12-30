@@ -1,5 +1,5 @@
 import { learningHaptic } from '../learning-haptic';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, signal } from '@angular/core';
 import { EventContext } from '../../../models/event-runtime.types';
 import { GameSound } from '../../../services/game-sound.service';
 import { ContentService } from '../../../services/content.service';
@@ -141,6 +141,7 @@ export class MathWorkbench {
       mathValues: this.saved, mathUndo: this.previous, mathFirst: this.firstAnswer,
       mathMistakes: this.mistakes, mathSolved: this.solved,
     });
+    afterNextRender(() => this.completeIfCorrect());
   }
 
   private initial(): readonly number[] {
@@ -169,6 +170,7 @@ export class MathWorkbench {
     if (record) this.previous.update(history => [...history.slice(-9), this.values()]);
     this.saved.set(next);
     this.notice.set(null);
+    this.completeIfCorrect();
     return true;
   }
 
@@ -179,6 +181,7 @@ export class MathWorkbench {
     this.saved.set(history[history.length - 1]);
     this.previous.set(history.slice(0, -1));
     this.notice.set(null);
+    this.completeIfCorrect();
   }
 
   protected reset(): void {
@@ -337,6 +340,7 @@ export class MathWorkbench {
       }
     }
     this.endPaint();
+    if(event.type==="pointerup")this.completeIfCorrect();
   }
   private endPaint():void {
     const pointer=this.gridPointer,source=this.gridSource;
@@ -445,7 +449,7 @@ export class MathWorkbench {
     this.sliderActive=true;this.instrumentSource=event.currentTarget as HTMLElement;
     // Keep the browser's native capture of the slider thumb.
   }
-  protected sliderChanged():void { if(this.sliderActive)this.endInstrument(); }
+  protected sliderChanged():void { if(this.sliderActive)this.endInstrument();this.completeIfCorrect(); }
   protected slide(event: Event): void {
     const inputElement = event.target as HTMLInputElement;
     this.setAmount(inputElement.valueAsNumber);
@@ -487,15 +491,16 @@ export class MathWorkbench {
   }
   protected dialRelease(event:PointerEvent):void{
     if(this.activePointer!==event.pointerId)return;
-    this.dialMove(event);this.endInstrument();
+    this.dialMove(event);this.endInstrument();this.completeIfCorrect();
   }
   protected scaleRelease(event:PointerEvent,vertical:boolean):void{
     if(this.activePointer!==event.pointerId)return;
-    this.scaleMove(event,vertical);this.endInstrument();
+    this.scaleMove(event,vertical);this.endInstrument();this.completeIfCorrect();
   }
   protected dialEnd(event:PointerEvent):void{
     if(this.activePointer!==event.pointerId)return;
     this.endInstrument();
+    if(event.type==="pointerup")this.completeIfCorrect();
   }
   private endInstrument():void{
     const source=this.instrumentSource,pointer=this.activePointer;
@@ -536,25 +541,24 @@ export class MathWorkbench {
 
   protected confirm(): void {
     if (this.solved()||this.gestureBusy) return;
-    const config = this.config(), values = this.values();
+    const config = this.config();
     if (config.free_play) {
       this.solved.set(true);
       this.notice.set('Gut ausprobiert!');
       this.sound.play('collect');
       return;
     }
-    if (this.firstAnswer() === null) this.firstAnswer.set(isInstrument(config) ? [this.amount()] : values);
-    const correct = isQuantity(config) ? quantitySolved(config, values) :
-      isGrid(config) ? gridSolved(config, values) : instrumentSolved(config, this.amount());
-    if (correct) {
-      this.solved.set(true);
-      this.notice.set('Das stimmt!');
-      this.sound.play('gate_right');this.haptic(24);
-    } else {
-      this.mistakes.update(count => count + 1);
-      this.notice.set('Noch nicht ganz. Du kannst alles weiter verändern.');
-      this.sound.play('gate_wrong');this.haptic(12);
-    }
+  }
+
+  private completeIfCorrect(): void {
+    if(this.solved() || this.gestureBusy || this.config().free_play) return;
+    const config=this.config(), values=this.values();
+    const correct=isQuantity(config) ? quantitySolved(config,values) :
+      isGrid(config) ? gridSolved(config,values) : instrumentSolved(config,this.amount());
+    if (!correct) return;
+    if(this.firstAnswer()===null) this.firstAnswer.set(isInstrument(config)?[this.amount()]:values);
+    this.solved.set(true);this.notice.set('Das stimmt!');
+    this.sound.play('gate_right');this.haptic(24);
   }
 
   protected finish(): void {

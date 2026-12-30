@@ -76,3 +76,8 @@ button[aria-pressed='true'],.selected{border-color:var(--look-primary);box-shado
 .reserve{display:flex;align-items:center;gap:.3rem;}
 .reserve.drop-hover,.cell.drop-hover{outline:3px dashed var(--look-primary);outline-offset:-3px;}
 .quantity.drop-ready,.reserve.drop-ready{border-color:var(--look-primary);}
+
+.workbench {height:100%;min-height:0;}
+.quantity h3 button {font:inherit;width:100%;min-height:44px;background:transparent;border:0;}
+.quantity h3 button[aria-pressed=true] {outline:2px solid currentColor;border-radius:.4rem;}
+.instrument-controls input[type=range] {width:100%;}

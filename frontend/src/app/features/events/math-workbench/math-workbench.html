@@ -1,5 +1,18 @@
-<qst-task-card [tag]="tag()" [question]="questionText()" [questionAudioUrl]="questionAudioUrl()"
+<qst-task-card [tag]="tag()" [fill]="true" [autoAdvance]="true" [question]="questionText()" [questionAudioUrl]="questionAudioUrl()"
   [solved]="solved()" [notice]="notice()" (next)="finish()">
+  @if (!solved()) {
+    <details task-card-options class="qst-mechanic-options"><summary aria-label="Optionen">⚙</summary><div class="qst-mechanic-options__panel">
+      <button type="button" [disabled]="!canUndo()" (click)="undo()">Rückgängig</button>
+      <button type="button" (click)="reset()">Neu beginnen</button>
+      @if (config().hint) { <button type="button" (click)="hint()">Tipp</button> }
+      @if (quantity() || tool()?.denominations?.length) { <button type="button" [attr.aria-pressed]="tapOnly()" (click)="toggleTapOnly()">{{ tapOnly() ? 'Ziehen' : 'Tippen' }}</button> }
+      @if (grid()) {
+        <button type="button" [disabled]="zoom() <= 100" (click)="changeZoom(-25)">Zoom −</button>
+        <button type="button" [disabled]="zoom() >= 175" (click)="changeZoom(25)">Zoom +</button>
+        <button type="button" [attr.aria-pressed]="gridPan()" (click)="toggleGridPan()">{{ gridPan() ? 'Raster bemalen' : 'Raster verschieben' }}</button>
+      }
+    </div></details>
+  }
   <div class="workbench" [class.tap-only]="tapOnly()" [class.quantity-mode]="quantity()" [class.grid-mode]="grid()" [class.instrument-mode]="tool()">
     @if (quantity(); as q) {
       <div class="workbench-meter" role="status">
@@ -9,12 +22,11 @@
             [attr.aria-label]="'Vorrat ' + quantityText(reserve() ?? 0) + ', Stück wählen oder zurücklegen'"><span class="dot" aria-hidden="true">●</span> <span data-drag-hide>{{ quantityText(reserve() ?? 0) }}</span></button>
         }
         @if (q.show_values !== false) { <span>Gesamt {{ quantityText(groupTotal()) }}</span> }
-        <button type="button" [attr.aria-pressed]="tapOnly()" (click)="toggleTapOnly()">{{ tapOnly() ? '↔ Ziehen' : '☝ Tippen' }}</button>
       </div>
       <div class="groups">
         @for (group of q.groups; track $index; let i = $index) {
           <section class="quantity" [attr.data-quantity-group]="i" [class.selected]="selectedGroup() === i" [class.drop-hover]="carrying()?.target === i && carrying()?.source !== i" [class.drop-ready]="dropReady(i)">
-            <h3>{{ group.label }} @if (q.show_values !== false) { <span>{{ values()[i] }}</span> }</h3>
+            <h3>@if (q.groups.length > 1) { <button type="button" [disabled]="solved()" [attr.aria-pressed]="selectedGroup() === i" (click)="chooseGroup(i)">{{ group.label }} @if(q.show_values !== false){ <span>{{ values()[i] }}</span> }</button> } @else { {{ group.label }} @if (q.show_values !== false) { <span>{{ values()[i] }}</span> } }</h3>
             <div class="tokens" [style.grid-template-columns]="'repeat(' + (group.columns ?? 5) + ', minmax(2.75rem, 1fr))'">
               @for (slot of indexes(group.capacity); track slot) {
                 <button class="token" type="button" [class.filled]="slot < values()[i]"
@@ -29,16 +41,7 @@
               }
             </div>
             @if ((group.weight ?? 1) !== (q.weight_scale ?? 1)) { <small>1 Stück = {{ quantityText(group.weight ?? 1) }}</small> }
-            <div class="controls">
-              <button type="button" [disabled]="solved() || values()[i] === 0" (click)="adjustGroup(i, -1)" [attr.aria-label]="group.label + ': eines entfernen'">−</button>
-              <button type="button" [disabled]="solved() || values()[i] >= group.capacity" (click)="adjustGroup(i, 1)" [attr.aria-label]="group.label + ': eines hinzufügen'">+</button>
-              @if (q.groups.length > 1) {
-                <button type="button" [disabled]="solved() || (selectedGroup() === null && values()[i] === 0)"
-                  [attr.aria-pressed]="selectedGroup() === i" [attr.aria-label]="selectedGroup() === i ? 'Verschieben abbrechen' : selectedGroup() !== null ? 'Hierhin verschieben' : 'Stücke verschieben'" (click)="chooseGroup(i)">
-                  {{ selectedGroup() === i ? '✕' : selectedGroup() !== null ? '↓ Hierhin' : '↔' }}
-                </button>
-              }
-            </div>
+
           </section>
         }
       </div>
@@ -48,9 +51,6 @@
         <div class="workbench-meter" role="status">
           <span aria-label="Belegte Felder">▦ {{ filledCount() }}/{{ g.cells.length }}</span>
           <span class="visually-hidden">Stein wählen, dann Raster antippen oder darüberstreichen.</span>
-          <button type="button" [disabled]="zoom() <= 100" (click)="changeZoom(-25)" aria-label="Raster verkleinern">−</button>
-          <button type="button" [disabled]="zoom() >= 175" (click)="changeZoom(25)" aria-label="Raster vergrößern">+</button>
-          <button type="button" [attr.aria-pressed]="gridPan()" [attr.aria-label]="gridPan() ? 'Raster bemalen' : 'Raster verschieben'" (click)="toggleGridPan()">{{ gridPan() ? '✎' : '✋' }}</button>
         </div>
         <div class="palette" aria-label="Steine auswählen">
           @for (option of g.palette; track $index) {
@@ -179,13 +179,10 @@
       @if (t.show_values !== false && t.instrument !== 'cash' && t.instrument !== 'balance') { <output class="readout" role="status">{{ format(amount()) }}</output> }
       @if (t.instrument !== 'clock' && t.instrument !== 'calendar' && !t.denominations?.length) {
         <div class="controls instrument-controls">
-          <button type="button" [disabled]="solved() || amount() === t.min" (click)="setAmount(amount() - t.increment)">−</button>
           <input type="range" [min]="t.min" [max]="t.max" [step]="t.increment" [value]="amount()" [disabled]="solved()" aria-label="Messwert" (pointerdown)="sliderDown($event)" (pointerup)="dialEnd($event)" (pointercancel)="dialEnd($event)" (lostpointercapture)="dialEnd($event)" (input)="slide($event)" (change)="sliderChanged()" />
-          <button type="button" [disabled]="solved() || amount() === t.max" (click)="setAmount(amount() + t.increment)">+</button>
         </div>
       }
       @if (t.denominations?.length) {
-        <div class="controls"><button type="button" [attr.aria-pressed]="tapOnly()" (click)="toggleTapOnly()">{{ tapOnly() ? '↔ Ziehen' : '☝ Tippen' }}</button></div>
         <div class="palette">
           @for (piece of t.denominations; track $index) {
             <div class="piece">
@@ -207,12 +204,5 @@
       </div>
     }
   </div>
-  @if (!solved()) {
-    <div task-card-action class="actions">
-      <button type="button" [disabled]="!canUndo()" (click)="undo()" aria-label="Rückgängig" title="Rückgängig">↶</button>
-      <button type="button" (click)="reset()" aria-label="Neu beginnen" title="Neu beginnen">↺</button>
-      @if (config().hint) { <button type="button" (click)="hint()" aria-label="Tipp" title="Tipp">?</button> }
-      <button class="confirm" type="button" (click)="confirm()">{{ config().free_play ? 'Fertig' : 'Prüfen' }}</button>
-    </div>
-  }
+  @if (!solved() && config().free_play) { <button task-card-action class="confirm" type="button" (click)="confirm()">Fertig</button> }
 </qst-task-card>

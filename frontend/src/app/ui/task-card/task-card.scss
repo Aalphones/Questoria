@@ -76,3 +76,9 @@
 
 .task-card__body:has(.memory__table,.sorting__board,.light-sequence) {align-content:stretch;grid-template-rows:minmax(0,1fr);}
 .task-card__actions {align-items:center;}
+
+.task-card__top {grid-template-columns:minmax(0,1fr) auto; align-items:start;overflow:visible;max-block-size:none;position:relative;z-index:5;}
+.task-card__top:not(:has(.task-card__question, .task-card__options > *)){display:none;}
+.task-card__question {grid-column:1;min-width:0;max-height:max(44px,34dvh);max-width:100%;overflow:auto;scrollbar-width:thin;}
+.task-card__options {grid-column:2;grid-row:1;justify-self:end;}
+.task-card__options:not(:has(> *)){display:none;}

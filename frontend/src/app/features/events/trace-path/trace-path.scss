@@ -65,3 +65,9 @@ button { min-width:44px;min-height:44px;touch-action:manipulation; }
   .toolbar button {padding:.25rem;}
   .points {max-height:48px;flex:1 0 100%;flex-wrap:nowrap;touch-action:pan-x;}
 }
+
+.workspace {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;}
+.toolbar {height:auto;max-height:24cqh;justify-content:center;align-items:center;}
+.toolbar:empty {display:none;}
+.trace-progress {width:min(35%,12rem);}
+.points {flex:1 0 100%;max-height:48px;flex-wrap:nowrap;overflow-x:auto;touch-action:pan-x;}

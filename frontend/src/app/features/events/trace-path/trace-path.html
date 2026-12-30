@@ -1,5 +1,14 @@
 <qst-task-card [autoAdvance]="!free()" tag="Zeichenpfad" [question]="question()" [questionAudioUrl]="audio()"
   [notice]="notice()" [solved]="solved()" [fill]="true" (next)="done()">
+  @if (!solved() || free()) {
+    <details task-card-options class="qst-mechanic-options"><summary aria-label="Optionen">⚙</summary><div class="qst-mechanic-options__panel">
+      <button type="button" (click)="reset()">Neu beginnen</button><button type="button" (click)="undo()">Rückgängig</button>
+      @if (!solved()) {
+        <button type="button" (click)="hint()">Vorführen</button>
+        @if(config().alternative !== false && config().mode !== 'connect'){ <button type="button" [attr.aria-pressed]="alternatePoints()" (click)="alternatePoints.set(!alternatePoints())">Punkte tippen</button> }
+      }
+    </div></details>
+  }
   <div class="workspace">
     <div class="trace-area">
     <svg class="surface" [class.surface--complete]="solved() && !free()" viewBox="0 0 100 100" role="img" aria-label="Zeichenfläche. Pfeile bewegen den Cursor, Umschalt und Pfeile zeichnen." data-board-canvas
@@ -56,15 +65,8 @@
         </div>
         @if (time() !== null) { <span class="time" aria-label="Übungszeit">⏱ {{ time() }}s</span> }
       }
-      @if (!solved() || free()) {
-        <button type="button" (click)="reset()" aria-label="Strich neu beginnen" title="Neu beginnen">↺</button>
-        <button type="button" (click)="undo()" aria-label="Rückgängig">↶</button>
-      }
-      @if (!solved()) {
-        <button type="button" (click)="hint()" aria-label="Vorführen" title="Vorführen">▶</button>
-        @if (config().alternative !== false && config().mode !== 'connect') {
-          <button type="button" [attr.aria-expanded]="alternatePoints()" (click)="alternatePoints.set(!alternatePoints())" aria-label="Punkte tippen" title="Punkte tippen">☝</button>
-          @if (alternatePoints()) {
+      @if (!solved() && alternatePoints() && config().alternative !== false && config().mode !== 'connect') {
+
           <div class="points" role="group" aria-label="Alternative Punkt-Eingabe">
             @for (path of config().strokes; track $index; let index = $index) {
               @if (!matched().includes(index) && (index === active() || config().stroke_order === false)) {
@@ -74,8 +76,6 @@
               }
             }
           </div>
-          }
-        }
       }
     </div>
   </div>
