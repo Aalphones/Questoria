@@ -382,14 +382,14 @@ export class RunnerRenderer{
     }
     const heroArt=this.image(anim?.idle?.sprite??c.player_sprite);
     const jump=f.jump>.02,slide=f.slide>.02,pose=jump?this.image(anim?.jump?.sprite):slide?this.image(anim?.slide?.sprite):
-      moving?frameOf(anim?.run):heroArt;
+      moving?(frameOf(anim?.run)??heroArt):heroArt;
     if(c.profile==='troop'){
       const firing=troopCombat(s).cooldown>=4,firePose=firing?frameOf(anim?.fire):null;
       const count=Math.min(s.troop,16),size=h*(count===1?.93:.54),cols=Math.min(4,Math.ceil(Math.sqrt(count)));
       for(let i=count-1;i>=0;i--){
         const row=Math.floor(i/cols),col=i%cols,x=ground.x+(col-(Math.min(cols,count-row*cols)-1)/2)*size*.51,y=ground.y-row*size*.35;
         oval(g,x,y,size*.24,size*.087,'#293c3760');
-        if(firePose||pose)this.fit(g,(firePose||pose)!,x,y,size,size*.78);else this.person(g,x,y,size,moving?f.stride+i*.53:0,0,0,'#e3bd67',heroArt);
+        if(firePose||pose||heroArt)this.fit(g,(firePose||pose||heroArt)!,x,y,size,size*.78);else this.person(g,x,y,size,moving?f.stride+i*.53:0,0,0,'#e3bd67',null);
         if(firing&&row===0){oval(g,x,y-size*.72,size*.13,size*.13,'#75e4ff99');oval(g,x,y-size*.72,size*.055,size*.055,'#edffff')}
       }
       this.label(g,String(s.troop)+' im Trupp'+(activeModule(c,s)?' · '+activeModule(c,s)!.label:''),ground.x,ground.y+h*.19,Math.max(110,p.nearLane*.9),17,'#ffefa1');
@@ -398,8 +398,8 @@ export class RunnerRenderer{
     const lift=f.jump*h*1.22;
     oval(g,ground.x,ground.y,h*(.30-f.jump*.11),h*(.09-f.jump*.03),'#263e3955');
     if(s.protection>0&&!reduced){g.strokeStyle='#f8c56d';g.lineWidth=2;g.beginPath();g.ellipse(ground.x,ground.y-h*.48-lift,h*.48,h*.65,0,0,tau);g.stroke()}
-    if(pose){g.save();g.translate(ground.x,ground.y-lift);g.rotate(f.bank*.085);this.fit(g,pose,0,0,h,h*.95);g.restore()}
-    else this.person(g,ground.x,ground.y-lift,h,moving?f.stride:0,f.jump,f.slide,'#67b7b2',heroArt);
+    if(pose||heroArt){g.save();g.translate(ground.x,ground.y-lift);g.rotate(f.bank*.085);this.fit(g,(pose||heroArt)!,0,0,h,h*.95);g.restore()}
+    else this.person(g,ground.x,ground.y-lift,h,moving?f.stride:0,f.jump,f.slide,'#67b7b2',null);
     if(slide&&!reduced)for(let i=0;i<4;i++){const r=hash(i+2);oval(g,ground.x+(r-.5)*h*.7,ground.y+h*.07+i*h*.022,h*.055,h*.028,'#cdb48a99')}
   }
 }
