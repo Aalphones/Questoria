@@ -11,7 +11,7 @@ import { questionAudioUrlOf } from '../question-audio';
 import { BoardNavigation } from '../assembly/board-navigation';
 import {
   GridConfig, InstrumentConfig, MathConfig, QuantityConfig, gridSolved, gridValid, instrumentSolved,
-  instrumentValid, isGrid, isInstrument, isQuantity, quantitySolved, quantityValid, total, pieceAmount, piecesValid, strokeCells, clockDragMinute, transferQuantity,
+  instrumentValid, measuredPour, isGrid, isInstrument, isQuantity, quantitySolved, quantityValid, total, pieceAmount, piecesValid, strokeCells, clockDragMinute, transferQuantity,
 } from './math-workbench.types';
 
 @Component({
@@ -457,7 +457,7 @@ export class MathWorkbench {
   protected pour(steps:number):void {
     const t=this.tool();
     if(!t||t.instrument!=='fill'||t.denominations?.length||this.solved()||this.gestureBusy)return;
-    if(this.amount()+steps*t.increment>t.max||this.amount()+steps*t.increment<t.min)return;
+    if(measuredPour(t,this.amount(),steps)===null)return;
     this.instrumentStep(steps);
     if(steps>0){
       this.pouring.set(true);

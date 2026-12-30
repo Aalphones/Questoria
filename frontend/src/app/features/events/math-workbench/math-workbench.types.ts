@@ -160,6 +160,12 @@ export function piecesValid(config: InstrumentConfig, counts: readonly number[])
   return counts.length === config.denominations?.length && counts.every(count => whole(count, 0, 100)) &&
     instrumentValid(config, pieceAmount(config, counts));
 }
+/** One measured pour/drain operation; never silently truncate a bottle. */
+export function measuredPour(config:InstrumentConfig,current:number,steps:number):number|null{
+  if(config.instrument!=='fill'||config.denominations?.length||!Number.isInteger(steps)||![-1,1,2].includes(steps)||!instrumentValid(config,current))return null;
+  const next=current+steps*config.increment;
+  return instrumentValid(config,next)?next:null;
+}
 export function instrumentSolved(config: InstrumentConfig, value: number): boolean {
   return instrumentValid(config, value) && config.target_value !== undefined &&
     Math.abs(value - config.target_value) <= (config.tolerance ?? 0);
