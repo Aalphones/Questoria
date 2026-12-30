@@ -13,7 +13,6 @@
       @if(!config().scenario&&config().goal.kind==='defeat'){<div class="counter"><i>◆</i><b>{{opponents()}}</b></div>}
       @if(scenarioProgress();as progress){<div class="counter" [title]="scenarioTitle()"><i>{{progress.complete?'✓':'◎'}}</i><b>{{progress.value}}</b></div>}
     </div>
-    @if(shellHasTools()){<button class="shell-tools-toggle" type="button" aria-label="Werkzeuge und Verwaltung" aria-controls="strategy-tools" [attr.aria-expanded]="shellToolsOpen()" (click)="shellToolsOpen.update(v=>!v)">☰</button>}
     <div id="strategy-tools" class="strategy-tools" [class.tools-open]="shellToolsOpen()" role="group" aria-label="Werkzeuge und Verwaltung">
     @if(config().management){<button class="research-toggle" [class.active]="managementOpen()" [attr.aria-expanded]="managementOpen()" (click)="shellPanel('management')" aria-label="Gäste und Angebote">🎡<span class="tool-label">Gäste</span></button>}
     @if(config().operations){<button class="research-toggle" [class.active]="operationsOpen()" [attr.aria-expanded]="operationsOpen()" (click)="shellPanel('operations')" aria-label="Betrieb">▦<span class="tool-label">Betrieb</span></button>}
@@ -23,6 +22,7 @@
     @if(config().logistics){<button class="research-toggle" [class.active]="routesOpen()" [attr.aria-expanded]="routesOpen()" aria-label="Warenrouten" (click)="shellPanel('routes')">⇄<span class="tool-label">Warenrouten</span></button>}
     </div>
     @if(turnBased()){<button class="round-advance" type="button" aria-label="Runde auflösen" (click)="endRound()" [disabled]="!state()||state()?.phase!=='active'||paused()||writing()||!!fault()">▶ <span>Runde</span></button>}<button class="pause" (click)="menu()" [disabled]="!state()||state()?.phase!=='active'||!!fault()" aria-label="Pause und Menü">Ⅱ</button>
+    @if(shellHasTools()){<button class="shell-tools-toggle" type="button" aria-label="Werkzeuge und Verwaltung" aria-controls="strategy-tools" [attr.aria-expanded]="shellToolsOpen()" qstPullTab="down" (pulled)="shellToolsOpen.update(v=>!v)">⚙</button>}
   </header>
   <div class="strategy-body" [class.operations-workspace]="operationsWorkspace()" [class.shell-drawer-open]="shellDrawerOpen()">
     <div class="map-area">
@@ -85,7 +85,7 @@
         @if(touchControls()){
           <div class="map-group-tools" aria-label="Truppenauswahl">
             <button type="button" class="group-tool" [class.active]="brushMode()" [attr.aria-pressed]="brushMode()" [attr.aria-label]="brushMode()?'Pinselauswahl beenden':'Einheiten mit Finger auswählen'" (click)="toggleBrush()">{{brushMode()?'✓':'⌗'}}</button>
-            <button type="button" class="group-tool" [attr.aria-expanded]="quickGroupsOpen()" aria-label="Gespeicherte Gruppen" (click)="toggleQuickGroups()">▦</button>
+            <button type="button" class="group-tool" [attr.aria-expanded]="quickGroupsOpen()" aria-label="Gespeicherte Gruppen – antippen oder nach rechts ziehen" qstPullTab="right" (pulled)="toggleQuickGroups()">▦</button>
             @if(grouping()){<button type="button" class="group-tool" (click)="clearSelection()" [attr.aria-label]="'Auswahl '+group().length+' Einheiten aufheben'">{{group().length}} ×</button>}
           </div>
         }
@@ -104,8 +104,8 @@
     </div>
     @if(!operationsWorkspace()){
       <nav class="shell-actionbar" aria-label="Bauen und ausgewählte Aktionen">
-        @if(selected()!==null||group().length>0){<button type="button" [class.active]="shellDrawerOpen()" aria-controls="strategy-drawer" [attr.aria-expanded]="shellDrawerOpen()" (click)="shellActionDrawer(false)" [disabled]="paused()||stage.isOpen()">✦ <span>Aktionen</span></button>}
-        <button type="button" [class.active]="!!buildKind()" aria-controls="strategy-drawer" [attr.aria-expanded]="shellDrawerOpen()" (click)="shellActionDrawer(true)" [disabled]="paused()||stage.isOpen()">▰ <span>Bauen</span></button>
+        @if(selected()!==null||group().length>0){<button type="button" [class.active]="shellDrawerOpen()" aria-controls="strategy-drawer" aria-label="Aktionen – antippen oder nach links ziehen" [attr.aria-expanded]="shellDrawerOpen()" qstPullTab="left" (pulled)="shellActionDrawer(false)" [disabled]="paused()||stage.isOpen()">✦ <span>Aktionen</span></button>}
+        <button type="button" [class.active]="!!buildKind()" aria-controls="strategy-drawer" aria-label="Bauen – antippen oder nach links ziehen" [attr.aria-expanded]="shellDrawerOpen()" qstPullTab="left" (pulled)="shellActionDrawer(true)" [disabled]="paused()||stage.isOpen()">▰ <span>Bauen</span></button>
       </nav>
     }
     <aside id="strategy-drawer" class="command-dock" [class.operations-dock]="operationsOpen()" [class.management-dock]="config().management&&managementOpen()" [class.research-dock]="researchOpen()" [class.civic-dock]="config().civic&&selectedBuilding()&&!researchOpen()&&!routesOpen()">
