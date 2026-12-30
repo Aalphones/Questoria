@@ -111,3 +111,28 @@ Regelproben, PHP-Syntax, tatsächliche Seed-/Checkpoint-Replays und
 frischer Paket-Tree-Vergleich. Konkrete neue Inhalte nach realem
 Prod-Schema-Nachweis privat im Mechanik-Labor freischalten und vorhandene
 Assets vor Renderaufträgen wiederverwenden.
+
+### Systematische Event-Bedienung (13:36)
+- Legacy-/Lernmechaniken: direkte Karten, Kachel-, Finger- und Objektgesten,
+  Mengenwerkstatt/Instrumente, Puzzle-/Montage-/Logik-/Nachspur-/Sortier-Arbeit.
+  Geführte eindeutig lösbare Aufgaben enden automatisch; freie kreative
+  Aufgaben behalten bewussten Fertig-Abschluss. Bei der Messstation wird die
+  Flasche direkt an den Tank gezogen oder angetippt, exakt eine oder zwei
+  Messschritte; Ablass am Tank. Thermometer/Lineal/Zeitleiste direkt
+  verschiebbar, Uhrzeiger direkt drehbar. Keine zusätzliche Range-Leiste;
+  alternative Tastaturbedienung und optionale Hilfen bleiben verfügbar.
+- Aktionsmechaniken: Runner, Bergfahrt, Plattformen, Fangspiel, Tower,
+  Karten, Trupp, Pflege, Dress-Up: nötige In-Game-Interaktionen bleiben,
+  Alternativen und Hilfe im Zahnrad. Bergfahrt beginnt mit dem ersten Gas
+  (Touch, Taste oder Controller), nicht mit einer separaten Startmaske.
+  Erfolg bzw. terminales direktes Spielergebnis führt nach kurzer sichtbarer
+  Präsentation automatisch weiter; ein gescheiterter Abenteuer-Versuch
+  behält eine echte Wiederholung. Steuerhilfen sind optional.
+- Ereignisse und Belohnungen: vorgegebene Dialog-/Bilderbuch-Autoabläufe,
+  automatische Präsentationsbeendigung mit sichtbarer Zeit und
+  Narrationsschutz; echte Aufdeckaktion bleibt, nach Aufdeckung kein
+  redundantes Weiter. Kein automatischer Wegklick einer noch nicht
+  getroffenen Spielerentscheidung.
+- Optionale lokale Menüs wurden vom Spiel-HUD getrennt; die dafür vorgesehenen
+  Projektionsplätze im zentralen TaskCard sind explizit geprüft. Appweit
+  zugängliche gesteuerte Alternativen am Desktop, Touch und Controller.
