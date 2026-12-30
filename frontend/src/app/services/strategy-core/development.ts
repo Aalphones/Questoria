@@ -1,3 +1,4 @@
+import {shieldAbsorption,stackTimedEffect,activeUntil} from './combat-primitives';
 import {troopFootprint} from './terrain';
 import {validAbilityAreaVisual,type AbilityAreaVisual} from './projectile-visuals';
 import {structureFootprint,rotationAllowed} from './structure-geometry';
@@ -273,8 +274,8 @@ export function effectiveMoveTicks(s:StrategyState,u:Troop,ticks:number):number{
 export function shieldDamage(s:StrategyState,target:string,damage:number):{state:StrategyState;damage:number}{
  const d=s.development,e=d?.effects.find(e=>e.target===target&&e.type==='shield'&&e.until>s.tick);
  if(!d||!e)return {state:s,damage};
- const absorbed=Math.min(damage,e.amount),amount=e.amount-absorbed;
- return {state:{...s,development:{...d,effects:amount?d.effects.map(x=>x===e?{...e,amount}:x):d.effects.filter(x=>x!==e)}},damage:damage-absorbed};
+ const absorbed=shieldAbsorption(damage,e.amount),amount=absorbed.remaining;
+ return {state:{...s,development:{...d,effects:amount?d.effects.map(x=>x===e?{...e,amount}:x):d.effects.filter(x=>x!==e)}},damage:absorbed.damage};
 }
 export function dropDefeated(s:StrategyState,u:Troop):StrategyState{
  const d=s.development,p=d?.heroes[u.id];if(!d||!p?.inventory?.length)return s;
@@ -320,8 +321,8 @@ function applyAbilityEffect(c:StrategyConfig,s:StrategyState,u:Troop,a:AbilityDe
    if(a.effect==='damage'&&shield.damage>0)next=heroHit(c,next,u.id,hp===0);
  }else{
    const d=next.development!;const before=d.effects.find(e=>e.target===target.id&&e.type===a.effect&&e.until>s.tick);
-   const amount=a.stacking==='add'?Math.min(a.effect==='slow'?90:1000,(before?.amount??0)+a.amount):a.stacking==='replace'?a.amount:Math.max(before?.amount??0,a.amount);
-   const effect:UnitEffect={target:target.id,type:a.effect,amount,until:a.stacking==='replace'?s.tick+a.duration_ticks!:Math.max(before?.until??0,s.tick+a.duration_ticks!),source:u.id};
+   const stacked=stackTimedEffect(before,a.amount,s.tick,a.duration_ticks!,a.effect==='slow'?90:1000,a.stacking);
+   const effect:UnitEffect={target:target.id,type:a.effect,...stacked,source:u.id};
    next={...next,development:{...d,effects:[...d.effects.filter(e=>!(e.target===target.id&&e.type===a.effect)),effect].slice(-80)}};
  }
  return next;
@@ -431,7 +432,7 @@ export function advanceDevelopment(c:StrategyConfig,s:StrategyState):StrategySta
    if(m)next=transform(c,next,e,m)??next;
  }
  const living=new Set([...next.structures,...next.troops].map(e=>e.id));
- const d=next.development!;next={...next,development:{...d,effects:d.effects.filter(e=>e.until>next.tick&&living.has(e.target)),
+ const d=next.development!;next={...next,development:{...d,effects:d.effects.filter(e=>activeUntil(next.tick,e.until)&&living.has(e.target)),
    heroes:Object.fromEntries(Object.entries(d.heroes).filter(([id])=>living.has(id)||c.development?.campaign?.members.some(m=>m.spawn===id))),
    cooldowns:Object.fromEntries(Object.entries(d.cooldowns).filter(([id])=>living.has(id)))}};
  // Optional authored automatic support/offense abilities; stable target order.

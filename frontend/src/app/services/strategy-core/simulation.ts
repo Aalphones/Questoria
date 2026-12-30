@@ -1,3 +1,4 @@
+import {collectDue} from './combat-primitives';
 import {advanceTacticalOrder, clearTacticsOnCommand, initialTactics, isTacticalCommand, isTacticsConfig, pruneTactics, readTactics, tacticsCommand, type TacticalCommand, type TacticsConfig, type TacticsState} from './tactics';
 import {validProjectileVisual,shotVisual,validShotVisual,type ProjectileVisual} from './projectile-visuals';
 import {civilianOccupied,constructionCommand,isConstructionConfig,rallyReachable,validConstructionRecord,validStructureConstruction,type ConstructionCommand} from './construction';
@@ -269,7 +270,8 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
   if(c.terrain)advanceTerrain(s);
   // Effects due on the same tick are simultaneous.
   const health=new Map<string,number>();
-  for(const p of s.bolts)if(p.arrives<=s.tick){
+  const impacts=collectDue(s.bolts,s.tick,p=>p.arrives);
+  for(const p of impacts.due){
     const hit=(id:string,damage:number)=>{
       const target=[...s.structures,...s.troops].find(e=>e.id===id);
       if(!target||!('ready' in target)&&isEmbarked(target))return;
@@ -283,7 +285,7 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
       if(target&&(p.friendlyFire||hostile(s,p.side,target.side)))hit(splash.id,splash.damage);
     }
   }
-  s.bolts=s.bolts.filter(p=>p.arrives>s.tick);
+  s.bolts=impacts.pending;
   for(const e of [...s.structures,...s.troops])if('ready' in e||!isEmbarked(e))e.hp-=health.get(e.id)??0;
   for(const u of s.troops.filter(u=>u.hp<=0))s=dropDefeated(s,u);
   s.structures=s.structures.filter(b=>b.hp>0);s.troops=s.troops.filter(u=>u.hp>0);

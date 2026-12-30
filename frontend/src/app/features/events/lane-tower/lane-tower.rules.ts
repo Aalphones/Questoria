@@ -1,3 +1,4 @@
+import {scheduledSlice, damageAfterArmor, readyAt, battleOutcome} from '../../../services/strategy-core/combat-primitives';
 import type { DataObject } from '../../../models/dynamic-data.types';
 
 export type DefenderRole = 'shooter' | 'blocker' | 'generator' | 'burst' | 'support';
@@ -181,12 +182,12 @@ export function advance(c: LaneTowerConfig, old: TowerState, spawns: Spawn[]): T
   const s: TowerState={...old,tick:old.tick+1,placed:old.placed.map(p=>({...p})),enemies:old.enemies.map(e=>({...e})),guards:[...old.guards],projectiles:(old.projectiles??[]).map(p=>({...p}))};
   const income=(n:number)=>{ if(c.collect_supply) s.pending=limited(s.pending+n); else s.supply=limited(s.supply+n); };
   if(s.tick%c.supply_interval===0) income(c.supply_amount);
-  while(s.spawned<spawns.length && spawns[s.spawned].at<=s.tick) {
-    const next=spawns[s.spawned], e=c.enemies[next.type];
+  for(const next of scheduledSlice(spawns,s.spawned,s.tick,w=>w.at)) {
+    const e=c.enemies[next.type];
     s.enemies.push({index:s.spawned++,lane:next.lane,type:next.type,position:c.depth*100,health:e.health,ready:s.tick+e.interval});
   }
   for(const p of s.placed) {
-    if(p.health<=0 || p.ready>s.tick) continue;
+    if(p.health<=0 || !readyAt(s.tick,p.ready)) continue;
     const d=c.defenders[p.type];
     if(d.role==='generator') { income(d.power); p.ready=s.tick+d.interval; continue; }
     if(!['shooter','burst'].includes(d.role)) continue;
@@ -196,7 +197,7 @@ export function advance(c: LaneTowerConfig, old: TowerState, spawns: Spawn[]): T
       .sort((a,b)=>a.position-b.position||a.index-b.index);
     if(!targets.length) continue;
     if(d.role==='burst') {
-      for(const e of targets)e.health-=Math.max(1,d.power-c.enemies[e.type].armor);
+      for(const e of targets)e.health-=damageAfterArmor(d.power,c.enemies[e.type].armor);
       p.health=0;
     } else {
       // Lane projectiles are simulation objects, not a cosmetic hit animation.
@@ -214,7 +215,7 @@ export function advance(c: LaneTowerConfig, old: TowerState, spawns: Spawn[]): T
     const next=Math.min(shot.until,shot.position+(shot.source===undefined?65:c.defenders[shot.source]?.projectile_speed??65));
     const target=s.enemies.filter(e=>e.health>0&&e.lane===shot.lane&&e.position>=shot.position-12&&
       e.position-c.enemies[e.type].speed<=next+12).sort((a,b)=>a.position-b.position||a.index-b.index)[0];
-    if(target) target.health-=Math.max(1,shot.power-c.enemies[target.type].armor);
+    if(target) target.health-=damageAfterArmor(shot.power,c.enemies[target.type].armor);
     else if(next<shot.until)surviving.push({...shot,position:next});
   }
   s.projectiles=surviving;
@@ -241,8 +242,8 @@ export function advance(c: LaneTowerConfig, old: TowerState, spawns: Spawn[]): T
   s.placed=s.placed.filter(p=>terrain(c,p.lane,p.depth)!=='water'||c.defenders[p.type].role==='support'||
     s.placed.some(q=>q.lane===p.lane&&q.depth===p.depth&&c.defenders[q.type].role==='support'));
   s.enemies=s.enemies.filter(e=>e.health>0);
-  if(!s.lives || s.tick>=maxTick) s.phase='lost';
-  else if(s.spawned===spawns.length&&!s.enemies.length) s.phase='won';
+  const outcome=battleOutcome(s.spawned===spawns.length&&!s.enemies.length,!s.lives||s.tick>=maxTick,'lose');
+  if(outcome==='won'||outcome==='lost')s.phase=outcome;
   if(s.phase!=='running')s.projectiles=[];
   return s;
 }

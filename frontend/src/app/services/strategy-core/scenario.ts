@@ -1,3 +1,4 @@
+import {resolvedMembers,battleOutcome} from './combat-primitives';
 import {initialCombatUnit} from './terrain-combat';
 import {isEmbarked} from './terrain';
 import type {DataObject} from '../../models/dynamic-data.types';
@@ -151,7 +152,7 @@ export function updateGoals(c:StrategyConfig,s:StrategyState):ScenarioState {
       case 'research':value=s.research?.completed.includes(g.target)?1:0;break;
       case 'era':value=dev?.eras?.player===g.target?1:0;break;
       case 'arrive':value=before.complete||s.troops.some(u=>u.id===g.entity&&u.hp>0&&!isEmbarked(u)&&u.x>=g.area.x&&u.x<g.area.x+g.area.width&&u.y>=g.area.y&&u.y<g.area.y+g.area.height)?1:0;break;
-      case 'waves_resolved':target=g.amount;value=g.triggers.flatMap(t=>old.spawned?.[t]??[]).filter(id=>!entities.some(e=>e.id===id&&e.hp>0)).length;break;
+      case 'waves_resolved':target=g.amount;value=resolvedMembers(g.triggers.flatMap(t=>old.spawned?.[t]??[]),new Set(entities.filter(e=>e.hp>0).map(e=>e.id)));break;
       case 'production_window': {
         target=g.amount;
         if(s.tick<g.start_tick)break;
@@ -206,8 +207,7 @@ export function advanceScenario(c:StrategyConfig,s:StrategyState,canSpawn:(state
 export function scenarioResult(c:StrategyConfig,s:StrategyState):'won'|'lost'|'draw'|null{
   if(!c.scenario||!s.scenario)return null;
   const win=s.scenario.goals[c.scenario.win]?.complete,lose=c.scenario.lose?s.scenario.goals[c.scenario.lose]?.complete:false;
-  if(win&&lose)return c.scenario.simultaneous==='win'?'won':c.scenario.simultaneous==='lose'?'lost':'draw';
-  return win?'won':lose?'lost':null;
+  return battleOutcome(!!win,!!lose,c.scenario.simultaneous);
 }
 export function readScenario(raw:unknown,c?:StrategyConfig):raw is ScenarioState {
   if(!object(raw))return false;
