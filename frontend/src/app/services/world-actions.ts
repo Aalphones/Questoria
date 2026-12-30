@@ -32,6 +32,8 @@ import { applyBaseCommand, openBase, repairItem } from './economy.rules';
 import type { Settlement } from './production.rules';
 import { deriveUnlocks, grantTransitions, missionBlocker } from './progression.rules';
 import { deriveRunSeed } from './variation';
+import { EMPTY_CONTEXT, resolveBindings } from './data-context';
+import { prepare, replay as replayBattle, readSession, isSquadConfig } from '../features/events/squad-battle/squad.rules';
 import { assemblyProjectBytes, assemblyResult, checkBoard, isProjectSlot, MAX_ASSEMBLY_PROJECT_BYTES, MAX_ASSEMBLY_PROJECTS, projectDefinition, restoredBoard } from '../features/events/assembly/assembly.rules';
 
 /** Wie viele zuletzt benutzte Fassungs-IDs je Aufgabe gemieden werden. */
@@ -328,6 +330,31 @@ function applyAction(
           }
           nextWorld = { ...worldProgress, assemblyProjects: updated };
         }
+      }
+      if (state.run && run.eventIndex>state.run.eventIndex && rules?.missions?.[run.episodeId]?.heroBattles?.[state.run.eventIndex] && !input.heroRoster) {
+        return reject('invalid','heroRoster.missing');
+      }
+      if (input.heroRoster) {
+        const c = state.run && rules?.missions?.[run.episodeId]?.heroBattles?.[state.run.eventIndex];
+        // Der Kontextwert beeinflusst nur den Schild und darf nicht aus dem Auftrag frei übernommen werden.
+        if (!c || !state.run || run.eventIndex !== state.run.eventIndex + 1) return reject('invalid', 'heroRoster');
+        let battleConfig: unknown;
+        try { battleConfig=resolveBindings(c,state.run.data?.context??EMPTY_CONTEXT); } catch { return reject('invalid','heroRoster.config'); }
+        if (!isSquadConfig(battleConfig)) return reject('invalid', 'heroRoster.config');
+        const rosters = nextWorld.heroRosters ?? {};
+        const existing = Object.hasOwn(rosters, c.roster_id) ? rosters[c.roster_id] : undefined;
+        const { expectedRevision, purchases, team } = input.heroRoster;
+        if ((existing?.revision ?? 0) !== expectedRevision || !Array.isArray(team) || !Array.isArray(purchases)) return reject('run', 'heroRoster.revision');
+        const session = readSession(input.heroRoster.session);
+        if (!session) return reject('invalid','heroRoster.battle');
+        const p = prepare(battleConfig, existing, nextWorld.resources, nextWorld.items, session.purchases,session.team);
+        // Das gespeicherte Spiel hält den Zugverlauf; das Ende muss ein Sieg sein.
+        if (!p || session.revision!==expectedRevision || JSON.stringify(session.purchases)!==JSON.stringify(purchases)
+          || JSON.stringify(session.team)!==JSON.stringify(team) || !session.started
+          || replayBattle(battleConfig,p.roster,session.moves)?.status!=='won') return reject('invalid','heroRoster.battle');
+        if (Object.keys(rosters).length >= 24 && !existing) return reject('limit','heroRoster');
+        nextWorld = { ...nextWorld, resources:p.resources, items:p.items,
+          heroRosters:{...rosters,[c.roster_id]:{...p.roster,revision:expectedRevision+1}} };
       }
       const step = expected?.runId === run.runId ? expected.step + 1 : 1;
       return done({

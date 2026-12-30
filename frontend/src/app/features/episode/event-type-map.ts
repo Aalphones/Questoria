@@ -1,3 +1,4 @@
+import { isSquadConfig } from '../events/squad-battle/squad.rules';
 import { Type } from '@angular/core';
 
 import { EpisodeEvent, EventType, PlatformerConfig, SCORED_EVENT_TYPES } from '../../models/content.types';
@@ -66,6 +67,7 @@ export const EVENT_COMPONENTS: Readonly<Partial<Record<EventType, () => Promise<
     measuring_tool: () => import('../events/math-workbench/math-workbench').then((module) => module.MathWorkbench),
     creative: () => import('../events/creative/creative').then(module => module.Creative),
     trace_path: () => import('../events/trace-path/trace-path').then(module => module.TracePath),
+    squad_battle: () => import('../events/squad-battle/squad').then(m=>m.SquadBattle),
     storybook: () => import('../events/storybook/storybook').then((module) => module.Storybook),
     gesture: () => import('../events/gesture/gesture').then((module) => module.Gesture),
     platformer: () => import('../events/platformer/platformer').then((module) => module.Platformer),
@@ -143,6 +145,7 @@ const EVENT_CONFIG_GUARDS: Readonly<Partial<Record<EventType, (config: unknown) 
   creative: isCreativeConfig,
   trace_path: isTraceConfig,
   storybook: isStorybookConfig,
+  squad_battle: isSquadConfig,
 };
 
 function isStepData(config: unknown): boolean {

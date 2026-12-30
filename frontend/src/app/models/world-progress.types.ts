@@ -1,3 +1,4 @@
+import type { Roster } from '../features/events/squad-battle/squad.rules';
 import type { CityArea } from './economy.types';
 
 /** `x` und `y` zählen ab dem Ursprung der eigenen Welt. Auf dem Land einer anderen Welt sind sie auch negativ. */
@@ -85,6 +86,7 @@ export interface WorldProgress {
   readonly medals: readonly string[];
   readonly cards: readonly string[];
   /** Spielerbezogene Werkstatt-Projekte je stabiler Autoren-ID. */
+  readonly heroRosters?: Readonly<Record<string, Roster>>;
   readonly assemblyProjects?: Readonly<Record<string, AssemblyProject>>;
   readonly completedMissions: readonly string[];
   readonly receipts: readonly string[];

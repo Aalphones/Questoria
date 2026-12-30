@@ -68,6 +68,7 @@ const fields: Partial<Record<EventType, readonly string[]>> = {
   image_search: [...QUESTION, 'image', 'targets', 'find_all', 'find_count'],
   reward: ['card_id', 'reward_id'],
   puzzle: [...QUESTION, 'parts', 'slots', 'metrics'],
+  squad_battle: ['reinforcements'],
   assembly_composer: [...QUESTION, 'parts', 'slots', 'metrics', 'restore'],
   arrangement: [...QUESTION, 'parts', 'slots', 'metrics', 'segments'],
   platformer: ['gates', 'lines'],

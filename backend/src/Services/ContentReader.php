@@ -113,6 +113,10 @@ final readonly class ContentReader
                 $result[$kind][$id]['eventCount'] = count($row['events']);
                 // Nur die Typen: daraus wählt die Karte das Symbol des Knotens.
                 $result[$kind][$id]['eventTypes'] = array_column($row['events'], 'type');
+                $battles = array_filter($row['events'], static fn (array $event): bool => $event['type'] === 'squad_battle');
+                if ($battles) {
+                    $result[$kind][$id]['heroBattles'] = (object) array_map(static fn (array $event): array => $event['config'], $battles);
+                }
                 $workshops = array_filter($row['events'], static fn (array $event): bool => $event['type'] === 'assembly_composer'
                     && isset($event['config']['store_slot']));
                 if ($workshops) {

@@ -108,6 +108,7 @@ final class VariantRules
                 }
             }
         }
+        if ($kind === 'squad_battle') SquadRules::config($c,$path);
         if ($kind === 'storybook') {
             self::unique($c['pages'], 'id', "$path/pages");
         }

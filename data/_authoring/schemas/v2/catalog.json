@@ -200,6 +200,10 @@
     },
     "mission": {
       "reference_rules": {
+        "/events/*/config/heroes/*/sprite": "Bei squad_battle optionales Figurenbild (sprite).",
+        "/events/*/config/waves/*/*/sprite": "Bei squad_battle optionales Gegnerbild (sprite).",
+        "/events/*/config/heroes/*/fragment_item_id": "Inventar-Item der Welt, gegen das eine Heldfigur rekrutiert wird.",
+        "/events/*/config/heroes/*/train_resource_id": "Rohstoff der Welt, der für eine Heldenstufe verbraucht wird.",
         "/events/*/config/scenes/*/background": "Asset-ID (background).",
         "/events/*/config/scenes/*/layers/*/sprite": "Asset-ID (sprite).",
         "/events/*/config/scenes/*/layers/*/idle/frames/*/sprite": "Asset-ID eines Frames (sprite).",

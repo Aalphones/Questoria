@@ -149,7 +149,7 @@ final class DraftGraph
             DataPools::unique($mission['data_pool_ids'] ?? [], "/mission/$id/data_pool_ids", 'Jeden Pool nur einmal nennen.');
             $steps = [];
             foreach ($mission['events'] as $index => $event) {
-                if (!isset($event['config']['ref']) && in_array($event['type'], [...RoundRules::SCORABLE, 'gesture', 'interaction_scene', 'assembly_composer', 'storybook'], true)) {
+                if (!isset($event['config']['ref']) && in_array($event['type'], [...RoundRules::SCORABLE, 'gesture', 'interaction_scene', 'assembly_composer', 'storybook', 'squad_battle'], true)) {
                     VariantRules::check($event['type'], $event['config'], "/mission/$id/events/$index/config", 2);
                 }
                 $steps["/mission/$id/events/$index"] = $event;
@@ -158,6 +158,7 @@ final class DraftGraph
             array_push($warnings, ...ClimbRules::mission($mission, $objects, "/mission/$id"));
             DataFlow::check($steps, $objects, $mission['data_pool_ids'] ?? [], $mission['rounds'] ?? null);
         }
+        SquadRules::catalogs($objects);
         AssemblyRules::projects($objects['mission'] ?? []);
         // Eigenständige Dialoge haben keinen Missionskontext, aus dem sie lesen könnten.
         foreach ($objects['dialog'] ?? [] as $id => $dialog) {

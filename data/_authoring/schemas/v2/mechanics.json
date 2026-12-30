@@ -6144,6 +6144,184 @@
           ]
         }
       }
+    },
+    "squad_battle": {
+      "since": 2,
+      "placement": "inline",
+      "summary": "Rundenbasierte Begegnung mit Heldensammlung, Aufstellung, Spezialaktionen, KI und Gegnerwellen.",
+      "combines": [
+        "Mit reward und first_clear_reward_ids Materialien oder Fragmente vergeben. Runner team_power optional als reinforcements-Input binden (0 bis 200; Schild maximal 20)."
+      ],
+      "notes": [
+        "Heldenkatalog bei gleicher roster_id identisch halten. Vorbereitungen werden erst beim Sieg atomar verbucht. Kein Zufall, keine Echtgeldmechaniken.",
+        "Beispiel setzt vorhandene Ressourcen holz und Item scout_fragment voraus. Ohne Material-Referenzen bleiben Startfiguren vollständig spielbar."
+      ],
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "waldpruefung",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "squad_battle",
+                    "config": {
+                      "title": "Waldprüfung",
+                      "roster_id": "waldteam",
+                      "team_size": 2,
+                      "heroes": [
+                        {
+                          "id": "guard",
+                          "name": "Waldwacht",
+                          "role": "tank",
+                          "hp": 90,
+                          "attack": 18,
+                          "speed": 20,
+                          "abilities": [
+                            {
+                              "id": "hit",
+                              "label": "Stoss",
+                              "effect": "damage",
+                              "target": "enemy",
+                              "power": 100,
+                              "cooldown": 0
+                            },
+                            {
+                              "id": "shield",
+                              "label": "Schutzkreis",
+                              "effect": "shield",
+                              "target": "all_allies",
+                              "power": 18,
+                              "cooldown": 3
+                            }
+                          ],
+                          "starter": true,
+                          "tags": [
+                            "wald"
+                          ]
+                        },
+                        {
+                          "id": "guide",
+                          "name": "Pfadfinder",
+                          "role": "support",
+                          "hp": 90,
+                          "attack": 18,
+                          "speed": 20,
+                          "abilities": [
+                            {
+                              "id": "hit",
+                              "label": "Stoss",
+                              "effect": "damage",
+                              "target": "enemy",
+                              "power": 100,
+                              "cooldown": 0
+                            },
+                            {
+                              "id": "heal",
+                              "label": "Heillicht",
+                              "effect": "heal",
+                              "target": "ally",
+                              "power": 100,
+                              "cooldown": 2
+                            }
+                          ],
+                          "starter": true,
+                          "tags": [
+                            "wald"
+                          ]
+                        },
+                        {
+                          "id": "scout",
+                          "name": "Sternenscout",
+                          "role": "attacker",
+                          "hp": 90,
+                          "attack": 18,
+                          "speed": 20,
+                          "abilities": [
+                            {
+                              "id": "hit",
+                              "label": "Stoss",
+                              "effect": "damage",
+                              "target": "enemy",
+                              "power": 100,
+                              "cooldown": 0
+                            },
+                            {
+                              "id": "dash",
+                              "label": "Sternensprung",
+                              "effect": "damage",
+                              "target": "enemy",
+                              "power": 100,
+                              "cooldown": 2,
+                              "bonus_below_half": 50
+                            }
+                          ],
+                          "fragment_item_id": "scout_fragment",
+                          "recruit_cost": 3,
+                          "train_resource_id": "holz",
+                          "train_cost": 2,
+                          "max_level": 5
+                        }
+                      ],
+                      "waves": [
+                        [
+                          {
+                            "id": "thorn",
+                            "name": "Dornenling",
+                            "role": "controller",
+                            "hp": 90,
+                            "attack": 18,
+                            "speed": 20,
+                            "abilities": [
+                              {
+                                "id": "hit",
+                                "label": "Stoss",
+                                "effect": "damage",
+                                "target": "enemy",
+                                "power": 100,
+                                "cooldown": 0
+                              }
+                            ]
+                          }
+                        ],
+                        [
+                          {
+                            "id": "wind",
+                            "name": "Windgeist",
+                            "role": "attacker",
+                            "hp": 90,
+                            "attack": 18,
+                            "speed": 20,
+                            "abilities": [
+                              {
+                                "id": "hit",
+                                "label": "Stoss",
+                                "effect": "damage",
+                                "target": "enemy",
+                                "power": 100,
+                                "cooldown": 0
+                              }
+                            ]
+                          }
+                        ]
+                      ],
+                      "synergy": {
+                        "tag": "wald",
+                        "count": 2,
+                        "shield": 10
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

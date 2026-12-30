@@ -75,6 +75,7 @@ export class EpisodeRun {
   });
   readonly data = computed(() => this.current()?.data);
   /** Die Projekte stammen aus dem Journalstand desselben Spielerprofils und derselben Welt. */
+  rosterProgress() { return this.runStore.worldProgress(); }
   projects() { return this.runStore.worldProgress()?.assemblyProjects ?? {}; }
   project(slot: string) { return this.projects()[slot]; }
   readonly pending = computed(() => this.current()?.pendingRewards ?? []);
@@ -293,7 +294,7 @@ export class EpisodeRun {
         ...this.narration.taskHearing(),
       };
     }
-    this.write(step.themeId, () => this.runStore.save(next, tokenOf(step), variant, outcome.assemblyProject));
+    this.write(step.themeId, () => this.runStore.save(next, tokenOf(step), variant, outcome.assemblyProject, outcome.heroRoster));
   }
 
   secure(): RunToken | null {

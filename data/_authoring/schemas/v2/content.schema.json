@@ -6698,7 +6698,8 @@
             "measuring_tool",
             "creative",
             "trace_path",
-            "storybook"
+            "storybook",
+            "squad_battle"
           ]
         },
         "config": {
@@ -7499,6 +7500,25 @@
               ]
             }
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "squad_battle"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "$ref": "#/$defs/squad_battle_config"
+              }
+            }
+          }
         }
       ]
     },
@@ -8112,17 +8132,39 @@
         "sounds": {
           "type": "object",
           "properties": {
-            "tap": { "$ref": "#/$defs/file" },
-            "collect": { "$ref": "#/$defs/file" },
-            "jump": { "$ref": "#/$defs/file" },
-            "land": { "$ref": "#/$defs/file" },
-            "gate_right": { "$ref": "#/$defs/file" },
-            "gate_wrong": { "$ref": "#/$defs/file" },
-            "repair": { "$ref": "#/$defs/file" },
-            "build": { "$ref": "#/$defs/file" },
-            "upgrade": { "$ref": "#/$defs/file" },
-            "order_ready": { "$ref": "#/$defs/file" },
-            "mission_done": { "$ref": "#/$defs/file" }
+            "tap": {
+              "$ref": "#/$defs/file"
+            },
+            "collect": {
+              "$ref": "#/$defs/file"
+            },
+            "jump": {
+              "$ref": "#/$defs/file"
+            },
+            "land": {
+              "$ref": "#/$defs/file"
+            },
+            "gate_right": {
+              "$ref": "#/$defs/file"
+            },
+            "gate_wrong": {
+              "$ref": "#/$defs/file"
+            },
+            "repair": {
+              "$ref": "#/$defs/file"
+            },
+            "build": {
+              "$ref": "#/$defs/file"
+            },
+            "upgrade": {
+              "$ref": "#/$defs/file"
+            },
+            "order_ready": {
+              "$ref": "#/$defs/file"
+            },
+            "mission_done": {
+              "$ref": "#/$defs/file"
+            }
           },
           "additionalProperties": false
         },
@@ -8507,7 +8549,9 @@
           },
           "minItems": 0
         },
-        "rounds": { "$ref": "#/$defs/round_section" },
+        "rounds": {
+          "$ref": "#/$defs/round_section"
+        },
         "data_pool_ids": {
           "type": "array",
           "items": {
@@ -12219,7 +12263,9 @@
     "generate_config": {
       "type": "object",
       "properties": {
-        "presentation": { "$ref": "#/$defs/presentation" },
+        "presentation": {
+          "$ref": "#/$defs/presentation"
+        },
         "mode": {
           "enum": [
             "random",
@@ -15957,6 +16003,306 @@
       "required": [
         "title",
         "pages"
+      ],
+      "additionalProperties": false
+    },
+    "squad_ability": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$",
+          "not": {
+            "enum": [
+              "__proto__",
+              "constructor",
+              "prototype"
+            ]
+          }
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "effect": {
+          "enum": [
+            "damage",
+            "heal",
+            "shield",
+            "poison",
+            "weakness"
+          ]
+        },
+        "target": {
+          "enum": [
+            "enemy",
+            "ally",
+            "self",
+            "all_enemies",
+            "all_allies"
+          ]
+        },
+        "power": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "cooldown": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "requires_tag": {
+          "type": "string",
+          "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$",
+          "not": {
+            "enum": [
+              "__proto__",
+              "constructor",
+              "prototype"
+            ]
+          }
+        },
+        "bonus_below_half": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "effect",
+        "target",
+        "power",
+        "cooldown"
+      ],
+      "additionalProperties": false
+    },
+    "squad_hero": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$",
+          "not": {
+            "enum": [
+              "__proto__",
+              "constructor",
+              "prototype"
+            ]
+          }
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "role": {
+          "enum": [
+            "tank",
+            "attacker",
+            "healer",
+            "support",
+            "controller"
+          ]
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$",
+            "not": {
+              "enum": [
+                "__proto__",
+                "constructor",
+                "prototype"
+              ]
+            }
+          },
+          "minItems": 0,
+          "maxItems": 10
+        },
+        "sprite": {
+          "$ref": "#/$defs/relativeMedia"
+        },
+        "hp": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000
+        },
+        "attack": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "speed": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "abilities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/squad_ability"
+          },
+          "minItems": 1,
+          "maxItems": 4
+        },
+        "starter": {
+          "type": "boolean"
+        },
+        "fragment_item_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$",
+          "not": {
+            "enum": [
+              "__proto__",
+              "constructor",
+              "prototype"
+            ]
+          }
+        },
+        "recruit_cost": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "train_resource_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$",
+          "not": {
+            "enum": [
+              "__proto__",
+              "constructor",
+              "prototype"
+            ]
+          }
+        },
+        "train_cost": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "max_level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "role",
+        "hp",
+        "attack",
+        "speed",
+        "abilities"
+      ],
+      "additionalProperties": false
+    },
+    "squad_battle_config": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "roster_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$",
+          "not": {
+            "enum": [
+              "__proto__",
+              "constructor",
+              "prototype"
+            ]
+          }
+        },
+        "team_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "heroes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/squad_hero"
+          },
+          "minItems": 1,
+          "maxItems": 64
+        },
+        "waves": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/squad_hero"
+            },
+            "minItems": 1,
+            "maxItems": 5
+          },
+          "minItems": 1,
+          "maxItems": 5
+        },
+        "reinforcements": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 200
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "synergy": {
+          "type": "object",
+          "properties": {
+            "tag": {
+              "type": "string",
+              "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$",
+              "not": {
+                "enum": [
+                  "__proto__",
+                  "constructor",
+                  "prototype"
+                ]
+              }
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 5
+            },
+            "shield": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "tag",
+            "count",
+            "shield"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "title",
+        "roster_id",
+        "team_size",
+        "heroes",
+        "waves"
       ],
       "additionalProperties": false
     }

@@ -86,6 +86,7 @@ final class SavegameValidator
             $this->sharedCity($progress['stored'] ?? [], $progress['removedRoads'] ?? [], $progress['city'] ?? null);
         }
         if ($progressVersion >= 5) {
+            $this->heroRosters($progress['heroRosters'] ?? []);
             $this->assemblyProjects($progress['assemblyProjects'] ?? []);
         }
 
@@ -93,6 +94,28 @@ final class SavegameValidator
     }
 
     /** Werkstatt-Entwürfe sind keine Waren. Nur Form, Anzahl und Größe werden gespeichert. */
+    private function heroRosters(mixed $value): void
+    {
+        if (!is_array($value) || count($value)>24 || strlen(json_encode($value, JSON_THROW_ON_ERROR))>98304) {
+            throw new ApiException(422,'Ungültige Heldensammlung');
+        }
+        foreach ($value as $id=>$row) {
+            if (!is_string($id) || !preg_match('/^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/D',$id) || in_array($id,['__proto__','constructor','prototype'],true)
+                || !is_array($row) || !is_int($row['revision']??null) || $row['revision']<1 || !is_array($row['levels']??null)
+                || count($row['levels'])>64 || !is_array($row['team']??null) || !array_is_list($row['team'])
+                || count($row['team'])<1 || count($row['team'])>5 || count(array_filter($row['team'],'is_string'))!==count($row['team']) || count(array_unique($row['team']))!==count($row['team'])) {
+                throw new ApiException(422,'Ungültiges Heldenteam');
+            }
+            foreach ($row['levels'] as $hero=>$level) {
+                if (!is_string($hero)||!preg_match('/^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/D',$hero)||!is_int($level)||$level<1||$level>60)
+                    throw new ApiException(422,'Ungültige Heldenstufe');
+            }
+            foreach ($row['team'] as $hero) {
+                if (!is_string($hero)||!isset($row['levels'][$hero])) throw new ApiException(422,'Unbekannter Held');
+            }
+        }
+    }
+
     private function assemblyProjects(mixed $value): void
     {
         if (!is_array($value) || ($value && array_is_list($value)) || count($value) > 24

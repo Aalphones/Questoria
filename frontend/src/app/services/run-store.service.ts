@@ -1,3 +1,4 @@
+import type { RosterWrite } from '../features/events/squad-battle/squad.rules';
 import { Service, inject } from '@angular/core';
 
 import { StoredRun } from '../models/game-state.types';
@@ -38,10 +39,11 @@ export class RunStoreService {
     expected: RunToken | null,
     variant: { eventId: string; poolItemId: string } | null,
     assemblyProject?: AssemblyProjectWrite,
+    heroRoster?: RosterWrite,
   ): Promise<DispatchResult> {
     const { themeId, ...progress } = run;
 
-    const save = { type: 'run_saved', run: progress, expected, ...(assemblyProject ? { assemblyProject } : {}) } as const;
+    const save = { type: 'run_saved', run: progress, expected, ...(assemblyProject ? { assemblyProject } : {}), ...(heroRoster ? { heroRoster } : {}) } as const;
     return variant
       ? this.actions.dispatch(themeId, save, { type: 'variant_used', ...variant })
       : this.actions.dispatch(themeId, save);

@@ -1,0 +1,10 @@
+:host{display:block;min-height:0;overflow:auto;color:#f9f3dc}
+.squad{max-width:70rem;margin:auto;padding:1rem;background:#15332eee;border-radius:1rem}
+.roster,.field,.team,.order{display:flex;flex-wrap:wrap;gap:.65rem}
+.roster article,.unit{display:flex;flex-direction:column;gap:.4rem;padding:.7rem;border:2px solid #6c9688;border-radius:.75rem;background:#24453d;color:inherit;min-width:9rem;max-width:15rem;text-align:center}
+.team{flex:1;align-content:start}.team h3{width:100%}.unit:disabled{opacity:1}.unit.target{border-color:#ffcb66;cursor:pointer}
+img{width:5rem;height:5rem;object-fit:contain;align-self:center}
+progress{width:100%;accent-color:#69d98b}
+button{border:2px solid #aebca8;border-radius:.5rem;padding:.5rem;background:#385d53;color:inherit;font:inherit;cursor:pointer}button:disabled:not(.unit){opacity:.55;cursor:default}
+.primary,.chosen,.active{border-color:#ffd173!important;background:#49674f!important}.order span{padding:.25rem;border:1px solid #789;border-radius:.4rem}
+@media(max-width:600px){.squad{padding:.4rem}.team{min-width:100%}.unit,.roster article{min-width:7rem;max-width:11rem}}

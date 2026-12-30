@@ -501,6 +501,7 @@ export const EVENT_TYPES = [
   'creative',
   'trace_path',
   'storybook',
+  'squad_battle',
   'generate',
   'reveal',
   'compose',

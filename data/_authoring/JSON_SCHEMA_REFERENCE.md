@@ -2028,3 +2028,38 @@ Datenpools und compose-Schritte können Anfangsmengen, Regeln, Zielwerte und
 Fragetexte über die in Discovery gelisteten Felder einsetzen. Die Grafiken
 werden über reguläre Medien-IDs referenziert; ohne Bild erscheinen verständliche
 Punkte und Instrumentenmarkierungen in den Weltfarben.
+
+### Heldensammlung und Begegnungen (`squad_battle`, v2)
+
+Inline-Schritt, nicht in einer Rundenschleife. `roster_id` bestimmt die separate
+Sammlung dieses Profils in der aktuellen Welt. In mehreren Missionen denselben
+Heldenkatalog (`heroes`, gleiche IDs, Reihenfolge und Werte) verwenden. Startfiguren
+tragen `starter: true`, weitere Figuren brauchen `fragment_item_id` und
+`recruit_cost`. Optionales Training kostet `train_resource_id` und `train_cost`
+je Stufe und endet bei `max_level` (max. 60). Fragmente und Rohstoffe werden über
+reguläre Missionspakete vergeben, nicht direkt durch das Kampfereignis.
+`team_size` 1–5, `waves` 1–5 Gegnergruppen mit jeweils 1–5 Gegnern. Die ersten
+zwei Positionen stehen vorne und werden von Einzelangriffen zuerst anvisiert.
+`sprite` ist optional (vorhandenes Sprite aus derselben Welt).
+
+Jede Einheit enthält `hp`, `attack`, `speed`, Rolle, optionale Tags und 1–4
+`abilities` (stabile ID, Label, Effekt, Ziel, Stärke, Abklingzeit).
+Effekte: damage, heal, shield, poison, weakness. Ziele: enemy, ally, self,
+all_enemies, all_allies. Ein Einzel-Grundangriff ohne Bedingung und Abklingzeit ist
+Pflicht. `requires_tag` verlangt eine andere lebende verbündete Figur mit dem Tag;
+`bonus_below_half` verstärkt den Effekt bei schwachen Zielen in Prozent.
+`synergy` gibt beim Start ein Schild, wenn genug Verbündete denselben Tag besitzen.
+`reinforcements` (0–200; Schildbonus maximal 20) kann statisch angegeben oder als Zahlenwert eines vorigen
+Schritts gebunden werden, etwa das begrenzte Ergebnis eines Tor-Läufers.
+Zugfolge wird deterministisch nach Tempo sortiert; Abklingzeiten zählen eigene
+Züge. Manuelle Auswahl oder Autoplay, Wiederholung nach Niederlage ohne Kosten.
+
+Optionale deklarierte Ausgabe: `completed` und `victory` (boolean),
+`rounds`, `survivors`, `team_power` (number; Summe überlebender Heldenstufen).
+Nur ein gewonnener Kampf geht weiter. Vorbereitung und Aufstellung werden beim
+Sieg im selben Journalzug gespeichert, mit erneuter deterministischer Prüfung
+des Zugverlaufs und Ressourcenabzug; ein wiederholter Journalzug erzeugt keine
+zweite Buchung. Während des Spiels wird der Zugverlauf im Missionsschritt
+gesichert. Ausrüstung, Ränge, Fähigkeitsbäume und dedizierte Stadt-Trainingsgebäude
+sind noch nicht Teil dieses Vertrags. Der Mechanikenkatalog enthält ein vollständiges
+Konfigurationsbeispiel (Ressourcen/Items dort bei Bedarf vorher anlegen).

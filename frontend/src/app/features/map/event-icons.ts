@@ -34,6 +34,7 @@ export const EVENT_ICONS: Readonly<Record<EventType, EventIcon>> = {
   measuring_tool: { name: 'Messen', path: 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zM11 5v8h6v-2h-4V5z' },
   creative: { name: 'Atelier', path: 'M12 2a10 10 0 1 0 0 20h2a2 2 0 0 0 0-4h-1a2 2 0 0 1 0-4h5a4 4 0 0 0 4-4c0-4-5-8-10-8zm-5 7h3v3H7zm6-4h3v3h-3z' },
   trace_path: { name: 'Nachzeichnen', path: 'M3 19 16 6l3 3L6 22H3zm15-15 2-2 3 3-2 2z' },
+  squad_battle: { name: 'Heldenteam', path: 'M12 2l8 3v7c0 5-8 10-8 10S4 17 4 12V5zM11 6v10h2V6z' },
   storybook: { name: 'Bilderbuch', path: 'M2 4h9v16H2zm11 0h9v16h-9z' },
   gesture: { name: 'Zaubern', path: 'M12 2l2 7 7 3-7 2-2 8-2-8-7-2 7-3z' },
   generate: { name: 'Zufall', path: 'M4 4h16v16H4zm3 3v3h3V7zm7 7v3h3v-3zm-3.500-3.500v3h3v-3z' },
@@ -50,7 +51,7 @@ export function specialTitle(eventTypes: readonly EventType[] = []): string {
 
 /** Nicht gewertete interaktive Ereignisse bekommen ebenfalls ein Spielsymbol. */
 const INTERACTIVE_TYPES: ReadonlySet<EventType> = new Set<EventType>([
-  'gesture', 'assembly_composer', 'interaction_scene', 'storybook', 'creative', 'trace_path',
+  'gesture', 'assembly_composer', 'interaction_scene', 'storybook', 'squad_battle', 'creative', 'trace_path',
 ]);
 
 function hasGameIcon(type: EventType): boolean {

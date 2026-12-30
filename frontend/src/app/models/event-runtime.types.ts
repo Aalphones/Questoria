@@ -1,3 +1,4 @@
+import type { RosterWrite } from '../features/events/squad-battle/squad.rules';
 import type { WorldRelease } from './content.types';
 import type { DataObject, DataOutput, DataValue, MissionData } from './dynamic-data.types';
 import type { CityPerks } from '../services/perks.rules';
@@ -21,6 +22,7 @@ export type EventOutcome = (
   readonly spell?: { readonly id: string; readonly attempts: number };
   /** Typspezifische, vom Autor ausdrücklich deklarierte Ergebnisse. */
   readonly details?: DataObject;
+  readonly heroRoster?: RosterWrite;
   readonly assemblyProject?: AssemblyProjectWrite;
   /** Fehlversuche je Klettertor, in der Reihenfolge der Tore. */
   readonly gateRetries?: readonly number[];

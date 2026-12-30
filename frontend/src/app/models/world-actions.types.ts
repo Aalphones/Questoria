@@ -8,6 +8,7 @@ import type {
   Requirement,
 } from './economy.types';
 import type { EventType } from './content.types';
+import type { SquadConfig, RosterWrite } from '../features/events/squad-battle/squad.rules';
 import type { BoardConfig } from '../features/events/assembly/assembly.rules';
 import { SavegameRun, WorldSave } from './savegame.types';
 import type { AssemblyProjectWrite, CityShare, WorldProgress } from './world-progress.types';
@@ -47,6 +48,7 @@ export type WorldActionInput =
   | {
       readonly type: 'run_saved';
       readonly run: Omit<SavegameRun, 'step'>;
+      readonly heroRoster?: RosterWrite;
       readonly assemblyProject?: AssemblyProjectWrite;
       /** Der Lauf, der dabei ersetzt oder fortgeschrieben wird. */
       readonly expected: RunToken | null;
@@ -170,6 +172,7 @@ export interface Discovery {
 export interface MissionRule {
   readonly eventCount: number;
   /** Nur autorisierte Projekt-Speicherstellen, mit den Regeln für Replay. */
+  readonly heroBattles?: Readonly<Record<string, SquadConfig>>;
   readonly assemblyProjects?: Readonly<Record<string, BoardConfig>>;
   /** Typen der Schritte in Reihenfolge. Ältere Projektionen nennen sie nicht. */
   readonly eventTypes?: readonly EventType[];

@@ -472,6 +472,9 @@ final class MissionFlow
         if (in_array($type, ['dialog', 'reward', 'interaction_scene'], true) || ($type === ClimbRules::TYPE && empty($config['gates']))) {
             return $result;
         }
+        if ($type === 'squad_battle') {
+            return $result + ['victory'=>true,'survivors'=>1,'rounds'=>1,'team_power'=>1];
+        }
         if ($type === 'assembly_composer') {
             return $result + ['assembly_result' => json_encode([
                 'schema_version' => 1,

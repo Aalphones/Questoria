@@ -15,6 +15,7 @@ import type {
   ProductionState,
   WorldProgress,
 } from '../models/world-progress.types';
+import { isRoster, readSession, validId } from '../features/events/squad-battle/squad.rules';
 import { assemblyProjectBytes, isProjectSlot, MAX_ASSEMBLY_PROJECT_BYTES, MAX_ASSEMBLY_PROJECTS, projectDefinition } from '../features/events/assembly/assembly.rules';
 import { MAX_PARCELS } from './city-land.rules';
 import { MAX_ORDERS, MAX_ROADS, MAX_STORED, parseCell } from './city.rules';
@@ -143,6 +144,9 @@ function readInteraction(value: unknown) {
         check(Object.keys(progress).length <= 24);
         return [key, { scene: id(state['scene']), values: state['values'].map(count), completed, progress }] as const;
       }
+      case 'squadSession':
+        check(typeof field==='string' && !!readSession(field));
+        return [key,field as string] as const;
       case 'assemblyPlaced':
         return [key, readAssemblyPlacements(field)] as const;
       case 'assemblyCuts':
@@ -466,6 +470,11 @@ function readAssemblyProjects(value: unknown): Record<string, AssemblyProject> {
   });
 }
 
+function readHeroRosters(value:unknown) {
+  const values=record(value);
+  check(Object.keys(values).length<=24&&Object.keys(values).every(validId));
+  return dictionary(values,v=>{check(isRoster(v));return v;});
+}
 function readWorld(value: unknown, version: number): WorldProgress {
   const world = record(version === 1 && value === undefined ? { version } : value, [
     'version',
@@ -485,12 +494,12 @@ function readWorld(value: unknown, version: number): WorldProgress {
       ? []
       : ['roads', 'orders', 'foundButtons', 'touchedButtons', 'fullThreadMissions', 'parcels', 'sites']),
     ...(version < 4 ? [] : ['stored', 'removedRoads', 'city']),
-    ...(version < 5 ? [] : ['assemblyProjects']),
+    ...(version < 5 ? [] : ['assemblyProjects','heroRosters']),
   ]);
   check(world['version'] === version);
   const { releaseId, base = {}, production = {}, resources = {}, items = {} } = world;
   const { orders = {}, foundButtons = {}, touchedButtons, fullThreadMissions, parcels, sites } = world;
-  const { stored, removedRoads, city, assemblyProjects } = world;
+  const { stored, removedRoads, city, assemblyProjects, heroRosters } = world;
   const { buildings = [] } = record(base, ['buildings']);
   const instances = listOf(buildings, Infinity, (entry: unknown) =>
     readBuilding(entry, version < 4 ? count : integer),
@@ -536,6 +545,7 @@ function readWorld(value: unknown, version: number): WorldProgress {
       ? {}
       : { removedRoads: [...new Set(listOf(removedRoads, MAX_ROADS, cell))] }),
     ...(city === undefined ? {} : { city: readCity(city) }),
+    ...(heroRosters === undefined ? {} : { heroRosters: readHeroRosters(heroRosters) }),
     ...(assemblyProjects === undefined ? {} : { assemblyProjects: readAssemblyProjects(assemblyProjects) }),
   };
 }
