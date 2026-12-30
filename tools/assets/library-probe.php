@@ -41,7 +41,7 @@ check(in_array('Glas',$updated['tags'],true)&&!in_array('Muschel',$updated['tags
 
 class ProbePdo extends PDO {
     public function prepare(string $query,array $options=[]):PDOStatement|false {
-        return parent::prepare(str_replace([' FOR UPDATE','UTC_TIMESTAMP() - INTERVAL ? SECOND'],['',"datetime('now',printf('-%d seconds',?))"],$query),$options);
+        return parent::prepare(str_replace([' FOR UPDATE','UTC_TIMESTAMP() - INTERVAL ? SECOND','ON DUPLICATE KEY UPDATE active=VALUES(active),updated_at=UTC_TIMESTAMP(6)'],['',"datetime('now',printf('-%d seconds',?))",'ON CONFLICT(asset_id,grantee_id) DO UPDATE SET active=excluded.active,updated_at=UTC_TIMESTAMP(6)'],$query),$options);
     }
 }
 $db=new ProbePdo('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
@@ -52,7 +52,11 @@ $db->exec("CREATE TABLE worlds(world_id TEXT PRIMARY KEY,owner_id INTEGER,blocke
 CREATE TABLE world_grants(world_id TEXT,user_id INTEGER,permission TEXT,status TEXT);
 CREATE TABLE world_releases(world_id TEXT,release_id TEXT,manifest TEXT);
 CREATE TABLE world_assets(asset_id TEXT PRIMARY KEY,world_id TEXT,owner_id INTEGER,contribution_id TEXT,world_use INTEGER,shared INTEGER,status TEXT,sha256 BLOB,roles TEXT,origin TEXT,license TEXT,metadata TEXT,mime TEXT,bytes INTEGER,created_at TEXT);
-CREATE TABLE users(id INTEGER,blocked_at TEXT);
+CREATE TABLE users(id INTEGER,blocked_at TEXT,username TEXT,role TEXT);
+CREATE TABLE audit_log(user_id INTEGER,action TEXT,target TEXT,reason TEXT,source TEXT);
+CREATE TABLE asset_library_versions(asset_id TEXT PRIMARY KEY,family_id TEXT,version_no INTEGER,parent_asset_id TEXT,source_asset_id TEXT,preview_asset_id TEXT,source_ref TEXT,credit TEXT,note TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,UNIQUE(family_id,version_no));
+CREATE TABLE asset_library_grants(asset_id TEXT,grantee_id INTEGER,active INTEGER,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(asset_id,grantee_id));
+CREATE TABLE asset_library_reuses(source_asset_id TEXT,target_asset_id TEXT,PRIMARY KEY(source_asset_id,target_asset_id));
 CREATE TABLE asset_uploads(user_id INTEGER,upload_id TEXT,bytes INTEGER,status TEXT,expires_at TEXT);
 CREATE TABLE documents(document_id TEXT,owner_id INTEGER);
 CREATE TABLE document_files(document_id TEXT,file_id TEXT,bytes INTEGER,status TEXT,created_at TEXT);");
@@ -94,7 +98,7 @@ $map=[];foreach($tools as $tool)$map[$tool->name]=$tool;
 check(isset($map['search_assets'],$map['update_asset_keywords'],$map['reuse_asset']),'New tools registered for MCP discovery');
 check(Registry::valid($map['search_assets']->inputSchema['properties']->needs_keywords,true),'Search repair filter is typed boolean');
 check($map['update_asset_keywords']->isAllowed([Scopes::READ])===false&&$map['reuse_asset']->isAllowed([Scopes::READ])===false,'Write scope required');
-$db->exec("INSERT INTO users VALUES(1,NULL);INSERT INTO worlds VALUES('target',1,0,'active','private','rt');INSERT INTO world_releases VALUES('target','rt','{}')");
+$db->exec("INSERT INTO users VALUES(1,NULL,'one','autor');INSERT INTO users VALUES(2,NULL,'two','autor');INSERT INTO users VALUES(3,NULL,'three','autor');INSERT INTO worlds VALUES('target',1,0,'active','private','rt');INSERT INTO world_releases VALUES('target','rt','{}')");
 $sourceId=bin2hex(random_bytes(16)).'.svg';
 $sourcePath=Assets::ROOT.'/'.$sourceId;
 $data='<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="5" height="5"/></svg>';
@@ -115,5 +119,61 @@ try{
     $again=$reuse->reuse('own','target',$sourceId,null);
     check($again['asset_id']===$link['asset_id']&&$again['reused']===true,'Repeated own-world reuse returns same logical ID');
     check($assets->get('target',[],$link['asset_id'])['metadata']['usage']==='target','Target scoped asset metadata and lookup');
+    // Real MCP dispatch, real asset bytes, two independent creators plus one outsider.
+    $call=static function(int $account,string $name,array $args):array {
+        return (new Registry(['user_id'=>$account,'scopes'=>[Scopes::READ,'assets:write']]))->call(['name'=>$name,'arguments'=>$args]);
+    };
+    $putAsset=static function(string $world,int $owner,string $xml,string $license='own')use($db,&$created):string {
+        $id=bin2hex(random_bytes(16)).'.svg';$path=Assets::ROOT.'/'.$id;file_put_contents($path,$xml);$created[]=$path;
+        $meta=['usage'=>$world,'label'=>'Wood shell','tags'=>['wood','shell'],'size'=>strlen($xml),'mime'=>'image/svg+xml','style_id'=>'watercolor','prompt_ref'=>'private-job'];
+        $db->prepare("INSERT INTO world_assets(asset_id,world_id,owner_id,contribution_id,world_use,shared,status,sha256,roles,origin,license,metadata,mime,bytes) VALUES(?,?,?,NULL,0,0,'ready',UNHEX(?),'[\"prop\"]','personal-original',?,?,'image/svg+xml',?)")
+            ->execute([$id,$world,$owner,hash('sha256',$xml),$license,json_encode($meta),strlen($xml)]);
+        return $id;
+    };
+    $v1=$putAsset('own',1,str_replace('width="5"','width="4"',$data));
+    $v2=$putAsset('own',1,str_replace('width="5"','width="6"',$data));
+    $v3=$putAsset('own',1,str_replace('width="5"','width="7"',$data));
+    $duplicate=$putAsset('own',1,str_replace('width="5"','width="6"',$data));
+    $preview=$putAsset('own',1,str_replace('width="5"','width="8"',$data));
+    $rootArgs=['world_id'=>'own','asset_id'=>$v1,'credit'=>'Original Artist','source_ref'=>'blender-catalog:123','preview_asset_id'=>$preview];
+    $root=$call(1,'register_asset_version',$rootArgs);
+    check($root['ok']&&$root['asset']['library']['version']===1,'MCP registers immutable v1 with external source id, preview and credit');
+    check($call(1,'register_asset_version',$rootArgs)['created']===false,'Identical registration retry idempotent');
+    check(($call(1,'register_asset_version',[...$rootArgs,'credit'=>'wrong'])['code']??null)==='version_immutable','Existing version metadata cannot be overwritten');
+    check(($call(1,'register_asset_version',['world_id'=>'own','asset_id'=>$v2,'parent_asset_id'=>$v1,'expected_version'=>0,'credit'=>'Original Artist'])['code']??null)==='version_conflict','Stale parent family revision rejected');
+    $variant=$call(1,'register_asset_version',['world_id'=>'own','asset_id'=>$v2,'parent_asset_id'=>$v1,'expected_version'=>1,'credit'=>'Original Artist']);
+    check($variant['ok']&&$variant['asset']['library']['version']===2&&$variant['asset']['library']['parent_asset_id']===$v1,'Independent upload becomes separate v2 with parent and preserved rights');
+    check(($call(1,'register_asset_version',['world_id'=>'own','asset_id'=>$duplicate,'parent_asset_id'=>$v2,'expected_version'=>2,'credit'=>'Original Artist'])['code']??null)==='duplicate_version','Exact byte duplicate cannot become a new family revision');
+    check(($call(1,'register_asset_version',['world_id'=>'own','asset_id'=>$v3,'parent_asset_id'=>$v1,'expected_version'=>2,'credit'=>'Wrong'])['code']??null)==='invalid_variant','Variant cannot erase creator credit');
+    $third=$call(1,'register_asset_version',['world_id'=>'own','asset_id'=>$v3,'parent_asset_id'=>$v1,'expected_version'=>2,'credit'=>'Original Artist']);
+    check($third['ok']&&$third['asset']['library']['version']===3,'Branch from previous revision preserves parent and increments version');
+    $history=$call(1,'get_asset_history',['asset_id'=>$v1]);
+    check(array_column(array_column($history['items'],'library'),'version')===[3,2,1],'Owner can find older immutable revisions');
+    check(hash_file('sha256',Assets::ROOT.'/'.$v1)===$root['asset']['sha256']&&hash_file('sha256',Assets::ROOT.'/'.$v2)===$variant['asset']['sha256'],'Original and derivative bytes unchanged by later registration');
+    $query=$call(1,'search_asset_library',['role'=>'prop','query'=>'wood sh?ll','style_id'=>'watercolor','origin'=>'personal','asset_id'=>$v2]);
+    check(array_column($query['items'],'asset_id')===[$v2],'Library filters role, style, origin, exact ID and fuzzy search');
+    check(($call(2,'get_asset_history',['asset_id'=>$v1])['code']??null)==='not_found','Another creator cannot inspect private family');
+    check(($call(2,'reuse_asset',['source_world_id'=>'own','world_id'=>'hidden','asset_id'=>$v1])['code']??null)==='not_found','Cross-account reuse denied absent exact grant');
+    check($call(1,'set_asset_grant',['asset_id'=>$v1,'username'=>'two','enabled'=>true])['ok'],'Owner explicitly grants just v1');
+    $foreign=$call(2,'get_asset_history',['asset_id'=>$v1]);
+    check(array_column($foreign['items'],'asset_id')===[$v1]&&!isset($foreign['items'][0]['library']['source_ref'],$foreign['items'][0]['metadata']['prompt_ref']),'Granted creator sees only the exact authorized version without private source/project metadata');
+    check(($call(2,'get_library_asset',['world_id'=>'own','asset_id'=>$v2])['code']??null)==='not_found'&&($call(3,'get_library_asset',['world_id'=>'own','asset_id'=>$v1])['code']??null)==='not_found','Other revisions and outsider not exposed');
+    check($call(2,'get_library_asset',['world_id'=>'own','asset_id'=>$preview,'version_asset_id'=>$v1])['ok']&&($call(2,'get_library_asset',['world_id'=>'own','asset_id'=>$preview])['code']??null)==='not_found','Linked preview authorized only via exact granted revision');
+    $foreignCopy=$call(2,'reuse_asset',['source_world_id'=>'own','world_id'=>'hidden','asset_id'=>$v1]);
+    if(!($foreignCopy["ok"]??false)) var_export($foreignCopy);
+    check($foreignCopy['ok']&&fileinode(Assets::ROOT.'/'.$foreignCopy['asset_id'])===fileinode(Assets::ROOT.'/'.$v1),'Authorized foreign reuse is a local immutable alias, not a byte copy');
+    $created[]=Assets::ROOT.'/'.$foreignCopy['asset_id'];
+    $local=$call(2,'get_asset_history',['asset_id'=>$foreignCopy['asset_id']]);
+    check($local['items'][0]['library']['source_asset_id']===$v1&&$local['items'][0]['library']['credit']==='Original Artist'&&$local['items'][0]['license']==='own','Copied revision retains source, credit, license');
+    check(($call(2,'set_asset_grant',['asset_id'=>$foreignCopy['asset_id'],'username'=>'three','enabled'=>true])['code']??null)==='license_not_shareable','Non-transferable imported own works cannot be given onward');
+    $secondCopy=$call(2,'reuse_asset',['source_world_id'=>'hidden','world_id'=>'shared','asset_id'=>$foreignCopy['asset_id']]);
+    check($secondCopy['ok'],'Reusing permitted received bytes across same creator worlds');
+    $created[]=Assets::ROOT.'/'.$secondCopy['asset_id'];
+    check(($call(2,'set_asset_grant',['asset_id'=>$secondCopy['asset_id'],'username'=>'three','enabled'=>true])['code']??null)==='license_not_shareable','Local copy chain cannot launder foreign rights');
+    check($call(1,'set_asset_grant',['asset_id'=>$v1,'username'=>'two','enabled'=>false])['ok'],'Revocation of source grant succeeds');
+    check(($call(2,'get_library_asset',['world_id'=>'own','asset_id'=>$preview,'version_asset_id'=>$v1])['code']??null)==='not_found','Preview grant also revoked');
+    check(($call(2,'reuse_asset',['source_world_id'=>'own','world_id'=>'shared','asset_id'=>$v1])['code']??null)==='not_found','Revocation bars new source reuse');
+    check($call(2,'get_library_asset',['world_id'=>'hidden','asset_id'=>$foreignCopy['asset_id']])['ok'],'Existing copied asset and release identity remain intact after revocation');
+    check((int)$db->query("SELECT COUNT(*) FROM asset_library_reuses")->fetchColumn()>=3,'Provenance edges retained for cleanup reference protection');
 }finally{foreach(array_reverse($created) as $path)@unlink($path);}
 echo "Asset library technical checks passed.\n";

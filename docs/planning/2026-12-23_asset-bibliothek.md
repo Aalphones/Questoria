@@ -1,30 +1,72 @@
 # Gemeinsame Asset-Bibliothek
 
-**Stand:** geparkt, nicht ausgeplant.
-**Auslöser zum Ausplanen:** das erste selbst angepasste 3D-Modell ist fertig.
+**Stand:** im gemeinsamen technischen Paket umgesetzt; freischalten durch normalen Rollout.
+**Ziel:** Medien finden, sicher übernehmen und als nachvollziehbare Varianten dauerhaft erhalten. 
 
-## Ziel
+## Datenhaltung und Rechte
 
-Aufwendige Medien wie 3D-Figuren und Gebäude liegen in Questoria so, dass andere Welten und spätere Agenten sie finden, übernehmen und anpassen können.
+Bestehende weltbezogene Assets sind weiterhin die einzigen spielbaren Dateien. Die
+Migration 059 ergänzt drei schlanke InnoDB-Tabellen: unveränderliche Versionsfamilien,
+explizite Freigaben pro konkreter Version und gerichtete Übernahmeverweise. Es gibt
+weder eine veränderbare `latest`-Datei noch einen zweiten Asset-Speicher. Eine bestehende
+Mission oder ein historisches Release referenziert weiterhin seine exakte Asset-ID.
+Eine ältere Fassung wird durch Auswahl dieser ID wiederverwendet, nie durch Überschreiben.
 
-## Ausgangslage
+- Eigene Weltarchive bleiben wie bisher mit `search_assets` auffindbar, inklusive
+  Fuzzy-/Wildcard-Suche, Metadatenreparatur und Generierungs-Schlagworten.
+- Bewusst wiederverwendbare fertige Dateien werden als Versionen registriert.
+  Eigenes oder freigegebenes Bibliotheksmedium kann in die eigene Zielwelt übernommen
+  werden. Der Server prüft Hash, Größe, Zielwelt, Lizenz, Rechte und Quota; bei geeignetem
+  Dateisystem entsteht ein physischer Hardlink, nicht eine zweite Datei. Wiederholung
+  dedupliziert kompatible IDs und bewahrt die Herkunft.
+- Eine Veränderung ist eine neue, zuvor normal hochgeladene oder erzeugte Datei
+  mit exakter Eltern-ID, unveränderlicher Versionsnummer und erwarteter aktueller
+  Familienversion. Unterschiedliche Varianten können vom gleichen Vorfahren abstammen.
+  Gleiche Bytes werden innerhalb der Familie nicht erneut registriert.
+- Versionen, Vorschauen und Übernahme-Referenzen bleiben auch bei Bereinigungen
+  geschützt. Metadaten zur Auffindbarkeit können über das vorhandene Werkzeug korrigiert
+  werden, ohne Datei, Versionsherkunft, Lizenz oder Credit auszutauschen.
+- Ein Creator sieht fremde Bibliotheksversionen ausschließlich nach expliziter,
+  kontobezogener Freigabe. Ein spielbares Release oder Weltfreigabe erteilt kein Remixrecht.
+  Freigabe gilt nicht für spätere Revisionen. Widerruf stoppt neue Übernahmen und neue
+  Vorschauabrufe, nicht die schon berechtigt übernommenen Assets oder alten Releases.
+  CC0/CC-BY oder eigene Werke sind erlaubt, Credits bei CC-BY Pflicht. Nicht-freie
+  Übernahmeketten können nicht weiterfreigegeben werden. Private Quellkennungen,
+  Entwurfs- und Auftragsdaten werden bei fremden Versionen ausgeblendet.
 
-Jedes Medium gehört heute zu genau einer Welt, die Suche (`search_assets`) zeigt nur deren Bestand. Eine Bibliothek über Welten hinweg ist ein Ausbau der Autorenebene.
+## Quellpakete und Speichergrenzen
 
-## Bis dahin: Ablage in Drive
+Die editierbare Quelldatei bleibt lokal/im vorhandenen freigegebenen Asset-Archiv.
+Die Bibliothek speichert optional eine undurchsichtige Quellpaket-Kennung
+(`source_ref`), keine Pfade, Link-Tokens, privaten Blender-Dateien oder Server-Bearbeitungsruntime.
+Spielbare GLB bis 20 MiB, Bilder bis 8 MiB, Audio bis 10 MiB wie bisher.
+Vorschaubild optional aus einem eigenen geprüften Asset, die Lizenz des Bildes
+wird bei einer Freigabe ebenfalls geprüft. Keine Erweiterung des Shared-Webspace-Budgets.
 
-Freie Pakete und selbst angepasste Stücke (`eigene/`) liegen in `Meine Ablage/U105_Questoria/asset-bibliothek`, der Katalog ist für Agenten in der Bibliothek des Verwalters unter `_vault/spiel-assets/` durchsuchbar.
+## MCP-Ablauf
 
-## Zuschnitt
+1. `search_assets(scope:"own",query:"holz keyc*")`, anschließend
+   `search_asset_library` mit Rolle, Tags, Name, Stil, Herkunft oder exakter Asset-ID.
+2. Eigenes fertiges Asset: `register_asset_version(world_id,asset_id,credit,preview_asset_id?,source_ref?)`.
+   Rückgabe enthält die konkrete Familie/Version; `get_asset_history(asset_id)` listet
+   zugriffsberechtigte ältere Versionen.
+3. Neue Variante normal hochladen bzw. generieren, dann
+   `register_asset_version(world_id,new_asset_id,parent_asset_id,expected_version,credit)`
+   mit gleichen Lizenzangaben und Credits. Bei Konflikt aktuelle Historie lesen, alte
+   Versionen unangetastet lassen.
+4. Übernahme: `reuse_asset(source_world_id,world_id,asset_id,draft_id?)`,
+   Rückgabe-ID in Content einsetzen. Bei fremdem Asset zunächst muss dessen Owner
+   `set_asset_grant(asset_id,username,enabled:true)` setzen; widerrufen mit false.
+   `list_asset_grants` zeigt berechtigte Freigaben. `get_library_asset` liest die Version
+   bzw. optional ihr verknüpftes Vorschaubild; befristete Leseadresse prüft das Recht erneut.
+5. Alte Fassung im neuen Entwurf: deren Asset-ID auswählen, regulär validieren und
+   publizieren. Die Version der bisherigen veröffentlichten Welt wird niemals geändert.
 
-- In die Bibliothek innerhalb von Questoria kommen selbst angepasste Stücke. Unveränderte freie Pakete bleiben draußen, sie liegen in Drive (siehe [Quellenliste](../../data/_authoring/ASSET_SOURCES.md)).
-- Je Eintrag: Vorschaubild, Herkunft, Lizenz, Stilsatz, spielfertige Datei und bearbeitbare Blender-Datei.
-- Anpassen erzeugt eine neue Variante mit Verweis auf die Vorlage. Der bestehende Eintrag und veröffentlichte Releases ändern sich nicht.
-- Bearbeitet wird lokal (Blender), der Server speichert und liefert nur aus.
-- Andere Creator sehen einen Eintrag erst, wenn der Urheber ihn ausdrücklich freigibt. Vorschaubilder und Dateien sind wie alle Medien nur mit Anmeldung abrufbar.
+## Abnahme
 
-## Beim Ausplanen zu klären
-
-- Wie Rechte und Namensnennung bei Varianten weitergegeben werden ([ADR-028](../decisions/028-besitz-rechte-und-beitraege.md)).
-- Ob Blender-Dateien auf den Server gehören oder dort nur die spielfertige Fassung liegt: Speicherplatz und Upload-Grenzen messen.
-- Welche MCP-Werkzeuge Suchen, Übernehmen und Ablegen einer Variante tragen.
+`tools/assets/library-probe.php`: tatsächliche MCP-Dispatcher-Aufrufe und reale
+physische Prüfsummen in isolierter SQL-Fixture, drei Accounts; Versionskonflikt,
+Abzweigung, identische Byteerkennung, Fuzzy-/Stil-/Herkunftsfilter, Rechte für fremde
+Versionen/Vorschau, Grant/Widerruf, Hardlink und unveränderte Quell-/Zieldateien,
+anhaltende lokale Nutzung nach Widerruf und verbotene Weitergabe entlang einer
+Kopierkette. Bestehende Asset-Upload- und Metadaten-Regression bleibt abgedeckt.

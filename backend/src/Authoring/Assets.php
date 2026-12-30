@@ -192,11 +192,13 @@ final readonly class Assets
         return $item;
     }
 
-    /** Sichtprüfung eigener Medien ohne Auftrag: verkleinertes Bild in der Antwort und Leseadresse auf das Original. */
+    /** Visual check of a regular or explicitly granted version. The ticket revalidates the grant on every retrieval. */
     public function look(string $world, array $context, string $id): array
     {
         $this->access->requireScope('preview:read');
-        $item = $this->get($world, $context, $id);
+        $item = isset($context['library'])
+            ? (new AssetVersions($this->access))->get($world, $id, $context['version_asset_id'] ?? null)
+            : $this->get($world, $context, $id);
         $data = self::bytes($item);
         $item['url'] = rtrim($_ENV['MCP_ISSUER'], '/') . '/asset-previews/' . JwtAuthMiddleware::fromEnvironment()->issue([
             'purpose' => self::TOKEN_PURPOSE, 'account' => $this->access->accountId, 'world' => $world,
@@ -204,7 +206,7 @@ final readonly class Assets
             'context' => $context, 'asset' => $id, 'exp' => time() + self::ADDRESS_SECONDS,
         ]);
         $item['expires_in'] = self::ADDRESS_SECONDS;
-        if (str_starts_with($item['metadata']['mime'], 'image/')) {
+        if (str_starts_with($item['metadata']['mime'], 'image/') && $item['metadata']['mime'] !== 'image/svg+xml') {
             [$item['width'], $item['height']] = getimagesizefromstring($data) ?: throw new DomainException('not_found');
             $item['_content'] = [self::thumbnail($data)];
         }
@@ -225,7 +227,10 @@ final readonly class Assets
         }
         $access = Access::ticket($claims['account'], $claims['actor'] ?? null);
         $access->requireScope('preview:read');
-        $item = (new self($access))->get($claims['world'], (array) $claims['context'], $claims['asset']);
+        $context = (array) $claims['context'];
+        $item = isset($context['library'])
+            ? (new AssetVersions($access))->get($claims['world'], $claims['asset'], $context['version_asset_id'] ?? null)
+            : (new self($access))->get($claims['world'], $context, $claims['asset']);
         $data = self::bytes($item);
         header("Content-Security-Policy: default-src 'none'; sandbox");
         (new ContentFileService())->deliver($item['asset_id'], $data, self::mime($item));

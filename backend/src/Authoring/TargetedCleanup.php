@@ -368,6 +368,8 @@ final readonly class TargetedCleanup
             'Konzepte und Leitfäden einschließlich älterer Versionen' => ["SELECT 1 FROM document_versions WHERE LOCATE(?, CONCAT_WS(' ', body, title, note)) > 0", [$asset]],
             'Konzeptdateien' => ["SELECT 1 FROM document_files WHERE LOCATE(?, CONCAT_WS(' ', name, origin)) > 0", [$asset]],
             'Leitfaden-Vorschläge' => ['SELECT 1 FROM guide_proposals WHERE LOCATE(?, body) > 0', [$asset]],
+            'Registrierte Medienversion, Vorschau oder Übernahme' => ['SELECT 1 FROM asset_library_versions WHERE asset_id=? OR parent_asset_id=? OR source_asset_id=? OR preview_asset_id=?', [$asset,$asset,$asset,$asset]],
+            'Versionierte Medienübernahme' => ['SELECT 1 FROM asset_library_reuses WHERE source_asset_id=? OR target_asset_id=?', [$asset,$asset]],
             'Medienbibliothek einschließlich Quellbezug' => ["SELECT 1 FROM world_assets WHERE asset_id <> ? AND LOCATE(?, CONCAT_WS(' ', metadata, origin)) > 0", [$asset, $asset]],
             'Moderation' => ['SELECT 1 FROM moderation_actions WHERE asset_id = ?', [$asset]],
             'Spielstände' => ['SELECT 1 FROM savegames_v2 WHERE LOCATE(?, game_state_json) > 0', [$asset]],

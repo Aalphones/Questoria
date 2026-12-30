@@ -39,6 +39,7 @@ final readonly class AuthorTools
         'get_identity', 'list_worlds', 'report_world', 'list_reports', 'decide_report', 'begin_contribution',
         'submit_contribution', 'withdraw_contribution', 'rebase_contribution', 'leave_shared_world',
         'get_preview_report', 'claim_job', 'complete_job', 'fail_job', 'remove_shared_asset', 'reuse_asset',
+        'search_asset_library', 'get_asset_history', 'get_library_asset', 'register_asset_version', 'set_asset_grant', 'list_asset_grants',
     ];
     /** Werkzeuge, die `tools` nur in manchen Umgebungen anlegt. Leitfäden dürfen sie auch dort nicht nennen, wo sie fehlen. */
     public const ENVIRONMENT_TOOLS = [
@@ -103,6 +104,11 @@ final readonly class AuthorTools
                 . 'allowed_kinds submission diff objects assets decisions conflicts',
             'set_contribution_policy' => 'world_id policy_revision enabled allowed_kinds requires_owner_review',
             'get_asset' => 'asset_id world_id metadata metadata_hash needs_keywords roles preview width height url expires_in',
+            'search_asset_library', 'list_asset_grants' => 'items next_cursor',
+            'get_asset_history' => 'family_id items next_cursor',
+            'get_library_asset' => 'asset_id world_id metadata metadata_hash needs_keywords roles origin license sha256 status library width height url expires_in',
+            'register_asset_version' => 'asset created',
+            'set_asset_grant' => 'asset_id username enabled',
             'update_asset_keywords' => 'asset_id world_id metadata metadata_hash',
             'reuse_asset' => 'asset_id world_id sha256 reused physical_copy',
             'inspect_targeted_cleanup', 'apply_targeted_cleanup' => 'world_id draft_id cleanup_job_id mode revision is_retired blockers items asset_ids historical_document_refs document_references draft_objects removed_objects confirmation_hash',
@@ -156,7 +162,7 @@ final readonly class AuthorTools
                 'steps' => 'array',
                 'authoring_write_tools', 'expired', 'enabled', 'requires_owner_review' => 'boolean',
                 'manifest', 'limits', 'schema', 'quotas', 'definition', 'metadata', 'event_types', 'world_types', 'validation',
-                'contribution_policy', 'story', 'story_impact', 'diff' => 'object',
+                'contribution_policy', 'story', 'story_impact', 'diff', 'library', 'asset' => 'object',
                 'blocked', 'stale', 'cache_hit', 'created', 'needs_keywords', 'reused', 'physical_copy' => 'boolean',
                 'example', 'budget', 'mechanic', 'schema_hashes', 'recipe', 'animation_recipes' => 'object',
                 'import_operation' => ['object', 'null'],
@@ -211,6 +217,10 @@ final readonly class AuthorTools
             'list_content' => ['context kind filter? cursor? detailed?', 'Eigene Quelldaten oder den veröffentlichten Stand einer Welt mit offener Beitragsrichtlinie auflisten. Standardmäßig id, kind und title. Mit detailed true die vollständigen Definitionen und Referenzen abrufen.'],
             'get_content' => ['context kind id', 'Definition mit Referenzen lesen, auch auf Pools und Medien. open zeigt fehlende Ziele.'],
             'search_assets' => ['world_id? scope? role? tags? query? needs_keywords? cursor?', 'Medien nach Rolle und exakten Schlagworten, mehreren Suchbegriffen, Tippfehlern und * / ? Wildcards suchen. Genau world_id oder scope own/accessible; Treffer enthalten Welt-ID und Metadatenhash. Bilder und Stilvarianten mit deutsch/englischen Begriffen suchen, z. B. Holz wood keycap. needs_keywords:true listet noch nachzupflegende Medien.'],
+            'search_asset_library' => ['role? tags? query? style_id? origin? asset_id? cursor?', 'Registrierte Versionen der eigenen und ausdrücklich freigegebenen fremden Medien suchen. Filter Rolle, Tags, Name, Stil, Herkunft, exakte Asset-ID; Versionen sind unveränderlich.'],
+            'get_asset_history' => ['asset_id cursor?', 'Unveränderliche Versionen einer Familie lesen, nur eigene oder exakt freigegebene Versionen. Eine frühere Datei kann direkt wiederverwendet werden.'],
+            'get_library_asset' => ['world_id asset_id preview? version_asset_id?', 'Genau eine eigene oder ausdrücklich freigegebene Bibliotheksversion lesen. Optional version_asset_id für deren verknüpftes Vorschaubild; preview=true liefert befristete Leseadresse, bei Abruf wird das Recht erneut geprüft.'],
+            'list_asset_grants' => ['asset_id', 'Freigaben einer eigenen Version anzeigen.'],
             'get_asset' => ['asset_id world_id? context? job_id? preview?', 'Mit world_id Weltmedien und Medien des aktiven Releases lesen. Mit context einen Entwurf oder Release wählen. preview true zeigt Bilder verkleinert '
                 . '(längste Seite 768) direkt in der Antwort mit width und height des Originals, dazu url als Leseadresse auf die Originaldatei (auch Ton), '
                 . '600 Sekunden gültig und vertraulich zu behandeln. Mit job_id nur Texturen oder Bildreferenzen des selbst übernommenen Auftrags als Base64-Vorschau.'],
@@ -262,7 +272,9 @@ final readonly class AuthorTools
         ];
         $writes['prepare_asset_upload'] = ['draft_id? world_id? job_id? role? mime? bytes? sha256? files?', 'Medien-Upload für genau ein Ziel vorbereiten. job_id ist für übernommene Aufträge. Einzeln role, mime, bytes und optional sha256 angeben oder alternativ files (bis 20 Einträge mit diesen Feldern). Jede Datei wird einzeln gewertet; items enthält pro Datei Index, Ergebnis oder Fehler. PUT-Adressen bleiben 600 Sekunden gültig und vertraulich.'];
         $writes['finalize_asset_upload'] = ['draft_id? world_id? job_id? upload_id? metadata? idempotency_key? content_base64? files?', 'Datei mit derselben Ziel-ID wie beim Vorbereiten speichern. Einzeln upload_id, metadata und idempotency_key angeben oder alternativ files (bis 20 Einträge mit diesen Feldern). Pro Datei eigener Schlüssel; kleine Dateien optional content_base64, Gesamtanfrage max. 512 KiB. items enthält pro Datei Index, Ergebnis oder Fehler, erfolgreiche Abschlüsse bleiben erhalten.'];
-        $writes['reuse_asset'] = ['source_world_id world_id asset_id draft_id?', 'Eigenes Medienasset zwischen zwei eigenen Welten ohne neue Generierung oder physische Dateikopie wiederverwenden. Ziel world_id, optional dessen eigener offener draft_id. Gleicher Inhalt mit kompatiblen Rollen/Lizenz ergibt wieder dasselbe Zielasset; vorhandene IDs in derselben Welt direkt verwenden. Keine Beitrags- oder fremden Medien übernehmen.'];
+        $writes['reuse_asset'] = ['source_world_id world_id asset_id draft_id?', 'Eigenes oder ausdrücklich als Bibliotheksversion freigegebenes Medienasset in eigene Welt übernehmen, mit unveränderlicher Herkunft und Lizenz. Kein neues Rendern und keine physische Dateikopie. Gleiches kompatibles Medium wird dedupliziert. Kein allgemeines Remix-Recht durch Weltfreigabe.'];
+        $writes['register_asset_version'] = ['world_id asset_id parent_asset_id? expected_version? preview_asset_id? source_ref? credit? note?', 'Fertiges eigenes Asset unveränderlich registrieren. Ohne parent_asset_id neue Familie Version 1; mit registriertem Elternasset und expected_version der neuesten Familienversion eine neue Variante. Eigenes Bild als Vorschau optional. source_ref ist eine undurchsichtige externe Katalogkennung, kein Pfad oder Link. Namensnennung und Lizenz der Vorlage erhalten; identische Bytes nicht als neue Version anlegen.'];
+        $writes['set_asset_grant'] = ['asset_id username enabled', 'Genau diese eigene Bibliotheksversion einschließlich ihrer verknüpften Vorschau ausdrücklich einem Creator zur Übernahme freigeben oder Freigabe widerrufen. Rechte und Lizenz werden geprüft; bereits übernommene Spielassets und veröffentlichte Releases bleiben unverändert.'];
         $writes['update_asset_keywords'] = ['world_id asset_id tags? add_tags? remove_tags? label? expected_metadata_hash?', 'Vorhandene Medien benennen und verschlagworten, ohne Neugenerierung. tags ersetzt, add_tags und remove_tags ändern gezielt. expected_metadata_hash aus Suche/Abruf schützt vor paralleler Änderung. Nur Eigentümer bzw. berechtigter Betreiber.'];
         $writes['remove_shared_asset'] = ['asset_id reason', 'Weltmedium als Hochladender oder Betreiber mit Begründung sperren'];
         if (AssetImport::hosts()) {
@@ -282,6 +294,8 @@ final readonly class AuthorTools
             'remove_shared_asset' => 'assets:write',
             'update_asset_keywords' => 'assets:write',
             'reuse_asset' => 'assets:write',
+            'register_asset_version' => 'assets:write',
+            'set_asset_grant' => 'assets:write',
             'submit_for_review' => 'release:submit',
             'publish_release' => 'release:publish',
             'rollback_release' => 'release:rollback',
@@ -345,7 +359,7 @@ final readonly class AuthorTools
             $annotations = Tool::annotations($title, $flags);
             if (in_array($name, ['publish_release', 'rollback_release', 'finalize_asset_upload', 'import_asset',
                 'compile_scene', 'request_asset_generation', 'claim_job', 'complete_job', 'review_job', 'share_world', 'revoke_world_share',
-                'review_contribution', 'merge_contribution', 'reuse_asset'], true)) {
+                'review_contribution', 'merge_contribution', 'reuse_asset', 'register_asset_version', 'set_asset_grant'], true)) {
                 $annotations['idempotentHint'] = true;
             }
             $tools[] = new Tool(
@@ -432,7 +446,7 @@ final readonly class AuthorTools
             'role' => $name === 'request_asset_generation'
                 ? $string + ['enum' => [...Jobs::IMAGE_ROLES, 'voice', 'music', 'sfx']] : $string,
             'bytes' => ['type' => 'integer', 'minimum' => 1],
-            'revision', 'expected_revision', 'approved_revision', 'expected_policy_revision', 'expected_target_revision' =>
+            'revision', 'expected_revision', 'approved_revision', 'expected_policy_revision', 'expected_target_revision', 'expected_version' =>
                 ['type' => 'integer', 'minimum' => 0],
             'decision' => $string + ['enum' => array_keys(ContributionReview::DECISIONS)],
             'level' => $string + ['enum' => ['fast', 'full']],
@@ -609,6 +623,14 @@ final readonly class AuthorTools
             'get_world' => $reader->world($world, $context),
             'list_content' => $reader->content($world, $context, $a['kind'], $a['filter'] ?? '', $cursor, $a['detailed'] ?? false),
             'get_content' => $reader->get($world, $context, $a['kind'], $a['id']),
+            'search_asset_library' => (new \App\Authoring\AssetVersions($access))->list($a['role'] ?? null, $tags, $query, $a['style_id'] ?? null, $a['origin'] ?? null, $a['asset_id'] ?? null, $cursor),
+            'get_asset_history' => (new \App\Authoring\AssetVersions($access))->history($a['asset_id'], $cursor),
+            'get_library_asset' => ($a['preview'] ?? false)
+                ? (new Assets($access))->look($world, ['library' => true, 'version_asset_id' => $a['version_asset_id'] ?? null], $a['asset_id'])
+                : (new \App\Authoring\AssetVersions($access))->get($world, $a['asset_id'], $a['version_asset_id'] ?? null),
+            'list_asset_grants' => (new \App\Authoring\AssetVersions($access))->grants($a['asset_id']),
+            'register_asset_version' => (new \App\Authoring\AssetVersions($access))->register($world, $a['asset_id'], $a),
+            'set_asset_grant' => (new \App\Authoring\AssetVersions($access))->grant($a['asset_id'], $a['username'], $a['enabled']),
             'search_assets' => (new Assets($access))->search($world, $a['role'] ?? null, $tags, $query, $cursor, $a['scope'] ?? null, $a['needs_keywords'] ?? null),
             'update_asset_keywords' => (new Assets($access))->updateKeywords($world, $a['asset_id'], $a),
             'reuse_asset' => (new \App\Authoring\AssetReuse($access))->reuse($a['source_world_id'], $world, $a['asset_id'], $draft),

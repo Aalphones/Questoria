@@ -10,7 +10,7 @@ use DomainException;
 use PDO;
 
 /**
- * Cross-world reuse for the same owner. Logical references stay world scoped;
+ * Cross-world reuse for an owner or an explicitly granted version. Logical references stay world scoped;
  * hard links keep a single physical payload. Repeated reuse returns the same
  * existing compatible target asset. No permission or license is broadened.
  */
@@ -43,8 +43,9 @@ final readonly class AssetReuse
             foreach ($worlds as $world) {
                 if (!self::row(
                     $db,
-                    "SELECT world_id FROM worlds WHERE world_id=? AND owner_id=? AND blocked=0 AND status IN ('reserved','active') FOR UPDATE",
-                    [$world,$this->access->accountId]
+                    "SELECT world_id FROM worlds WHERE world_id=? AND blocked=0 AND status IN ('reserved','active')"
+                    .($world === $target ? ' AND owner_id=?' : '').' FOR UPDATE',
+                    $world === $target ? [$world,$this->access->accountId] : [$world]
                 )) {
                     throw new DomainException('not_found');
                 }
@@ -57,34 +58,37 @@ final readonly class AssetReuse
             } else {
                 $this->access->assetRelease($target, false, true);
             }
-            // Never copy contributions merely licensed for a particular world.
-            $item = self::row(
-                $db,
-                "SELECT asset_id,roles,origin,license,metadata,LOWER(HEX(sha256)) AS sha256
-                FROM world_assets WHERE world_id=? AND asset_id=? AND owner_id=? AND contribution_id IS NULL AND status='ready' FOR UPDATE",
-                [$source,$id,$this->access->accountId]
-            );
-            if (!$item) {
+            // Playing a source world is not sufficient; the owner or the exact library grant must authorize reuse.
+            $item = AssetVersions::source($db, $id, $this->access->accountId, true);
+            if ($item['world_id'] !== $source) {
                 throw new DomainException('not_found');
             }
             $item['metadata'] = json_decode($item['metadata'], true, flags:JSON_THROW_ON_ERROR);
             $item['roles'] = json_decode($item['roles'], true, flags:JSON_THROW_ON_ERROR);
+            if (($item['metadata']['usage'] ?? null) !== $source) {
+                throw new DomainException('not_found');
+            }
             // Hash, bytes, extension, MIME and ordinary file validation before linking.
             Assets::bytes($item);
             if ($source === $target) {
                 $db->commit();
                 return ['world_id' => $target,'asset_id' => $id,'sha256' => $item['sha256'],'reused' => true,'physical_copy' => false];
             }
-            $query = $db->prepare("SELECT asset_id,roles,license,metadata,LOWER(HEX(sha256)) AS sha256
-                FROM world_assets WHERE world_id=? AND owner_id=? AND contribution_id IS NULL AND status='ready' AND sha256=UNHEX(?) AND (?=1 OR shared=1)
-                ORDER BY asset_id FOR UPDATE");
-            $query->execute([$target,$this->access->accountId,$item['sha256'],(int)($draft !== null)]);
+            $query = $db->prepare("SELECT asset_id,roles,origin,license,metadata,LOWER(HEX(sha256)) AS sha256
+                FROM world_assets WHERE world_id=? AND owner_id=? AND contribution_id IS NULL AND status='ready' AND sha256=UNHEX(?)"
+                .($draft === null ? ' AND shared=1' : '').' ORDER BY asset_id FOR UPDATE');
+            $query->execute([$target,$this->access->accountId,$item['sha256']]);
             foreach ($query->fetchAll() as $same) {
-                if ($same['license'] !== $item['license'] || array_diff($item['roles'], json_decode($same['roles'], true, flags:JSON_THROW_ON_ERROR))) {
+                if ($same['license'] !== $item['license'] || $same['origin'] !== $item['origin'] || array_diff($item['roles'], json_decode($same['roles'], true, flags:JSON_THROW_ON_ERROR))) {
+                    continue;
+                }
+                $targetVersion = self::row($db, 'SELECT credit FROM asset_library_versions WHERE asset_id=?', [$same['asset_id']]);
+                if ($targetVersion && $targetVersion['credit'] !== ($item['credit'] ?? '')) {
                     continue;
                 }
                 $same['metadata'] = json_decode($same['metadata'], true, flags:JSON_THROW_ON_ERROR);
                 Assets::bytes($same);
+                AssetVersions::recordReuse($db, $item, $same['asset_id'], $this->access->accountId);
                 $db->commit();
                 return ['world_id' => $target,'asset_id' => $same['asset_id'],'sha256' => $item['sha256'],'reused' => true,'physical_copy' => false];
             }
@@ -110,6 +114,7 @@ final readonly class AssetReuse
                 json_encode($item['roles'], JSON_THROW_ON_ERROR),$item['origin'],$item['license'],
                 json_encode($meta, JSON_THROW_ON_ERROR),$meta['mime'],$size,
             ]);
+            AssetVersions::recordReuse($db, $item, $newId, $this->access->accountId);
             if ($this->access->actorId !== $this->access->accountId) {
                 (new Audit($db))->record($this->access->actorId, 'asset.reuse', $newId, $target);
             }

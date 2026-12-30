@@ -110,7 +110,13 @@ final readonly class AgentGuide
                 $result['text'] .= "\nZuerst search_assets mit world_id oder scope own/accessible: passende Medien wiederverwenden; mehrere Begriffe, z. B. Holz wood keycap, Tippfehler sowie * und ? funktionieren. needs_keywords:true findet Medien mit fehlender Beschreibung zum Nachpflegen. Treffer liefern world_id und asset_id. In derselben Welt vorhandene IDs direkt in beliebig vielen Levels verwenden. Hintergrund, transparente Sprites und Ton getrennt halten.";
             }
             if (in_array('reuse_asset', $this->visible, true)) {
-                $result['text'] .= ' Medien aus einer anderen eigenen Welt mit reuse_asset übernehmen: source_world_id, world_id als Ziel, asset_id, optional draft_id. Wiederholte Übernahme liefert dasselbe Zielasset; keine neue Bilddatei oder Generation. Fremde Weltmedien nicht ohne ausdrücklich passende Rechte übernehmen.';
+                $result['text'] .= ' Medien aus einer anderen eigenen Welt oder einer ausdrücklich freigegebenen Bibliotheksversion mit reuse_asset übernehmen: source_world_id, world_id als Ziel, asset_id, optional draft_id. Wiederholte Übernahme liefert dasselbe Zielasset; keine neue Bilddatei oder Generation. Fremde Weltmedien nicht ohne ausdrücklich passende Rechte übernehmen.';
+            }
+            if (in_array('search_asset_library', $this->visible, true)) {
+                $result['text'] .= ' search_asset_library sucht genau die registrierten eigenen und freigegebenen Versionen (Name, Rolle, Stil, Herkunft, Tags, ID). get_asset_history zeigt berechtigte Versionen. get_library_asset liest sie oder das ausdrücklich verknüpfte Vorschaubild; alte IDs bleiben nutzbar.';
+            }
+            if (in_array('register_asset_version', $this->visible, true)) {
+                $result['text'] .= ' Nach Upload/Generierung bewusst wiederverwendbare fertige Medien mit register_asset_version registrieren, bei einer Variante parent_asset_id und expected_version der neuesten Familienversion angeben, Namensnennung und Lizenz bewahren. Preview optional, Quelldatei bleibt lokal/extern (source_ref nur undurchsichtige Kennung). Erst die ausdrückliche set_asset_grant-Freigabe an einen konkreten Creator ermöglicht fremde Übernahmen; niemals unaufgefordert private Medien freigeben. Versionswechsel erfolgen durch die neue konkrete Asset-ID, nicht durch Austausch publizierter Dateien.';
             }
             if (in_array('update_asset_keywords', $this->visible, true)) {
                 $result['text'] .= ' Vorhandene Medien mit update_asset_keywords benennen und sinnvoll ergänzen: Label, Motiv, Material, Funktion, Stil, Farbe und Varianten in Deutsch/Englisch; add_tags/remove_tags oder tags, expected_metadata_hash optional. Keine personenbezogenen Angaben oder Rohprompts als Schlagwort.';
