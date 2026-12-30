@@ -127,6 +127,16 @@ final readonly class TargetedCleanup
         $draft = $args['draft_id'];
         $job = $args['cleanup_job_id'];
         $ids = $args['asset_ids'] ?? [];
+        $history = $args['historical_document_refs'] ?? [];
+        if (!array_is_list($history) || count($history) > 100 || count($history) !== count(array_unique($history))) {
+            throw new DraftError('invalid_arguments', '/historical_document_refs');
+        }
+        foreach ($history as $reference) {
+            if (!is_string($reference) || !preg_match('/^[a-f0-9]{32}:[1-9][0-9]{0,9}$/D', $reference)) {
+                throw new DraftError('invalid_arguments', '/historical_document_refs');
+            }
+        }
+        sort($history, SORT_STRING);
         if (!preg_match('/^[a-f0-9]{32}$/D', $world) || !preg_match('/^[a-f0-9]{32}$/D', $draft)
             || !preg_match('/^[a-f0-9]{32}$/D', $job)) {
             throw new DraftError('invalid_id', '/world_id');
@@ -177,18 +187,23 @@ final readonly class TargetedCleanup
             'blockers' => [],
             'items' => [],
             'asset_ids' => [],
+            'historical_document_refs' => $history,
+            'document_references' => [],
             'draft_objects' => (int) $this->query('SELECT COUNT(*) FROM draft_objects WHERE world_id = ? AND draft_id = ?', [$world, $draft])->fetchColumn(),
             'removed_objects' => 0,
         ];
 
         if ($args['mode'] === 'reserved_draft' && $ids === []) {
             $report['blockers'] = $this->reservedBlockers($world, $draft, $job, $target, $retired);
+            $references = $this->documentReferences($world, $draft, $history);
+            $report['document_references'] = $references['items'];
+            $report['blockers'] = [...$report['blockers'], ...$references['blockers']];
             $report['asset_ids'] = $this->query(
                 "SELECT asset_id FROM world_assets WHERE world_id = ? AND owner_id = ? AND contribution_id IS NULL
                  AND JSON_UNQUOTE(JSON_EXTRACT(metadata, '$.draft_id')) = ? ORDER BY asset_id",
                 [$world, $this->account, $draft],
             )->fetchAll(PDO::FETCH_COLUMN);
-        } elseif ($args['mode'] === 'media' && $ids !== []) {
+        } elseif ($args['mode'] === 'media' && $ids !== [] && $history === []) {
             if ($target['draft_status'] !== 'closed' || ($target['world_status'] !== 'active' && !$retired)) {
                 $report['blockers'][] = 'Der Entwurf ist nicht abgeschlossen oder sicher ausrangiert.';
             }
@@ -219,7 +234,6 @@ final readonly class TargetedCleanup
             'Weitere eigene oder fremde Entwürfe' => ['SELECT 1 FROM drafts WHERE world_id = ? AND draft_id <> ?', [$world, $draft]],
             'Freigaben' => ['SELECT 1 FROM world_grants WHERE world_id = ?', [$world]],
             'Konzept-Verknüpfungen' => ['SELECT 1 FROM documents WHERE world_id = ?', [$world]],
-            'Konzept- und Leitfaden-Versionen' => ["SELECT 1 FROM document_versions WHERE LOCATE(?, CONCAT_WS(' ', title, body, note)) > 0 OR LOCATE(?, CONCAT_WS(' ', title, body, note)) > 0", [$world, $draft]],
             'Leitfaden-Vorschläge' => ['SELECT 1 FROM guide_proposals WHERE LOCATE(?, body) > 0 OR LOCATE(?, body) > 0', [$world, $draft]],
             'Konzeptdateien' => ["SELECT 1 FROM document_files WHERE LOCATE(?, CONCAT_WS(' ', name, origin)) > 0 OR LOCATE(?, CONCAT_WS(' ', name, origin)) > 0", [$world, $draft]],
             'Spielstände' => ['SELECT 1 FROM savegames_v2 WHERE world_id = ? OR LOCATE(?, game_state_json) > 0', [$world, $world]],
@@ -243,6 +257,44 @@ final readonly class TargetedCleanup
             'Andere Release-Manifeste' => ['SELECT 1 FROM world_releases WHERE LOCATE(?, manifest) > 0 OR LOCATE(?, manifest) > 0', [$world, $draft]],
         ];
         return [...$blockers, ...$this->checks($checks)];
+    }
+
+    /**
+     * Eine bloße historische Erwähnung im eigenen Konzepttext ist keine
+     * technische Abhängigkeit. Sie darf nur versionsgenau nach Sichtung
+     * bestätigt werden. Fremde Dokumente, Leitfäden und direkte
+     * Weltverknüpfungen bleiben gesperrt.
+     */
+    private function documentReferences(string $world, string $draft, array $history): array
+    {
+        $items = [];
+        $blockers = [];
+        $found = [];
+        $rows = $this->query(
+            "SELECT v.document_id, v.version, d.kind, d.owner_id, d.world_id
+             FROM document_versions v JOIN documents d ON d.document_id = v.document_id
+             WHERE LOCATE(?, CONCAT_WS(' ', v.body, v.title, v.note)) > 0
+             OR LOCATE(?, CONCAT_WS(' ', v.body, v.title, v.note)) > 0
+             ORDER BY v.document_id, v.version",
+            [$world, $draft],
+        );
+        foreach ($rows as $row) {
+            if ($row['kind'] !== 'concept' || (int) $row['owner_id'] !== $this->account || $row['world_id'] === $world) {
+                $blockers[] = 'Fremder, direkt verknüpfter oder Leitfaden-Bezug im Dokumentbestand.';
+                continue;
+            }
+            $reference = $row['document_id'] . ':' . $row['version'];
+            $found[] = $reference;
+            $acknowledged = in_array($reference, $history, true);
+            $items[] = ['reference' => $reference, 'document_id' => $row['document_id'], 'version' => (int) $row['version'], 'acknowledged' => $acknowledged];
+            if (!$acknowledged) {
+                $blockers[] = 'Konzepttext-Bezug muss als ausschließlich historisch geprüft sein: ' . $reference;
+            }
+        }
+        if (array_diff($history, $found)) {
+            throw new DraftError('invalid_confirmation', '/historical_document_refs', hint: 'Nur die im Bericht genannten eigenen Konzeptversionen können bestätigt werden.');
+        }
+        return ['items' => $items, 'blockers' => array_values(array_unique($blockers))];
     }
 
     private function media(string $world, string $draft, string $job, string $asset, array $packages, bool $retired): array

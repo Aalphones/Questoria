@@ -66,6 +66,10 @@ final readonly class DevelopmentTools
             'asset_ids' => ['type' => 'array', 'maxItems' => TargetedCleanup::MAX_ASSETS, 'items' => $duplicateAsset,
                 'description' => 'Bei reserved_draft leer, bei media die exakten Kandidaten (keine Wildcards)'],
         ];
+        $cleanupRequired = array_keys($cleanup);
+        $cleanup['historical_document_refs'] = ['type' => 'array', 'maxItems' => 100,
+            'items' => $text + ['pattern' => '^[a-f0-9]{32}:[1-9][0-9]{0,9}$'],
+            'description' => 'Nur reserved_draft: vom Nutzer nach Sichtung als rein historisch bestätigte eigene Konzeptversionen (Dokument-ID:Version)'];
         return [
             Tool::define(
                 'inspect_targeted_cleanup',
@@ -74,7 +78,7 @@ final readonly class DevelopmentTools
                     . 'reserved_draft prüft eine einzelne nie veröffentlichte reservierte Welt; media prüft einzelne Medien eines geschlossenen Entwurfs. '
                     . 'Nichts wird gelöscht. Geschützte Kandidaten bleiben erhalten.',
                 $cleanup,
-                array_keys($cleanup),
+                $cleanupRequired,
                 'development:approve',
                 'R',
                 fn (array $args): array => (new TargetedCleanup((int) $this->grant['user_id']))->inspect($args),
@@ -87,7 +91,7 @@ final readonly class DevelopmentTools
                     . 'Danach können dessen exakte unreferenzierte Medien separat geprüft werden. media entfernt nur unreferenzierte Dateien.',
                 $cleanup + ['confirm_world_id' => $cleanupId, 'confirm_draft_id' => $cleanupId,
                     'confirmation_hash' => $text + ['pattern' => '^[a-f0-9]{64}$']],
-                [...array_keys($cleanup), 'confirm_world_id', 'confirm_draft_id', 'confirmation_hash'],
+                [...$cleanupRequired, 'confirm_world_id', 'confirm_draft_id', 'confirmation_hash'],
                 'development:approve',
                 'WD',
                 fn (array $args): array => (new TargetedCleanup((int) $this->grant['user_id']))->apply($args),

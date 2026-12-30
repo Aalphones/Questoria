@@ -24,7 +24,13 @@ Auftragsdaten, Kennungen, historische Releases und Spielstände bleiben erhalten
 4. Eine unpublizierte reservierte Welt darf nur dann zurückgezogen werden,
    wenn sie keinen Release, keinen zweiten Entwurf, keine Freigaben,
    Spielstände, Konzept- oder sonstigen Abhängigkeiten hat. Der Entwurf wird
-   geschlossen, seine Definitionen entfernt; Welt-/Entwurfs-Tombstones,
+   geschlossen, seine Definitionen entfernt. Erwähnungen in eigenen
+   Konzepttexten ohne direkte Weltverknüpfung werden mit exakter
+   Dokument-ID und Version gemeldet. Nur wenn der Benutzer nach Sichtung
+   bestätigt, dass sie reine Historie sind, nochmals mit diesen exakten
+   `historical_document_refs` prüfen und den neuen Bericht bestätigen.
+   Direkte Verknüpfungen, Leitfäden und fremde Konzepte bleiben Blocker.
+   Welt-/Entwurfs-Tombstones,
    Objektkennungen und Auftragshistorie bleiben. Folgende
    Medienbereinigung ist ein eigener, bestätigter Aufruf.
 5. Bei abgeschlossenem Entwurf darf `media` nur die im Auftrag genannten
