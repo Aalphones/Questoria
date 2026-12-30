@@ -1,7 +1,7 @@
 import type { WorldSave } from '../models/savegame.types';
 import type { WorldAction, WorldRules, Reduction } from '../models/world-actions.types';
 import { type SingleGameProgress, EMPTY_SINGLE_GAME, ownedDeck, appendMove, resultFor, stepCount, rallyStart, rallyAdvance, rallyTime } from '../features/single-game/single-game.types';
-import { hillGarage, readHillReplay, replayHill } from '../features/events/hill-climb/hill.rules';
+import { hillGarage, readHillReplay, replayHill, upgradeCost, hillUpgradesAllowed } from '../features/events/hill-climb/hill.rules';
 import { hillTracks, hillTrackUnlocked, hillCursor, isHillContinuation, HILL_DIRECT_DISTANCE_MAX } from '../features/single-game/hill-single.types';
 import { credit } from './reward.rules';
 
@@ -17,6 +17,12 @@ export function reduceSingleGame(save:WorldSave,action:WorldAction,rules:WorldRu
   }
   if(g.kind==='hill_climb'){
     const invalid=(path:string):Reduction=>({error:'invalid',path:'singleGame.'+path});
+    if(input.type==='single_game_hill_upgrade'){
+      if(input.expected!==current.serial||current.match?.phase==='active'||!hillUpgradesAllowed(g.config)||!['engine','tires','nitro'].includes(input.part))return invalid('upgrade');
+      const garage=hillGarage(g.config,current.hillGarage),cost=upgradeCost(garage,input.part);
+      if(garage[input.part]!==input.expectedLevel||cost===null||garage.coins<cost)return {error:'requirement',path:'singleGame.upgrade'};
+      return update({...current,hillGarage:{...garage,coins:garage.coins-cost,[input.part]:garage[input.part]+1}});
+    }
     if(input.type==='single_game_hill_start'){
       if(input.expected!==current.serial||current.serial>=Number.MAX_SAFE_INTEGER-1||current.match?.phase==='active')return invalid('start');
       const track=hillTracks(g).find(t=>t.id===input.track);

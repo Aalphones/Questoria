@@ -1,7 +1,8 @@
-import { type HillConfig, type HillGarage, type HillAction, isHillConfig, readHillReplay } from '../events/hill-climb/hill.rules';
+import { type HillConfig, type HillGarage, type HillAction, type HillPart, isHillConfig, readHillReplay } from '../events/hill-climb/hill.rules';
 export interface HillTrack { readonly id:string;readonly label:string;readonly config:HillConfig;readonly unlock?:{readonly track_id:string;readonly distance:number}; }
 export interface HillTrackConfig {readonly kind:'hill_climb';readonly config:HillConfig;readonly tracks?:readonly HillTrack[]}
 export type HillDirectAction =
+  | {readonly type:'single_game_hill_upgrade';readonly expected:number;readonly part:HillPart;readonly expectedLevel:number}
   | {readonly type:'single_game_hill_start';readonly expected:number;readonly track:string}
   | {readonly type:'single_game_hill_checkpoint'|'single_game_hill_finish';readonly serial:number;readonly expected:number;readonly replay:string};
 export type HillTrackRecords=Readonly<Record<string,number>>;

@@ -7,7 +7,7 @@ import { EMPTY_SINGLE_GAME } from './single-game.types';
 import { ContentService } from '../../services/content.service';
 import { WorldActions } from '../../services/world-actions';
 import { HillClimb } from '../events/hill-climb/hill-climb';
-import { hillGarage } from '../events/hill-climb/hill.rules';
+import { hillGarage, hillUpgradesAllowed, upgradeCost, type HillPart } from '../events/hill-climb/hill.rules';
 import type { HillSingleGame, SingleGameProgress } from './single-game.types';
 import { hillCursor, hillTracks, hillTrackUnlocked } from './hill-single.types';
 
@@ -29,6 +29,13 @@ export class HillSingle {
   private readonly actions=inject(WorldActions);
   protected readonly tracks=computed(()=>hillTracks(this.game()));
   protected readonly garage=computed(()=>this.progress().hillGarage??hillGarage(this.game().config),{equal:(a,b)=>a.coins===b.coins&&a.engine===b.engine&&a.tires===b.tires&&a.nitro===b.nitro});
+  protected readonly upgrades=computed(()=>{
+    const c=this.game().config,g=this.garage();
+    return (['engine','tires','nitro'] as const).map((id,i)=>({
+      id,icon:['⚙','◉','⚡'][i],label:c.upgrade_labels?.[id]??(c.vehicle_kind==='mount'?{engine:'Kondition',tires:'Hufe',nitro:'Galopp'}:{engine:'Motor',tires:'Reifen',nitro:'Boost'})[id],
+      level:g[id],cost:hillUpgradesAllowed(c)?upgradeCost(g,id):null,
+    }));
+  });
   protected readonly match=computed(()=>this.progress().match);
   protected readonly activeTrack=computed(()=>{
     const m=this.match();return m?.kind==='hill_climb'&&m.phase==='active'?this.tracks().find(t=>t.id===m.track):undefined;
@@ -45,6 +52,12 @@ export class HillSingle {
   protected asset(id:string){return this.content.assetUrl(this.context(),id);}
   protected unlocked(id:string){const t=this.tracks().find(t=>t.id===id);return !!t&&hillTrackUnlocked(t,this.best());}
   protected gateName(id:string){return this.tracks().find(t=>t.id===id)?.label??id;}
+  protected async upgrade(part:HillPart){
+    if(this.loading()||this.activeTrack())return;
+    this.loading.set(true);this.error.set('');
+    try{if(!await this.dispatch({type:'single_game_hill_upgrade',expected:this.progress().serial,part,expectedLevel:this.garage()[part]}))this.error.set('Fahrzeug konnte nicht verbessert werden.');}
+    finally{this.loading.set(false);}
+  }
   protected async start(track:string){
     if(this.loading()||this.activeTrack()||!this.unlocked(track))return;
     this.loading.set(true);this.error.set('');this.retryable.set(false);

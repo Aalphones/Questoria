@@ -18,7 +18,7 @@
    <div class="track-selector">
     <div class="garage-preview">
      @if(game().config.vehicle_asset_id;as src){<img [src]="asset(src)" alt="">}@else{<span class="vehicle-fallback" aria-hidden="true">◈</span>}
-     <div><h2>{{game().config.vehicle_label??'Garage'}}</h2><div class="upgrade-stats"><span>⚙ {{garage().engine}}/5</span><span>◉ {{garage().tires}}/5</span><span>⚡ {{garage().nitro}}/5</span></div></div>
+     <div><h2>{{game().config.vehicle_label??'Garage'}}</h2><div class="upgrade-stats">@for(part of upgrades();track part.id){<button class="upgrade" [disabled]="loading()||part.cost===null||garage().coins<(part.cost??0)" (click)="upgrade(part.id)" [attr.aria-label]="part.label+' verbessern'"><span>{{part.icon}} {{part.label}} {{part.level}}/5</span><small>{{part.cost===null?'MAX':'● '+part.cost}}</small></button>}</div></div>
     </div>
     @if(match()?.phase==='finished'){
      <div class="last-run"><strong>{{match()?.distance??0}} m</strong><span>Letzte Bergfahrt</span>@if(match()?.gains?.length){<small>{{match()?.gains?.join(' · ')}}</small>}</div>

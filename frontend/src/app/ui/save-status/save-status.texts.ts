@@ -97,6 +97,8 @@ function labelOf(
   const mission = (episodeId: string): string => `Mission „${names.get(episodeId) ?? episodeId}“`;
 
   switch (input.type) {
+    case 'single_game_hill_upgrade':
+      return 'Fahrzeug verbessert';
     case 'single_game_hill_start':
     case 'single_game_hill_checkpoint':
     case 'single_game_hill_finish':
