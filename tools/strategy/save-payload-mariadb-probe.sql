@@ -1,4 +1,4 @@
--- Execute only in an empty disposable test database AFTER migrations 002, 003, 014, 026 and 057.
+-- Execute only in an empty disposable test database AFTER migrations 002, 003, 014, 026 and 058.
 INSERT INTO users (username,email,password_hash) VALUES ('testing','test@example.invalid','not-real');
 INSERT INTO player_profiles(user_id,display_name) VALUES (1,'A'),(1,'B');
 INSERT INTO worlds(world_id,owner_id) VALUES ('fixture-world',1);

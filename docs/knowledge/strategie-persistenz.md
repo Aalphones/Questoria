@@ -6,7 +6,7 @@ Es gibt bewusst keine zweite Simulation in PHP und keinen Multiplayer-Dienst.
 Ein Ergebnis und die zugehörigen Fortschritts-/Belohnungsänderungen gehören
 weiterhin in dasselbe revisionsgebundene Speicherpaket.
 
-Große Strategie-Zwischenstände werden von Migration 057 transparent in zwei
+Große Strategie-Zwischenstände werden von Migration 058 transparent in zwei
 optionalen, an Profil, Welt, Revision und Slot gebundenen Datensätzen gespeichert:
 `run` (Abenteuerpartie) und `match` (Direktpartie). Je Slot gilt das bisherige
 Strategie-Limit (220000 Bytes bzw. 180000 für den großen Basismodus); für den
