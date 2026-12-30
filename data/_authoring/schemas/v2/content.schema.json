@@ -128,10 +128,24 @@
               "audio_path": {
                 "$ref": "#/$defs/relativeMedia"
               },
-              "sprite_scale": { "type": "number", "minimum": 0.1, "maximum": 1.5 },
-              "flip_x": { "type": "boolean" },
-              "offset_x": { "type": "number", "minimum": -30, "maximum": 30 },
-              "offset_y": { "type": "number", "minimum": 0, "maximum": 80 }
+              "sprite_scale": {
+                "type": "number",
+                "minimum": 0.1,
+                "maximum": 1.5
+              },
+              "flip_x": {
+                "type": "boolean"
+              },
+              "offset_x": {
+                "type": "number",
+                "minimum": -30,
+                "maximum": 30
+              },
+              "offset_y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 80
+              }
             },
             "required": [
               "position",
@@ -6699,7 +6713,8 @@
             "creative",
             "trace_path",
             "storybook",
-            "squad_battle"
+            "squad_battle",
+            "card_duel"
           ]
         },
         "config": {
@@ -7516,6 +7531,25 @@
             "properties": {
               "config": {
                 "$ref": "#/$defs/squad_battle_config"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "card_duel"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "$ref": "#/$defs/card_duel_config"
               }
             }
           }
@@ -16303,6 +16337,335 @@
         "team_size",
         "heroes",
         "waves"
+      ],
+      "additionalProperties": false
+    },
+    "card_duel_config": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "\\S"
+        },
+        "profile": {
+          "enum": [
+            "rows",
+            "endurance"
+          ]
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+                "not": {
+                  "enum": [
+                    "__proto__",
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "\\S"
+              },
+              "capacity": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 6
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "capacity"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 4
+        },
+        "cards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+                "not": {
+                  "enum": [
+                    "__proto__",
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "\\S"
+              },
+              "description": {
+                "type": "string",
+                "maxLength": 400
+              },
+              "sprite": {
+                "$ref": "#/$defs/relativeMedia"
+              },
+              "unlock_item_id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+                "not": {
+                  "enum": [
+                    "__proto__",
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "cost": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20
+              },
+              "power": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 30
+              },
+              "health": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 30
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+                  "not": {
+                    "enum": [
+                      "__proto__",
+                      "constructor",
+                      "prototype"
+                    ]
+                  }
+                },
+                "minItems": 1,
+                "maxItems": 4
+              },
+              "effects": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "trigger": {
+                      "enum": [
+                        "play",
+                        "turn_start",
+                        "turn_end",
+                        "destroy"
+                      ]
+                    },
+                    "target": {
+                      "enum": [
+                        "self",
+                        "selected_friend",
+                        "selected_enemy",
+                        "friends",
+                        "enemies",
+                        "own_player",
+                        "enemy_player"
+                      ]
+                    },
+                    "kind": {
+                      "enum": [
+                        "damage",
+                        "heal",
+                        "boost",
+                        "draw",
+                        "energy",
+                        "stun",
+                        "shield"
+                      ]
+                    },
+                    "amount": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20
+                    },
+                    "duration": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 5
+                    },
+                    "condition": {
+                      "enum": [
+                        "always",
+                        "behind",
+                        "empty_hand"
+                      ]
+                    },
+                    "cost": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 20
+                    }
+                  },
+                  "required": [
+                    "trigger",
+                    "target",
+                    "kind",
+                    "amount"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 0,
+                "maxItems": 4
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "cost",
+              "power",
+              "health"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 2,
+          "maxItems": 40
+        },
+        "player_deck": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+            "not": {
+              "enum": [
+                "__proto__",
+                "constructor",
+                "prototype"
+              ]
+            }
+          },
+          "minItems": 3,
+          "maxItems": 24
+        },
+        "opponent_deck": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+            "not": {
+              "enum": [
+                "__proto__",
+                "constructor",
+                "prototype"
+              ]
+            }
+          },
+          "minItems": 3,
+          "maxItems": 24
+        },
+        "deckbuilding": {
+          "type": "boolean"
+        },
+        "max_copies": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "initial_hand": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "energy": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "energy_growth": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "draw_per_turn": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4
+        },
+        "max_turns": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 24
+        },
+        "rounds_to_win": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "max_rounds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "endurance": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "win_condition": {
+          "enum": [
+            "points",
+            "deck_empty"
+          ]
+        },
+        "allow_loss": {
+          "type": "boolean"
+        },
+        "carry_deck": {
+          "type": "boolean"
+        },
+        "point_goal": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        }
+      },
+      "required": [
+        "title",
+        "profile",
+        "rows",
+        "cards",
+        "player_deck",
+        "opponent_deck",
+        "max_copies",
+        "initial_hand",
+        "energy",
+        "energy_growth",
+        "draw_per_turn",
+        "max_turns",
+        "rounds_to_win",
+        "max_rounds",
+        "endurance",
+        "seed"
       ],
       "additionalProperties": false
     }

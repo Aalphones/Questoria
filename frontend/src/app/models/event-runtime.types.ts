@@ -42,6 +42,8 @@ export interface EventContext extends WorldRelease {
   readonly output?: DataOutput;
   /** Kräfte aus geflickten Dingen. Leer in Welten ohne Atelier. */
   readonly powers: readonly ItemPower[];
+  /** Bereits verdiente Weltgegenstände; reine Lesesicht für Kartenfreischaltung. */
+  readonly ownedItems?: Readonly<Record<string, number>>;
   /** Was die Stadt beiträgt. Ohne Stadt ist alles leer. */
   readonly perks: CityPerks;
 }

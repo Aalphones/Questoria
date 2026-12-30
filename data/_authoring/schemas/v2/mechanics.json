@@ -6322,6 +6322,254 @@
           ]
         }
       }
+    },
+    "card_duel": {
+      "since": 2,
+      "placement": "inline",
+      "summary": "Deterministisches Kartenduell gegen Computergegner mit Reihen, Deckbau, Ausdauer, Kartenkosten und deklarativen Kartenwirkungen.",
+      "combines": [
+        "Story-Ausgabe optional über outputs; Reward-Events bleiben im bestehenden Missionsablauf."
+      ],
+      "notes": [
+        "Reihenprofil: Punkte pro Reihe, mehr gewonnene Reihen entscheiden die Runde. Ausdauerprofil: Karten greifen nach einer Runde Wartezeit an; nur Gegner derselben Reihe blockieren direkten Angriff. Maximal 256 Aktionen; gleicher Seed und gleiche Eingaben liefern gleiche Partie.",
+        "Kartenwirkung: play, turn_start, turn_end, destroy. Ziele: self, eigene/gegnerische Einheit als Auswahl beim Ausspielen, alle Freunde/Gegner, Spieler. Schaden, Heilung, Bonus, Schild, Betäubung, Karten ziehen und Energie. Kosten und Bedingungen werden geprüft; Ketten sind auf sechs Ebenen begrenzt.",
+        "Deckbau nutzt ausschließlich die definierte Kartenliste und vorgegebene Deckgröße/Kopiengrenze. Optionale unlock_item_id verweist auf einen erspielten Weltgegenstand; Startdeck stets frei verfügbar. Kein Kauf, keine externe Kartenmarke. Niederlage/Unentschieden erlauben Wiederholung; Weiter nur bei Sieg, außer allow_loss:true (bewusst alternativer Storyabschluss).",
+        "Ergebnisse duel_won, duel_draw, player_score, opponent_score, rounds, player_points, opponent_points. Die laufende Partie wird aus Seed und Spieleraktionen rekonstruiert. Medien als Sprite referenzieren."
+      ],
+      "examples": {
+        "waldwacht": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "card_duel",
+                    "config": {
+                      "title": "Waldwacht",
+                      "profile": "rows",
+                      "rows": [
+                        {
+                          "id": "brook",
+                          "label": "Bach",
+                          "capacity": 3
+                        },
+                        {
+                          "id": "hill",
+                          "label": "Hügel",
+                          "capacity": 3
+                        },
+                        {
+                          "id": "forest",
+                          "label": "Wald",
+                          "capacity": 3
+                        }
+                      ],
+                      "cards": [
+                        {
+                          "id": "owl",
+                          "label": "Eule",
+                          "description": "Verstärkt die eigene Karte beim Ausspielen.",
+                          "cost": 1,
+                          "power": 3,
+                          "health": 3,
+                          "effects": [
+                            {
+                              "trigger": "play",
+                              "target": "self",
+                              "kind": "boost",
+                              "amount": 2
+                            }
+                          ]
+                        },
+                        {
+                          "id": "fox",
+                          "label": "Fuchs",
+                          "description": "Trifft eine gegnerische Karte.",
+                          "cost": 2,
+                          "power": 4,
+                          "health": 2,
+                          "effects": [
+                            {
+                              "trigger": "play",
+                              "target": "selected_enemy",
+                              "kind": "damage",
+                              "amount": 2
+                            }
+                          ]
+                        },
+                        {
+                          "id": "oak",
+                          "label": "Eiche",
+                          "description": "Erhält einen Schutzschild.",
+                          "cost": 2,
+                          "power": 2,
+                          "health": 4,
+                          "effects": [
+                            {
+                              "trigger": "play",
+                              "target": "self",
+                              "kind": "shield",
+                              "amount": 2
+                            }
+                          ]
+                        }
+                      ],
+                      "player_deck": [
+                        "owl",
+                        "owl",
+                        "fox",
+                        "oak",
+                        "oak",
+                        "fox"
+                      ],
+                      "opponent_deck": [
+                        "owl",
+                        "owl",
+                        "fox",
+                        "oak",
+                        "oak",
+                        "fox"
+                      ],
+                      "max_copies": 3,
+                      "initial_hand": 3,
+                      "deckbuilding": true,
+                      "energy": 3,
+                      "energy_growth": 1,
+                      "draw_per_turn": 1,
+                      "max_turns": 12,
+                      "rounds_to_win": 2,
+                      "max_rounds": 3,
+                      "endurance": 15,
+                      "seed": 342
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "ausdauer": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "card_duel",
+                    "config": {
+                      "title": "Wächter der Quelle",
+                      "profile": "endurance",
+                      "rows": [
+                        {
+                          "id": "brook",
+                          "label": "Bach",
+                          "capacity": 3
+                        },
+                        {
+                          "id": "hill",
+                          "label": "Hügel",
+                          "capacity": 3
+                        },
+                        {
+                          "id": "forest",
+                          "label": "Wald",
+                          "capacity": 3
+                        }
+                      ],
+                      "cards": [
+                        {
+                          "id": "owl",
+                          "label": "Eule",
+                          "description": "Verstärkt die eigene Karte beim Ausspielen.",
+                          "cost": 1,
+                          "power": 3,
+                          "health": 3,
+                          "effects": [
+                            {
+                              "trigger": "play",
+                              "target": "self",
+                              "kind": "boost",
+                              "amount": 2
+                            }
+                          ]
+                        },
+                        {
+                          "id": "fox",
+                          "label": "Fuchs",
+                          "description": "Trifft eine gegnerische Karte.",
+                          "cost": 2,
+                          "power": 4,
+                          "health": 2,
+                          "effects": [
+                            {
+                              "trigger": "play",
+                              "target": "selected_enemy",
+                              "kind": "damage",
+                              "amount": 2
+                            }
+                          ]
+                        },
+                        {
+                          "id": "oak",
+                          "label": "Eiche",
+                          "description": "Erhält einen Schutzschild.",
+                          "cost": 2,
+                          "power": 2,
+                          "health": 4,
+                          "effects": [
+                            {
+                              "trigger": "play",
+                              "target": "self",
+                              "kind": "shield",
+                              "amount": 2
+                            }
+                          ]
+                        }
+                      ],
+                      "player_deck": [
+                        "owl",
+                        "owl",
+                        "fox",
+                        "oak",
+                        "oak",
+                        "fox"
+                      ],
+                      "opponent_deck": [
+                        "owl",
+                        "owl",
+                        "fox",
+                        "oak",
+                        "oak",
+                        "fox"
+                      ],
+                      "max_copies": 3,
+                      "initial_hand": 3,
+                      "deckbuilding": true,
+                      "energy": 3,
+                      "energy_growth": 1,
+                      "draw_per_turn": 1,
+                      "max_turns": 12,
+                      "rounds_to_win": 1,
+                      "max_rounds": 1,
+                      "endurance": 15,
+                      "seed": 713
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

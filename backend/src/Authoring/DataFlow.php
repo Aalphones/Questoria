@@ -12,7 +12,7 @@ namespace App\Authoring;
 final class DataFlow
 {
     /** Eventtypen, deren Komponente ihre deklarierten Ausgaben wirklich schreibt. */
-    private const PRODUCERS = ['generate', 'compose', 'dialog', 'reward', 'gesture', 'logic_path', 'attention', 'interaction_scene', 'multiple_choice', 'text_input', 'sorting', 'word_match', 'memory', 'light_sequence', ...MathWorkbenchRules::TYPES, 'creative', 'trace_path', ClimbRules::TYPE, 'puzzle', 'arrangement', 'assembly_composer', 'squad_battle'];
+    private const PRODUCERS = ['generate', 'compose', 'dialog', 'reward', 'gesture', 'logic_path', 'attention', 'interaction_scene', 'multiple_choice', 'text_input', 'sorting', 'word_match', 'memory', 'light_sequence', ...MathWorkbenchRules::TYPES, 'creative', 'trace_path', ClimbRules::TYPE, 'puzzle', 'arrangement', 'assembly_composer', 'squad_battle', 'card_duel'];
     private const QUESTION = ['/question' => 'text', '/question_simple' => 'text', '/question_audio_path' => 'voice'];
     /** Bindbare Felder je Eventtyp mit erlaubtem Datentyp, `*` steht für jeden. */
     public const FIELDS = [
@@ -220,6 +220,9 @@ final class DataFlow
         $fields = ['completed' => 'boolean'];
         if ($kind === 'squad_battle') {
             $fields += ['victory'=>'boolean','survivors'=>'number','rounds'=>'number','team_power'=>'number'];
+        }
+        if ($kind === 'card_duel') {
+            $fields += ['duel_won' => 'boolean', 'duel_draw' => 'boolean', 'player_score' => 'number', 'opponent_score' => 'number', 'rounds' => 'number', 'player_points' => 'number', 'opponent_points' => 'number'];
         }
         if ($kind === 'assembly_composer') {
             $fields['assembly_result'] = 'text';

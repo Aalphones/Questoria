@@ -27,7 +27,7 @@ final class EconomyCatalog
                 'progression_id' => 'progression',
                 'building_id', 'hq_building_id', 'build', 'restore' => 'building',
                 'resource_id', 'train_resource_id' => 'resource',
-                'item_id', 'fragment_item_id', 'item_owned', 'repair' => 'item',
+                'item_id', 'fragment_item_id', 'unlock_item_id', 'item_owned', 'repair' => 'item',
                 'reward_id' => 'reward',
                 'blueprint_owned', 'idea' => 'blueprint',
                 'mission', 'mission_completed', 'episode_id' => 'mission',

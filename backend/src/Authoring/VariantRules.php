@@ -73,6 +73,9 @@ final class VariantRules
         if ($kind === 'attention' && !DataValues::isDynamic($c)) {
             LogicAttentionRules::attention($c, $path);
         }
+        if ($kind === 'card_duel') {
+            CardDuelRules::check($c, $path);
+        }
         if ($kind === 'interaction_scene') {
             InteractionRules::config($c, $path);
         }

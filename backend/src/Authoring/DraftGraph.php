@@ -82,6 +82,13 @@ final class DraftGraph
                 if (isset($config['ref']) && !isset($objects[$event['type']][$config['ref']])) {
                     throw new DraftError('missing_event', "$path/ref");
                 }
+                if ($event['type'] === 'card_duel') {
+                    foreach ($config['cards'] ?? [] as $cardIndex => $card) {
+                        if (isset($card['unlock_item_id']) && !isset($objects['item'][$card['unlock_item_id']])) {
+                            throw new DraftError('missing_item', "$path/cards/$cardIndex/unlock_item_id");
+                        }
+                    }
+                }
                 if ($event['type'] === 'reward') {
                     AwardRules::check($config, $path, $cards, $packages);
                 }
@@ -149,7 +156,7 @@ final class DraftGraph
             DataPools::unique($mission['data_pool_ids'] ?? [], "/mission/$id/data_pool_ids", 'Jeden Pool nur einmal nennen.');
             $steps = [];
             foreach ($mission['events'] as $index => $event) {
-                if (!isset($event['config']['ref']) && in_array($event['type'], [...RoundRules::SCORABLE, 'gesture', 'interaction_scene', 'assembly_composer', 'storybook', 'squad_battle'], true)) {
+                if (!isset($event['config']['ref']) && in_array($event['type'], [...RoundRules::SCORABLE, 'gesture', 'interaction_scene', 'assembly_composer', 'storybook', 'squad_battle', 'card_duel'], true)) {
                     VariantRules::check($event['type'], $event['config'], "/mission/$id/events/$index/config", 2);
                 }
                 $steps["/mission/$id/events/$index"] = $event;

@@ -16,6 +16,7 @@ import type {
   WorldProgress,
 } from '../models/world-progress.types';
 import { isRoster, readSession, validId } from '../features/events/squad-battle/squad.rules';
+import { isDuelReplay } from '../features/events/card-duel/card-duel.rules';
 import { assemblyProjectBytes, isProjectSlot, MAX_ASSEMBLY_PROJECT_BYTES, MAX_ASSEMBLY_PROJECTS, projectDefinition } from '../features/events/assembly/assembly.rules';
 import { MAX_PARCELS } from './city-land.rules';
 import { MAX_ORDERS, MAX_ROADS, MAX_STORED, parseCell } from './city.rules';
@@ -130,6 +131,9 @@ function readInteraction(value: unknown) {
   return Object.fromEntries<DataValue>(
     Object.entries(interaction).map(([key, field]) => {
     switch (key) {
+      case 'cardDuelReplay':
+        check(isDuelReplay(field));
+        return [key, field] as const;
       case 'interactionScene': {
         const state = record(field, ['scene', 'values', 'completed', 'progress']);
         check(Array.isArray(state['values']) && state['values'].length <= 20);

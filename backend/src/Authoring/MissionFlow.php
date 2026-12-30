@@ -463,6 +463,11 @@ final class MissionFlow
     private static function outcome(string $type, array $config, Closure $choose): array
     {
         $result = ['completed' => true];
+        if ($type === 'card_duel') {
+            $won = !($config['allow_loss'] ?? false) || $choose(2) === 0;
+            $target = $config['rounds_to_win'];
+            return $result + ['duel_won' => $won, 'duel_draw' => false, 'player_score' => $won ? $target : 0, 'opponent_score' => $won ? 0 : $target, 'rounds' => $target, 'player_points' => $won ? 5 : 2, 'opponent_points' => $won ? 2 : 5];
+        }
         if ($type === 'gesture') {
             return $result + ['spell_id' => $config['id'], 'attempts' => $choose(2) + 1];
         }

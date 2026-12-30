@@ -369,6 +369,7 @@ export class EpisodeScreen {
           release_id: world.release_id,
           difficultyLevelId: this.gameState.activeDifficultyLevel() ?? '',
           powers: this.powers(),
+          ownedItems: this.progressService.worldProgressOf(this.themeId()).items,
           perks: this.perks(),
         };
   });

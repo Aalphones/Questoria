@@ -200,10 +200,6 @@
     },
     "mission": {
       "reference_rules": {
-        "/events/*/config/heroes/*/sprite": "Bei squad_battle optionales Figurenbild (sprite).",
-        "/events/*/config/waves/*/*/sprite": "Bei squad_battle optionales Gegnerbild (sprite).",
-        "/events/*/config/heroes/*/fragment_item_id": "Inventar-Item der Welt, gegen das eine Heldfigur rekrutiert wird.",
-        "/events/*/config/heroes/*/train_resource_id": "Rohstoff der Welt, der für eine Heldenstufe verbraucht wird.",
         "/events/*/config/scenes/*/background": "Asset-ID (background).",
         "/events/*/config/scenes/*/layers/*/sprite": "Asset-ID (sprite).",
         "/events/*/config/scenes/*/layers/*/idle/frames/*/sprite": "Asset-ID eines Frames (sprite).",
@@ -272,7 +268,13 @@
         "/events/*/config/pages/*/segments/*/audio_path": "Asset-ID (voice).",
         "/events/*/config/pages/*/layers/*/sprite": "Asset-ID (sprite).",
         "/events/*/config/turn_sound_asset_id": "Asset-ID (sfx).",
-        "/events/*/config/actions/*/mask/sprite": "Optionales transparentes Maskenmotiv passend zur Zielregion (sprite)."
+        "/events/*/config/actions/*/mask/sprite": "Optionales transparentes Maskenmotiv passend zur Zielregion (sprite).",
+        "/events/*/config/heroes/*/sprite": "Bei squad_battle optionales Figurenbild (sprite).",
+        "/events/*/config/waves/*/*/sprite": "Bei squad_battle optionales Gegnerbild (sprite).",
+        "/events/*/config/heroes/*/fragment_item_id": "Inventar-Item der Welt, gegen das eine Heldfigur rekrutiert wird.",
+        "/events/*/config/heroes/*/train_resource_id": "Rohstoff der Welt, der für eine Heldenstufe verbraucht wird.",
+        "/events/*/config/cards/*/unlock_item_id": "Optionale ID eines Weltgegenstands (item), der die Duellkarte im Deckbau freischaltet.",
+        "/events/*/config/cards/*/sprite": "Optionales Kartenbild (sprite)."
       }
     },
     "cards": {
