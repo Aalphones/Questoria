@@ -31,6 +31,9 @@ final class InteractionRules
 
     public static function config(array $c, string $path): void
     {
+        if (($c['scored'] ?? false) && ($c['mode'] !== 'process' || ($c['allow_skip'] ?? false))) {
+            throw new DraftError('invalid_value', "$path/scored", hint: 'Nur eine objektive Prozessaufgabe ohne Überspringen bewerten.');
+        }
         $scenes = VariantRules::unique($c['scenes'], 'id', "$path/scenes");
         $tools = VariantRules::unique($c['tools'], 'id', "$path/tools");
         $variables = VariantRules::unique($c['variables'], 'id', "$path/variables");
@@ -46,6 +49,16 @@ final class InteractionRules
             $layers[$scene['id']] = VariantRules::unique($scene['layers'], 'id', "$path/scenes/$i/layers");
             foreach ($scene['layers'] as $j => $layer) {
                 self::region($layer, "$path/scenes/$i/layers/$j");
+                if (isset($layer['attachment'])) {
+                    $parent = $layer['attachment']['layer'];
+                    self::ref($layers[$scene['id']], $parent, "$path/scenes/$i/layers/$j/attachment/layer");
+                    if ($parent === $layer['id'] || isset($layers[$scene['id']][$parent]['attachment'])) {
+                        throw new DraftError('invalid_value', "$path/scenes/$i/layers/$j/attachment/layer", hint: 'Anbauten folgen einer Grundebene ohne verschachtelte Anbauten.');
+                    }
+                }
+                foreach ($layer['idle']['frames'] ?? [] as $k => $frame) {
+                    VariantRules::unique($frame['anchors'] ?? [], 'id', "$path/scenes/$i/layers/$j/idle/frames/$k/anchors");
+                }
                 if (isset($layer['when'])) {
                     self::condition($variables, $layer['when'], "$path/scenes/$i/layers/$j/when");
                 }
@@ -66,6 +79,9 @@ final class InteractionRules
             }
             if (isset($a['reaction'])) {
                 self::ref($layers[$a['scene']], $a['reaction']['layer'], "$base/reaction/layer");
+                foreach ($a['reaction']['frames'] as $j => $frame) {
+                    VariantRules::unique($frame['anchors'] ?? [], 'id', "$base/reaction/frames/$j/anchors");
+                }
             }
             foreach ($a['after'] ?? [] as $j => $id) {
                 self::ref($actions, $id, "$base/after/$j");
@@ -107,5 +123,97 @@ final class InteractionRules
         if (count($done) !== count($actions)) {
             throw new DraftError('unreachable_action', "$path/actions", hint: 'Alle Aktionen brauchen erreichbare Szenen und azyklische Vorgänger.');
         }
+        // Zusätzlich prüfen, ob Ressourcenänderungen überhaupt einen regulären Abschluss zulassen.
+        // Der begrenzte Zustandsraum ist ausschließlich eine Autorenprüfung, kein Spielbetrieb.
+        $report = self::outcomes($c);
+        if (!array_any($report['outcomes'], static fn (array $outcome): bool => !$outcome['skipped'])) {
+            throw new DraftError('unreachable_action', "$path/actions", hint: $report['limited']
+                ? 'Der reguläre Abschluss ist bei dieser Zustandsraumgröße nicht nachweisbar. Weniger unabhängige Mengen und Aktionen pro Szene verwenden.'
+                : 'Die Aktionen und verfügbaren Zustandsänderungen lassen keinen regulären Abschluss zu.');
+        }
+    }
+
+    /** Mögliche Endzustände für typisierte Missionsausgaben. Die tatsächliche Wahl bleibt im Browser. */
+    public static function outcomes(array $c): array
+    {
+        static $cache = [];
+        $hash = hash('sha256', json_encode($c, JSON_THROW_ON_ERROR));
+        if (isset($cache[$hash])) {
+            return $cache[$hash];
+        }
+        $actions = $c['actions'];
+        $keys = array_column($c['variables'], 'id');
+        $max = array_column($c['variables'], 'max');
+        $initial = array_column($c['variables'], 'initial');
+        $required = array_column(array_filter($actions, static fn (array $a): bool => !($a['optional'] ?? false)), 'id');
+        $actionIds = array_column($actions, 'id');
+        $queue = new \SplQueue();
+        $seen = [];
+        $results = [];
+        $enqueue = static function (array $state) use ($queue, &$seen): void {
+            $key = json_encode($state, JSON_THROW_ON_ERROR);
+            if (!isset($seen[$key]) && count($seen) < 4096) {
+                $seen[$key] = true;
+                $queue->enqueue($state);
+            }
+        };
+        $enqueue([$c['start_scene'], $initial, []]);
+        while (!$queue->isEmpty()) {
+            [$scene, $values, $done] = $queue->dequeue();
+            $solved = !array_diff($required, $done);
+            if ($solved || $c['mode'] === 'free' || ($c['allow_skip'] ?? false)) {
+                $result = ['completed' => true, 'action_ids' => $done, 'finished_actions' => count($done),
+                    'state_values' => $values, 'solved' => $solved, 'skipped' => !($solved || $c['mode'] === 'free')];
+                if ($c['scored'] ?? false) {
+                    $result['answer'] = array_values(array_keys(array_intersect($actionIds, $done)));
+                    $result += ['correct' => true, 'attempts' => 1, 'score' => 1];
+                    $results[json_encode($result, JSON_THROW_ON_ERROR)] = $result;
+                    $result['correct'] = false;
+                    $result['attempts'] = 2;
+                    $result['score'] = 0;
+                    $results[json_encode($result, JSON_THROW_ON_ERROR)] = $result;
+                } else {
+                    $results[json_encode($result, JSON_THROW_ON_ERROR)] = $result;
+                }
+                if (!$solved && ($c['allow_skip'] ?? false)) {
+                    $result['skipped'] = true;
+                    $results[json_encode($result, JSON_THROW_ON_ERROR)] = $result;
+                }
+            }
+            if ($c['scene_choice'] ?? false) {
+                foreach ($c['scenes'] as $s) {
+                    $enqueue([$s['id'], $values, $done]);
+                }
+            }
+            foreach ($actions as $a) {
+                if ($a['scene'] !== $scene || (!($a['repeatable'] ?? false) && in_array($a['id'], $done, true))
+                    || array_diff($a['after'] ?? [], $done)) {
+                    continue;
+                }
+                foreach ($a['requires'] ?? [] as $condition) {
+                    if ($values[array_search($condition['key'], $keys, true)] < $condition['min']) {
+                        continue 2;
+                    }
+                }
+                $nextValues = $values;
+                foreach ($a['changes'] ?? [] as $change) {
+                    $index = array_search($change['key'], $keys, true);
+                    $nextValues[$index] = $change['mode'] === 'add' ? $nextValues[$index] + $change['value'] : $change['value'];
+                    if ($nextValues[$index] < 0 || $nextValues[$index] > $max[$index]) {
+                        continue 2;
+                    }
+                }
+                $nextDone = array_values(array_intersect($actionIds, [...$done, $a['id']]));
+                $enqueue([$a['next_scene'] ?? $scene, $nextValues, $nextDone]);
+            }
+        }
+        // Nicht alle Varianten großer freier Szenen müssen in der Flussprüfung enumeriert werden.
+        // Einen regulären Abschluss jedoch immer vor eventuell zahlreichen Skip-Ergebnissen erhalten.
+        uasort($results, static fn (array $a, array $b): int => (int) $a['skipped'] <=> (int) $b['skipped']);
+        $report = ['limited' => count($seen) >= 4096 || count($results) > 512, 'outcomes' => array_values(array_slice($results, 0, 512))];
+        if (count($cache) >= 64) {
+            array_shift($cache);
+        }
+        return $cache[$hash] = $report;
     }
 }

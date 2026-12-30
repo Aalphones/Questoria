@@ -13,17 +13,19 @@
     (pointerup)="pointerEnd($event)" (pointercancel)="pointerCancel($event)">
     @for (layer of visibleLayers(); track layer.id) {
       <img class="layer" [src]="url(layerSprite(layer))" alt=""
-        [style.left.%]="100 * layer.x" [style.top.%]="100 * layer.y"
+        [style.left.%]="100 * layerPosition(layer).x" [style.top.%]="100 * layerPosition(layer).y"
         [style.width.%]="100 * layer.width" [style.height.%]="100 * layer.height"
         [style.z-index]="layer.z ?? 0" [draggable]="false">
     }
     @for (a of sceneActions(); track a.id) {
-      @if (a.gesture === 'stroke' && a.effect) {
+      @if (a.gesture === 'stroke' && (a.effect || a.mask)) {
         <div class="mask" [attr.data-effect]="a.effect" [style.left.%]="a.zone.x * 100"
           [style.top.%]="a.zone.y * 100" [style.width.%]="a.zone.width * 100"
           [style.height.%]="a.zone.height * 100">
           @for (cell of cells; track cell) {
-            <i [class.covered]="hasCell(a, cell)"></i>
+            <i [class.covered]="hasCell(a, cell)" [class.asset-mask]="!!a.mask"
+              [style.background-image]="a.mask ? 'url(' + url(a.mask.sprite) + ')' : null"
+              [style.background-position]="maskPosition(cell)"></i>
           }
         </div>
       }

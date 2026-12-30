@@ -194,7 +194,7 @@ export function interactionData(
   if (outcome.data || !output) return outcome.data;
   if (output.type.type !== 'object')
     throw new DataError('type_mismatch', output.name, 'Ergebnisfelder deklarieren.');
-  const result: Record<string, DataValue> = { completed: true };
+  const result: Record<string, DataValue> = { ...outcome.details, completed: true };
   if (outcome.spell) { result['spell_id'] = outcome.spell.id; result['attempts'] = outcome.spell.attempts; }
   if (outcome.kind === 'scored') {
     result['attempts'] = 1 + (outcome.retries ?? Number(!outcome.correctFirstTry));

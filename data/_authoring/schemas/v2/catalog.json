@@ -199,6 +199,14 @@
     },
     "mission": {
       "reference_rules": {
+        "/events/*/config/scenes/*/background": "Asset-ID (background).",
+        "/events/*/config/scenes/*/layers/*/sprite": "Asset-ID (sprite).",
+        "/events/*/config/scenes/*/layers/*/idle/frames/*/sprite": "Asset-ID eines Frames (sprite).",
+        "/events/*/config/tools/*/sprite": "Optionales Werkzeug (sprite).",
+        "/events/*/config/actions/*/feedback_asset_id": "Gesprochene Erfolgsreaktion (voice).",
+        "/events/*/config/actions/*/audio_path": "Vertonung der Aufforderung (voice).",
+        "/events/*/config/actions/*/sound_asset_id": "Effektton (sfx).",
+        "/events/*/config/actions/*/reaction/frames/*/sprite": "Asset-ID eines Frames (sprite).",
         "/events/*/config/effect/sprite": "Asset-ID (sprite), wenn der Zauber ein Objekt enthüllt.",
         "/active_map_id": "ID aus world.maps[].id.",
         "/node_id": "ID eines Knotens dieser Karte mit passendem episode_ref.",
@@ -240,14 +248,6 @@
         "/events/*/config/stickers/*/image": "Asset-ID (answer) für das Atelier.",
         "/events/*/config/mix_target": "Atelier: Ziel-ID muss durch mix_rules erreichbar sein.",
         "/events/*/config/illustration": "Asset-ID (illustration), nach Zeichenpfad sichtbar.",
-        "/events/*/config/scenes/*/background": "Asset-ID (background).",
-        "/events/*/config/scenes/*/layers/*/sprite": "Asset-ID (sprite).",
-        "/events/*/config/scenes/*/layers/*/idle/frames/*/sprite": "Asset-ID eines Frames (sprite).",
-        "/events/*/config/tools/*/sprite": "Optionales Werkzeug (sprite).",
-        "/events/*/config/actions/*/feedback_asset_id": "Gesprochene Erfolgsreaktion (voice).",
-        "/events/*/config/actions/*/audio_path": "Vertonung der Aufforderung (voice).",
-        "/events/*/config/actions/*/sound_asset_id": "Effektton (sfx).",
-        "/events/*/config/actions/*/reaction/frames/*/sprite": "Asset-ID eines Frames (sprite).",
         "/events/*/config/board": "logic_path: rechteckig, genau ein S und mindestens ein G. solution muss alle Ziele und Schalter erreichen.",
         "/events/*/config/cells": "logic_path: vollständiges Rechteck, mindestens eine Quelle und ein Ziel. solution nennt je Kachel eine Drehung (0–3). / Zeilenweise, bei wall beginnt die erste Zeile mit einer Zelle, jede weitere hat eine mehr. initial ist 0-basierter Palettenindex (-1 = leer).",
         "/events/*/config/rounds": "attention: 1–20 Runden; eindeutige Reiz-IDs. Filter braucht passende Reize, Go/No-go exakt einen Reiz; sequence referenziert vorhandene IDs.",
@@ -266,7 +266,8 @@
         "/events/*/config/pages/*/illustration": "Asset-ID (illustration), Buchseite.",
         "/events/*/config/pages/*/segments/*/audio_path": "Asset-ID (voice).",
         "/events/*/config/pages/*/layers/*/sprite": "Asset-ID (sprite).",
-        "/events/*/config/turn_sound_asset_id": "Asset-ID (sfx)."
+        "/events/*/config/turn_sound_asset_id": "Asset-ID (sfx).",
+        "/events/*/config/actions/*/mask/sprite": "Optionales transparentes Maskenmotiv passend zur Zielregion (sprite)."
       }
     },
     "cards": {

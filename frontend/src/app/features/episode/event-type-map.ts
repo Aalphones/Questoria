@@ -4,7 +4,7 @@ import { EpisodeEvent, EventType, PlatformerConfig, SCORED_EVENT_TYPES } from '.
 import { ClimbRule } from '../../models/world-actions.types';
 import { isLogicConfig } from '../events/logic-path/logic-path.rules';
 import { AttentionConfig, isAttentionConfig } from '../events/attention/attention.rules';
-import { isInteractionConfig } from '../events/interaction-scene/interaction-scene.types';
+import { isInteractionConfig, type InteractionConfig } from '../events/interaction-scene/interaction-scene.types';
 import { validBoardConfig } from '../events/assembly/assembly.rules';
 import { isQuantityConfig, isGridConfig, isInstrumentConfig } from '../events/math-workbench/math-workbench.types';
 import { isCreativeConfig } from '../events/creative/creative.rules';
@@ -78,6 +78,7 @@ export const EVENT_COMPONENTS: Readonly<Partial<Record<EventType, () => Promise<
  * @param climb Regel zum Kletterlevel dieses Schritts. Nur sie kennt auch ausgelagerte Level.
  */
 export function isScored(event: EpisodeEvent, climb: ClimbRule | undefined): boolean {
+  if (event.type === 'interaction_scene') return (event.config as Partial<InteractionConfig>).scored === true;
   if (event.type === 'platformer') {
     const { gates = [] } = event.config as Partial<PlatformerConfig>;
 

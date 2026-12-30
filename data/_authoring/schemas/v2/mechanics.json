@@ -1,6 +1,260 @@
 {
   "$comment": "Beschreibt jede spielbare Mechanik. Felder, Ausgaben und bindbare Stellen ergänzt get_schema aus Schema und Prüfcode. Beispiele sind Operationen für apply_changes in der Welt Kompassstation.",
   "mechanics": {
+    "interaction_scene": {
+      "since": 2,
+      "placement": "inline",
+      "summary": "Mitmach- und Prozessszenen: Werkzeuge antippen, verschieben, halten oder streichen; Zustände, lokale Masken, mehrstufige Zutaten/Rezepte und animierte Reaktionen.",
+      "combines": [
+        "Belohnungen und Dialog/Erzählung als separate Events, Prozess- und freie Pflegeszenen nutzen dieselbe Runtime."
+      ],
+      "notes": [
+        "Szenen und Trefferbereiche verwenden normierte x/y/width/height innerhalb derselben Bühne. Zustand lebt im laufenden Spielstand, nicht im Content.",
+        "gesture stroke zählt eindeutige Zellen einer 6×6-Maske. goal 1–36, sonst 28. Masken der identischen Fläche können beim Spülen lokal entfernt werden. Andere Gesten zählen erfolgreiche Kontakte; hold zählt je 180ms; goal 1–20.",
+        "after benennt abgeschlossene Aktionen, requires Mindestzustände; changes sind atomare add/set-Regeln mit Variablen-Grenzen, dadurch Zutatenverbrauch und alternative Prozesse. Kein Skriptcode.",
+        "Reaktion/idle: bis zu 24 eigene Sprite-Frames in gleicher Box. attachments folgen optionalen benannten Frame-Ankern. Auswahl+Anwenden erreichbar ohne Drag; Hilfe, Undo; optional Überspringen und freier Abschluss ohne Wertung. Nur objektive Prozesse können optional scored:true ohne Überspringen nutzen; Hilfe und Motorik bleiben straflos.",
+        "Ausgaben action_ids (Textliste, Content-Reihenfolge), finished_actions, state_values (Zahlenliste, variables-Reihenfolge), solved und skipped stehen mit outputs zur Verfügung. Optional dauerhafte weltweite Begleiterinstanz außerhalb des Missionslaufs und Buchseiten-Einbettung sind noch nicht Teil dieses Eventtyps."
+      ],
+      "examples": {
+        "waschanlage": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "interaction_scene",
+                    "config": {
+                      "mode": "guided",
+                      "start_scene": "wash",
+                      "scenes": [
+                        {
+                          "id": "wash",
+                          "label": "Waschplatz",
+                          "background": "wash.png",
+                          "layers": [
+                            {
+                              "id": "tractor",
+                              "sprite": "tractor.png",
+                              "x": 0.12,
+                              "y": 0.2,
+                              "width": 0.76,
+                              "height": 0.68
+                            }
+                          ]
+                        }
+                      ],
+                      "tools": [
+                        {
+                          "id": "water",
+                          "label": "Wasser",
+                          "sprite": "hose.png"
+                        },
+                        {
+                          "id": "soap",
+                          "label": "Schwamm",
+                          "sprite": "sponge.png"
+                        }
+                      ],
+                      "variables": [
+                        {
+                          "id": "dirt",
+                          "label": "Schmutz",
+                          "initial": 3,
+                          "max": 3
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "id": "soap",
+                          "scene": "wash",
+                          "label": "Einseifen",
+                          "prompt": "Fahre mit dem Schwamm über das Rad.",
+                          "tool": "soap",
+                          "zone": {
+                            "x": 0.5,
+                            "y": 0.5,
+                            "width": 0.25,
+                            "height": 0.3
+                          },
+                          "gesture": "stroke",
+                          "effect": "foam"
+                        },
+                        {
+                          "id": "rinse",
+                          "scene": "wash",
+                          "label": "Abspülen",
+                          "prompt": "Spüle den Schaum ab.",
+                          "tool": "water",
+                          "zone": {
+                            "x": 0.5,
+                            "y": 0.5,
+                            "width": 0.25,
+                            "height": 0.3
+                          },
+                          "gesture": "stroke",
+                          "effect": "water",
+                          "after": [
+                            "soap"
+                          ],
+                          "mask_remove": [
+                            "soap"
+                          ],
+                          "changes": [
+                            {
+                              "key": "dirt",
+                              "mode": "set",
+                              "value": 0
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "rezept": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "interaction_scene",
+                    "config": {
+                      "mode": "process",
+                      "scored": true,
+                      "start_scene": "kitchen",
+                      "scenes": [
+                        {
+                          "id": "kitchen",
+                          "label": "Küche",
+                          "background": "kitchen.png",
+                          "layers": [
+                            {
+                              "id": "bowl",
+                              "sprite": "bowl.png",
+                              "x": 0.3,
+                              "y": 0.3,
+                              "width": 0.4,
+                              "height": 0.45
+                            },
+                            {
+                              "id": "salad",
+                              "sprite": "salad.png",
+                              "x": 0.3,
+                              "y": 0.3,
+                              "width": 0.4,
+                              "height": 0.45,
+                              "when": {
+                                "key": "finished",
+                                "min": 1
+                              }
+                            }
+                          ]
+                        }
+                      ],
+                      "tools": [
+                        {
+                          "id": "fruit",
+                          "label": "Obst"
+                        },
+                        {
+                          "id": "spoon",
+                          "label": "Löffel"
+                        }
+                      ],
+                      "variables": [
+                        {
+                          "id": "fruit",
+                          "label": "Portionen",
+                          "initial": 0,
+                          "max": 2
+                        },
+                        {
+                          "id": "finished",
+                          "label": "Gemischt",
+                          "initial": 0,
+                          "max": 1
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "id": "add",
+                          "scene": "kitchen",
+                          "label": "Obst in die Schale",
+                          "prompt": "Lege zwei Obstportionen hinein.",
+                          "tool": "fruit",
+                          "gesture": "drop",
+                          "zone": {
+                            "x": 0.3,
+                            "y": 0.3,
+                            "width": 0.4,
+                            "height": 0.45
+                          },
+                          "repeatable": true,
+                          "optional": true,
+                          "changes": [
+                            {
+                              "key": "fruit",
+                              "mode": "add",
+                              "value": 1
+                            }
+                          ]
+                        },
+                        {
+                          "id": "mix",
+                          "scene": "kitchen",
+                          "label": "Mischen",
+                          "prompt": "Rühre die Mischung.",
+                          "tool": "spoon",
+                          "gesture": "stroke",
+                          "zone": {
+                            "x": 0.3,
+                            "y": 0.3,
+                            "width": 0.4,
+                            "height": 0.45
+                          },
+                          "requires": [
+                            {
+                              "key": "fruit",
+                              "min": 2
+                            }
+                          ],
+                          "changes": [
+                            {
+                              "key": "fruit",
+                              "mode": "set",
+                              "value": 0
+                            },
+                            {
+                              "key": "finished",
+                              "mode": "set",
+                              "value": 1
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
     "gesture": {
       "since": 2,
       "placement": "inline",
@@ -5082,259 +5336,6 @@
                       "guide": "faint",
                       "direction": true,
                       "tolerance": 0.08
-                    }
-                  }
-                ]
-              }
-            }
-          ]
-        }
-      }
-    },
-    "interaction_scene": {
-      "since": 2,
-      "placement": "inline",
-      "summary": "Mitmach- und Prozessszenen: Werkzeuge antippen, verschieben, halten oder streichen; Zustände, lokale Masken, mehrstufige Zutaten/Rezepte und animierte Reaktionen.",
-      "combines": [
-        "Belohnungen und Dialog/Erzählung als separate Events, Prozess- und freie Pflegeszenen nutzen dieselbe Runtime."
-      ],
-      "notes": [
-        "Szenen und Trefferbereiche verwenden normierte x/y/width/height innerhalb derselben Bühne. Zustand lebt im laufenden Spielstand, nicht im Content.",
-        "gesture stroke zählt eindeutige Zellen einer 6×6-Maske. goal 1–36, sonst 28. Masken der identischen Fläche können beim Spülen lokal entfernt werden. Andere Gesten zählen erfolgreiche Kontakte; hold zählt je 180ms; goal 1–20.",
-        "after benennt abgeschlossene Aktionen, requires Mindestzustände; changes sind atomare add/set-Regeln mit Variablen-Grenzen, dadurch Zutatenverbrauch und alternative Prozesse. Kein Skriptcode.",
-        "Reaktion/idle: bis zu 24 eigene Sprite-Frames in gleicher Box. Auswahl+Anwenden erreichbar ohne Drag; Hilfe, Undo; optional Überspringen und freier Abschluss ohne Wertung.",
-        "Optional dauerhafte weltweite Begleiterinstanz außerhalb des Missionslaufs und Buchseiten-Einbettung sind noch nicht Teil dieses Eventtyps."
-      ],
-      "examples": {
-        "waschanlage": {
-          "operations": [
-            {
-              "op": "upsert_mission",
-              "definition": {
-                "episode_id": "erste_runde",
-                "active_map_id": "dock",
-                "node_id": "start",
-                "background": "karte.png",
-                "events": [
-                  {
-                    "type": "interaction_scene",
-                    "config": {
-                      "mode": "guided",
-                      "start_scene": "wash",
-                      "scenes": [
-                        {
-                          "id": "wash",
-                          "label": "Waschplatz",
-                          "background": "wash.png",
-                          "layers": [
-                            {
-                              "id": "tractor",
-                              "sprite": "tractor.png",
-                              "x": 0.12,
-                              "y": 0.2,
-                              "width": 0.76,
-                              "height": 0.68
-                            }
-                          ]
-                        }
-                      ],
-                      "tools": [
-                        {
-                          "id": "water",
-                          "label": "Wasser",
-                          "sprite": "hose.png"
-                        },
-                        {
-                          "id": "soap",
-                          "label": "Schwamm",
-                          "sprite": "sponge.png"
-                        }
-                      ],
-                      "variables": [
-                        {
-                          "id": "dirt",
-                          "label": "Schmutz",
-                          "initial": 3,
-                          "max": 3
-                        }
-                      ],
-                      "actions": [
-                        {
-                          "id": "soap",
-                          "scene": "wash",
-                          "label": "Einseifen",
-                          "prompt": "Fahre mit dem Schwamm über das Rad.",
-                          "tool": "soap",
-                          "zone": {
-                            "x": 0.5,
-                            "y": 0.5,
-                            "width": 0.25,
-                            "height": 0.3
-                          },
-                          "gesture": "stroke",
-                          "effect": "foam"
-                        },
-                        {
-                          "id": "rinse",
-                          "scene": "wash",
-                          "label": "Abspülen",
-                          "prompt": "Spüle den Schaum ab.",
-                          "tool": "water",
-                          "zone": {
-                            "x": 0.5,
-                            "y": 0.5,
-                            "width": 0.25,
-                            "height": 0.3
-                          },
-                          "gesture": "stroke",
-                          "effect": "water",
-                          "after": [
-                            "soap"
-                          ],
-                          "mask_remove": [
-                            "soap"
-                          ],
-                          "changes": [
-                            {
-                              "key": "dirt",
-                              "mode": "set",
-                              "value": 0
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        "rezept": {
-          "operations": [
-            {
-              "op": "upsert_mission",
-              "definition": {
-                "episode_id": "erste_runde",
-                "active_map_id": "dock",
-                "node_id": "start",
-                "background": "karte.png",
-                "events": [
-                  {
-                    "type": "interaction_scene",
-                    "config": {
-                      "mode": "process",
-                      "start_scene": "kitchen",
-                      "scenes": [
-                        {
-                          "id": "kitchen",
-                          "label": "Küche",
-                          "background": "kitchen.png",
-                          "layers": [
-                            {
-                              "id": "bowl",
-                              "sprite": "bowl.png",
-                              "x": 0.3,
-                              "y": 0.3,
-                              "width": 0.4,
-                              "height": 0.45
-                            },
-                            {
-                              "id": "salad",
-                              "sprite": "salad.png",
-                              "x": 0.3,
-                              "y": 0.3,
-                              "width": 0.4,
-                              "height": 0.45,
-                              "when": {
-                                "key": "finished",
-                                "min": 1
-                              }
-                            }
-                          ]
-                        }
-                      ],
-                      "tools": [
-                        {
-                          "id": "fruit",
-                          "label": "Obst"
-                        },
-                        {
-                          "id": "spoon",
-                          "label": "Löffel"
-                        }
-                      ],
-                      "variables": [
-                        {
-                          "id": "fruit",
-                          "label": "Portionen",
-                          "initial": 0,
-                          "max": 2
-                        },
-                        {
-                          "id": "finished",
-                          "label": "Gemischt",
-                          "initial": 0,
-                          "max": 1
-                        }
-                      ],
-                      "actions": [
-                        {
-                          "id": "add",
-                          "scene": "kitchen",
-                          "label": "Obst in die Schale",
-                          "prompt": "Lege zwei Obstportionen hinein.",
-                          "tool": "fruit",
-                          "gesture": "drop",
-                          "zone": {
-                            "x": 0.3,
-                            "y": 0.3,
-                            "width": 0.4,
-                            "height": 0.45
-                          },
-                          "repeatable": true,
-                          "optional": true,
-                          "changes": [
-                            {
-                              "key": "fruit",
-                              "mode": "add",
-                              "value": 1
-                            }
-                          ]
-                        },
-                        {
-                          "id": "mix",
-                          "scene": "kitchen",
-                          "label": "Mischen",
-                          "prompt": "Rühre die Mischung.",
-                          "tool": "spoon",
-                          "gesture": "stroke",
-                          "zone": {
-                            "x": 0.3,
-                            "y": 0.3,
-                            "width": 0.4,
-                            "height": 0.45
-                          },
-                          "requires": [
-                            {
-                              "key": "fruit",
-                              "min": 2
-                            }
-                          ],
-                          "changes": [
-                            {
-                              "key": "fruit",
-                              "mode": "set",
-                              "value": 0
-                            },
-                            {
-                              "key": "finished",
-                              "mode": "set",
-                              "value": 1
-                            }
-                          ]
-                        }
-                      ]
                     }
                   }
                 ]

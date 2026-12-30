@@ -7,6 +7,7 @@ import type {
   TextInputConfig,
 } from '../models/content.types';
 import type { EventOutcome } from '../models/event-runtime.types';
+import type { InteractionConfig } from '../features/events/interaction-scene/interaction-scene.types';
 
 export type ScoredOutcome = Extract<EventOutcome, { readonly kind: 'scored' }>;
 
@@ -108,6 +109,14 @@ const RECORDERS: Readonly<Partial<Record<EventType, Recorder>>> = {
   word_match: single(),
   memory: single(),
   light_sequence: single(),
+  interaction_scene: (config, outcome) => [{
+    item: 0,
+    question: (config as InteractionConfig).actions.find(action => !action.optional)?.prompt ?? null,
+    given: null,
+    expected: null,
+    correct: outcome.correctFirstTry,
+    retries: outcome.retries ?? Number(!outcome.correctFirstTry),
+  }],
   platformer: climb,
 };
 

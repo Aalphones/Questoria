@@ -188,7 +188,7 @@ final class DataFlow
         }
         foreach ($type['fields'] as $key => $field) {
             if (($fields[$key] ?? null) !== $field['type']
-                || ($field['type'] === 'list' && $field['items']['type'] !== (in_array($kind, ['sorting', 'light_sequence', 'logic_path', 'attention', 'puzzle', 'arrangement', 'creative'], true) ? 'text' : 'number'))) {
+                || ($field['type'] === 'list' && $field['items']['type'] !== (($kind === 'interaction_scene' ? $key === 'action_ids' : in_array($kind, ['sorting', 'light_sequence', 'logic_path', 'attention', 'puzzle', 'arrangement', 'creative'], true)) ? 'text' : 'number'))) {
                 throw new DraftError('type_mismatch', "$target/fields/$key", hint: 'Nur passende Ergebnisfelder verwenden: ' . implode(', ', array_keys($fields)));
             }
         }
@@ -206,6 +206,9 @@ final class DataFlow
         }
         if ($kind === 'gesture') {
             $fields += ['spell_id' => 'text', 'attempts' => 'number'];
+        }
+        if ($kind === 'interaction_scene') {
+            $fields += ['action_ids' => 'list', 'finished_actions' => 'number', 'state_values' => 'list', 'solved' => 'boolean', 'skipped' => 'boolean'];
         }
         if ($isScored) {
             $fields += ['correct' => 'boolean', 'attempts' => 'number', 'score' => 'number', 'answer' => match ($kind) {

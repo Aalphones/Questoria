@@ -860,7 +860,7 @@ referenzieren generierte Welten Events, die es nicht gibt.
 | `platformer` | `Platformer` | ausgelagert oder auch inline, V2, Abschnitt 5.10 | ja |
 | `logic_path` | `LogicPath` | inline, V2, Roboterpfad und Leitungen. | ja |
 | `attention` | `Attention` | inline, V2, Reizfilter, Go/No-Go, Reihenfolge. | außer free |
-| `interaction_scene` | `InteractionScene` | inline, V2, [Mitmach- und Prozessszenen](#mitmach--und-prozessszenen-v2) | nein |
+| `interaction_scene` | `InteractionScene` | inline, V2, [Mitmach- und Prozessszenen](#mitmach--und-prozessszenen-v2) | nur mit `scored:true` |
 | `puzzle` | `Assembly` | inline, V2, [Puzzle/Werkbank](../../docs/mechanics/assembly.md) | nein |
 | `assembly_composer` | `Assembly` | inline, V2, [Puzzle/Werkbank](../../docs/mechanics/assembly.md) | nein |
 | `arrangement` | `Assembly` | inline, V2, [Puzzle/Werkbank](../../docs/mechanics/assembly.md) | nein |
@@ -1907,6 +1907,49 @@ Ausführbare, versionierte Konfigurationen und Referenzpfade stehen im
 `get_schema(type=interaction_scene, version=2)`-Ergebnis. Beispielwelten
 müssen die Beispielmedien durch existierende Asset-IDs ersetzen; keine
 Vorlagenmedien werden automatisch erzeugt.
+
+Ergebnisfelder bei expliziten `outputs` als object: `completed` (boolean,
+Missionsschritt abgeschlossen), `solved` (boolean, alle Pflichtaktionen),
+`skipped` (boolean), `finished_actions` (number), `action_ids` (Textliste
+in Content-Reihenfolge) und `state_values` (Zahlenliste in der Reihenfolge
+von variables). Die Autorenprüfung simuliert begrenzt die erreichbaren
+Zustände und warnt bei abgeschnittener Variantenmenge. So können weitere
+Dialoge, Ausgaben, Rezepte und Belohnungen die tatsächlichen Zustandswerte
+aus dem Spielstand lesen.
+
+
+Ein Sprite-Frame darf bis zu zwölf `anchors` mit id,x,y in seiner lokalen
+Bildfläche benennen. `attachment` einer weiteren Ebene referenziert
+`layer` und `anchor` sowie optional `offset_x/offset_y`: Der Mittelpunkt
+des Anbaus folgt dann dem Frame-Anker. Ohne aktiven Anker gilt die
+ursprüngliche Ebenenposition. Keine verschachtelten oder zyklischen Anbauten.
+Tastatur und Standard-Gamepad verwenden dieselben sichtbaren Schaltflächen
+(D-Pad/Stick zum Fokuswechsel, A zum Auslösen).
+
+Eine Strichaktion kann unter `mask.sprite` ein transparentes genau zur
+Zielregion passendes Maskenmotiv liefern. Die 6×6-Zellen zeigen jeweils
+ihren Ausschnitt, sodass beispielsweise Schlamm gezielt verschwinden kann.
+
+
+Objektive Prozessaufgaben können ausdrücklich `scored:true` setzen
+(nur mode process, mindestens eine Pflichtaktion, kein Überspringen).
+Mehrere getrennte Events ermöglichen die bestehende Sternformel;
+nur ein eindeutig falsch gewähltes Werkzeug am korrekten Ziel zählt als
+Versuch, nicht Hilfe, Undo, Abbruch, ungenaue Bewegung oder Zeit.
+Freie Pflege und kreative Experimente haben keine Lernwertung.
+
+**Mitmachgeschichte im Bilderbuch:** Innerhalb derselben Mission die
+normalen Erzählseiten bis zum Hilfewunsch zunächst als Bilderbuch-Event
+anordnen, danach `interaction_scene` mit eigener Aufforderung,
+Vorleseaufnahme, Figur und Werkzeugen, anschließend das nächste
+Bilderbuch-Event mit der Erfolgsseite. Für freiwillige Erzählung
+`allow_skip:true`, für echte objektive Aufgaben `scored:true` stattdessen
+als eigenen Schritt. Die normale Episode wechselt unmittelbar nach
+Fertig/Überspringen weiter; kein zweiter Missionsablauf, keine Pflichtfrage.
+Ein vollständig übersprungener Buchabschnitt darf nicht automatisch die
+externe Interaktionsaufgabe überspringen, sondern diese selbst bietet
+ihren bewussten optionalen Überspringen-Knopf.
+
 ### Mengen-, Raster- und Instrumentenwerkzeuge (V2)
 
 Die gemeinsamen Werkzeuge erscheinen im normalen Eventloader. `get_schema(quantity_board, 2)`,

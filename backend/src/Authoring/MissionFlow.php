@@ -306,7 +306,15 @@ final class MissionFlow
                         return $state;
                     }
                     $config = $configs[count($configs) > 1 ? $choose(count($configs)) : 0];
-                    $value = array_intersect_key(self::outcome($event['type'], $config, $choose), $output['type']['fields']);
+                    if ($event['type'] === 'interaction_scene') {
+                        $report = InteractionRules::outcomes($config);
+                        $this->isLimited = $this->isLimited || $report['limited'];
+                        $outcomes = $report['outcomes'];
+                        $result = $outcomes[count($outcomes) > 1 ? $choose(count($outcomes)) : 0];
+                    } else {
+                        $result = self::outcome($event['type'], $config, $choose);
+                    }
+                    $value = array_intersect_key($result, $output['type']['fields']);
             }
             $state['context'] = DataValues::write($state['context'], $output, $value, "$path/outputs/0");
 

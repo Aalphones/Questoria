@@ -5,7 +5,7 @@ header, footer, nav, .values { display: flex; flex-wrap: wrap; align-items: cent
 p { margin: 0; flex: 1 1 10rem; font-weight: 600; }
 .stage { width: min(100%, 92dvh); justify-self: center; max-height: 52dvh; aspect-ratio: 16 / 9; background-position: center;
   background-size: 100% 100%; position: relative; overflow: hidden; border-radius: .6rem; touch-action: none; isolation: isolate; }
-.layer { position: absolute; object-fit: fill; pointer-events: none; user-select: none; }
+.layer { position: absolute; object-fit: contain; pointer-events: none; user-select: none; }
 .mask { position: absolute; display: grid; grid-template: repeat(6, 1fr) / repeat(6, 1fr); z-index: 20; pointer-events: none; }
 .mask i { opacity: 0; background: #e7f8ffba; border-radius: 20%; }
 .mask[data-effect="clean"] i { opacity: .8; background: #58422eaf; }
@@ -13,6 +13,7 @@ p { margin: 0; flex: 1 1 10rem; font-weight: 600; }
 .mask:not([data-effect="clean"]) i.covered { opacity: .8; }
 .mask[data-effect="foam"] i { background: radial-gradient(circle,#fff 60%,#a7defe 74%,transparent 80%); }
 .mask[data-effect="water"] i { background: #5bc4ed9e; }
+.mask i.asset-mask { background-color: transparent; background-size: 600% 600%; background-repeat: no-repeat; border-radius: 0; }
 .zone { position: absolute; border: 3px dashed #ffdc65; border-radius: .7rem; box-shadow: 0 0 1rem #fff; z-index: 30; pointer-events: none; }
 .tool-cursor { pointer-events: none; position: absolute; transform: translate(-50%, -50%); z-index: 35; width: 12%; aspect-ratio: 1;
   display: grid; place-items: center; background: radial-gradient(circle,#ffffe3b0,transparent 70%); }

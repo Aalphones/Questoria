@@ -6,7 +6,8 @@ import { ContentService } from '../../../services/content.service';
 import { GameSound } from '../../../services/game-sound.service';
 import { NarrationService } from '../../../services/narration.service';
 import { EpisodeRun } from '../../episode/episode-run';
-import type { Action, InteractionConfig, InteractionState, SceneLayer } from './interaction-scene.types';
+import { StagePause } from '../../episode/stage-pause';
+import type { Action, Frame, InteractionConfig, InteractionState, SceneLayer } from './interaction-scene.types';
 import { addProgress, available, inZone, percent, requirement, restoreState, solved, strokeCells } from './interaction-rules';
 
 @Component({
@@ -23,9 +24,11 @@ export class InteractionScene {
   private readonly narration = inject(NarrationService);
   private readonly sound = inject(GameSound);
   private readonly run = inject(EpisodeRun);
+  private readonly pause = inject(StagePause);
   private readonly destroy = inject(DestroyRef);
   private readonly finish = this.run.bindFinish(() => this.context().output);
   private readonly saved = signal<DataValue>(null);
+  private readonly mistakes = signal(0);
   protected readonly state = computed(() => restoreState(this.config(), this.saved()));
   protected readonly scene = computed(() => this.config().scenes.find(s => s.id === this.state().scene)!);
   protected readonly tools = computed(() => this.config().tools);
@@ -51,6 +54,7 @@ export class InteractionScene {
   protected readonly canUndo = signal(false);
   private readonly history: InteractionState[] = [];
   private activePointer: number | null = null;
+  private touchStart = 0;
   private holdTimer: ReturnType<typeof setInterval> | undefined;
   private stopSound: (() => void) | null = null;
   private lastPrompt = '';
@@ -58,11 +62,17 @@ export class InteractionScene {
   private finished = false;
   private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
   private reduceMotion = false;
+  private gamepadDirection = 0;
+  private gamepadPressed = false;
 
   constructor() {
-    this.run.trackInteraction({ interactionScene: this.saved });
+    this.run.trackInteraction({ interactionScene: this.saved, mistakes: this.mistakes });
     effect(() => {
       const action = this.action();
+      if (this.pause.isOpen()) {
+        this.stopTouch();
+        return;
+      }
       if (this.feedbackActive()) {
         if (this.narration.spokenLine()) return;
         this.feedbackActive.set(false);
@@ -74,6 +84,8 @@ export class InteractionScene {
     afterNextRender(() => {
       this.reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const timer = setInterval(() => {
+        if (this.pause.isOpen()) return;
+        this.pollController();
         if (!this.reduceMotion && (this.visibleLayers().some(layer => layer.idle) || this.touching() || this.reaction())) {
           this.time.set(Date.now());
         }
@@ -113,37 +125,64 @@ export class InteractionScene {
     this.save({ ...this.state(), scene: id });
   }
   protected progress(action: Action): number { return percent(action, this.state()); }
+  protected maskPosition(cell: number): string {
+    return `${cell % 6 * 20}% ${Math.floor(cell / 6) * 20}%`;
+  }
   protected hasCell(action: Action, cell: number): boolean {
     return this.state().progress[action.id]?.includes(cell) ?? false;
   }
   protected layerSprite(layer: SceneLayer): string {
+    return this.layerFrame(layer)?.sprite ?? layer.sprite;
+  }
+  protected layerPosition(layer: SceneLayer): { x: number; y: number } {
+    const attach = layer.attachment;
+    if (!attach) return layer;
+    const parent = this.visibleLayers().find(other => other.id === attach.layer);
+    if (!parent) return layer;
+    const anchor = this.layerFrame(parent)?.anchors?.find(point => point.id === attach.anchor);
+    if (!anchor) return layer;
+    return {
+      x: parent.x + parent.width * anchor.x - layer.width / 2 + (attach.offset_x ?? 0),
+      y: parent.y + parent.height * anchor.y - layer.height / 2 + (attach.offset_y ?? 0),
+    };
+  }
+  private layerFrame(layer: SceneLayer): Frame | undefined {
     const touching = this.touching();
     const reaction = this.reaction();
     const active = touching?.reaction?.layer === layer.id ? touching.reaction : undefined;
     const finished = reaction?.action.reaction?.layer === layer.id ? reaction.action.reaction : undefined;
     const clip = active ?? finished ?? layer.idle;
-    if (!clip?.frames.length) return layer.sprite;
-    const elapsed = active ? this.time() : finished && reaction ? this.time() - reaction.time : this.time();
+    if (!clip?.frames.length) return undefined;
+    const elapsed = active ? this.time() - this.touchStart : finished && reaction ? this.time() - reaction.time : this.time();
     const index = Math.max(0, Math.floor(elapsed / (clip.frame_ms ?? 140)));
-    if (finished && !active && index >= clip.frames.length && !clip.loop) return layer.sprite;
-    return clip.frames[this.reduceMotion ? 0 : clip.loop || active || layer.idle === clip ?
-      index % clip.frames.length : Math.min(index, clip.frames.length - 1)].sprite;
+    if (finished && !active && index >= clip.frames.length && !clip.loop) return undefined;
+    return clip.frames[this.reduceMotion ? (finished && !active ? clip.frames.length - 1 : 0) : clip.loop || active || layer.idle === clip ?
+      index % clip.frames.length : Math.min(index, clip.frames.length - 1)];
   }
   protected toolStart(event: PointerEvent, id: string): void {
     this.select(id);
-    if (event.button !== 0 || !this.action() || this.action()?.gesture !== 'drop') return;
+    if (this.pause.isOpen() || event.button !== 0 || !this.action() || this.action()?.gesture !== 'drop') return;
     this.activePointer = event.pointerId;
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
   }
   protected pointerStart(event: PointerEvent): void {
-    if (event.button !== 0 || this.activePointer !== null) return;
+    if (this.pause.isOpen() || event.button !== 0 || this.activePointer !== null) return;
     const point = this.point(event);
     const action = this.findAction(point.x, point.y);
-    if (!action) { this.notice.set('Probiere das passende Werkzeug an der richtigen Stelle.'); return; }
+    if (!action) {
+      // Nur ein klar gewähltes falsches Werkzeug zählt bei explizit bewerteten Prozessaufgaben.
+      // Danebentippen, Abbruch, Hilfe oder nicht deckende Striche sind niemals Fehler.
+      if (this.config().scored && this.choices().some(a => inZone(a.zone, point.x, point.y) && a.tool !== this.currentTool().id)) {
+        this.mistakes.update(count => Math.min(20, count + 1));
+      }
+      this.notice.set('Probiere das passende Werkzeug an der richtigen Stelle.');
+      return;
+    }
     this.pushHistory();
     this.activePointer = event.pointerId;
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
     this.cursor.set(point);
+    this.touchStart = Date.now();
     this.touching.set(action);
     if (action.gesture === 'stroke') this.apply(action, strokeCells(action.zone, point.x, point.y));
     if (action.gesture === 'hold') {
@@ -208,7 +247,37 @@ export class InteractionScene {
     this.finished = true;
     this.stopTouch();
     this.narration.stop();
-    this.finish({ kind: 'story' });
+    const state = this.state();
+    const actionIds = this.config().actions.filter(a => state.completed.includes(a.id)).map(a => a.id);
+    const details = { action_ids: actionIds, finished_actions: actionIds.length, state_values: state.values,
+      solved: this.complete(), skipped: skip };
+    if (this.config().scored) {
+      const answer = this.config().actions.flatMap((action, index) => state.completed.includes(action.id) ? [index] : []);
+      this.finish({ kind: 'scored', details, correctFirstTry: this.mistakes() === 0, retries: this.mistakes(), answer });
+    } else {
+      this.finish({ kind: 'story', details });
+    }
+  }
+  private pollController(): void {
+    // Gleiche sichtbare Bedienelemente wie Tastatur – kein unsichtbarer zweiter Spielpfad.
+    const pad = typeof navigator.getGamepads === 'function'
+      ? Array.from(navigator.getGamepads()).find(gamepad => gamepad?.connected)
+      : undefined;
+    if (!pad || this.finished || document.hidden) { this.gamepadDirection = 0; this.gamepadPressed = false; return; }
+    const button = (index: number): boolean => pad.buttons[index]?.pressed ?? false;
+    const axisX = pad.axes[0] ?? 0;
+    const axisY = pad.axes[1] ?? 0;
+    const direction = button(14) || button(12) || axisX < -.65 || axisY < -.65 ? -1 :
+      button(15) || button(13) || axisX > .65 || axisY > .65 ? 1 : 0;
+    const controls = Array.from(this.stage().nativeElement.closest('.panel')?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? []);
+    const position = controls.findIndex(control => control === document.activeElement);
+    if (direction && direction !== this.gamepadDirection && controls.length) {
+      controls[(position < 0 ? 0 : (position + direction + controls.length) % controls.length)].focus();
+    }
+    const pressed = button(0);
+    if (pressed && !this.gamepadPressed && position >= 0) controls[position].click();
+    this.gamepadDirection = direction;
+    this.gamepadPressed = pressed;
   }
   private point(event: PointerEvent): { x: number; y: number } {
     const r = this.stage().nativeElement.getBoundingClientRect();

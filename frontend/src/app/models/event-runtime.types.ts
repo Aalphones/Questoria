@@ -1,5 +1,5 @@
 import type { WorldRelease } from './content.types';
-import type { DataOutput, DataValue, MissionData } from './dynamic-data.types';
+import type { DataObject, DataOutput, DataValue, MissionData } from './dynamic-data.types';
 import type { CityPerks } from '../services/perks.rules';
 import type { ItemPower } from './economy.types';
 
@@ -18,6 +18,8 @@ export type EventOutcome = (
   readonly data?: MissionData;
   readonly answer?: DataValue;
   readonly spell?: { readonly id: string; readonly attempts: number };
+  /** Typspezifische, vom Autor ausdrücklich deklarierte Ergebnisse. */
+  readonly details?: DataObject;
   /** Fehlversuche je Klettertor, in der Reihenfolge der Tore. */
   readonly gateRetries?: readonly number[];
   readonly round?: number;

@@ -20,9 +20,14 @@ export interface SceneLayer extends Region {
   readonly when?: Condition;
   readonly z?: number;
   readonly idle?: Clip;
+  readonly attachment?: { readonly layer: string; readonly anchor: string; readonly offset_x?: number; readonly offset_y?: number };
+}
+export interface Frame {
+  readonly sprite: string;
+  readonly anchors?: readonly { readonly id: string; readonly x: number; readonly y: number }[];
 }
 export interface Clip {
-  readonly frames: readonly { readonly sprite: string }[];
+  readonly frames: readonly Frame[];
   readonly frame_ms?: number;
   readonly loop?: boolean;
 }
@@ -60,6 +65,7 @@ export interface Action {
   readonly next_scene?: string;
   readonly reaction?: Clip & { readonly layer: string };
   readonly mask_remove?: readonly string[];
+  readonly mask?: { readonly sprite: string };
   readonly effect?: 'clean' | 'foam' | 'water' | 'sparkle' | 'dust' | 'feed';
   readonly success?: string;
   readonly feedback_asset_id?: string;
@@ -67,6 +73,7 @@ export interface Action {
 }
 export interface InteractionConfig {
   readonly mode: 'guided' | 'free' | 'process';
+  readonly scored?: boolean;
   readonly start_scene: string;
   readonly scenes: readonly Scene[];
   readonly tools: readonly Tool[];
@@ -106,7 +113,9 @@ function region(value: unknown): value is Region {
 }
 function clip(value: unknown): boolean {
   return record(value) && Array.isArray(value['frames']) && value['frames'].length >= 1 &&
-    value['frames'].length <= 24 && value['frames'].every(frame => record(frame) && string(frame['sprite'])) &&
+    value['frames'].length <= 24 && value['frames'].every(frame => record(frame) && string(frame['sprite']) &&
+      (frame['anchors'] === undefined || (unique(frame['anchors'], 12) && frame['anchors'].every(a =>
+        bounded(a['x'], 0, 1) && bounded(a['y'], 0, 1))))) &&
     (value['frame_ms'] === undefined || integer(value['frame_ms'], 50, 2000)) &&
     (value['loop'] === undefined || typeof value['loop'] === 'boolean');
 }
@@ -114,6 +123,7 @@ export function isInteractionConfig(value: unknown): value is InteractionConfig 
   if (!record(value) || !['guided', 'free', 'process'].includes(String(value['mode'])) ||
       !unique(value['scenes'], 8, 1) || !unique(value['tools'], 12, 1) ||
       !unique(value['variables'], 20) || !unique(value['actions'], 24, 1)) return false;
+  if (value['scored'] === true && (value['mode'] !== 'process' || value['allow_skip'] === true)) return false;
   const { scenes, tools, variables, actions } = value;
   const condition = (v: unknown): boolean => record(v) && variables.some(variable =>
     variable.id === v['key'] && integer(v['min'], 0, Number(variable['max'])));
@@ -123,9 +133,19 @@ export function isInteractionConfig(value: unknown): value is InteractionConfig 
       !scenes.every(scene => string(scene['label']) && string(scene['background']) &&
         unique(scene['layers'], 16) && scene['layers'].every(layer => region(layer) && string(layer['sprite']) &&
           (layer['when'] === undefined || condition(layer['when'])) && (layer['idle'] === undefined || clip(layer['idle']))))) return false;
+  for (const scene of scenes) {
+    if (!Array.isArray(scene['layers'])) return false;
+    for (const layer of scene['layers']) {
+      const attach = layer.attachment;
+      if (attach !== undefined && (!record(attach) || !id(attach['anchor']) ||
+          !scene['layers'].some(other => other.id === attach['layer'] && other.id !== layer.id && !other.attachment) ||
+          (attach['offset_x'] !== undefined && !bounded(attach['offset_x'], -.5, .5)) ||
+          (attach['offset_y'] !== undefined && !bounded(attach['offset_y'], -.5, .5)))) return false;
+    }
+  }
   for (const action of actions) {
     const scene = scenes.find(item => action['scene'] === item.id);
-    if (!scene || !string(action['label']) || !string(action['prompt']) || !tools.some(t => t.id === action['tool']) ||
+    if (!scene || (action['mask'] !== undefined && (!record(action['mask']) || !string(action['mask']['sprite']))) || !string(action['label']) || !string(action['prompt']) || !tools.some(t => t.id === action['tool']) ||
         !region(action['zone']) || !['tap', 'drop', 'stroke', 'hold'].includes(String(action['gesture'])) ||
         (action['goal'] !== undefined && !integer(action['goal'], 1, action['gesture'] === 'stroke' ? 36 : 20)) ||
         (action['after'] !== undefined && (!Array.isArray(action['after']) || !action['after'].every(a =>
