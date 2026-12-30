@@ -87,18 +87,23 @@ function readClimb(value: unknown): DataObject {
     'openGates',
     'firstAnswers',
     'mistakes',
+    'gateMistakes',
     'threads',
     'buttons',
     'treasures',
     'boxes',
   ]);
-  const { checkpoint, openGates, firstAnswers, mistakes } = climb;
+  // Seit dem Lernprotokoll hält der Lauf die Fehlversuche je Tor. Alte Stände
+  // kennen die Liste noch nicht; ihre Gesamtzahl der Fehler bleibt erhalten.
+  const { checkpoint, openGates, firstAnswers, mistakes, gateMistakes = [] } = climb;
   check(Array.isArray(openGates) && Array.isArray(firstAnswers));
+  check(Array.isArray(gateMistakes) && gateMistakes.length <= 5);
   return {
     checkpoint: checkpoint === null ? null : id(checkpoint),
     openGates: openGates.map(count),
     firstAnswers: firstAnswers.map(count),
     mistakes: count(mistakes),
+    gateMistakes: gateMistakes.map(count),
     threads: ids(climb['threads']),
     buttons: ids(climb['buttons']),
     treasures: ids(climb['treasures']),
