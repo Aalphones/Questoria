@@ -622,7 +622,9 @@ final class SavegameValidator
                         $fail();
                     }
                     $key = $p['x'] . ',' . $p['y'];
-                    if (isset($seen[$key])) { $fail(); }
+                    if (isset($seen[$key])) {
+                        $fail();
+                    }
                     $seen[$key] = true;
                 }
             } elseif ($kind === 'building_demolish_batch') {

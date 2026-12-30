@@ -96,8 +96,8 @@ final class StrategyFactionRules
             }
         }
         foreach ([...$config['starting_buildings'],...$config['starting_units']] as $spawn) {
-            if (!in_array($spawn['side'],$allowed,true)) {
-                throw new DraftError('unknown_reference',"$path/factions/parties");
+            if (!in_array($spawn['side'], $allowed, true)) {
+                throw new DraftError('unknown_reference', "$path/factions/parties");
             }
         }
     }
