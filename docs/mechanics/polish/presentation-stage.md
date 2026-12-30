@@ -1,0 +1,16 @@
+# Inszenierung und persönliches Trophäenzimmer
+
+## Gestaltung
+
+Nicht jedes Event ist eine Spielmechanik. Dialoge, Erzählsequenzen, Aufdecken, Truhe und Booster gehören auf dieselbe bildschirmfüllende Präsentationsbühne. Die Episode darf dafür keine Spiel-Fortschrittsleiste, Ressourcenanzeigen, Rundenüberschrift oder Ziele über das Bild legen. Ein dezent erreichbarer, mindestens 44 CSS-Pixel großer Pausezugang bleibt; bei Bedarf Vor/Zurück, Stimme und Überspringen. Browser-Fullscreen oder Sensorberechtigungen nicht erzwingen. Desktop, Hoch- und Querformat, sichere Bildschirmränder und reduzierte Bewegung unterstützen. Dialog/Erzählung zeigen Bilder und kurze optionale Untertitel, nicht Informationswände. Datenkomposition bleibt intern; sichtbares Aufdecken muss einen Kontext oder eine echte Belohnung vermitteln.
+
+* **Dialog:** Figuren und Sprecherfokus, Stimme, kurze Sätze, manuelle oder optional automatische Fortsetzung. Keine sinnlosen Ready-Screens. Sprecherwechsel, gesicherte Fortschritts- und Pausepfade.
+* **Cinematic:** Filmische Bildfolge, normalisierte Kamera-Fokuspunkte, Fahrt und Zoom, Übergänge mit Zeitsteuerung und optional vertonter Spur. Die ursprüngliche Buchdarstellung bleibt kompatibel. Musik-/Stimmeinstellungen berücksichtigen, Sprache beim Mischen priorisieren. Die Moderation über MCP muss ohne fest verdrahtete Welt, Grafik oder Audiodatei möglich sein.
+* **Truhe / Booster:** Gleiches generisches Belohnungssystem, andere Inszenierung. Beim Öffnen sichtbare physische Bewegung, Licht und tatsächliche Preise, Karten einzelweise wenden und am Ende Übersicht. Nutze bestehende echte Karten-/Ressourcensymbole, alternative Darstellung bei fehlendem Bild und reduzierte Bewegung. Virtuelle erspielte Belohnung, keine bezahlten Zufallsangebote. Wahl und Vergabe nie vom UI-Timing oder Client-Zufall abhängig. Keine Doppelbuchungen beim Wiederholen, Schließen oder Neuladen.
+* **Trophäenzimmer:** Eine zentrale Sammlung pro aktivem Spieler. Die Herkunftswelt und der ursprüngliche Grant bleiben eindeutig. Kein Verlust bestehender sammelbarer Karten/Objekte, keine Vermischung von Profilen oder unberechtigter Zugriff auf Medien. Sammlungsfortschritt visuell, große Kartenmotive, Suchfunktion, Filter und Blättern oder Scrollen, Detailansicht mit dezentem Kippen, Glitzern und Lichtreflex. Desktop-Hover und Touch, kein flackerndes Skalieren, Inhalte auch bei reduzierter Bewegung vollständig nutzbar.
+
+## Technische Trennung
+
+Präsentations-Modus als Metadatum des bestehenden Eventtyps, keine neuen Fortschrittsregeln. Das Stage-Gerüst schaltet den Rahmen ausschließlich für nicht bewertete Präsentationsereignisse ab; spielbare Mechaniken behalten ihre passenden HUDs. Rückfragen und Speicherprobleme haben Vorrang. Interaktive Bedienung und Rendering bleiben getrennt von Belohnungsbuchung und Speicherdaten. Vorhandene Content- und Medienreferenzen zuerst prüfen, neue Varianten über versionierte MCP-Schemata authoring-fähig. Keine fremden Grafiken oder Musik voraussetzen.
+
+Testlabor: kurze, bildlich verständliche Demonstrationen für Dialog, Cinematic, Schatztruhe und Booster. Serverseitig validierte Inhalte, ohne neue Pflicht-HUDs. Nutzer testet Prod selbst, keine getrennte Spieltestaufgabe. Codepaket und Lab-Konfigurationen technisch prüfen und erst nach Code-Rollout gezielt die Labor-Missionen aktivieren.

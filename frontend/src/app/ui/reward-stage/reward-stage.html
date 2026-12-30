@@ -25,7 +25,9 @@
       </svg>
     </button>
   } @else if (presentation() === 'booster' && (!isOpen() || !canReveal())) {
-    <button class="stage__object stage__pack" type="button" aria-label="Kartenpack öffnen"
+    <button class="stage__object stage__pack" type="button" aria-label="Kartenpack öffnen oder aufreißen"
+      (pointerdown)="startTear($event)" (pointerup)="endTear($event)"
+      (pointercancel)="cancelTear()" (lostpointercapture)="cancelTear()"
       [disabled]="isOpen() || loading()" (click)="open()">
       <span class="pack__seal"></span>
       <span class="pack__wrapper"><span class="pack__star">✦</span><strong>Questoria</strong><small>✦ ✦ ✦</small></span>
@@ -58,6 +60,7 @@
   } @else if (summary()) {
     <div class="stage__loot">
       <h2>{{ tiles().length ? 'Dein Fund' : 'Alles entdeckt' }}</h2>
+      @if (tiles().length) { <qst-read-aloud-button [text]="rewardText()" /> }
       <ul class="stage__tiles" aria-label="Belohnungen">
         @for (tile of tiles(); track tile.key; let i = $index) {
           <li [style.--delay]="i < 9 ? i * 70 + 'ms' : '0ms'">
