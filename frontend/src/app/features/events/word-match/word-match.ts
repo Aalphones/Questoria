@@ -1,3 +1,4 @@
+import { GameSound } from '../../../services/game-sound.service';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -45,6 +46,8 @@ const WRONG_FEEDBACK_MS = 900;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WordMatch {
+  private readonly sound = inject(GameSound);
+  private stopSound?: () => void;
   private readonly content = inject(ContentService);
   private readonly narration = inject(NarrationService);
   private readonly run = inject(EpisodeRun);
@@ -158,6 +161,7 @@ export class WordMatch {
   /** Vor dieser Aufgabe abgeschlossene Aufgaben — daraus werden die Fortschrittspunkte. */
 
   constructor() {
+    this.destroyRef.onDestroy(()=>this.stopSound?.());
     this.run.trackInteraction({ matchedPairs: this.matchedPairs, selectedImage: this.selectedImage, selectedWord: this.selectedWord, mistakeCount: this.mistakeCount });
     this.destroyRef.onDestroy(() => clearTimeout(this.wrongTimeout));
   }
@@ -180,6 +184,12 @@ export class WordMatch {
     this.resolveAttempt(pairIndex, chosenWord);
   }
 
+  protected hearWord(pairIndex:number):void {
+    const pair = this.config().pairs[pairIndex];
+    this.stopSound?.();
+    if(pair.sound_asset_id) this.stopSound=this.sound.playFile(this.content.assetUrl(this.context(),pair.sound_asset_id),true);
+    if(pair.audio_path) this.narration.speak(pair.word,this.content.assetUrl(this.context(),pair.audio_path));
+  }
   protected pickWord(pairIndex: number): void {
     if (this.isLocked(pairIndex)) {
       return;

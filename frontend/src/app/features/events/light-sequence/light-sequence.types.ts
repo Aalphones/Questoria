@@ -13,6 +13,12 @@ export interface LightSignalView {
   readonly image: string | undefined;
   readonly shape: LightShape;
   readonly toneStep: number;
+  readonly sound_asset_id?: string;
+  readonly color?: string;
+  readonly x?: number;
+  readonly y?: number;
+  readonly size?: number;
+  readonly key?: string;
 }
 
 /** Ein Platz der Reihe über den Signalen. */
@@ -31,9 +37,9 @@ export function isLightSequenceConfig(config: unknown): config is LightSequenceC
     (candidate.question_simple !== undefined && typeof candidate.question_simple !== 'string') ||
     (candidate.question_audio_path !== undefined && typeof candidate.question_audio_path !== 'string') ||
     !LIGHT_SEQUENCE_MODES.some((mode: string) => mode === candidate.mode) ||
-    !Array.isArray(signals) || signals.length < 2 || signals.length > SHAPES.length ||
+    !Array.isArray(signals) || signals.length < (candidate.mode==='count_taps' ? 1 : 2) || signals.length > ((candidate.mode === 'repeat' || candidate.mode === 'continue') ? SHAPES.length : 24) ||
     !signals.every(isLightSignal) ||
-    !Array.isArray(sequence) || sequence.length < 3 || sequence.length > 10
+    !Array.isArray(sequence) || sequence.length < (candidate.mode === 'free_play' ? 0 : ['repeat','continue'].includes(candidate.mode ?? '') ? 3 : 1) || sequence.length > (['repeat','continue'].includes(candidate.mode ?? '') ? 10 : 64)
   ) {
     return false;
   }
@@ -46,7 +52,12 @@ export function isLightSequenceConfig(config: unknown): config is LightSequenceC
     return hidden === undefined &&
       (start_length === undefined || isCount(start_length, sequence.length));
   }
-  return start_length === undefined && isCount(hidden, 3) && sequence.length - hidden >= 3;
+  if (mode === 'continue') return start_length === undefined && isCount(hidden, 3) && sequence.length - hidden >= 3;
+  if (start_length !== undefined || hidden !== undefined) return false;
+  if (mode === 'count_taps' && signals.length !== 1) return false;
+  if (candidate.timing_ms !== undefined &&
+      (!Array.isArray(candidate.timing_ms) || candidate.timing_ms.length !== sequence.length || candidate.timing_ms.some((v,i,a) => !Number.isInteger(v) || v < 0 || (i > 0 && v <= a[i-1])))) return false;
+  return true;
 }
 
 function isCount(value: unknown, max: number): value is number {
@@ -66,8 +77,11 @@ export function signalViews(signals: readonly LightSignal[]): readonly LightSign
     id: signal.id,
     label: signal.label,
     image: signal.image,
-    shape: SHAPES[index % SHAPES.length] ?? 'circle',
-    toneStep: index,
+    shape: signal.shape ?? SHAPES[index % SHAPES.length] ?? 'circle',
+    toneStep: index % SHAPES.length,
+    sound_asset_id: signal.sound_asset_id,
+    color: signal.color,
+    x: signal.x, y: signal.y, size: signal.size, key: signal.key,
   }));
 }
 

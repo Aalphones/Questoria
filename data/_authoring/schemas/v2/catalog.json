@@ -45,7 +45,12 @@
         "/variants/*/generated": "Platzhalter und Bedingungen müssen auf ranges zeigen. min ≤ max. Jede mögliche aufgelöste Fassung einschließlich des letzten Zugs nach 200 erfolglosen Versuchen muss die Inhaltsregeln erfüllen.",
         "/variants/*/question_audio_path": "Asset-ID (voice). Bei gebundener Frage ebenfalls aus dem Pool einsetzen oder weglassen.",
         "/find_count": "Höchstens targets.length. Ohne find_count gilt find_all (alle oder eins).",
-        "/image": "Asset-ID (background)."
+        "/image": "Asset-ID (background).",
+        "/targets/*/audio_path": "Asset-ID (voice).",
+        "/targets/*/sound_asset_id": "Asset-ID (sfx).",
+        "/targets/*/layer/sprite": "Asset-ID (sprite), separate Objekt-Ebene.",
+        "/targets/*/layer/frames/*/sprite": "Asset-ID (sprite).",
+        "/prompt_sound_asset_id": "Asset-ID (sfx), zum Hören/Finden."
       }
     },
     "reward": {
@@ -87,7 +92,9 @@
         "/signals/*/image": "Asset-ID (answer). Ohne Bild zeigt das Signal eine Form.",
         "/sequence": "Drei bis zehn Signal-IDs, fest oder als Textliste gebunden.",
         "/start_length": "Nur mode repeat, höchstens die Länge der Folge. Vorgabe 2.",
-        "/hidden": "Nur mode continue und dort Pflicht: 1 bis 3 letzte Plätze bleiben leer, davor mindestens drei sichtbar."
+        "/hidden": "Nur mode continue und dort Pflicht: 1 bis 3 letzte Plätze bleiben leer, davor mindestens drei sichtbar.",
+        "/signals/*/sound_asset_id": "Asset-ID (sfx).",
+        "/instrument_background": "Asset-ID (background)."
       }
     },
     "sorting": {
@@ -192,12 +199,6 @@
     },
     "mission": {
       "reference_rules": {
-        "/events/*/config/strokes": "Zeichenpfad: Liste normalisierter Pfade oder gebundene Liste aus einem vorherigen Pool.",
-        "/events/*/config/palette/*/hex": "Atelier-Farbwert als #RRGGBB.",
-        "/events/*/config/regions/*/target": "Atelier: vorhandene ID aus palette.",
-        "/events/*/config/stickers/*/image": "Asset-ID (answer) für das Atelier.",
-        "/events/*/config/mix_target": "Atelier: Ziel-ID muss durch mix_rules erreichbar sein.",
-        "/events/*/config/illustration": "Asset-ID (illustration), nach Zeichenpfad sichtbar.",
         "/events/*/config/effect/sprite": "Asset-ID (sprite), wenn der Zauber ein Objekt enthüllt.",
         "/active_map_id": "ID aus world.maps[].id.",
         "/node_id": "ID eines Knotens dieser Karte mit passendem episode_ref.",
@@ -233,6 +234,12 @@
         "/events/*/config/question": "Wie Dialogtext dynamisch, dann ohne feste Aufnahme. Optionen, richtige Position, Antworten, Kategorien, Gegenstände und Paare dürfen frühere Ausgaben lesen.",
         "/events/*/config/lines/*/text": "Text oder {\"$bind\": \"… ${round.name} …\"}. Nur Ausgaben früherer Schritte lesen. Allein stehend muss der Wert Text sein, eingebettet Text, Zahl oder Wahrheitswert.",
         "/events/*/config/lines/*/text_simple": "Text oder {\"$bind\": \"… ${round.name} …\"}. Nur Ausgaben früherer Schritte lesen. Allein stehend muss der Wert Text sein, eingebettet Text, Zahl oder Wahrheitswert.",
+        "/events/*/config/strokes": "Zeichenpfad: Liste normalisierter Pfade oder gebundene Liste aus einem vorherigen Pool.",
+        "/events/*/config/palette/*/hex": "Atelier-Farbwert als #RRGGBB.",
+        "/events/*/config/regions/*/target": "Atelier: vorhandene ID aus palette.",
+        "/events/*/config/stickers/*/image": "Asset-ID (answer) für das Atelier.",
+        "/events/*/config/mix_target": "Atelier: Ziel-ID muss durch mix_rules erreichbar sein.",
+        "/events/*/config/illustration": "Asset-ID (illustration), nach Zeichenpfad sichtbar.",
         "/events/*/config/scenes/*/background": "Asset-ID (background).",
         "/events/*/config/scenes/*/layers/*/sprite": "Asset-ID (sprite).",
         "/events/*/config/scenes/*/layers/*/idle/frames/*/sprite": "Asset-ID eines Frames (sprite).",
@@ -255,7 +262,11 @@
         "/events/*/config/min": "Alle Messwerte ganzzahlig; scale 100 zeigt z. B. Cent als Euro. Uhr: Minuten seit Mitternacht.",
         "/events/*/config/increment": "Positiv, muss das Intervall min..max und den Startwert genau teilen.",
         "/events/*/config/target_value": "Erreichbares Ziel innerhalb der Skala und tolerance.",
-        "/events/*/config/denominations/*/image": "Asset-ID (answer), Stückwert ist Vielfaches der Schrittweite."
+        "/events/*/config/denominations/*/image": "Asset-ID (answer), Stückwert ist Vielfaches der Schrittweite.",
+        "/events/*/config/pages/*/illustration": "Asset-ID (illustration), Buchseite.",
+        "/events/*/config/pages/*/segments/*/audio_path": "Asset-ID (voice).",
+        "/events/*/config/pages/*/layers/*/sprite": "Asset-ID (sprite).",
+        "/events/*/config/turn_sound_asset_id": "Asset-ID (sfx)."
       }
     },
     "cards": {

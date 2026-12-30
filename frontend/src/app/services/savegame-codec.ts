@@ -164,6 +164,8 @@ function readInteraction(value: unknown) {
       case 'matchedPairs':
       case 'pickedIndexes':
       case 'foundIndexes':
+      case 'exploredTargets':
+      case 'hiddenTargets':
       case 'matched':
       case 'seen':
         check(Array.isArray(field));
@@ -198,6 +200,15 @@ function readInteraction(value: unknown) {
       case 'selectedWord':
       case 'firstPick':
         return [key, field === null ? null : count(field)] as const;
+      case 'rhythmTapCount':
+        check(typeof field === 'number' && field <= 64);
+        return [key,count(field)] as const;
+      case 'pageIndex':
+        check(typeof field === 'number' && field <= 59);
+        return [key,count(field)] as const;
+      case 'segmentIndex':
+        check(typeof field === 'number' && field <= 31);
+        return [key,count(field)] as const;
       default:
         check(['lineIndex', 'retries', 'mistakeCount', 'missCount', 'mistakes', 'reached', 'spellAttempts'].includes(key));
         return [key, count(field)] as const;

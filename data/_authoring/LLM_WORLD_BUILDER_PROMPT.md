@@ -155,3 +155,10 @@ Nur wenn ausdrücklich ein Offline-Entwurf verlangt ist. Er kennt weder Klettern
 - `episodes/<bogen>_<nr>.json`: Dialog, mindestens zwei getrennt gewertete Aufgaben mit eigenem `config.ref`, Dialog mit der Konsequenz, `reward`.
 - `events/<event_id>.json` je Aufgabe mit `event_id`, `type`, `learning_objectives` und `variants`, eine Variante je Lernstufe. Bei `multiple_choice` hat jede Option ein `image`. Bei `word_match` 3 bis 4 Paare aus `word` und `image` ohne Doppelung, das gesuchte Wort steht nie in der Frage, die leichteste Stufe bekommt `question_simple`.
 - Vor der Übernahme die Checkliste aus Abschnitt 9 der Schema-Referenz durchgehen.
+
+Interaktive V2-Medien: `get_schema("image_search",2)` erklärt freies Erkunden, Hörsuche,
+bewegliche Objektlagen, Pan und Zoom. `get_schema("light_sequence",2)` erklärt neben
+den alten Signalfolgen Klangpads, freies Spiel, geführtes Melodiespiel und Rhythmus.
+Freie Modi inline und ohne Pflichtaufgabe nutzen. Für erzählte Zwischensequenzen
+`get_schema("storybook",2)` nutzen: Auto-Blättern mit getrennten Voice-Clips, jederzeit
+Skip/Pause/Weiter/Zurück. Echte Spielaufgaben als eigene Events davor/danach statt im Buch verstecken.

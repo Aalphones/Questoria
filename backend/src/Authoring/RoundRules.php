@@ -25,6 +25,10 @@ final class RoundRules
         if ($event['type'] === 'trace_path') {
             return ($event['config']['mode'] ?? null) !== 'free';
         }
+        $mode = $event['config']['mode'] ?? '';
+        if (($event['type'] === 'image_search' && $mode === 'explore') || ($event['type'] === 'light_sequence' && $mode === 'free_play')) {
+            return false;
+        }
         return in_array($event['type'], self::SCORABLE, true)
             && ($event['type'] !== 'attention' || !($event['config']['free'] ?? false))
             && ($event['type'] !== ClimbRules::TYPE || ClimbRules::hasGates($event, $objects));

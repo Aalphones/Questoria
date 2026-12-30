@@ -1,5 +1,7 @@
+import { GameSound } from '../../../services/game-sound.service';
 import {
   ChangeDetectionStrategy,
+  DestroyRef,
   Component,
   computed,
   inject,
@@ -47,6 +49,8 @@ const ANSWER_STATE_LABELS: Readonly<Record<AnswerState, string | null>> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MultipleChoice {
+  private readonly sound = inject(GameSound);
+  private stopSound?: () => void;
   private readonly content = inject(ContentService);
   private readonly narration = inject(NarrationService);
   private readonly run = inject(EpisodeRun);
@@ -83,9 +87,20 @@ export class MultipleChoice {
   private readonly firstPick = signal<number | null>(null);
 
   constructor() {
+    inject(DestroyRef).onDestroy(()=> this.stopSound?.());
     this.run.trackInteraction({ firstPick: this.firstPick, pickedIndexes: this.pickedIndexes });
   }
 
+  protected playOption(index: number): void {
+    this.stopSound?.();
+    const option=this.config().options[index];
+    if(option.audio_path) this.narration.speak(option.label,this.content.assetUrl(this.context(),option.audio_path));
+    if(option.sound_asset_id) this.stopSound=this.sound.playFile(this.content.assetUrl(this.context(),option.sound_asset_id),true);
+  }
+  protected playStimulus(): void {
+    const id=this.config().stimulus_sound_asset_id;
+    if(id) {this.stopSound?.();this.stopSound=this.sound.playFile(this.content.assetUrl(this.context(),id),true);}
+  }
   protected readonly solved = computed<boolean>(() =>
     this.pickedIndexes().includes(this.config().correct_index),
   );

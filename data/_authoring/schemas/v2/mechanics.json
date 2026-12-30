@@ -1,221 +1,6 @@
 {
   "$comment": "Beschreibt jede spielbare Mechanik. Felder, Ausgaben und bindbare Stellen ergänzt get_schema aus Schema und Prüfcode. Beispiele sind Operationen für apply_changes in der Welt Kompassstation.",
   "mechanics": {
-    "creative": {
-      "since": 2,
-      "placement": "inline",
-      "summary": "Digitales Atelier mit Zeichen-, Füll-, Misch-, Sticker- und Bildfolgen-Werkzeugen. Objektiv bewertete Farbregeln optional.",
-      "combines": [
-        "Weltabhängige Medien, gemeinsame Vorlese- und Missionslogik; keine Bewertung freier Gestaltung."
-      ],
-      "notes": [
-        "mode paint, pattern und mix bewerten nur konfigurierbare Ziele; free, collage und gallery ohne Wertung.",
-        "regions sind normalisierte Polygonmasken mit Beschriftung und optionalem Farbziel. Farben aus palette; mix_rules sind explizite Mischrezepte.",
-        "Bis zu vier Ebenen und sechs Bilder (freie Modi); lokal pro Spieler/Welt/Release speichern, gallery lädt work_id nur mit kompatibler Konfiguration.",
-        "Alle Werkzeuge sind per Touch/Maus/Stift, Flächen und Sticker auch über tastaturfokussierbare Schaltflächen bedienbar."
-      ],
-      "examples": {
-        "minimal": {
-          "operations": [
-            {
-              "op": "upsert_mission",
-              "definition": {
-                "episode_id": "erste_runde",
-                "active_map_id": "dock",
-                "node_id": "start",
-                "background": "karte.png",
-                "events": [
-                  {
-                    "type": "creative",
-                    "config": {
-                      "id": "atelier",
-                      "question": "Male dein eigenes Bild",
-                      "mode": "free",
-                      "palette": [
-                        {
-                          "id": "rot",
-                          "label": "Rot",
-                          "hex": "#e34d45"
-                        },
-                        {
-                          "id": "gelb",
-                          "label": "Gelb",
-                          "hex": "#facb40"
-                        },
-                        {
-                          "id": "orange",
-                          "label": "Orange",
-                          "hex": "#e98c35"
-                        }
-                      ],
-                      "frames": 3,
-                      "layers": 3
-                    }
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        "complex": {
-          "operations": [
-            {
-              "op": "upsert_mission",
-              "definition": {
-                "episode_id": "erste_runde",
-                "active_map_id": "dock",
-                "node_id": "start",
-                "background": "karte.png",
-                "events": [
-                  {
-                    "type": "creative",
-                    "config": {
-                      "id": "farbtopf",
-                      "question": "Mische Orange",
-                      "mode": "mix",
-                      "palette": [
-                        {
-                          "id": "rot",
-                          "label": "Rot",
-                          "hex": "#e34d45"
-                        },
-                        {
-                          "id": "gelb",
-                          "label": "Gelb",
-                          "hex": "#facb40"
-                        },
-                        {
-                          "id": "orange",
-                          "label": "Orange",
-                          "hex": "#e98c35"
-                        }
-                      ],
-                      "mix_rules": [
-                        {
-                          "ingredients": [
-                            "rot",
-                            "gelb"
-                          ],
-                          "result": "orange"
-                        }
-                      ],
-                      "mix_target": "orange"
-                    }
-                  }
-                ]
-              }
-            }
-          ]
-        }
-      }
-    },
-    "trace_path": {
-      "since": 2,
-      "placement": "inline",
-      "summary": "Mehrere normalisierte Zeichenstriche nachfahren, Punkte verbinden, Kontur oder Weg zeichnen; verwendet den Zauber-Pfadvergleich.",
-      "combines": [
-        "Weltabhängige Medien, gemeinsame Vorlese- und Missionslogik; keine Bewertung freier Gestaltung."
-      ],
-      "notes": [
-        "mode trace/connect/contour/route bewerten explizite Pfadziele; mode free bleibt ohne Wertung. strokes bis zu zwölf Striche, je 2–64 Punkte.",
-        "anchored (Vorgabe true) prüft in der Zeichenfläche, sonst größen-/lageunabhängig wie Zauber. corridor tolerance, coverage, Reihenfolge und Richtung einstellbar.",
-        "guide trace/faint/memory; alternative Punkt-Eingabe, Vorführung, Unterbrechung fortsetzen und Undo. Zeit optional mit Weiterzeichnen statt Abbruch."
-      ],
-      "examples": {
-        "minimal": {
-          "operations": [
-            {
-              "op": "upsert_mission",
-              "definition": {
-                "episode_id": "erste_runde",
-                "active_map_id": "dock",
-                "node_id": "start",
-                "background": "karte.png",
-                "events": [
-                  {
-                    "type": "trace_path",
-                    "config": {
-                      "id": "kurven",
-                      "question": "Zeichne den Weg nach",
-                      "mode": "trace",
-                      "strokes": [
-                        [
-                          [
-                            0.1,
-                            0.7
-                          ],
-                          [
-                            0.5,
-                            0.1
-                          ],
-                          [
-                            0.9,
-                            0.7
-                          ]
-                        ]
-                      ]
-                    }
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        "complex": {
-          "operations": [
-            {
-              "op": "upsert_mission",
-              "definition": {
-                "episode_id": "erste_runde",
-                "active_map_id": "dock",
-                "node_id": "start",
-                "background": "karte.png",
-                "events": [
-                  {
-                    "type": "trace_path",
-                    "config": {
-                      "id": "buchstabe",
-                      "question": "Zeichne das A",
-                      "mode": "trace",
-                      "strokes": [
-                        [
-                          [
-                            0.1,
-                            0.9
-                          ],
-                          [
-                            0.5,
-                            0.1
-                          ],
-                          [
-                            0.9,
-                            0.9
-                          ]
-                        ],
-                        [
-                          [
-                            0.3,
-                            0.6
-                          ],
-                          [
-                            0.7,
-                            0.6
-                          ]
-                        ]
-                      ],
-                      "stroke_order": true,
-                      "guide": "faint",
-                      "direction": true,
-                      "tolerance": 0.08
-                    }
-                  }
-                ]
-              }
-            }
-          ]
-        }
-      }
-    },
     "gesture": {
       "since": 2,
       "placement": "inline",
@@ -959,13 +744,14 @@
     "image_search": {
       "since": 1,
       "placement": "inline|ref",
-      "summary": "Der Spieler tippt Ziele in einem Bild an.",
+      "summary": "Findet Bildziele, erkundet interaktive Hotspots mit beschreibendem Text, Geräuschen, Spriteframes, Zoom und Pan.",
       "combines": [
         "In Runden wiederholbar, wechselnde Fassungen über variants.*.pool.",
         "Löst reveal mit successful_interaction aus."
       ],
       "notes": [
-        "Ab Version 2 auch inline: Frage, Aufnahme, Bild, Ziele und Trefferzahl aus einem Datenpool einsetzbar. Keine Ausgaben."
+        "Ab Version 2 auch inline: Frage, Aufnahme, Bild, Ziele und Trefferzahl aus einem Datenpool einsetzbar. Keine Ausgaben.",
+        "Neue optionale Modi search, explore (ungewertet) und listen_find. Kreis oder Rechteck/Polygon, required:false kennzeichnet freiwillige Hotspots; max_zoom, image_aspect, audio_path, sound_asset_id und layer mit separaten Objekt-Spriteframes."
       ],
       "defaults": {
         "/find_count": "alle Ziele bei find_all, sonst 1"
@@ -1556,7 +1342,7 @@
     "light_sequence": {
       "since": 2,
       "placement": "inline|ref",
-      "summary": "Eine Folge leuchtender Signale nachtippen oder ein Muster fortsetzen.",
+      "summary": "Merkt oder ergänzt Signalfolgen und verwendet dieselben Pads für freies Instrumentenspiel, geführte Melodie und Rhythmus.",
       "combines": [
         "Muster wie Kreis, Dreieck, Kreis, Dreieck mit mode continue fortsetzen lassen.",
         "Die Folge als Textliste aus einem Datenpool ziehen und über /sequence einsetzen."
@@ -1566,7 +1352,8 @@
         "mode repeat beginnt bei start_length und wird je Erfolg eins länger. mode continue lässt die letzten hidden Plätze leer.",
         "Jeder Fehltipp kostet den Stern, noch einmal zeigen kostet nichts.",
         "Eingesetzte Folgen müssen IDs aus signals enthalten.",
-        "answer enthält je Platz die zuerst getippte Signal-ID."
+        "answer enthält je Platz die zuerst getippte Signal-ID.",
+        "free_play, guided_melody und rhythm erlauben 2–24 Pads, Folgen bis 64; count_taps nutzt genau ein Pad, die wiederholte ID in sequence definiert die erwartete Anzahl; optionale Sample-ID, Farbe, Position und Tastaturbindung. Freies Spiel ist ungewertet; Rhythmus nutzt großzügige Toleranz."
       ],
       "defaults": {
         "/start_length": 2
@@ -5089,6 +4876,221 @@
         }
       }
     },
+    "creative": {
+      "since": 2,
+      "placement": "inline",
+      "summary": "Digitales Atelier mit Zeichen-, Füll-, Misch-, Sticker- und Bildfolgen-Werkzeugen. Objektiv bewertete Farbregeln optional.",
+      "combines": [
+        "Weltabhängige Medien, gemeinsame Vorlese- und Missionslogik; keine Bewertung freier Gestaltung."
+      ],
+      "notes": [
+        "mode paint, pattern und mix bewerten nur konfigurierbare Ziele; free, collage und gallery ohne Wertung.",
+        "regions sind normalisierte Polygonmasken mit Beschriftung und optionalem Farbziel. Farben aus palette; mix_rules sind explizite Mischrezepte.",
+        "Bis zu vier Ebenen und sechs Bilder (freie Modi); lokal pro Spieler/Welt/Release speichern, gallery lädt work_id nur mit kompatibler Konfiguration.",
+        "Alle Werkzeuge sind per Touch/Maus/Stift, Flächen und Sticker auch über tastaturfokussierbare Schaltflächen bedienbar."
+      ],
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "creative",
+                    "config": {
+                      "id": "atelier",
+                      "question": "Male dein eigenes Bild",
+                      "mode": "free",
+                      "palette": [
+                        {
+                          "id": "rot",
+                          "label": "Rot",
+                          "hex": "#e34d45"
+                        },
+                        {
+                          "id": "gelb",
+                          "label": "Gelb",
+                          "hex": "#facb40"
+                        },
+                        {
+                          "id": "orange",
+                          "label": "Orange",
+                          "hex": "#e98c35"
+                        }
+                      ],
+                      "frames": 3,
+                      "layers": 3
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "complex": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "creative",
+                    "config": {
+                      "id": "farbtopf",
+                      "question": "Mische Orange",
+                      "mode": "mix",
+                      "palette": [
+                        {
+                          "id": "rot",
+                          "label": "Rot",
+                          "hex": "#e34d45"
+                        },
+                        {
+                          "id": "gelb",
+                          "label": "Gelb",
+                          "hex": "#facb40"
+                        },
+                        {
+                          "id": "orange",
+                          "label": "Orange",
+                          "hex": "#e98c35"
+                        }
+                      ],
+                      "mix_rules": [
+                        {
+                          "ingredients": [
+                            "rot",
+                            "gelb"
+                          ],
+                          "result": "orange"
+                        }
+                      ],
+                      "mix_target": "orange"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "trace_path": {
+      "since": 2,
+      "placement": "inline",
+      "summary": "Mehrere normalisierte Zeichenstriche nachfahren, Punkte verbinden, Kontur oder Weg zeichnen; verwendet den Zauber-Pfadvergleich.",
+      "combines": [
+        "Weltabhängige Medien, gemeinsame Vorlese- und Missionslogik; keine Bewertung freier Gestaltung."
+      ],
+      "notes": [
+        "mode trace/connect/contour/route bewerten explizite Pfadziele; mode free bleibt ohne Wertung. strokes bis zu zwölf Striche, je 2–64 Punkte.",
+        "anchored (Vorgabe true) prüft in der Zeichenfläche, sonst größen-/lageunabhängig wie Zauber. corridor tolerance, coverage, Reihenfolge und Richtung einstellbar.",
+        "guide trace/faint/memory; alternative Punkt-Eingabe, Vorführung, Unterbrechung fortsetzen und Undo. Zeit optional mit Weiterzeichnen statt Abbruch."
+      ],
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "trace_path",
+                    "config": {
+                      "id": "kurven",
+                      "question": "Zeichne den Weg nach",
+                      "mode": "trace",
+                      "strokes": [
+                        [
+                          [
+                            0.1,
+                            0.7
+                          ],
+                          [
+                            0.5,
+                            0.1
+                          ],
+                          [
+                            0.9,
+                            0.7
+                          ]
+                        ]
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "complex": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "trace_path",
+                    "config": {
+                      "id": "buchstabe",
+                      "question": "Zeichne das A",
+                      "mode": "trace",
+                      "strokes": [
+                        [
+                          [
+                            0.1,
+                            0.9
+                          ],
+                          [
+                            0.5,
+                            0.1
+                          ],
+                          [
+                            0.9,
+                            0.9
+                          ]
+                        ],
+                        [
+                          [
+                            0.3,
+                            0.6
+                          ],
+                          [
+                            0.7,
+                            0.6
+                          ]
+                        ]
+                      ],
+                      "stroke_order": true,
+                      "guide": "faint",
+                      "direction": true,
+                      "tolerance": 0.08
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
     "interaction_scene": {
       "since": 2,
       "placement": "inline",
@@ -6037,6 +6039,61 @@
                       "initial": 0,
                       "increment": 5,
                       "free_play": true
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "storybook": {
+      "since": 2,
+      "placement": "inline",
+      "summary": "Illustrierte Buchseiten mit gesprochenen Abschnitten, automatischem oder manuellem Blättern, Pause und sofortigem Überspringen.",
+      "combines": [
+        "Vor oder nach jeder Missionseinheit; eigene Spielereignisse bleiben getrennt."
+      ],
+      "notes": [
+        "Auto standardmäßig wahr. Bei Tonwechsel endet vorherige Stimme; Text bleibt sichtbar. Reduzierte Bewegung ersetzt Drehen durch Einblendung."
+      ],
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "storybook",
+                    "config": {
+                      "title": "Unser Bilderbuch",
+                      "pages": [
+                        {
+                          "id": "seite_eins",
+                          "illustration": "illustration.png",
+                          "segments": [
+                            {
+                              "text": "Heute beginnt ein Abenteuer.",
+                              "reading_ms": 3000
+                            }
+                          ]
+                        },
+                        {
+                          "id": "seite_zwei",
+                          "illustration": "illustration.png",
+                          "segments": [
+                            {
+                              "text": "Nun geht es weiter!"
+                            }
+                          ]
+                        }
+                      ]
                     }
                   }
                 ]

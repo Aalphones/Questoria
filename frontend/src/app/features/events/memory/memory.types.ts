@@ -7,6 +7,7 @@ export interface MemoryCard {
   readonly pairNumber: number;
   readonly text: string;
   readonly image?: string;
+  readonly sound_asset_id?: string;
 }
 
 export function isMemoryConfig(config: unknown): config is MemoryConfig {
@@ -26,6 +27,7 @@ export function isMemoryConfig(config: unknown): config is MemoryConfig {
   return memoryCards(pairs).every((card: MemoryCard) => {
     const keys = [
       ...(card.text ? ['text:' + card.text.trim().toLowerCase()] : []),
+      ...(card.sound_asset_id ? ['sound:' + card.sound_asset_id] : []),
       ...(card.image === undefined ? [] : ['image:' + card.image]),
     ];
     return keys.every((key: string) => {
@@ -39,7 +41,7 @@ export function isMemoryConfig(config: unknown): config is MemoryConfig {
 function isMemoryPair(value: unknown): value is MemoryPair {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
   const pair = value as MemoryPair;
-  return (pair.first !== undefined || pair.first_image !== undefined) &&
+  return (pair.first !== undefined || pair.first_image !== undefined || pair.first_sound_asset_id !== undefined) &&
     [pair.first, pair.second].every((text: unknown) =>
       text === undefined || (typeof text === 'string' && text.trim() !== '') ||
       (typeof text === 'number' && Number.isFinite(text)),
@@ -53,10 +55,10 @@ export function memoryCards(pairs: readonly MemoryPair[]): readonly MemoryCard[]
   return pairs.flatMap((pair: MemoryPair, index: number) => {
     const id = 2 * index;
     const pairNumber = index + 1;
-    const first = cardFace(pair.first, pair.first_image);
-    const second = pair.second === undefined && pair.second_image === undefined
+    const first = cardFace(pair.first, pair.first_image, pair.first_sound_asset_id);
+    const second = pair.second === undefined && pair.second_image === undefined && pair.second_sound_asset_id === undefined
       ? first
-      : cardFace(pair.second, pair.second_image);
+      : cardFace(pair.second, pair.second_image, pair.second_sound_asset_id);
     return [
       { id, partnerId: id + 1, pairNumber, ...first },
       { id: id + 1, partnerId: id, pairNumber, ...second },
@@ -64,9 +66,10 @@ export function memoryCards(pairs: readonly MemoryPair[]): readonly MemoryCard[]
   });
 }
 
-function cardFace(text: string | number | undefined, image?: string): Pick<MemoryCard, 'text' | 'image'> {
+function cardFace(text: string | number | undefined, image?: string, sound?: string): Pick<MemoryCard, 'text' | 'image' | 'sound_asset_id'> {
   return {
     text: text === undefined ? '' : formatDataValue(text, '/pairs'),
+    ...(sound === undefined ? {} : {sound_asset_id: sound}),
     ...(image === undefined ? {} : { image }),
   };
 }

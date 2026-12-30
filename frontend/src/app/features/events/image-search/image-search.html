@@ -6,10 +6,28 @@
   [fill]="true"
   [notice]="notice()"
   (next)="finish()"
+  (questionFinished)="replayPrompt()"
 >
-  <button type="button" class="image-search__area" (click)="onImageTap($event)">
+  @if (advanced()) {
+    <div class="image-search__controls">
+      <button type="button" (click)="changeZoom(1.25, area)">+</button>
+      <button type="button" (click)="changeZoom(.8, area)">−</button>
+      <button type="button" (click)="resetView()">Übersicht</button>
+      @if(explore()){<button type="button" (click)="restart()">Neustart</button>}
+      @if(config().prompt_sound_asset_id) { <button type="button" (click)="replayPrompt()">Geräusch hören</button> }
+    </div>
+  }
+  <button #area type="button" class="image-search__area" [class.zoomable]="advanced()" [style.aspect-ratio]="aspect()" [style.max-block-size]="'calc(100cqw / '+aspect()+')'"
+    (click)="onImageTap($event)" (wheel)="wheel($event)" (pointerdown)="down($event)" (pointermove)="move($event)"
+    (pointerup)="up($event)" (pointercancel)="up($event)" (lostpointercapture)="up($event)" (keydown)="moveKey($event)">
+    <span class="image-search__world" [style.transform]="'translate('+pan().x+'px,'+pan().y+'px) scale('+zoom()+')'">
     <qst-image-slot [src]="imageUrl()" [label]="config().image" />
 
+    @for(view of targetViews(); track view.index) {
+      @if(view.target.layer; as layer) {
+        @if(!hidden().includes(view.index)) { <qst-scene-layer [layer]="layer" [context]="context()" [active]="!!activations()[view.index]" [activation]="activations()[view.index] ?? 0"/> }
+      }
+    }
     @for (view of targetViews(); track view.index) {
       <span
         class="image-search__point"
@@ -17,7 +35,7 @@
         [style.top.%]="view.target.y"
         [style.--point-size]="view.target.radius * 2 + 'cqw'"
       >
-        @if (view.found) {
+        @if (view.found && !explore() && !hidden().includes(view.index)) {
           <span class="image-search__mark">
             <span class="image-search__mark-ring" aria-hidden="true">✓</span>
             <span class="image-search__mark-label">{{ view.target.label }}</span>
@@ -33,6 +51,7 @@
         <span class="image-search__miss" aria-hidden="true">Da ist nichts</span>
       </span>
     }
+    </span>
   </button>
 
   <ul class="visually-hidden image-search__keyboard-targets">
@@ -40,7 +59,7 @@
       <li>
         <button
           type="button"
-          [disabled]="view.found || solved()"
+          [disabled]="hidden().includes(view.index) || (!explore() && solved())"
           (click)="pickTarget(view.index)"
         >
           {{ view.target.label }}
@@ -50,6 +69,6 @@
   </ul>
 
   <p task-card-action class="image-search__counter" role="status" aria-live="polite">
-    {{ foundLabel() }}
+    {{ explore() ? activated().length + " entdeckt" : foundLabel() }}
   </p>
 </qst-task-card>

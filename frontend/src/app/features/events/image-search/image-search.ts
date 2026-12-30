@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  afterNextRender,
   computed,
   inject,
   input,
@@ -17,6 +18,8 @@ import { TaskCard } from '../../../ui/task-card/task-card';
 import { MISS_NOTICE } from '../../../ui/task-card/task-card.types';
 import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
+import { GameSound } from '../../../services/game-sound.service';
+import { SceneLayerView } from '../scene-media/scene-layer';
 import { hitTarget } from './image-search.types';
 
 /** Bezugsseitenverhältnis der Suchfläche — passend zum Rest der App. */
@@ -40,12 +43,14 @@ interface TargetView {
  */
 @Component({
   selector: 'qst-image-search',
-  imports: [TaskCard, ImageSlot],
+  imports: [TaskCard, ImageSlot, SceneLayerView],
   templateUrl: './image-search.html',
   styleUrl: './image-search.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ImageSearch {
+  private readonly sound = inject(GameSound);
+  private stopSound?: () => void;
   private readonly content = inject(ContentService);
   private readonly narration = inject(NarrationService);
   private readonly run = inject(EpisodeRun);
@@ -55,6 +60,20 @@ export class ImageSearch {
   readonly config = input.required<ImageSearchConfig>();
   readonly context = input.required<EventContext>();
 
+  protected readonly zoom = signal(1);
+  protected readonly pan = signal({x:0,y:0});
+  protected readonly explore = computed(() => this.config().mode === 'explore');
+  protected readonly advanced = computed(() => this.config().mode !== undefined || this.config().max_zoom !== undefined || this.config().image_aspect !== undefined);
+  protected readonly aspect = computed(() => this.config().image_aspect ?? IMAGE_ASPECT_RATIO);
+  protected readonly activations = signal<Readonly<Record<number, number>>>({});
+  protected readonly activated = signal<readonly number[]>([]);
+  protected readonly hidden = signal<readonly number[]>([]);
+  protected readonly info = signal('');
+  private readonly pointers = new Map<number, {x:number;y:number}>();
+  private dragged = false;
+  private pinchDistance = 0;
+  private origin = {x:0,y:0};
+  private animationTimers = new Map<number,ReturnType<typeof setTimeout>>();
   protected readonly foundIndexes = signal<readonly number[]>([]);
   protected readonly missCount = signal(0);
   protected readonly missMarker = signal<{ readonly x: number; readonly y: number } | null>(null);
@@ -100,14 +119,16 @@ export class ImageSearch {
   private readonly requiredFinds = computed<number>(() => {
     const config = this.config();
 
-    return config.find_count ?? (config.find_all ? config.targets.length : 1);
+    return config.find_count ?? (config.find_all ? config.targets.filter(t => t.required !== false).length : 1);
   });
 
   protected readonly solved = computed<boolean>(
-    () => this.foundIndexes().length >= this.requiredFinds(),
+    () => (this.explore() && this.config().find_count === undefined) || this.foundIndexes().length >= this.requiredFinds(),
   );
 
   protected readonly notice = computed<string | null>(() => {
+    if (this.info()) return this.info();
+    if (this.explore()) return 'Entdecke das Bild in deinem Tempo.';
     if (this.solved()) {
       return 'Richtig!';
     }
@@ -117,19 +138,26 @@ export class ImageSearch {
 
 
   constructor() {
-    this.run.trackInteraction({ foundIndexes: this.foundIndexes, missCount: this.missCount });
-    this.destroyRef.onDestroy(() => clearTimeout(this.missMarkerTimeout));
+    this.run.trackInteraction({ foundIndexes: this.foundIndexes, missCount: this.missCount, exploredTargets: this.activated, hiddenTargets: this.hidden });
+    const onResize = ():void => this.resetView();
+    window.addEventListener('resize',onResize);
+    afterNextRender(() => {
+      for (const target of this.config().targets) {
+        if (target.sound_asset_id) this.sound.preload(this.url(target.sound_asset_id));
+      }
+    });
+    this.destroyRef.onDestroy(() => {window.removeEventListener('resize',onResize);clearTimeout(this.missMarkerTimeout); for(const timer of this.animationTimers.values())clearTimeout(timer); this.stopSound?.(); this.narration.stop();});
   }
 
   /** Fängt Tipps auf die Bildfläche — egal ob auf einem unsichtbaren Ziel oder daneben. */
   protected onImageTap(event: MouseEvent): void {
     // Enter auf der Fläche trägt keine Tipp-Stelle (`detail` 0) und wäre sonst immer ein Fehlgriff.
-    if (this.solved() || event.detail === 0) {
+    if ((this.solved() && !this.explore()) || event.detail === 0 || this.dragged) {
       return;
     }
 
     const area = event.currentTarget as HTMLElement;
-    const rect = area.getBoundingClientRect();
+    const rect = (area.querySelector('.image-search__world') ?? area).getBoundingClientRect();
     const xPercent = ((event.clientX - rect.left) / rect.width) * 100;
     const yPercent = ((event.clientY - rect.top) / rect.height) * 100;
 
@@ -138,11 +166,11 @@ export class ImageSearch {
 
   /** Tastatur-Weg: ein Ziel aus der unsichtbaren Liste — Enter zählt als Tipp genau darauf. */
   protected pickTarget(index: number): void {
-    if (this.solved() || this.foundIndexes().includes(index)) {
+    if ((this.solved() && !this.explore()) || this.hidden().includes(index)) {
       return;
     }
 
-    this.markFound(index);
+    this.activate(index);
   }
 
   protected clearMissMarker(): void {
@@ -155,28 +183,104 @@ export class ImageSearch {
     }
 
     this.narration.stop();
+    this.stopSound?.();
+    if (this.explore()) { this.finishStep({kind:'story'}); return; }
     this.finishStep({ kind: 'scored', correctFirstTry: this.missCount() === 0, retries: this.missCount() });
   }
 
   private registerTap(xPercent: number, yPercent: number): void {
     const targets = this.config().targets;
-    const hit = hitTarget(targets, xPercent, yPercent, 1 / IMAGE_ASPECT_RATIO);
+    const hit = hitTarget(targets.filter((_, i) => !this.hidden().includes(i) && !this.animationTimers.has(i)), xPercent, yPercent, 1 / this.aspect());
 
     if (hit === null) {
-      this.registerMiss(xPercent, yPercent);
+      if (!this.explore()) this.registerMiss(xPercent, yPercent);
 
       return;
     }
 
     const index = targets.indexOf(hit);
 
-    if (this.foundIndexes().includes(index)) {
-      return;
-    }
-
-    this.markFound(index);
+    if(this.config().mode==='listen_find' && hit.required===false) this.registerMiss(xPercent,yPercent);
+    this.activate(index);
   }
 
+  protected url(id: string): string {return this.content.assetUrl(this.context(), id);}
+  protected replayPrompt(): void {
+    const sound = this.config().prompt_sound_asset_id;
+    if (sound) {this.stopSound?.(); this.stopSound = this.sound.playFile(this.url(sound),true);}
+  }
+  protected resetView(): void {this.zoom.set(1); this.pan.set({x:0,y:0});}
+  protected restart():void {this.resetView();this.activated.set([]);this.hidden.set([]);this.foundIndexes.set([]);this.activations.set({});this.info.set('');for(const timer of this.animationTimers.values())clearTimeout(timer);this.animationTimers.clear();this.stopSound?.();this.narration.stop();}
+  protected changeZoom(multiplier:number, element: HTMLElement, x?: number,y?: number): void {
+    const before = this.zoom();
+    const after = Math.max(1,Math.min(this.config().max_zoom ?? 4,before*multiplier));
+    const rect = element.getBoundingClientRect(), pan = this.pan();
+    const cx=(x ?? (rect.left+rect.width/2))-rect.left-rect.width/2;
+    const cy=(y ?? (rect.top+rect.height/2))-rect.top-rect.height/2;
+    this.zoom.set(after);
+    this.applyPan(cx-(cx-pan.x)*after/before,cy-(cy-pan.y)*after/before,element);
+  }
+  protected wheel(event:WheelEvent):void {
+    if (!this.advanced()) return;
+    event.preventDefault();
+    this.changeZoom(event.deltaY < 0 ? 1.15 : 1/1.15,event.currentTarget as HTMLElement,event.clientX,event.clientY);
+  }
+  protected moveKey(event: KeyboardEvent): void {
+    if (!this.advanced()) return;
+    const el=event.currentTarget as HTMLElement, p=this.pan();
+    if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)) {
+      event.preventDefault();
+      this.applyPan(p.x+ (event.key==='ArrowLeft'?40:event.key==='ArrowRight'?-40:0),p.y+(event.key==='ArrowUp'?40:event.key==='ArrowDown'?-40:0),el);
+    } else if (event.key==='+' || event.key==='-') {
+      event.preventDefault(); this.changeZoom(event.key==='+'?1.25:.8, el);
+    }
+  }
+  protected down(event:PointerEvent):void {
+    if (!this.advanced()) return;
+    const el=event.currentTarget as HTMLElement;
+    el.setPointerCapture(event.pointerId);
+    this.pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+    if (this.pointers.size===1){ this.dragged=false;this.origin={x:event.clientX,y:event.clientY}; }
+    if (this.pointers.size===2) {this.dragged=true;this.pinchDistance=this.distance();}
+  }
+  protected move(event:PointerEvent):void {
+    const prev=this.pointers.get(event.pointerId);
+    if(!prev) return;
+    this.pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+    const el=event.currentTarget as HTMLElement;
+    if(this.pointers.size===2){
+      const distance=this.distance(), points=[...this.pointers.values()];
+      if(this.pinchDistance>0 && distance>0) this.changeZoom(distance/this.pinchDistance,el,(points[0].x+points[1].x)/2,(points[0].y+points[1].y)/2);
+      this.pinchDistance=distance;
+    } else if(this.pointers.size===1 && (this.dragged || Math.hypot(event.clientX-this.origin.x,event.clientY-this.origin.y)>7)){
+      this.dragged=true;
+      const p=this.pan(); this.applyPan(p.x+event.clientX-prev.x,p.y+event.clientY-prev.y,el);
+    }
+  }
+  protected up(event:PointerEvent):void {
+    this.pointers.delete(event.pointerId);
+    if(this.pointers.size===0) this.pinchDistance=0;
+  }
+  private distance():number {const [a,b]=this.pointers.values();return a && b?Math.hypot(a.x-b.x,a.y-b.y):0;}
+  private applyPan(x:number,y:number,el:HTMLElement):void {
+    const dx=el.clientWidth*(this.zoom()-1)/2,dy=el.clientHeight*(this.zoom()-1)/2;
+    this.pan.set({x:Math.max(-dx,Math.min(dx,x)),y:Math.max(-dy,Math.min(dy,y))});
+  }
+  private activate(index:number):void {
+    const target=this.config().targets[index];
+    if(!this.foundIndexes().includes(index) && target.required !== false) this.markFound(index);
+    this.activations.update(a=>({...a,[index]:(a[index]??0)+1}));
+    if (!this.activated().includes(index)) this.activated.update(items=>[...items,index]);
+    this.info.set(target.description ?? target.label);
+    this.stopSound?.();
+    if(target.description || target.audio_path) this.narration.speak(target.description ?? target.label,target.audio_path ? this.url(target.audio_path):undefined);
+    if(target.sound_asset_id) this.stopSound=this.sound.playFile(this.url(target.sound_asset_id),true);
+    clearTimeout(this.animationTimers.get(index));
+    if(target.hide_after){
+      const duration=target.layer?.frames?.reduce((sum,f)=>sum+f.duration_ms,0) ?? 0;
+      this.animationTimers.set(index,setTimeout(()=>{this.hidden.update(items=>[...items,index]);this.animationTimers.delete(index);},duration));
+    }
+  }
   private registerMiss(xPercent: number, yPercent: number): void {
     this.missCount.update((count: number) => count + 1);
     this.missMarker.set({ x: xPercent, y: yPercent });

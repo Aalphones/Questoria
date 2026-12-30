@@ -21,13 +21,16 @@ export function isImageSearchConfig(config: unknown): config is ImageSearchConfi
     return false;
   }
 
+  if (candidate.mode !== undefined && !['search','explore','listen_find'].includes(candidate.mode)) return false;
+  const required = targets.filter(t => t.required !== false);
+  if (candidate.mode !== 'explore' && required.length === 0) return false;
   const findCount = candidate.find_count;
 
   if (findCount === undefined) {
     return true;
   }
 
-  return Number.isInteger(findCount) && findCount >= 1 && findCount <= targets.length;
+  return Number.isInteger(findCount) && findCount >= 1 && findCount <= required.length;
 }
 
 function isSearchTarget(target: unknown): target is SearchTarget {
@@ -58,6 +61,17 @@ export function hitTarget(
       const deltaX = xPercent - target.x;
       const deltaY = (yPercent - target.y) * heightToWidthRatio;
 
+      if (target.shape === 'rectangle' && target.width && target.height) {
+        return Math.abs(deltaX) <= target.width / 2 && Math.abs(yPercent - target.y) <= target.height / 2;
+      }
+      if (target.shape === 'polygon' && target.polygon && target.polygon.length >= 3) {
+        let inside = false;
+        for (let i = 0, j = target.polygon.length - 1; i < target.polygon.length; j = i++) {
+          const [xi, yi] = target.polygon[i], [xj, yj] = target.polygon[j];
+          if ((yi > yPercent) !== (yj > yPercent) && xPercent < (xj - xi) * (yPercent - yi) / (yj - yi) + xi) inside = !inside;
+        }
+        return inside;
+      }
       return Math.hypot(deltaX, deltaY) <= target.radius;
     }) ?? null
   );

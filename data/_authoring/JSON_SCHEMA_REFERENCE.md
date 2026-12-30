@@ -866,6 +866,7 @@ referenzieren generierte Welten Events, die es nicht gibt.
 | `arrangement` | `Assembly` | inline, V2, [Puzzle/Werkbank](../../docs/mechanics/assembly.md) | nein |
 | `trace_path` | `TracePath` | inline, V2, Zeichenpfade | nein |
 | `creative` | `Creative` | inline, V2, Kreativatelier | nein |
+| `storybook` | `Storybook` | inline, V2, Abschnitt 5.13 | nein |
 | `gesture` | `Gesture` | inline, V2, [Gestenmagie](#gestenmagie-v2) | nein |
 | `quantity_board` | `MathWorkbench` | inline oder Lernstufenvarianten, V2 | mit Ziel |
 | `cell_grid` | `MathWorkbench` | inline oder Lernstufenvarianten, V2 | mit Ziel |
@@ -1615,6 +1616,60 @@ Lichter nachtippen oder ein Muster fortsetzen. Inline steht die Aufgabe in `conf
 - `mode: "continue"`: Die Folge steht als Reihe da, die letzten `hidden` Plätze (1 bis 3, Pflicht) sind leer und werden der Reihe nach gefüllt. Davor bleiben mindestens drei sichtbar. `start_length` ist hier nicht erlaubt.
 - Jeder Fehltipp kostet den Stern. „Noch einmal zeigen“ kostet nichts. Die Ausgabe `answer` nennt je Platz die zuerst getippte Signal-ID.
 - Bindbar sind die Fragefelder, die ganze Liste `sequence` und einzelne Einträge als Text. `get_schema("light_sequence", 2)` enthält ein Beispiel mit Datenpool.
+
+### 5.13 Interaktive Medien und Bilderbuch (V2)
+
+**Wimmelbild:** Die bestehende Bildsuche bleibt unverändert, wenn keine neuen Felder gesetzt sind.
+`mode: "explore"` bietet freies Erkunden ohne Wertung; optional `find_count` als Freigabebedingung.
+`mode: "listen_find"` spielt `prompt_sound_asset_id` (sfx) als Suchreiz ab. `required: false`
+kennzeichnet freiwillige Hotspots; `find_count` und `find_all` beziehen sich nur auf Pflichtziele.
+`max_zoom` 1–6, `image_aspect` 0.4–3 (Breite/Höhe, Standard 16:9). Finger/Maus/Pfeiltasten
+verschieben, Pinch/Rad/Knöpfe zoomen; die Trefferfläche bleibt am Bild. Jede Zone hat
+weiterhin x/y/radius (Prozent), optional `shape: "rectangle"` mit width/height oder
+`shape: "polygon"` mit 3–24 Koordinatenpaaren. `description`, `audio_path` (voice) und
+`sound_asset_id` (sfx) sind unabhängig. `layer` definiert ein eigenes Objekt mit
+`sprite`, x/y (Mitte), width/height (Prozent) und optional `frames` aus sprite/duration_ms.
+Hintergrund bei beweglichen Objekten **ohne statisch eingebranntes Objekt** erzeugen.
+`hide_after` blendet Ziel und Objekt nach der Animation aus. Freies Erkunden direkt inline anlegen.
+
+**Klangwerkstatt:** `light_sequence` behält die beiden alten Modi. Neue Modi
+`free_play` (keine Bewertung, sequence darf leer sein), `guided_melody` (visuelle Hilfe,
+`show_hint: false` für Hör-/Merkmodus) und `rhythm` (optionales `timing_ms` in
+streng ansteigenden Millisekunden ab der ersten Note und `timing_tolerance_ms`, Default
+600 ms). `count_taps` (ein Pad, Folge mit derselben ID in der erwarteten Anzahl,
+Tippanzahl prüfen und korrigieren, ohne Zeitdruck) eignet sich für Silben und Impulse.
+Sonst 2–24 Pads, Folgen bis 64; `step_ms` 150–3000. Pads dürfen
+`sound_asset_id` (sfx), `shape`, `color` (#RRGGBB), `key` (eindeutige Taste),
+`x`/`y`/`size` (Prozent) definieren. Mit `instrument_background` (background)
+müssen die Pads positioniert sein. Ohne Sample erklingt der vorhandene Signalton.
+Es gibt keine eingebauten Musikwerke. Freies Spiel direkt inline, Aufzeichnung und
+Replay bleiben lokal in der laufenden Aktivität. Für Audio-Zuordnung können
+`multiple_choice.options[*].sound_asset_id` oder audio_path, ein
+`stimulus_sound_asset_id` sowie `word_match.pairs[*]` mit eigenen Audiofeldern
+verwendet werden. `memory.pairs[*].first_sound_asset_id` und second_sound_asset_id
+erweitern dieselbe Paarmechanik. Audiokarten beim Autor auch mit zugänglicher visueller
+Alternative versehen. Keine Mikrofonfunktion.
+
+**Bilderbuch `storybook`:** ungewertete Inline-Erzählung, die jederzeit zum nächsten
+Missionsschritt übergeht. Konfiguration:
+```json
+{"type":"storybook","config":{
+  "title":"Die Reise","auto":true,"turn_ms":550,"paper":"cream",
+  "pages":[
+    {"id":"start","illustration":"<illustration-id>","alt":"Abenteuer beginnt",
+      "segments":[{"text":"Wir machen uns auf den Weg.","audio_path":"<voice-id>"}]},
+    {"id":"ziel","illustration":"<illustration-id>",
+      "segments":[{"text":"Wir sind da!","reading_ms":2500}]}
+  ]
+}}
+```
+1–60 eindeutige Seiten-IDs, 1–32 Text-/Sprachabschnitte pro Seite. Sprecherabschnitt
+steht als kontrastreiches Overlay über der Illustration; Automatik blättert erst nach
+der letzten Passage. Optional cover (cover), turn_sound_asset_id (sfx),
+paper cream/white/dark, layout single/spread/comic, Seitenlayout und text_position, Seiten sound_asset_id und spritebasierte layers wie im Wimmelbild.
+Ohne Ton/bei Fehler gibt es eine Lesedauer. Zurück, Weiter, Pause/Fortsetzen, Replay,
+Automatik aus, Text ein/aus und Überspringen sind jederzeit sichtbar. Buchseiten bleiben
+eine normale Erzählsequenz; verpflichtende Aufgaben stehen als eigene Events davor/danach.
 
 ---
 

@@ -66,6 +66,9 @@
                 <span class="visually-hidden">{{ stateLabel }}</span>
               }
             </button>
+            @if(config().pairs[card.pairIndex].audio_path || config().pairs[card.pairIndex].sound_asset_id){
+              <button type="button" class="hear-option" (click)="hearWord(card.pairIndex)">Anhören ♪</button>
+            }
           </li>
         }
       </ul>

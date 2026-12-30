@@ -33,6 +33,7 @@
           @if (card.image; as image) {
             <qst-image-slot [src]="imageUrl(image)" label="Bild" fit="contain" />
           }
+          @if (card.sound_asset_id) { <span aria-hidden="true">♪</span> @if (!narration.soundOn() && !card.image && !card.text) { <span>Symbol {{ card.pairNumber }}</span> } }
           @if (card.text) {
             <span class="memory__text">{{ card.text }}</span>
           }

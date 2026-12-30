@@ -255,3 +255,10 @@
     display: block;
   }
 }
+.light-sequence__signals.instrument {position:relative;display:block;aspect-ratio:16/9;max-width:48rem;}
+.instrument-image {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;}
+.instrument .light-sequence__signal.positioned {position:absolute;transform:translate(-50%,-50%);min-width:44px;}
+.instrument .positioned .light-sequence__light {width:100%;max-width:100%;opacity:.8;}
+.instrument .positioned.light-sequence__signal--lit .light-sequence__light {opacity:1;}
+
+.light-sequence__places.long {grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(1.15rem,2rem));grid-auto-columns:auto;max-height:25vh;overflow-y:auto;}

@@ -129,6 +129,24 @@ export class NarrationService {
     this.speakWithSynthesis(text);
   }
 
+  pause(): void {
+    this.currentAudio?.pause();
+    if (this.currentUtterance !== null) this.window?.speechSynthesis?.pause();
+  }
+
+  resume(): void {
+    if (!this.soundOn()) return;
+    if (this.currentAudio !== null) {
+      const current = this.currentAudio;
+      void current.play().catch(() => {
+        if (this.currentAudio !== current) return;
+        const line = this.currentLine();
+        if (line) this.markAutoplayBlocked(line.text, line.audioUrl);
+      });
+    }
+    if (this.currentUtterance !== null) this.window?.speechSynthesis?.resume();
+  }
+
   stop(): void {
     const audio = this.currentAudio;
     this.currentAudio = null;
@@ -212,6 +230,7 @@ export class NarrationService {
     };
     utterance.addEventListener('end', finish);
     utterance.addEventListener('error', finish);
+    if (speechSynthesis.paused) speechSynthesis.resume();
     speechSynthesis.speak(utterance);
 
     if (!speechSynthesis.speaking) {

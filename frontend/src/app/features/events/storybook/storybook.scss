@@ -1,0 +1,26 @@
+:host {display:flex;flex:1;min-height:0;justify-content:center;align-items:center;}
+.book {width:min(96%,70rem);max-height:100%;display:flex;flex-direction:column;background:#f7ecd5;color:#2e2118;padding:clamp(.3rem,1vw,1.3rem);border:6px solid #75482b;border-radius:1rem;box-shadow:0 .6rem 2rem #0008;overflow:auto;}
+.book--dark {background:#302e38;color:#fff;} .book--white {background:#fff;}
+header,nav {display:flex;align-items:center;justify-content:space-between;gap:.45rem;flex-wrap:wrap;}
+h2 {margin:.3rem 0;font-size:clamp(1rem,3vw,1.75rem);}
+button {min-height:44px;border:1px solid currentColor;border-radius:.5rem;background:#fff9e9;color:#392a1b;padding:.4rem .8rem;font:inherit;cursor:pointer;}
+button:disabled {opacity:.55;cursor:default;} button:focus-visible {outline:3px solid #d87c24;}
+.skip {background:#ffcf80;font-weight:bold;}
+.page {width:100%;aspect-ratio:16/9;max-height:60dvh;position:relative;overflow:hidden;isolation:isolate;perspective:1200px;background:#ece0c5;box-shadow:inset 0 0 15px #8a6743;}
+.illustration,.turn img {position:absolute;width:100%;height:100%;object-fit:cover;}
+.overlay {position:absolute;bottom:2%;left:5%;right:5%;margin:0;padding:clamp(.5rem,2vw,1.5rem);background:#fff7e6ed;color:#2e2118;border-radius:.7rem;font-size:clamp(1rem,2.1vw,1.6rem);line-height:1.35;box-shadow:0 3px 12px #0005;}
+.turn {position:absolute;inset:0;transform-origin:left center;transform-style:preserve-3d;animation:turn ease-in-out forwards;box-shadow:6px 0 24px #0007;}
+.turn span {position:absolute;inset:0;background:linear-gradient(90deg,#e1cba5,#fff6e3 50%,#d1b995);transform:rotateY(180deg);backface-visibility:hidden;}
+.turn img {backface-visibility:hidden;}
+.turn.reverse {transform-origin:right center;animation-name:turn-back;}
+@keyframes turn {to{transform:rotateY(-175deg);opacity:.2;}}
+@keyframes turn-back {to{transform:rotateY(175deg);opacity:.2;}}
+@media(prefers-reduced-motion:reduce){.turn,.turn.reverse{animation-name:fade;}} @keyframes fade{to{opacity:0;}}
+nav {padding-top:.5rem;}
+
+.spread::after {position:absolute;inset:0 auto 0 49%;width:2%;content:'';background:linear-gradient(90deg,transparent,#3b211c55,transparent);pointer-events:none;z-index:0;}
+.comic {border:5px solid #fff;outline:2px solid #24170d;}
+.overlay--top {top:2%;bottom:auto;}
+.overlay--left {top:6%;bottom:auto;left:2%;right:52%;}
+.overlay--right {top:6%;bottom:auto;right:2%;left:52%;}
+@media(max-width:600px){.overlay--left,.overlay--right{left:3%;right:3%;top:auto;bottom:2%;}}

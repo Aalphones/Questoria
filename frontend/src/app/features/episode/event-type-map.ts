@@ -9,6 +9,7 @@ import { validBoardConfig } from '../events/assembly/assembly.rules';
 import { isQuantityConfig, isGridConfig, isInstrumentConfig } from '../events/math-workbench/math-workbench.types';
 import { isCreativeConfig } from '../events/creative/creative.rules';
 import { isTraceConfig } from '../events/trace-path/trace-path.rules';
+import { isStorybookConfig } from '../events/storybook/storybook';
 import { isGestureConfig } from '../events/gesture/gesture.types';
 import { isDialogConfig } from '../events/dialog/dialog.types';
 import { isImageSearchConfig } from '../events/image-search/image-search.types';
@@ -65,6 +66,7 @@ export const EVENT_COMPONENTS: Readonly<Partial<Record<EventType, () => Promise<
     measuring_tool: () => import('../events/math-workbench/math-workbench').then((module) => module.MathWorkbench),
     creative: () => import('../events/creative/creative').then(module => module.Creative),
     trace_path: () => import('../events/trace-path/trace-path').then(module => module.TracePath),
+    storybook: () => import('../events/storybook/storybook').then((module) => module.Storybook),
     gesture: () => import('../events/gesture/gesture').then((module) => module.Gesture),
     platformer: () => import('../events/platformer/platformer').then((module) => module.Platformer),
   };
@@ -92,6 +94,8 @@ export function isScored(event: EpisodeEvent, climb: ClimbRule | undefined): boo
     const mode = (event.config as { mode?: string } | null)?.mode;
     return event.type === 'creative' ? ['paint', 'pattern', 'mix'].includes(mode ?? '') : mode !== 'free';
   }
+  if (event.type === 'image_search' && (event.config as { mode?: string }).mode === 'explore') return false;
+  if (event.type === 'light_sequence' && (event.config as { mode?: string }).mode === 'free_play') return false;
   return SCORED_EVENT_TYPES.has(event.type);
 }
 
@@ -137,6 +141,7 @@ const EVENT_CONFIG_GUARDS: Readonly<Partial<Record<EventType, (config: unknown) 
   measuring_tool: isInstrumentConfig,
   creative: isCreativeConfig,
   trace_path: isTraceConfig,
+  storybook: isStorybookConfig,
 };
 
 function isStepData(config: unknown): boolean {

@@ -500,6 +500,7 @@ export const EVENT_TYPES = [
   'measuring_tool',
   'creative',
   'trace_path',
+  'storybook',
   'generate',
   'reveal',
   'compose',
@@ -553,6 +554,8 @@ export interface DialogConfig {
 
 /** Eine Antwortmöglichkeit eines Quiz-Events (Abschnitt 5.3). */
 export interface AnswerOption {
+  sound_asset_id?: string;
+  audio_path?: string;
   label: string;
   /** Dateiname unter answers/ — im Vorlesemodus die einzige Information für ein nicht lesendes Kind. */
   image?: string;
@@ -560,6 +563,7 @@ export interface AnswerOption {
 
 /** Die aufgelöste Konfiguration eines `multiple_choice`-Events (Abschnitt 5.3, ausgelagert). */
 export interface MultipleChoiceConfig {
+  stimulus_sound_asset_id?: string;
   question: string;
   /** kurze Fassung für den Vorlesemodus, siehe Abschnitt 6 */
   question_simple?: string;
@@ -586,7 +590,30 @@ export interface TextInputConfig {
 }
 
 /** Ein Suchziel eines `image_search`-Events (Abschnitt 5.5). */
+export interface SceneFrame {
+  sprite: string;
+  duration_ms: number;
+}
+export interface SceneLayer {
+  sprite: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  frames?: readonly SceneFrame[];
+}
 export interface SearchTarget {
+  id?: string;
+  description?: string;
+  audio_path?: string;
+  sound_asset_id?: string;
+  shape?: 'circle' | 'rectangle' | 'polygon';
+  width?: number;
+  height?: number;
+  polygon?: readonly (readonly [number, number])[];
+  required?: boolean;
+  layer?: SceneLayer;
+  hide_after?: boolean;
   label: string;
   /** horizontale Position, in % der Bildbreite */
   x: number;
@@ -598,6 +625,10 @@ export interface SearchTarget {
 
 /** Die aufgelöste Konfiguration eines `image_search`-Events (Abschnitt 5.5, ausgelagert). */
 export interface ImageSearchConfig {
+  mode?: 'search' | 'explore' | 'listen_find';
+  max_zoom?: number;
+  image_aspect?: number;
+  prompt_sound_asset_id?: string;
   /** Dateiname unter backgrounds/ oder eigenem images/-Ordner */
   image: string;
   question: string;
@@ -682,6 +713,8 @@ export interface RoundSection {
 
 /** Ein Bild-Wort-Paar einer Zuordnungs-Aufgabe (Abschnitt 5.6). */
 export interface WordPair {
+  audio_path?: string;
+  sound_asset_id?: string;
   /** Das geschriebene Wort auf der Karte — wird nie vorgelesen. */
   word: string;
   /** Dateiname unter answers/ — das Motiv trägt kein Wort im Bild. */
@@ -700,6 +733,8 @@ export interface WordMatchConfig {
 }
 
 export interface MemoryPair {
+  first_sound_asset_id?: string;
+  second_sound_asset_id?: string;
   first?: string | number;
   first_image?: string;
   second?: string | number;
@@ -716,6 +751,13 @@ export interface MemoryConfig {
 }
 
 export interface LightSignal {
+  sound_asset_id?: string;
+  shape?: 'circle' | 'triangle' | 'square' | 'diamond' | 'hexagon';
+  color?: string;
+  x?: number;
+  y?: number;
+  size?: number;
+  key?: string;
   /** Eindeutig innerhalb der Aufgabe — die Folge verweist darauf. */
   id: string;
   label: string;
@@ -723,11 +765,16 @@ export interface LightSignal {
   image?: string;
 }
 
-export const LIGHT_SEQUENCE_MODES = ['repeat', 'continue'] as const;
+export const LIGHT_SEQUENCE_MODES = ['repeat', 'continue', 'free_play', 'guided_melody', 'rhythm', 'count_taps'] as const;
 export type LightSequenceMode = (typeof LIGHT_SEQUENCE_MODES)[number];
 
 /** Die aufgelöste Konfiguration einer Lichterfolge (Abschnitt 5.12). */
 export interface LightSequenceConfig {
+  instrument_background?: string;
+  step_ms?: number;
+  timing_tolerance_ms?: number;
+  timing_ms?: readonly number[];
+  show_hint?: boolean;
   question: string;
   question_simple?: string;
   question_audio_path?: string;
@@ -932,4 +979,30 @@ export interface GeneratedSlot {
   readonly template: Record<string, unknown>;
   readonly ranges: Readonly<Record<string, NumberRange>>;
   readonly constraints?: readonly ValueConstraint[];
+}
+
+export interface StorybookSegment {
+  text: string;
+  audio_path?: string;
+  reading_ms?: number;
+}
+export interface StorybookPage {
+  layout?: 'single' | 'spread' | 'comic';
+  text_position?: 'top' | 'bottom' | 'left' | 'right';
+  id: string;
+  illustration: string;
+  alt?: string;
+  segments: readonly StorybookSegment[];
+  layers?: readonly SceneLayer[];
+  sound_asset_id?: string;
+}
+export interface StorybookConfig {
+  layout?: 'single' | 'spread' | 'comic';
+  title: string;
+  cover?: string;
+  pages: readonly StorybookPage[];
+  auto?: boolean;
+  turn_ms?: number;
+  turn_sound_asset_id?: string;
+  paper?: 'cream' | 'white' | 'dark';
 }

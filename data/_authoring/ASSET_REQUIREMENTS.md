@@ -471,3 +471,16 @@ Die Schleife danach am Übergang anhören. Das Stück wird um die drei Sekunden 
 - IDs (`theme_id`, `episode_id`, `character_id`, `event_id`) sind
   dateinamenkompatibel und werden 1:1 als Dateiname oder Ordnername verwendet
 - Keine Versionsnummern im Dateinamen — Versionierung übernimmt Git
+
+### Interaktive Medien (V2)
+
+Wimmelbilder mit separat animierten Objekten als **leere Szene hinter dem beweglichen Objekt** erzeugen.
+Das stehende Objekt und alle Aktionsframes als transparente Sprites mit identischem Anker,
+Maßstab und Rahmen liefern. Die Hitfläche in normalisierten Bildkoordinaten liegt auf dem
+tatsächlichen Objekt; wenn es davonläuft, nach der Animation `hide_after` nutzen.
+Geräusche als sfx, Sprechertext als voice. Für Klangflächen ein Instrumentbild als
+background ohne aufgedruckte UI-Texte; einzelne Pads als answer bzw. mit Signalform,
+Sample als sfx. Keine fremden Musikaufnahmen oder erkennbaren Melodien.
+Bilderbücher mit vollständigen Illustrationen (illustration), optionalem Cover (cover),
+getrennten Ebenen (sprite), Sprachabschnitten (voice) und optionalem Rascheln (sfx).
+Den Text nicht ins Bild rendern, ein kontrastreiches Overlay kommt aus der Engine.

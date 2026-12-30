@@ -96,3 +96,9 @@
     margin: 0;
   }
 }
+.image-search__world {position:absolute;inset:0;display:block;transform-origin:center;pointer-events:none;}
+.image-search__world qst-image-slot {width:100%;height:100%;}
+.image-search__area.zoomable {touch-action:none;cursor:grab;}
+.image-search__area.zoomable:active {cursor:grabbing;}
+.image-search__controls {display:flex;gap:.45rem;justify-content:center;flex-wrap:wrap;}
+.image-search__controls button {min-width:44px;min-height:44px;border-radius:.5rem;border:1px solid currentColor;background:var(--look-paper);color:var(--look-on-paper);font:inherit;}

@@ -266,6 +266,12 @@
                         "$ref": "#/$defs/text_binding"
                       }
                     ]
+                  },
+                  "sound_asset_id": {
+                    "$ref": "#/$defs/file"
+                  },
+                  "audio_path": {
+                    "$ref": "#/$defs/relativeMedia"
                   }
                 },
                 "required": [
@@ -290,6 +296,9 @@
               "$ref": "#/$defs/text_binding"
             }
           ]
+        },
+        "stimulus_sound_asset_id": {
+          "$ref": "#/$defs/file"
         }
       },
       "required": [
@@ -376,6 +385,12 @@
                                 "$ref": "#/$defs/text_binding"
                               }
                             ]
+                          },
+                          "sound_asset_id": {
+                            "$ref": "#/$defs/file"
+                          },
+                          "audio_path": {
+                            "$ref": "#/$defs/relativeMedia"
                           }
                         },
                         "required": [
@@ -400,6 +415,9 @@
                       "$ref": "#/$defs/text_binding"
                     }
                   ]
+                },
+                "stimulus_sound_asset_id": {
+                  "$ref": "#/$defs/file"
                 }
               },
               "required": [
@@ -498,6 +516,12 @@
                                     "$ref": "#/$defs/text_binding"
                                   }
                                 ]
+                              },
+                              "sound_asset_id": {
+                                "$ref": "#/$defs/file"
+                              },
+                              "audio_path": {
+                                "$ref": "#/$defs/relativeMedia"
                               }
                             },
                             "required": [
@@ -529,6 +553,9 @@
                           "$ref": "#/$defs/text_binding"
                         }
                       ]
+                    },
+                    "stimulus_sound_asset_id": {
+                      "$ref": "#/$defs/file"
                     }
                   },
                   "required": [
@@ -1132,6 +1159,60 @@
                     "minimum": 0,
                     "maximum": 100,
                     "exclusiveMinimum": 0
+                  },
+                  "id": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "audio_path": {
+                    "$ref": "#/$defs/relativeMedia"
+                  },
+                  "sound_asset_id": {
+                    "$ref": "#/$defs/file"
+                  },
+                  "shape": {
+                    "type": "string",
+                    "enum": [
+                      "circle",
+                      "rectangle",
+                      "polygon"
+                    ]
+                  },
+                  "width": {
+                    "type": "number",
+                    "minimum": 0.1,
+                    "maximum": 100
+                  },
+                  "height": {
+                    "type": "number",
+                    "minimum": 0.1,
+                    "maximum": 100
+                  },
+                  "polygon": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "minItems": 3,
+                    "maxItems": 24
+                  },
+                  "required": {
+                    "type": "boolean"
+                  },
+                  "layer": {
+                    "$ref": "#/$defs/scene_media_layer"
+                  },
+                  "hide_after": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -1169,6 +1250,27 @@
               "$ref": "#/$defs/text_binding"
             }
           ]
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "search",
+            "explore",
+            "listen_find"
+          ]
+        },
+        "max_zoom": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "image_aspect": {
+          "type": "number",
+          "minimum": 0.4,
+          "maximum": 3
+        },
+        "prompt_sound_asset_id": {
+          "$ref": "#/$defs/file"
         }
       },
       "required": [
@@ -1232,6 +1334,60 @@
                         "minimum": 0,
                         "maximum": 100,
                         "exclusiveMinimum": 0
+                      },
+                      "id": {
+                        "$ref": "#/$defs/id"
+                      },
+                      "description": {
+                        "type": "string"
+                      },
+                      "audio_path": {
+                        "$ref": "#/$defs/relativeMedia"
+                      },
+                      "sound_asset_id": {
+                        "$ref": "#/$defs/file"
+                      },
+                      "shape": {
+                        "type": "string",
+                        "enum": [
+                          "circle",
+                          "rectangle",
+                          "polygon"
+                        ]
+                      },
+                      "width": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 100
+                      },
+                      "height": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 100
+                      },
+                      "polygon": {
+                        "type": "array",
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "minItems": 2,
+                          "maxItems": 2
+                        },
+                        "minItems": 3,
+                        "maxItems": 24
+                      },
+                      "required": {
+                        "type": "boolean"
+                      },
+                      "layer": {
+                        "$ref": "#/$defs/scene_media_layer"
+                      },
+                      "hide_after": {
+                        "type": "boolean"
                       }
                     },
                     "required": [
@@ -1250,6 +1406,27 @@
                 "find_count": {
                   "type": "integer",
                   "minimum": 1
+                },
+                "mode": {
+                  "type": "string",
+                  "enum": [
+                    "search",
+                    "explore",
+                    "listen_find"
+                  ]
+                },
+                "max_zoom": {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 6
+                },
+                "image_aspect": {
+                  "type": "number",
+                  "minimum": 0.4,
+                  "maximum": 3
+                },
+                "prompt_sound_asset_id": {
+                  "$ref": "#/$defs/file"
                 }
               },
               "required": [
@@ -1346,6 +1523,60 @@
                                 "$ref": "#/$defs/placeholder"
                               }
                             ]
+                          },
+                          "id": {
+                            "$ref": "#/$defs/id"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "audio_path": {
+                            "$ref": "#/$defs/relativeMedia"
+                          },
+                          "sound_asset_id": {
+                            "$ref": "#/$defs/file"
+                          },
+                          "shape": {
+                            "type": "string",
+                            "enum": [
+                              "circle",
+                              "rectangle",
+                              "polygon"
+                            ]
+                          },
+                          "width": {
+                            "type": "number",
+                            "minimum": 0.1,
+                            "maximum": 100
+                          },
+                          "height": {
+                            "type": "number",
+                            "minimum": 0.1,
+                            "maximum": 100
+                          },
+                          "polygon": {
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 100
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            },
+                            "minItems": 3,
+                            "maxItems": 24
+                          },
+                          "required": {
+                            "type": "boolean"
+                          },
+                          "layer": {
+                            "$ref": "#/$defs/scene_media_layer"
+                          },
+                          "hide_after": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -1371,6 +1602,27 @@
                           "$ref": "#/$defs/placeholder"
                         }
                       ]
+                    },
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "search",
+                        "explore",
+                        "listen_find"
+                      ]
+                    },
+                    "max_zoom": {
+                      "type": "number",
+                      "minimum": 1,
+                      "maximum": 6
+                    },
+                    "image_aspect": {
+                      "type": "number",
+                      "minimum": 0.4,
+                      "maximum": 3
+                    },
+                    "prompt_sound_asset_id": {
+                      "$ref": "#/$defs/file"
                     }
                   },
                   "required": [
@@ -1850,6 +2102,12 @@
                         "$ref": "#/$defs/text_binding"
                       }
                     ]
+                  },
+                  "sound_asset_id": {
+                    "$ref": "#/$defs/file"
+                  },
+                  "audio_path": {
+                    "$ref": "#/$defs/relativeMedia"
                   }
                 },
                 "required": [
@@ -1941,6 +2199,12 @@
                                 "$ref": "#/$defs/text_binding"
                               }
                             ]
+                          },
+                          "sound_asset_id": {
+                            "$ref": "#/$defs/file"
+                          },
+                          "audio_path": {
+                            "$ref": "#/$defs/relativeMedia"
                           }
                         },
                         "required": [
@@ -2044,6 +2308,12 @@
                                     "$ref": "#/$defs/text_binding"
                                   }
                                 ]
+                              },
+                              "sound_asset_id": {
+                                "$ref": "#/$defs/file"
+                              },
+                              "audio_path": {
+                                "$ref": "#/$defs/relativeMedia"
                               }
                             },
                             "required": [
@@ -2319,6 +2589,12 @@
                         "$ref": "#/$defs/text_binding"
                       }
                     ]
+                  },
+                  "first_sound_asset_id": {
+                    "$ref": "#/$defs/file"
+                  },
+                  "second_sound_asset_id": {
+                    "$ref": "#/$defs/file"
                   }
                 },
                 "additionalProperties": false,
@@ -2331,6 +2607,11 @@
                   {
                     "required": [
                       "first_image"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "first_sound_asset_id"
                     ]
                   }
                 ]
@@ -2448,6 +2729,12 @@
                                 "$ref": "#/$defs/text_binding"
                               }
                             ]
+                          },
+                          "first_sound_asset_id": {
+                            "$ref": "#/$defs/file"
+                          },
+                          "second_sound_asset_id": {
+                            "$ref": "#/$defs/file"
                           }
                         },
                         "additionalProperties": false,
@@ -2460,6 +2747,11 @@
                           {
                             "required": [
                               "first_image"
+                            ]
+                          },
+                          {
+                            "required": [
+                              "first_sound_asset_id"
                             ]
                           }
                         ]
@@ -2615,7 +2907,11 @@
           "type": "string",
           "enum": [
             "repeat",
-            "continue"
+            "continue",
+            "free_play",
+            "guided_melody",
+            "rhythm",
+            "count_taps"
           ]
         },
         "signals": {
@@ -2632,6 +2928,43 @@
               },
               "image": {
                 "$ref": "#/$defs/file"
+              },
+              "sound_asset_id": {
+                "$ref": "#/$defs/file"
+              },
+              "shape": {
+                "type": "string",
+                "enum": [
+                  "circle",
+                  "triangle",
+                  "square",
+                  "diamond",
+                  "hexagon"
+                ]
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "size": {
+                "type": "number",
+                "minimum": 5,
+                "maximum": 50
+              },
+              "key": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1
               }
             },
             "required": [
@@ -2640,8 +2973,8 @@
             ],
             "additionalProperties": false
           },
-          "minItems": 2,
-          "maxItems": 5
+          "minItems": 1,
+          "maxItems": 24
         },
         "sequence": {
           "anyOf": [
@@ -2657,8 +2990,8 @@
                   }
                 ]
               },
-              "minItems": 3,
-              "maxItems": 10
+              "minItems": 0,
+              "maxItems": 64
             },
             {
               "$ref": "#/$defs/text_binding"
@@ -2674,6 +3007,32 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 3
+        },
+        "instrument_background": {
+          "$ref": "#/$defs/file"
+        },
+        "step_ms": {
+          "type": "integer",
+          "minimum": 150,
+          "maximum": 3000
+        },
+        "timing_tolerance_ms": {
+          "type": "integer",
+          "minimum": 150,
+          "maximum": 2500
+        },
+        "timing_ms": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 240000
+          },
+          "minItems": 1,
+          "maxItems": 64
+        },
+        "show_hint": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -2729,7 +3088,11 @@
                   "type": "string",
                   "enum": [
                     "repeat",
-                    "continue"
+                    "continue",
+                    "free_play",
+                    "guided_melody",
+                    "rhythm",
+                    "count_taps"
                   ]
                 },
                 "signals": {
@@ -2746,6 +3109,43 @@
                       },
                       "image": {
                         "$ref": "#/$defs/file"
+                      },
+                      "sound_asset_id": {
+                        "$ref": "#/$defs/file"
+                      },
+                      "shape": {
+                        "type": "string",
+                        "enum": [
+                          "circle",
+                          "triangle",
+                          "square",
+                          "diamond",
+                          "hexagon"
+                        ]
+                      },
+                      "color": {
+                        "type": "string",
+                        "pattern": "^#[0-9A-Fa-f]{6}$"
+                      },
+                      "x": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      "y": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      "size": {
+                        "type": "number",
+                        "minimum": 5,
+                        "maximum": 50
+                      },
+                      "key": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1
                       }
                     },
                     "required": [
@@ -2754,8 +3154,8 @@
                     ],
                     "additionalProperties": false
                   },
-                  "minItems": 2,
-                  "maxItems": 5
+                  "minItems": 1,
+                  "maxItems": 24
                 },
                 "sequence": {
                   "anyOf": [
@@ -2771,8 +3171,8 @@
                           }
                         ]
                       },
-                      "minItems": 3,
-                      "maxItems": 10
+                      "minItems": 0,
+                      "maxItems": 64
                     },
                     {
                       "$ref": "#/$defs/text_binding"
@@ -2788,6 +3188,32 @@
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 3
+                },
+                "instrument_background": {
+                  "$ref": "#/$defs/file"
+                },
+                "step_ms": {
+                  "type": "integer",
+                  "minimum": 150,
+                  "maximum": 3000
+                },
+                "timing_tolerance_ms": {
+                  "type": "integer",
+                  "minimum": 150,
+                  "maximum": 2500
+                },
+                "timing_ms": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 240000
+                  },
+                  "minItems": 1,
+                  "maxItems": 64
+                },
+                "show_hint": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -5331,7 +5757,8 @@
             "cell_grid",
             "measuring_tool",
             "creative",
-            "trace_path"
+            "trace_path",
+            "storybook"
           ]
         },
         "config": {
@@ -6106,6 +6533,30 @@
               "config": {
                 "$ref": "#/$defs/trace_path_config"
               }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "storybook"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "$ref": "#/$defs/storybook_config"
+              }
+            },
+            "not": {
+              "required": [
+                "outputs"
+              ]
             }
           }
         }
@@ -14944,6 +15395,186 @@
         "question",
         "mode",
         "strokes"
+      ],
+      "additionalProperties": false
+    },
+    "scene_media_layer": {
+      "type": "object",
+      "properties": {
+        "sprite": {
+          "$ref": "#/$defs/file"
+        },
+        "x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "width": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "height": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "frames": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sprite": {
+                "$ref": "#/$defs/file"
+              },
+              "duration_ms": {
+                "type": "integer",
+                "minimum": 30,
+                "maximum": 5000
+              }
+            },
+            "required": [
+              "sprite",
+              "duration_ms"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 80
+        }
+      },
+      "required": [
+        "sprite",
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "additionalProperties": false
+    },
+    "storybook_config": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "cover": {
+          "$ref": "#/$defs/file"
+        },
+        "pages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "illustration": {
+                "$ref": "#/$defs/file"
+              },
+              "alt": {
+                "type": "string"
+              },
+              "segments": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    },
+                    "audio_path": {
+                      "$ref": "#/$defs/relativeMedia"
+                    },
+                    "reading_ms": {
+                      "type": "integer",
+                      "minimum": 500,
+                      "maximum": 60000
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 32
+              },
+              "layers": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/scene_media_layer"
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
+              "sound_asset_id": {
+                "$ref": "#/$defs/file"
+              },
+              "layout": {
+                "type": "string",
+                "enum": [
+                  "single",
+                  "spread",
+                  "comic"
+                ]
+              },
+              "text_position": {
+                "type": "string",
+                "enum": [
+                  "top",
+                  "bottom",
+                  "left",
+                  "right"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "illustration",
+              "segments"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 60
+        },
+        "auto": {
+          "type": "boolean"
+        },
+        "turn_ms": {
+          "type": "integer",
+          "minimum": 250,
+          "maximum": 1600
+        },
+        "turn_sound_asset_id": {
+          "$ref": "#/$defs/file"
+        },
+        "paper": {
+          "type": "string",
+          "enum": [
+            "cream",
+            "white",
+            "dark"
+          ]
+        },
+        "layout": {
+          "type": "string",
+          "enum": [
+            "single",
+            "spread",
+            "comic"
+          ]
+        }
+      },
+      "required": [
+        "title",
+        "pages"
       ],
       "additionalProperties": false
     }

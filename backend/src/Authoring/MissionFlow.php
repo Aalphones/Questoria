@@ -458,7 +458,7 @@ final class MissionFlow
         if ($type === 'gesture') {
             return $result + ['spell_id' => $config['id'], 'attempts' => $choose(2) + 1];
         }
-        if (($type === 'attention' && ($config['free'] ?? false)) || (in_array($type, MathWorkbenchRules::TYPES, true) && ($config['free_play'] ?? false))) {
+        if (($type === 'attention' && ($config['free'] ?? false)) || (in_array($type, MathWorkbenchRules::TYPES, true) && ($config['free_play'] ?? false)) || ($type === 'light_sequence' && ($config['mode'] ?? '') === 'free_play') || ($type === 'image_search' && ($config['mode'] ?? '') === 'explore') || $type === 'storybook') {
             return $result;
         }
         if (in_array($type, ['dialog', 'reward', 'interaction_scene'], true) || ($type === ClimbRules::TYPE && empty($config['gates']))) {
@@ -499,10 +499,10 @@ final class MissionFlow
             $expected = $config['mode'] === 'continue' ? array_slice($config['sequence'], -$config['hidden']) : $config['sequence'];
             // Der falsche Verlauf tippt an jeder Stelle zuerst ein anderes Signal.
             $ids = array_column($config['signals'], 'id');
-            $answer = $isCorrect ? $expected : array_map(
+            $answer = $isCorrect ? $expected : ($config['mode'] === 'count_taps' ? array_slice($expected, 0, -1) : array_map(
                 static fn (string $id): string => array_values(array_diff($ids, [$id]))[0],
                 $expected,
-            );
+            ));
         } else {
             $isCorrect = $choose(2) === 0;
             $rows = match ($type) {

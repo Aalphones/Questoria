@@ -1,3 +1,4 @@
+import { GameSound } from '../../../services/game-sound.service';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -35,8 +36,10 @@ const CLOSE_DELAY_MS = 1200;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Memory {
+  private readonly sound = inject(GameSound);
+  private stopSound?: () => void;
   private readonly content = inject(ContentService);
-  private readonly narration = inject(NarrationService);
+  protected readonly narration = inject(NarrationService);
   private readonly run = inject(EpisodeRun);
   private readonly finishStep = this.run.bindFinish(() => this.context().output);
   private readonly destroyRef = inject(DestroyRef);
@@ -74,6 +77,7 @@ export class Memory {
   protected readonly activePosition = signal(0);
 
   constructor() {
+    this.destroyRef.onDestroy(()=>this.stopSound?.());
     this.run.trackInteraction({ matched: this.matched, seen: this.seen, mistakes: this.mistakes });
     afterNextRender(() => {
       const board = this.board().nativeElement;
@@ -110,13 +114,14 @@ export class Memory {
   }
 
   protected turn(card: MemoryCard): void {
-    if (this.isOpen(card)) return;
+    if (this.isOpen(card)) {if(card.sound_asset_id){this.stopSound?.();this.stopSound=this.sound.playFile(this.imageUrl(card.sound_asset_id),true);}return;}
     const open = this.open();
     const first = open.length === 1 ? open[0] : undefined;
     clearTimeout(this.closeTimer);
 
     const seen = this.seen();
     if (!seen.includes(card.id)) this.seen.set([...seen, card.id]);
+    if(card.sound_asset_id){this.stopSound?.();this.stopSound=this.sound.playFile(this.imageUrl(card.sound_asset_id),true);}
     if (this.config().speak_cards && card.text) {
       this.narration.markAssisted();
       this.narration.speak(card.text);
@@ -151,6 +156,7 @@ export class Memory {
 
   protected finish(): void {
     if (!this.solved()) return;
+    this.stopSound?.();
     this.narration.stop();
     this.finishStep({
       kind: 'scored',

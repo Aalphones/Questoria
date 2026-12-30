@@ -114,7 +114,7 @@ export class GameSound {
   }
 
   /** Klang einer Bilderfolge. Die Rückgabe hält ihn an, auch wenn er noch lädt. */
-  playFile(url: string): () => void {
+  playFile(url: string, waitForLoad = false): () => void {
     const context = this.output.running();
     if (context === null || !this.narration.soundOn()) return () => undefined;
     const requestedMs = performance.now();
@@ -122,7 +122,7 @@ export class GameSound {
     let source: AudioScheduledSourceNode | null = null;
     const start = (buffer: AudioBuffer | null): void => {
       const isLate = performance.now() - requestedMs > LATE_LIMIT_MS;
-      if (buffer !== null && !isLate && !isStopped && this.narration.soundOn()) {
+      if (buffer !== null && (!isLate || waitForLoad) && !isStopped && this.narration.soundOn()) {
         source = this.playBuffer(context, buffer);
       }
     };

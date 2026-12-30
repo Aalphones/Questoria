@@ -7,6 +7,7 @@ import {
   inject,
   input,
   signal,
+  afterNextRender,
 } from '@angular/core';
 
 import type { LightSequenceConfig } from '../../../models/content.types';
@@ -71,9 +72,20 @@ export class LightSequence {
   private readonly feedback = signal<'miss' | 'longer' | null>(null);
   protected readonly lit = signal<LitSignal | null>(null);
   /** Das eben getippte Signal. Ein kurzer Fingertipp zeigt `:active` kaum. */
-  protected readonly pressed = signal<string | null>(null);
+  protected readonly pressed = signal<readonly string[]>([]);
   private timer: ReturnType<typeof setTimeout> | undefined;
-  private pressTimer: ReturnType<typeof setTimeout> | undefined;
+  private pressTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private timingStart: number | null = null;
+  private readonly speed = signal(1);
+  private readonly recorded = signal<readonly { id:string; at:number }[]>([]);
+  private recordingStart: number | null = null;
+  private sampleStops: (()=>void)[] = [];
+  protected readonly free = computed(() => this.config().mode === 'free_play');
+  protected readonly countMode = computed(()=>this.config().mode==='count_taps');
+  protected readonly taps = signal(0);
+  protected readonly guided = computed(() => ['guided_melody','rhythm'].includes(this.config().mode));
+  protected readonly showHint = computed(() => this.guided() && this.config().show_hint !== false && this.stage()==='answering' && !this.solved() ? this.config().sequence[this.reached()] : null);
+  protected readonly instrument = computed(() => this.config().instrument_background !== undefined);
 
   protected readonly isRepeat = computed(() => this.config().mode === 'repeat');
   protected readonly signals = computed(() => signalViews(this.config().signals));
@@ -82,14 +94,15 @@ export class LightSequence {
   );
   protected readonly solved = computed(() => {
     const { sequence, hidden = 0 } = this.config();
-    return this.reached() >= (this.isRepeat() ? sequence.length : hidden);
+    return this.free() || this.reached() >= ((this.isRepeat() || this.guided() || this.countMode()) ? sequence.length : hidden);
   });
   protected readonly locked = computed(
-    () => this.solved() || (this.isRepeat() && this.stage() !== 'answering'),
+    () => !this.free() && (this.solved() || ((this.isRepeat() || this.guided()) && this.stage() !== 'answering')),
   );
 
   protected readonly places = computed(() => {
     const { sequence, hidden = 0 } = this.config();
+    if(this.guided()) return lightPlaces(sequence.map((id,index)=>index<this.reached()?id:null),this.signals());
     if (!this.isRepeat()) {
       const filled = sequence.length - hidden + this.reached();
       return lightPlaces(sequence.map((id: string, index: number) => (index < filled ? id : null)), this.signals());
@@ -110,6 +123,9 @@ export class LightSequence {
     questionAudioUrlOf(this.content, this.context(), this.config().question_audio_path),
   );
   protected readonly notice = computed<string | null>(() => {
+    if (this.free()) return 'Spiele deine eigenen Klänge.';
+    if(this.countMode() && !this.solved()) return this.feedback()==='miss'?'Versuche die Anzahl noch einmal.':null;
+    if (this.guided() && this.stage() === 'showing') return 'Hör und schau genau hin.';
     if (this.solved()) return this.mistakes() === 0 ? 'Alle Lichter richtig!' : 'Geschafft!';
     if (this.feedback() === 'miss') return 'Schau noch einmal hin';
     if (this.feedback() === 'longer') return 'Richtig! Jetzt eins mehr.';
@@ -124,8 +140,11 @@ export class LightSequence {
   });
 
   constructor() {
-    this.run.trackInteraction({ reached: this.reached, answers: this.answers, mistakes: this.mistakes });
+    this.run.trackInteraction({ reached: this.reached, answers: this.answers, mistakes: this.mistakes, rhythmTapCount:this.taps });
 
+    afterNextRender(()=> {
+      for(const pad of this.signals()) if(pad.sound_asset_id) this.sound.preload(this.imageUrl(pad.sound_asset_id));
+    });
     const onVisibilityChange = (): void => this.followVisibility();
     this.document.addEventListener('visibilitychange', onVisibilityChange);
     inject(DestroyRef).onDestroy(() => {
@@ -141,24 +160,34 @@ export class LightSequence {
   protected startAfterQuestion(): void {
     if (this.questionDone) return;
     this.questionDone = true;
-    this.show();
+    if(this.isRepeat() || this.guided()) this.show();
   }
 
   protected show(): void {
-    if (!this.isRepeat() || this.solved() || this.document.hidden || !this.questionDone) return;
+    if ((!this.isRepeat() && !this.guided()) || this.solved() || this.document.hidden || !this.questionDone) return;
     this.halt();
     this.narration.stop();
     this.entered.set(0);
+    this.timingStart=null;
     this.feedback.set(null);
     this.stage.set('showing');
     this.light(0);
   }
 
+  protected pointerPad(event: PointerEvent, view:LightSignalView):void {
+    if(event.button !== 0) return;
+    this.tap(view);
+  }
+  protected keyboardPad(event: MouseEvent, view:LightSignalView):void {
+    if(event.detail === 0) this.tap(view);
+  }
   protected tap(view: LightSignalView): void {
     if (this.locked()) return;
-    this.sound.tone(view.toneStep);
-    this.flash(view.id);
+    this.playPad(view);
+    if(this.free()) {if(this.recordingStart===null)this.recordingStart=performance.now(); if(this.recorded().length<64) this.recorded.update(r=>[...r,{id:view.id,at:performance.now()-(this.recordingStart??0)}]);return;}
+    if(this.countMode()) {this.taps.update(n=>Math.min(64,n+1));return;}
     if (this.isRepeat()) this.repeat(view.id);
+    else if(this.guided()) this.guide(view.id);
     else this.fill(view.id);
   }
 
@@ -166,6 +195,7 @@ export class LightSequence {
     if (!this.solved()) return;
     this.halt();
     this.narration.stop();
+    if(this.free()) {this.finishStep({kind:'story'});return;}
     this.finishStep({
       kind: 'scored',
       answer: this.answers(),
@@ -174,24 +204,82 @@ export class LightSequence {
     });
   }
 
+  protected undoTap():void {this.taps.update(n=>Math.max(0,n-1));}
+  protected checkTapCount():void {
+    if(!this.countMode() || this.solved()) return;
+    if(this.answers().length===0) this.answers.set(Array.from({length:this.taps()},()=>this.signals()[0].id));
+    if(this.taps()===this.config().sequence.length) this.reached.set(this.taps());
+    else {this.mistakes.update(n=>n+1);this.feedback.set('miss');}
+  }
+  protected tapKey(event: KeyboardEvent): void {
+    if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+    const view = this.signals().find(v => v.key?.toLowerCase() === event.key.toLowerCase());
+    if(view) {event.preventDefault();this.tap(view);}
+  }
+
+  protected slower():void {this.speed.update(s => s===1 ? 1.5 : 1); this.show();}
+  protected clearRecording():void {this.recorded.set([]);this.recordingStart=null;}
+  protected replayRecording():void {
+    const pads=this.recorded();
+    if(!this.free() || pads.length===0) return;
+    clearTimeout(this.timer);
+    const step=(i:number):void=>{
+      const view=this.signals().find(s=>s.id===pads[i]?.id);
+      if(!view) return;
+      this.playPad(view);
+      if(i+1<pads.length)this.timer=setTimeout(()=>step(i+1),Math.min(5000,Math.max(30,pads[i+1].at-pads[i].at)));
+    };
+    step(0);
+  }
+  private playPad(view: LightSignalView):void {
+    if(view.sound_asset_id) {this.sampleStops.push(this.sound.playFile(this.imageUrl(view.sound_asset_id),true));if(this.sampleStops.length>24)this.sampleStops.shift()?.();}
+    else this.sound.tone(view.toneStep);
+    this.flash(view.id);
+  }
   private flash(id: string): void {
-    clearTimeout(this.pressTimer);
-    this.pressed.set(id);
-    this.pressTimer = setTimeout(() => this.pressed.set(null), PRESS_MS);
+    clearTimeout(this.pressTimers.get(id));
+    if(!this.pressed().includes(id)) this.pressed.update(ids=>[...ids,id]);
+    this.pressTimers.set(id,setTimeout(() => {
+      this.pressed.update(ids=>ids.filter(x=>x!==id));
+      this.pressTimers.delete(id);
+    }, PRESS_MS));
   }
 
   private light(position: number): void {
-    const id = position < this.length() ? this.config().sequence[position] : undefined;
+    const length=this.guided()?this.config().sequence.length:this.length();
+    const id = position < length ? this.config().sequence[position] : undefined;
     if (id === undefined) {
       this.stage.set('answering');
+      this.timingStart=null;
       return;
     }
     this.lit.set({ id, position });
-    this.sound.tone(this.signals().find((view: LightSignalView) => view.id === id)?.toneStep ?? 0);
+    const view=this.signals().find(v=>v.id===id);
+    if(view) this.playPad(view);
+    const times=this.config().timing_ms;
+    const interval = ((times && position+1<times.length ? times[position+1]-times[position] : this.config().step_ms ?? LIGHT_ON_MS+LIGHT_OFF_MS)*this.speed());
+    const on=Math.min(LIGHT_ON_MS,interval*.8);
     this.timer = setTimeout(() => {
       this.lit.set(null);
-      this.timer = setTimeout(() => this.light(position + 1), LIGHT_OFF_MS);
-    }, LIGHT_ON_MS);
+      this.timer = setTimeout(() => this.light(position + 1), Math.max(0,interval-on));
+    }, on);
+  }
+
+  private guide(id:string):void {
+    const index=this.reached(),config=this.config();
+    this.remember(index,id);
+    const now=performance.now();
+    const timings=config.timing_ms;
+    const expected=timings ? timings[index]-timings[0] : index*(config.step_ms??600);
+    if(index===0) this.timingStart=now;
+    const timingGood=config.mode!=='rhythm'|| index===0 || this.timingStart===null || Math.abs(now-this.timingStart-expected*this.speed()) <= (config.timing_tolerance_ms ?? 600);
+    if(id===config.sequence[index] && timingGood) {
+      this.reached.update(n=>n+1);this.feedback.set(null);
+    } else {
+      this.mistakes.update(n=>n+1);this.feedback.set('miss');
+      // Restart the timing at the current note, so the learner can always recover.
+      if(config.mode==='rhythm') this.timingStart=now-expected*this.speed();
+    }
   }
 
   private repeat(id: string): void {
@@ -247,9 +335,12 @@ export class LightSequence {
 
   private halt(): void {
     clearTimeout(this.timer);
-    clearTimeout(this.pressTimer);
+    for(const timer of this.pressTimers.values()) clearTimeout(timer);
+    this.pressTimers.clear();
     this.lit.set(null);
-    this.pressed.set(null);
+    this.pressed.set([]);
+    for(const cancel of this.sampleStops) cancel();
+    this.sampleStops=[];
     this.sound.stop();
   }
 

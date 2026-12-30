@@ -67,6 +67,26 @@ final class VariantRules
         if ($kind === 'trace_path' && !self::dynamic($c['strokes'])) {
             CreativeRules::trace($c, $path);
         }
+        if ($kind === 'image_search' && !isset($c['targets']['$bind'])) {
+            $required = array_filter($c['targets'], static fn (array $target): bool => ($target['required'] ?? true) !== false);
+            if ((($c['mode'] ?? 'search') !== 'explore' && count($required) < 1) || (is_int($c['find_count'] ?? null) && $c['find_count'] > count($required))) {
+                throw new DraftError('invalid_count', "$path/targets", hint: 'Genügend Pflichtziele für den Suchauftrag angeben.');
+            }
+            if (($c['mode'] ?? '') === 'explore' && str_contains($path, '/variants/')) {
+                throw new DraftError('invalid_value', "$path/mode", hint: 'Freies Erkunden direkt als Missionsschritt anlegen.');
+            }
+            foreach ($c['targets'] as $i => $target) {
+                if (($target['shape'] ?? '') === 'rectangle' && (!isset($target['width'], $target['height']))) {
+                    throw new DraftError('missing_value', "$path/targets/$i/width", hint: 'Rechteckbreite und -höhe angeben.');
+                }
+                if (($target['shape'] ?? '') === 'polygon' && !isset($target['polygon'])) {
+                    throw new DraftError('missing_value', "$path/targets/$i/polygon");
+                }
+            }
+        }
+        if ($kind === 'storybook') {
+            self::unique($c['pages'], 'id', "$path/pages");
+        }
         if ($kind === 'gesture') {
             GestureRules::shape($c, $path);
         }
@@ -118,14 +138,38 @@ final class VariantRules
     {
         $ids = self::unique($c['signals'], 'id', "$path/signals");
         $isRepeat = $c['mode'] === 'repeat';
-        if ($isRepeat && isset($c['hidden'])) {
+        $isContinue = $c['mode'] === 'continue';
+        $legacy = $isRepeat || $isContinue;
+        if ($c['mode'] === 'free_play' && str_contains($path, '/variants/')) {
+            throw new DraftError('invalid_value', "$path/mode", hint: 'Freies Spiel direkt als Missionsschritt anlegen.');
+        }
+        if (!$isContinue && isset($c['hidden'])) {
             throw new DraftError('invalid_value', "$path/hidden", hint: 'hidden gilt nur für mode "continue". Feld entfernen.');
         }
         if (!$isRepeat && isset($c['start_length'])) {
             throw new DraftError('invalid_value', "$path/start_length", hint: 'start_length gilt nur für mode "repeat". Feld entfernen.');
         }
-        if (!$isRepeat && !isset($c['hidden'])) {
+        if ($isContinue && !isset($c['hidden'])) {
             throw new DraftError('missing_value', "$path/hidden", hint: 'mode "continue" braucht hidden mit 1 bis 3.');
+        }
+        $keys = [];
+        foreach ($c['signals'] as $i => $signal) {
+            if (isset($signal['key'])) {
+                $key = mb_strtolower($signal['key']);
+                if (isset($keys[$key])) {
+                    throw new DraftError('duplicate', "$path/signals/$i/key");
+                }
+                $keys[$key] = true;
+            }
+            if (isset($signal['x']) !== isset($signal['y']) || (isset($c['instrument_background']) && !isset($signal['x'], $signal['y']))) {
+                throw new DraftError('missing_value', "$path/signals/$i/x", hint: 'Instrument mit vollständigen Padpositionen definieren.');
+            }
+        }
+        if (($c['mode'] === 'count_taps' && count($c['signals']) !== 1) || ($c['mode'] !== 'count_taps' && count($c['signals']) < 2)) {
+            throw new DraftError('invalid_count', "$path/signals");
+        }
+        if ($legacy && count($c['signals']) > 5) {
+            throw new DraftError('invalid_count', "$path/signals", hint: 'Alte Lichterfolgen nutzen höchstens fünf Signale.');
         }
         if (isset($c['sequence']['$bind'])) {
             return;
@@ -136,10 +180,25 @@ final class VariantRules
             }
         }
         $length = count($c['sequence']);
+        if (($legacy && ($length < 3 || $length > 10)) || (!$legacy && $c['mode'] !== 'free_play' && $length < 1)) {
+            throw new DraftError('invalid_count', "$path/sequence");
+        }
+        if (isset($c['timing_ms'])) {
+            if (count($c['timing_ms']) !== $length) {
+                throw new DraftError('invalid_count', "$path/timing_ms");
+            }
+            $previous = -1;
+            foreach ($c['timing_ms'] as $i => $time) {
+                if ($time <= $previous) {
+                    throw new DraftError('invalid_value', "$path/timing_ms/$i", hint: 'Zeitpunkte streng aufsteigend angeben.');
+                }
+                $previous = $time;
+            }
+        }
         if ($isRepeat && ($c['start_length'] ?? 1) > $length) {
             throw new DraftError('out_of_bounds', "$path/start_length", hint: "Die Folge hat nur $length Lichter.");
         }
-        if (!$isRepeat && $length - $c['hidden'] < 3) {
+        if ($isContinue && $length - $c['hidden'] < 3) {
             throw new DraftError('out_of_bounds', "$path/hidden", hint: 'Vor den leeren Plätzen mindestens drei sichtbare lassen.');
         }
     }
@@ -148,7 +207,7 @@ final class VariantRules
     {
         $owners = [];
         foreach ($pairs as $index => $pair) {
-            foreach (['first', 'first_image', 'second', 'second_image'] as $field) {
+            foreach (['first', 'first_image', 'second', 'second_image', 'first_sound_asset_id', 'second_sound_asset_id'] as $field) {
                 $value = $pair[$field] ?? null;
                 if ($value === null || is_array($value)) {
                     continue;
@@ -156,6 +215,8 @@ final class VariantRules
                 $pointer = "$path/$index/$field";
                 if (str_ends_with($field, '_image')) {
                     $key = 'image:' . $value;
+                } elseif (str_ends_with($field, '_sound_asset_id')) {
+                    $key = 'sound:' . $value;
                 } else {
                     $text = preg_replace('/^[\t-\r\p{Z}\x{FEFF}]+|[\t-\r\p{Z}\x{FEFF}]+$/u', '', DataValues::text($value, $pointer));
                     if ($text === '') {

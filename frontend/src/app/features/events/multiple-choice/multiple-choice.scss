@@ -262,3 +262,5 @@
     grid-template-rows: minmax(0, 1fr);
   }
 }
+
+.hear-option{min-height:44px;background:var(--look-paper);color:var(--look-on-paper);font:inherit;border:1px solid currentColor;border-radius:.5rem;}
