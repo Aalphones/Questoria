@@ -3,6 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { RenderError } from './profile.mjs';
+import { beginRender, findRender, maySubmitRender, rememberOutput, renderPrefix } from './render-ledger.mjs';
 
 export const audioProfileFile = join(import.meta.dirname, 'audio-profile.json');
 const sfxTemplateFile = new URL('../../data/_authoring/audio-prompts/geraeusch.json', import.meta.url);
@@ -60,13 +61,16 @@ export async function configureAudio(type, input, profile, info, prefix, seed = 
   const { prompt, seconds, bpm } = audioInput(type, input);
   let graph, save;
   if (type === 'music') {
-    // Loop output loses three seconds in crossfade; render those seconds in advance.
-    const duration = seconds + 3;
+    // Render an additional 18 seconds to keep ACE's outro outside the loop; only use the first seconds + 3.
+    const duration = Math.min(seconds + 18, info.TextEncodeAceStepAudio1_5?.input?.required?.duration?.[1]?.max ?? Infinity,
+      info['TextEncodeAceStepAudio1.5']?.input?.required?.duration?.[1]?.max ?? Infinity,
+      info['EmptyAceStep1.5LatentAudio']?.input?.required?.seconds?.[1]?.max ?? Infinity);
+    if (duration < seconds + 3) throw new RenderError('audio_duration');
     save = '106';
     graph = {
       '97': node('CheckpointLoaderSimple', { ckpt_name: profile.checkpoint }),
       '94': node('TextEncodeAceStepAudio1.5', {
-        clip: ['97', 1], tags: prompt + ', original instrumental, no vocals', lyrics: '[instrumental]',
+        clip: ['97', 1], tags: prompt + ', original instrumental, continuous repeating texture, no vocals, no outro or fade-out', lyrics: '[instrumental]',
         seed, bpm, duration, timesignature: '4', language: 'en', keyscale: 'C major',
         generate_audio_codes: true, cfg_scale: 2, temperature: .85, top_p: .9, top_k: 0, min_p: 0,
       }),
@@ -136,7 +140,7 @@ export async function audioCapabilities(comfy, run, profileFile = audioProfileFi
   try {
     const encoders = await run('ffmpeg', ['-hide_banner', '-encoders'], { timeout: 5000, windowsHide: true });
     const filters = await run('ffmpeg', ['-hide_banner', '-filters'], { timeout: 5000, windowsHide: true });
-    if (!String(encoders.stdout).includes('libmp3lame') || !['loudnorm', 'acrossfade', 'silenceremove'].every(name => String(filters.stdout).includes(name))) {
+    if (!String(encoders.stdout).includes('libmp3lame') || !['loudnorm', 'acrossfade', 'silenceremove', 'silencedetect'].every(name => String(filters.stdout).includes(name))) {
       throw new RenderError('audio_workflow_unavailable');
     }
     await run('ffprobe', ['-version'], { timeout: 5000, windowsHide: true });
@@ -167,21 +171,30 @@ const parseOutput = (entry, save, prefix) => {
 };
 
 /** Poll only our returned prompt id, never interrupt another user's ComfyUI job or free shared GPU memory. */
-export async function renderAudio(comfy, graph, save, prefix, wait = sleep, timeoutMs = 10.5 * 60_000) {
+export async function renderAudio(comfy, graph, save, prefix, wait = sleep, timeoutMs = 10.5 * 60_000, ledger, allowSubmit = true) {
   let queue;
   try { queue = await comfy('queue').then(json); }
   catch { throw new RenderError('backend_unreachable'); }
   if (!Array.isArray(queue.queue_running) || !Array.isArray(queue.queue_pending)
     || queue.queue_running.length + queue.queue_pending.length > 0) throw new RenderError('backend_busy');
+  const deadline = Date.now() + timeoutMs;
+  if (ledger && !await beginRender(ledger, prefix, allowSubmit)) {
+    return findRender(comfy, ledger, prefix, save, 'Questoria/audio', 'audio', deadline, wait);
+  }
   let result;
   try {
     result = await comfy('prompt', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ prompt: graph, client_id: randomUUID() }),
     }).then(json);
-  } catch { throw new RenderError('audio_submit_uncertain'); }
-  if (typeof result.prompt_id !== 'string' || !/^[0-9a-f-]{36}$/i.test(result.prompt_id)) throw new RenderError('audio_submit_uncertain');
-  const deadline = Date.now() + timeoutMs;
+  } catch {
+    if (ledger) return findRender(comfy, ledger, prefix, save, 'Questoria/audio', 'audio', deadline, wait);
+    throw new RenderError('audio_submit_uncertain');
+  }
+  if (typeof result.prompt_id !== 'string' || !/^[0-9a-f-]{36}$/i.test(result.prompt_id)) {
+    if (ledger) return findRender(comfy, ledger, prefix, save, 'Questoria/audio', 'audio', deadline, wait);
+    throw new RenderError('audio_submit_uncertain');
+  }
   while (Date.now() < deadline) {
     let history;
     try { history = await comfy('history/' + encodeURIComponent(result.prompt_id)).then(json); }
@@ -193,7 +206,7 @@ export async function renderAudio(comfy, graph, save, prefix, wait = sleep, time
       throw new RenderError(oom ? 'out_of_memory' : 'generation_failed');
     }
     const output = parseOutput(entry, save, prefix);
-    if (entry?.status?.completed && output) return output;
+    if (entry?.status?.completed && output) return ledger ? rememberOutput(ledger, prefix, output) : output;
     if (entry?.status?.completed) throw new RenderError('audio_format');
     await wait(2000);
   }
@@ -210,15 +223,15 @@ async function probeFile(run, path) {
   return { duration, codec: result.streams.find(stream => stream.codec_type === 'audio').codec_name };
 }
 
-export async function audio(comfy, run, job, dir, capability, report) {
+export async function audio(comfy, run, job, dir, capability, report, ledger) {
   const type = job.type;
   if (!capability) throw new RenderError('audio_workflow_unavailable');
   const { seconds } = audioInput(type, job.input);
-  const prefix = randomUUID();
+  const prefix = ledger ? renderPrefix(job.job_id, type) : randomUUID();
   const { graph, save } = await configureAudio(type, job.input, capability.profile, capability.info, 'Questoria/audio/' + prefix);
   const started = Date.now();
   await report({ stage: 'render', job_id: job.job_id, model: audioModels[type] });
-  const output = await renderAudio(comfy, graph, save, prefix);
+  const output = await renderAudio(comfy, graph, save, prefix, sleep, 10.5 * 60_000, ledger, maySubmitRender(job));
   await report({ stage: 'postprocess', job_id: job.job_id, model: audioModels[type], duration_ms: Date.now() - started });
   const response = await comfy('view?' + new URLSearchParams({ filename: output.filename, subfolder: output.subfolder, type: 'output' }));
   const declaredBytes = Number(response.headers.get('content-length'));
@@ -229,9 +242,15 @@ export async function audio(comfy, run, job, dir, capability, report) {
   await writeFile(raw, data);
   const measured = await probeFile(run, raw);
   if (type === 'music' && measured.duration < seconds + 3 - .15) throw new RenderError('audio_duration');
+  if (type === 'music') {
+    // An outro or long silence inside the selected window is not a usable loop.
+    const analysis = await run('ffmpeg', ['-hide_banner','-nostats','-i',raw,'-t',String(seconds+3),
+      '-af','silencedetect=noise=-45dB:d=2.5','-f','null','-'], {timeout: 30000, windowsHide:true,maxBuffer:1024*1024});
+    if (/silence_start:/.test(String(analysis.stderr))) throw new RenderError('audio_silent_segment');
+  }
   const target = join(dir, 'audio.mp3');
   const filter = type === 'music'
-    ? ['-filter_complex', '[0:a]atrim=duration=' + (seconds + 3) + ',asplit[a][b];[a]atrim=0:3,asetpts=PTS-STARTPTS[head];[b]atrim=3,asetpts=PTS-STARTPTS[body];[body][head]acrossfade=d=3:c1=qsin:c2=qsin,loudnorm=I=-18:TP=-1.5:LRA=11[out]', '-map', '[out]']
+    ? ['-filter_complex', '[0:a]atrim=duration=' + (seconds + 3) + ',asplit[a][b];[a]atrim=0:3,asetpts=PTS-STARTPTS[head];[b]atrim=3,asetpts=PTS-STARTPTS[body];[body][head]acrossfade=d=3:c1=tri:c2=tri,loudnorm=I=-18:TP=-1.5:LRA=11[out]', '-map', '[out]']
     : ['-af', 'silenceremove=start_periods=1:start_threshold=-50dB,loudnorm=I=-18:TP=-1.5:LRA=11'];
   await run('ffmpeg', ['-y', '-v', 'error', '-i', raw, ...filter, '-vn', '-map_metadata', '-1', '-t', String(seconds),
     '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '128k', target], { timeout: 75000, windowsHide: true, maxBuffer: 1024 * 1024 });

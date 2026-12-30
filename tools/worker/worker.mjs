@@ -8,9 +8,12 @@ import { connect, put, ToolError } from './connection.mjs';
 import { loadProfile, profileFile, RenderError, renderSize } from './profile.mjs';
 import { scene } from './scene.mjs';
 import { audio, audioCapabilities, audioModels } from './audio.mjs';
+import { speechCapabilities } from './speech-capabilities.mjs';
+import { beginRender, findRender, maySubmitRender, renderPrefix } from './render-ledger.mjs';
 import { configure, graphOf, referenceMegapixels, verify, workflows } from './workflows.mjs';
 
 const tmp = join(import.meta.dirname, 'tmp');
+const renderLedger = join(tmp, 'render-ledger');
 const memoryError = /out of memory|OutOfMemoryError|Allocation on device/i;
 const toolkit = resolve(import.meta.dirname, '../../data/_authoring');
 const run = promisify(execFile);
@@ -53,23 +56,20 @@ async function reference(call, { job_id, input }) {
   return (await response.json()).name;
 }
 
-async function render(file, prefix) {
-  try {
-    await run('comfy', ['run', '--workflow', file, '--host', '127.0.0.1', '--port', '8188',
-      '--timeout', '720', '--wait', '--no-notify'], options);
-  } catch (error) {
-    const output = String(error.stdout) + String(error.stderr);
-    if (!await outOfMemory(prefix, output)) {
-      // Abgelehnte Abläufe stehen nicht im Comfy-Verlauf, die Ursache gibt es nur hier.
-      console.error('[1/1] ComfyUI: ' + output.trim().slice(-1500));
-      throw error;
+async function render(file, prefix, save, allowSubmit) {
+  const deadline = Date.now() + 11 * 60_000;
+  // Recovery is attempted before any new submission, including a retry after a restart.
+  if (await beginRender(renderLedger, prefix, allowSubmit)) {
+    try {
+      await run('comfy', ['run', '--workflow', file, '--host', '127.0.0.1', '--port', '8188',
+        '--timeout', '420', '--wait', '--no-notify'], { ...options, timeout: 7.5 * 60_000 });
+    } catch (error) {
+      // A CLI timeout is not a GPU cancellation. Look only for our persistent prefix.
+      if (await outOfMemory(prefix, String(error.stdout) + String(error.stderr))) throw new RenderError('out_of_memory');
+      console.warn('ComfyUI-Antwort unklar; warte auf bereits eingereichte Ausgabe.');
     }
-    await comfy('free', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ unload_models: true, free_memory: true }),
-    }).catch(() => console.error('[1/1] ComfyUI konnte den Grafikspeicher nicht freigeben'));
-    throw new RenderError('out_of_memory');
   }
+  return findRender(comfy, renderLedger, prefix, save, 'Questoria', 'images', deadline);
 }
 
 async function image(call, job, dir, profile, report) {
@@ -78,7 +78,7 @@ async function image(call, job, dir, profile, report) {
   const graph = graphOf(input);
   const source = input.references.length ? await reference(call, job) : undefined;
   const workflow = await (await comfy('userdata/workflows%2F' + encodeURIComponent(graph.name) + '.json')).json();
-  const prefix = randomUUID();
+  const prefix = renderPrefix(job.job_id, 'image');
   const file = join(dir, 'workflow.json');
   const size = renderSize(profile, input.role);
   const configured = configure(workflow, input, 'Questoria/' + prefix, size, source);
@@ -91,14 +91,9 @@ async function image(call, job, dir, profile, report) {
   await writeFile(file, JSON.stringify(configured));
   const started = Date.now();
   await report({ stage: 'render', job_id: job.job_id, width: size.width, height: size.height, model: graph.name.split(' ')[0] });
-  await render(file, prefix);
+  const output = await render(file, prefix, graph.save, maySubmitRender(job));
   await report({ stage: 'postprocess', job_id: job.job_id, duration_ms: Date.now() - started });
 
-  // Nur die Ausgabe dieses Laufs übernehmen, auch bei parallelen Comfy-Aufträgen.
-  const history = await (await comfy('history?max_items=50')).json();
-  const output = Object.values(history).flatMap(entry => entry.outputs?.[graph.save]?.images ?? [])
-    .find(item => item.type === 'output' && item.subfolder === 'Questoria' && item.filename.startsWith(prefix));
-  if (!output) throw new Error('Comfy-Ausgabe fehlt');
   const response = await comfy('view?' + new URLSearchParams(output));
   const raw = join(dir, 'raw.png');
   await writeFile(raw, new Uint8Array(await response.arrayBuffer()));
@@ -137,7 +132,7 @@ async function speech(input, dir) {
   const python = join(tools, useTorchKokoro ? '.venv-kokoro' : '.venv-orpheus', 'Scripts/python.exe');
   const target = join(dir, 'voice.mp3');
   await run(python, [join(tools, 'generate_line.py'), '--engine', input.engine,
-    '--voice=' + input.voice, '--text=' + input.prompt, '--out', target], options);
+    '--voice=' + input.voice, '--text=' + input.prompt, '--out', target], { ...options, env: {...options.env, HF_HUB_OFFLINE:'1', TRANSFORMERS_OFFLINE:'1'} });
   return { bytes: await readFile(target), role: 'voice', extension: 'mp3', mime: 'audio/mpeg', model: input.engine };
 }
 
@@ -159,7 +154,7 @@ async function deliver(call, job, { bytes, role, mime, extension, model, result,
 }
 
 async function processNext(call, type, profile, report, capability) {
-  const job = await call('claim_job', { types: [type], without_references: ['speech', 'music', 'sfx'].includes(type), idempotency_key: randomUUID() });
+  const job = await call('claim_job', { types: [type], without_references: ['speech', 'music', 'sfx'].includes(type), ...(type === 'speech' ? {speech_voices: capability.voices} : {}), idempotency_key: randomUUID() });
   if (!job.job_id) return;
   let dir;
   let step = 'generation';
@@ -167,6 +162,7 @@ async function processNext(call, type, profile, report, capability) {
   const heartbeat = setInterval(() => { void report({ stage: 'heartbeat' }); }, 30000);
   try {
     await report({ stage: 'busy', job_id: job.job_id });
+    if (type === 'speech' && !capability.voices.includes(job.input.voice)) throw new RenderError('speech_unavailable');
     if (type === 'speech' || type === 'scene_compile') {
       await report({ stage: 'render', job_id: job.job_id,
         model: type === 'scene_compile' ? 'scene' : job.input.engine === 'kokoro' ? 'Kokoro' : 'Orpheus' });
@@ -175,7 +171,7 @@ async function processNext(call, type, profile, report, capability) {
     dir = await mkdtemp(join(tmp, 'job-'));
     const media = type === 'scene_compile' ? await scene(call, job)
       : type === 'image' ? await image(call, job, dir, profile, report)
-        : type === 'speech' ? await speech(job.input, dir) : await audio(comfy, run, { ...job, type }, dir, capability, report);
+        : type === 'speech' ? await speech(job.input, dir) : await audio(comfy, run, { ...job, type }, dir, capability, report, renderLedger);
     step = 'delivery';
     console.log('[2/3] Medium hochladen und Auftrag abschließen');
     await report({ stage: 'upload', job_id: job.job_id });
@@ -185,15 +181,15 @@ async function processNext(call, type, profile, report, capability) {
     const code = error instanceof ToolError ? error.message : error.code;
     // Speichermangel und Profilverstöße bleiben beim nächsten Versuch gleich, also kein neuer Versuch.
     // An audio render may already exist after a network/upload error. Never automatically regenerate it.
-    const retryable = ['music', 'sfx'].includes(type)
-      ? ['backend_busy', 'backend_unreachable'].includes(code)
+    const retryable = ['image', 'music', 'sfx'].includes(type)
+      ? ['backend_busy', 'backend_unreachable'].includes(code) || (step === 'delivery' && ['RATE_LIMITED', 'expired_upload', 'incomplete_upload'].includes(code))
       : !(error instanceof ToolError || error instanceof RenderError)
         || ['RATE_LIMITED', 'expired_upload', 'incomplete_upload'].includes(code);
     let reason = step + '_' + (/^[a-zA-Z0-9_]+$/.test(code ?? '') ? code : 'failed');
     // Wer den Auftrag stellt, muss lesen können, was am Motiv nicht passt.
     if (code === 'sprite_preflight') reason = (reason + ': ' + error.message).slice(0, 500);
     console.error('[3/3] ' + job.job_id + ' gescheitert (' + reason + ')');
-    const known = ['out_of_memory', 'render_profile', 'sprite_preflight', 'audio_profile', 'audio_workflow_unavailable', 'audio_duration', 'audio_format', 'audio_timeout', 'audio_submit_uncertain', 'backend_busy', 'backend_unreachable'];
+    const known = ['out_of_memory', 'render_profile', 'sprite_preflight', 'audio_profile', 'audio_workflow_unavailable', 'audio_duration', 'audio_format', 'audio_timeout', 'audio_submit_uncertain', 'audio_silent_segment', 'speech_unavailable', 'render_uncertain', 'backend_busy', 'backend_unreachable'];
     await report({ stage: 'error', job_id: job.job_id,
       code: known.includes(code) ? code : step === 'delivery' ? 'delivery_failed' : 'generation_failed' });
     await call('fail_job', { job_id: job.job_id, reason, retryable });
@@ -238,18 +234,21 @@ async function main() {
   // Nur feste Daten werden gesendet, nie console/stdout, Fehlermeldungen, Prompts oder Verzeichnisse.
   let retryTelemetryAfter = 0;
   let availableAudio = {};
+  let availableSpeech = {voices: [], models: []};
+  let lastSpeechCheck = 0;
   let audioStates = {};
   let audioNotice;
   const report = async (event) => {
     if (Date.now() < retryTelemetryAfter) return;
     try {
       await call('report_worker', {
-        version: '1.1.0',
+        version: '1.1.1',
         platform: ['win32', 'linux', 'darwin'].includes(process.platform) ? process.platform : 'other',
-        types: ['scene_compile', 'speech', 'image', ...Object.keys(availableAudio)],
-        models: ['Krea2', 'Flux2', 'Kokoro', 'Orpheus', 'scene', ...Object.keys(availableAudio).map(type => audioModels[type])],
+        types: ['scene_compile', ...(availableSpeech.voices.length ? ['speech'] : []), 'image', ...Object.keys(availableAudio)],
+        models: ['Krea2', 'Flux2', ...availableSpeech.models, 'scene', ...Object.keys(availableAudio).map(type => audioModels[type])],
         reference_images: true, alpha: true,
         ...audioStates,
+        speech_voices: availableSpeech.voices,
         ...event,
       });
     } catch {
@@ -258,6 +257,10 @@ async function main() {
   };
   await mkdir(tmp, { recursive: true });
   for (;;) {
+    if (Date.now() - lastSpeechCheck > 300000) {
+      availableSpeech = await speechCapabilities(run, join(toolkit, 'voice-tools'));
+      lastSpeechCheck = Date.now();
+    }
     // Read-only probe, no test render. Missing models/nodes/tools never cause an audio claim.
     const capabilities = await audioCapabilities(comfy, run);
     availableAudio = capabilities.available;
@@ -265,7 +268,7 @@ async function main() {
     const notice = 'Audio: ' + (Object.keys(availableAudio).join(', ') || 'nicht verfügbar')
       + (Object.keys(capabilities.issues).length ? '; ' + Object.entries(capabilities.issues).map(([type, code]) => type + ': ' + code).join(', ') : '');
     if (notice !== audioNotice) { console.log('[1/1] ' + notice); audioNotice = notice; }
-    for (const type of ['scene_compile', 'speech', 'image', ...Object.keys(availableAudio)]) {
+    for (const type of ['scene_compile', ...(availableSpeech.voices.length ? ['speech'] : []), 'image', ...Object.keys(availableAudio)]) {
       const profile = await activeProfile(report);
       if (!profile) break;
       // Sprache und Bilder nutzen die Grafikkarte, also nichts neben einem laufenden Comfy-Auftrag.
@@ -278,7 +281,7 @@ async function main() {
       await report({ stage: 'idle', max_pixels: profile.max_pixels, batch: 1,
         ...(type !== 'scene_compile' ? { backend: waiting === undefined ? 'unavailable' : 'comfyui' } : {}) });
       try {
-        await processNext(call, type, profile, report, availableAudio[type]);
+        await processNext(call, type, profile, report, type === 'speech' ? availableSpeech : availableAudio[type]);
       } catch {
         console.error('[1/1] MCP für ' + type + ' nicht erreichbar oder Zugriff abgelehnt. Anmeldung prüfen.');
         await report({ stage: 'error', code: 'access_denied' });

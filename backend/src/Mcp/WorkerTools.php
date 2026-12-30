@@ -52,6 +52,7 @@ final readonly class WorkerTools
                     'batch' => $integer(1, 1),
                     'reference_images' => ['type' => 'boolean'],
                     'alpha' => ['type' => 'boolean'],
+                    'speech_voices' => ['type' => 'array', 'maxItems' => 80, 'items' => ['type' => 'string', 'pattern' => '^[a-zA-Z0-9_]{1,32}$']],
                     'audio_music' => $enum(['available', 'disabled', 'audio_profile', 'audio_workflow_unavailable']),
                     'audio_sfx' => $enum(['available', 'disabled', 'audio_profile', 'audio_workflow_unavailable']),
                     'model' => $enum(WorkerTelemetry::MODELS),

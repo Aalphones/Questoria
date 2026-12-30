@@ -25,6 +25,7 @@
             <dt>Gemeldete Typen</dt><dd>{{ workerLabel(item.types) }}</dd>
             <dt>Modellabläufe / zuletzt</dt><dd>{{ item.models.join(', ') || 'unbekannt' }} / {{ item.last_model ?? 'unbekannt' }}</dd>
             <dt>Backend / Referenzen / Freistellung</dt><dd>{{ item.backend ?? 'unbekannt' }} / {{ yesNo(item.reference_images) }} / {{ yesNo(item.alpha) }}</dd>
+            <dt>Verfügbare Stimmen</dt><dd>@if (item.speech_voices; as voices) { @if (voices.length) { <details><summary>{{ voices.length }} Stimmen</summary>{{ voices.join(', ') }}</details> } @else { Keine } } @else { Unbekannt }</dd>
             <dt>Musik / Geräusche</dt><dd>{{ audioState(item.audio_music) }} / {{ audioState(item.audio_sfx) }}</dd>
             <dt>Renderprofil</dt>
             <dd>

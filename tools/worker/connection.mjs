@@ -90,7 +90,7 @@ export async function connect() {
     headers.set('Authorization', 'Bearer ' + token.access_token);
     return fetch(url, { ...options, headers, redirect: 'error' });
   }
-  const client = new Client({ name: 'questoria-worker', version: '1.0.0' });
+  const client = new Client({ name: 'questoria-worker', version: '1.1.1' });
   await client.connect(new StreamableHTTPClientTransport(new URL(resource), { fetch: authorizedFetch }));
   console.log('[2/2] MCP verbunden mit ' + issuer);
   return async (name, args) => {

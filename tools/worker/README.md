@@ -35,9 +35,9 @@ Den ausgegebenen Link im Browser öffnen und am selben Konto anmelden, das die A
 
 Server zuerst auf Migration 055 aktualisieren, anschließend laufenden Worker-Auftrag abwarten, Worker stoppen und neu starten. Keine Modelle automatisch herunterladen. Die frühere manuelle ComfyUI-Erzeugung nutzt dieselben Abläufe:
 
-- Musik: [ACE-Step 1.5 Checkpoint, offizielle Vorlage](https://github.com/Comfy-Org/workflow_templates/blob/main/templates/audio_ace_step_1_5_checkpoint.json), identische Knotenverbindungen als gekürzter API-Graph im Modul audio.mjs; Standarddatei ace_step_1.5_turbo_aio.safetensors, 8 Schritte, Batch 1, instrumental. Dauer 63–183 s rendert 60–180 s fertige Schleife.
+- Musik: [ACE-Step 1.5 Checkpoint, offizielle Vorlage](https://github.com/Comfy-Org/workflow_templates/blob/main/templates/audio_ace_step_1_5_checkpoint.json), identische Knotenverbindungen als gekürzter API-Graph im Modul audio.mjs; Standarddatei ace_step_1.5_turbo_aio.safetensors, 8 Schritte, Batch 1, instrumental. Dauer 78–198 s (durch die tatsächlichen Knotengrenzen gedeckelt, mindestens 3 s Überlänge) rendert 60–180 s fertige Schleife. 18 s Puffer hält das ACE-Outro möglichst aus der Schleife. Eine Stille von mindestens 2,5 s im verwendeten Abschnitt verwirft den Take ohne automatisches Neurendern.
 - Geräusche: die bereits lokal erprobte [Stable Audio 3 Medium API-Vorlage](../../data/_authoring/audio-prompts/geraeusch.json), stable_audio_3_medium.safetensors und t5gemma_b_b_ul2.safetensors, 8 Schritte, Batch 1. 1–2 s.
-- FFmpeg/FFprobe mit libmp3lame, loudnorm, acrossfade, silenceremove im Suchpfad. Ausgabe immer MP3 44,1 kHz, 128 kbit/s, -18 LUFS Zielpegel, ohne prompt-/workflow-Metadaten. Musik wird nach den bestehenden Vorgaben überblendet, SFX am Beginn entstummt; Rückgabe ist ein noch zu hörendes Medium, keine automatische Inhaltsfreigabe.
+- FFmpeg/FFprobe mit libmp3lame, loudnorm, acrossfade, silenceremove, silencedetect im Suchpfad. Ausgabe immer MP3 44,1 kHz, 128 kbit/s, -18 LUFS Zielpegel, ohne prompt-/workflow-Metadaten. Musik wird mit einem linearen 3-s-Crossfade überblendet (keine zusätzliche Anhebung bei stark korrelierten Signalen), SFX am Beginn entstummt; Rückgabe ist ein noch zu hörendes Medium, keine automatische Inhaltsfreigabe.
 
 Die lokalen Modellnamen können optional in tools/worker/audio-profile.json (nicht Git) angepasst werden. Beispiel:
 
@@ -98,3 +98,25 @@ Diagnosen enthalten keine Rohtexte, Prompts, Adressen, lokalen Pfade oder Tokens
 Die Anzeige kann den Rechner weder fernstarten noch fernsteuern. Wenn der
 Worker aktualisiert werden muss, laufenden Auftrag abwarten, lokal stoppen und
 wie oben beschrieben neu starten.
+
+### Worker 1.1.1: Wiederaufnahme statt Doppelrender
+
+Jeder Bild-/Audioauftrag nutzt einen stabilen Ausgabepräfix mit Job-ID und einen
+lokalen exklusiven Marker in tmp/render-ledger. Ein Timeout der CLI ist keine
+Bestätigung, dass ComfyUI gestoppt hat. Der Worker sucht die eigene Ausgabe im
+Verlauf, wartet darauf oder meldet render_uncertain. Auch nach Neustart kann
+eine vorhandene Ausgabe wiederverwendet werden. Kein erneuter Submit mit
+derselben Job-ID, solange ein Marker existiert; niemals fremde GPU-Arbeit
+unterbrechen oder Modelle aus deren Speicher entladen. Der Marker bleibt bis
+zur bewussten manuellen Klärung, auch bei unklarem Fehler. Nicht löschen, solange
+ein Auftrag noch laufen könnte. Ein bewusst neu erstellter Auftrag erhält eine
+andere ID. Für bereits unter 1.0/1.1 zufällig benannte Alt-Outputs ist manuelle
+Zuordnung nötig; kein automatischer Neurender als Behelf.
+
+Nach Update von Server und Worker prüft node speech-check.mjs lesend, welche
+konkreten Sprachdateien/Modelle lokal vorliegen. Kein Download und keine
+Sprachprobe. Orpheus-/Kokoro-Modelle erscheinen nur bei lokalem Nachweis,
+unvollständige Modelle bleiben unerreichbar; die Queue filtert nach den
+tatsächlich gemeldeten Stimmen. HTTP Martin ist nur bei erreichbarer lokaler
+Voices-Liste verfügbar. Die lokale Hörprüfung und tatsächliche Laufzeitprobe
+bleiben beim Betreiber.

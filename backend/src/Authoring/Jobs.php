@@ -112,7 +112,7 @@ final readonly class Jobs
         // Übernommene Entwicklungsaufträge tragen claimed_by, ihre Leihen beendet Development\Board.
         $expired = $this->query(
             "UPDATE jobs SET status = IF(attempts >= 3, 'failed', 'pending'),
-             error = IF(attempts >= 3, 'lease_expired', error), claimed_family = NULL,
+             error = 'lease_expired', claimed_family = NULL,
              lease_until = NULL, updated_at = UTC_TIMESTAMP(6)
              WHERE (user_id = ? OR ? = 1 AND type IN ('image','speech','music','sfx'))
              AND status = 'claimed' AND claimed_by IS NULL AND lease_until <= UTC_TIMESTAMP(6)",
@@ -435,6 +435,15 @@ final readonly class Jobs
         $types = array_unique($args['types']);
         $slots = implode(',', array_fill(0, count($types), '?'));
         $filter = ($args['without_references'] ?? false) ? " AND JSON_LENGTH(input, '$.references') = 0" : '';
+        $voices = array_values(array_intersect($args['speech_voices'] ?? [], [...self::ORPHEUS, ...self::KOKORO]));
+        if (isset($args['speech_voices'])) {
+            if (!$voices) {
+                $filter .= " AND j.type <> 'speech'";
+            } else {
+                $voiceSlots = implode(',', array_fill(0, count($voices), '?'));
+                $filter .= " AND (j.type <> 'speech' OR JSON_UNQUOTE(JSON_EXTRACT(input, '$.voice')) IN ($voiceSlots))";
+            }
+        }
         // Der Index der Entwicklungsaufträge gilt über alle Konten und würde hier fremde Zeilen mitsperren.
         $id = $this->query(
             "SELECT j.job_id FROM jobs j IGNORE INDEX (development_queue)
@@ -445,7 +454,7 @@ final readonly class Jobs
              AND (d.status = 'open' OR j.draft_id IS NULL AND w.status = 'active' AND w.active_release_id IS NOT NULL)
              AND w.blocked = 0 AND w.status IN ('reserved','active') $filter
              ORDER BY j.created_at, j.job_id LIMIT 1 FOR UPDATE",
-            [$this->user, (int) $this->operator, ...$types],
+            [$this->user, (int) $this->operator, ...$types, ...$voices],
         )->fetchColumn();
         if (!$id) {
             return ['job_id' => null];

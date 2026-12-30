@@ -19,6 +19,7 @@ export interface WorkerStatus {
   readonly models: readonly string[];
   readonly last_model: string | null;
   readonly reference_images: boolean | null;
+  readonly speech_voices?: readonly string[] | null;
   readonly audio_music?: string | null;
   readonly audio_sfx?: string | null;
   readonly alpha: boolean | null;

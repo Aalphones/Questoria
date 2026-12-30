@@ -450,14 +450,14 @@ Die Felder stehen in der [Schema-Referenz](JSON_SCHEMA_REFERENCE.md#musik-und-ge
 
 **Erzeugen** lokal nach dem Skill [`audio-erzeugen`](../../.claude/skills/audio-erzeugen/SKILL.md): Musik mit ACE-Step 1.5 (`[instrumental]`, `no vocals`, 60 bis 180 Sekunden), Geräusche mit Stable Audio 3. Sascha hört jede Probe vor dem Einbau.
 
-**Schleife und Pegel** in einem Schritt. Die ersten drei Sekunden werden in das Ende geblendet, damit Ende und Anfang aneinander passen:
+**Schleife und Pegel**: Bei gewünschter Dauer 60 s möglichst 78 s erzeugen, damit das häufige ACE-Outro außerhalb der Schleife liegt. Nur die ersten 63 s verwenden; bei mehr als 2,5 s Stille in diesem Ausschnitt ist eine Hörprüfung/Korrektur nötig, kein blindes Neurendern. Linearer Crossfade statt Equal-Power-Anhebung für korrelierte Audiosignale:
 
 ```
-ffmpeg -i roh.flac -filter_complex "[0]asplit[a][b];[a]atrim=0:3,asetpts=PTS-STARTPTS[head];[b]atrim=3,asetpts=PTS-STARTPTS[body];[body][head]acrossfade=d=3:c1=qsin:c2=qsin,loudnorm=I=-18:TP=-1.5:LRA=11" -ar 44100 -b:a 128k musik.mp3
+ffmpeg -i roh.flac -filter_complex "[0:a]atrim=duration=63,asplit[a][b];[a]atrim=0:3,asetpts=PTS-STARTPTS[head];[b]atrim=3,asetpts=PTS-STARTPTS[body];[body][head]acrossfade=d=3:c1=tri:c2=tri,loudnorm=I=-18:TP=-1.5:LRA=11" -ar 44100 -b:a 128k musik.mp3
 ffmpeg -i roh.mp3 -af "silenceremove=start_periods=1:start_threshold=-50dB,loudnorm=I=-18:TP=-1.5:LRA=11" -ar 44100 -b:a 128k geraeusch.mp3
 ```
 
-Die Schleife danach am Übergang anhören. Das Stück wird um die drei Sekunden kürzer, also entsprechend länger erzeugen.
+Die Schleife danach am Übergang anhören. Für andere Ziellängen den 63-s-Ausschnitt durch Ziellänge plus 3 s ersetzen. Den Übergang wiederholt abhören, Lautheit und True Peak prüfen.
 
 ---
 
