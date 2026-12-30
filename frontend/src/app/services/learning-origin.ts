@@ -79,16 +79,18 @@ function followOutput(
   if (producer?.type === 'compose') {
     follow((producer.config as { readonly inputs?: unknown }).inputs, search);
   } else if (producer?.type === 'generate') {
-    followDraw(producer.config as GenerateConfig, search.data.context[scope][name], segment, search);
+    followDraw(producer.config as GenerateConfig, search.data.context[scope][name], segment, search,
+      search.data.picked?.[scope + '.' + name]);
   }
 }
 
-/** Das gezogene Element steht nur als Wert im Kontext, der Eintrag wird über Gleichheit gefunden. */
+/** Bei alten Läufen ohne gespeicherte IDs bleibt der Wertvergleich. */
 function followDraw(
   config: GenerateConfig,
   drawn: DataValue | undefined,
   segment: string | undefined,
   search: Search,
+  picked?: readonly string[],
 ): void {
   const { sources, field = 'value' } = config;
   if (!Array.isArray(drawn) || !Array.isArray(sources)) return;
@@ -103,6 +105,7 @@ function followDraw(
     if (pool === undefined) return;
 
     for (const entry of pool.entries) {
+      if (picked && picked[position] !== entry.id) continue;
       if (isSame(drawnValueOf(entry, field), item)) {
         search.found.set(`${pool.id}/${entry.id}`, { pool_id: pool.id, entry_id: entry.id });
       }

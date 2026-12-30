@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Authoring\TaskSets;
+use App\Database\Connection;
 use App\Exceptions\ApiException;
 use App\Http\RequestBody;
+use App\Repositories\LearningReader;
 use App\Repositories\LearningRepository;
 use App\Repositories\ProfileRepository;
 use App\Validators\LearningResultsValidator;
@@ -38,6 +40,17 @@ final class LearningController
         $this->learning->saveResults($id, $run);
 
         return ['ok' => true];
+    }
+
+    public function state(string $profileId): array
+    {
+        $profile = $this->requireOwnProfile((int) $profileId);
+        $world = $_GET['world_id'] ?? null;
+        if (!Validator::stringType()->length(1, 100)->validate($world)) {
+            throw new ApiException(422, 'Welt angeben');
+        }
+
+        return (new LearningReader(Connection::pdo()))->state($profile, $world);
     }
 
     public function activeSets(string $profileId): array

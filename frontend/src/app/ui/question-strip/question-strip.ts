@@ -1,6 +1,11 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, InjectionToken, computed, inject, input } from '@angular/core';
+import { MISS_NOTICE } from '../task-card/task-card.types';
 
 import { ReadAloudButton } from '../read-aloud-button/read-aloud-button';
+
+export const QUESTION_HELP = new InjectionToken<(item: number) => {
+  text: string; audioUrl?: string; visible: boolean;
+} | undefined>('question help');
 
 /** Die Frage auf Papier mit Rückmeldung und Vorlese-Knopf, in jeder Aufgabe gleich. */
 @Component({
@@ -11,6 +16,13 @@ import { ReadAloudButton } from '../read-aloud-button/read-aloud-button';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QuestionStrip {
+  private readonly lookup = inject(QUESTION_HELP, { optional: true });
+  readonly item = input(0);
+  readonly missed = input(false);
+  protected readonly help = computed(() => {
+    const hint = this.lookup?.(this.item());
+    return hint?.visible || this.missed() || this.notice() === MISS_NOTICE ? hint : undefined;
+  });
   /** Bereits in der Fassung, die zum Vorlesemodus passt. */
   readonly question = input.required<string>();
   readonly audioUrl = input<string>();

@@ -9,6 +9,7 @@ import type {
   MissionData,
 } from '../models/dynamic-data.types';
 import { DataError, selectField } from './data-context';
+import { filterEntries, type Adaptation } from './learning-adapt';
 import { deriveEventSeed, seededRandom, shuffle } from './variation';
 
 function invalid(path: string): never {
@@ -141,6 +142,7 @@ function requiredLater(
   draws: Record<string, DrawState>,
   config: GenerateConfig,
   position: number,
+  adaptive: boolean,
 ): Set<string> {
   const later = rest.filter((next) => next.pool === current.pool);
   if (!later.length) return new Set();
@@ -155,7 +157,8 @@ function requiredLater(
     seen.set(key, index + 1);
     const state = draws[key];
     const ids =
-      config.mode === 'shuffle' && index < (state?.remaining.length ?? 0)
+      config.mode === 'shuffle' && !(adaptive && entries.some(entry => entry.learning_objective)) &&
+        index < (state?.remaining.length ?? 0)
         ? state.remaining
         : entries.map((entry) => entry.id);
     return ids.filter(
@@ -176,10 +179,21 @@ export function draw(
   seed: number,
   step: number,
   round: number,
+  adaptation?: Adaptation,
 ) {
   const draws = { ...data.draws };
+  const picked: string[] = [];
+  const due = new Set(data.pendingObjectives ?? adaptation?.due);
   const usedByPool = new Map<string, Set<string>>();
   const slots = positions(config, pools, step);
+  const lastSlot = new Map<string, number>();
+  if (due.size) {
+    for (const [index, slot] of slots.entries()) {
+      for (const { learning_objective: id } of slot.entries) {
+        if (id && due.has(id)) lastSlot.set(id, index);
+      }
+    }
+  }
   const values: DataValue[] = [];
   for (const [i, slot] of slots.entries()) {
     const { entries, key, pool } = slot;
@@ -188,12 +202,21 @@ export function draw(
     const used = usedByPool.get(pool) ?? new Set<string>();
     const required = config.replacement
       ? new Set<string>()
-      : requiredLater(slots.slice(i + 1), slot, used, draws, config, i);
-    const candidates = entries.filter(
+      : requiredLater(slots.slice(i + 1), slot, used, draws, config, i, !!adaptation);
+    let candidates = entries.filter(
       ({ id }) =>
         !used.has(id) && !required.has(id) && !(config.avoid_previous && id === state?.previous),
     );
     if (!candidates.length) invalid(String(i));
+    // Erst nach den Pflichtplätzen eingrenzen, sonst kann eine spätere Quelle leer laufen.
+    if (adaptation && candidates.some(entry => entry.learning_objective)) {
+      const repeats = candidates.filter(entry => entry.learning_objective && due.has(entry.learning_objective));
+      // Ein Ziel ohne späteren Platz hat Vorrang vor einem, das auch später passt.
+      const urgent = repeats.filter(entry => lastSlot.get(entry.learning_objective ?? '') === i);
+      const preferred = urgent.length ? urgent : repeats;
+      const nearest = filterEntries(preferred.length ? preferred : candidates, adaptation.stages, 1);
+      candidates = [...nearest];
+    }
     let chosen: DataPoolEntry | undefined;
     let remaining: readonly string[] = [];
     switch (config.mode) {
@@ -209,12 +232,12 @@ export function draw(
         break;
       }
       case 'shuffle': {
-        const deck = state?.remaining.length
-          ? state.remaining
-          : shuffle(
-              entries.map((entry) => entry.id),
-              random,
-            );
+        const adaptive = adaptation && entries.some(entry => entry.learning_objective);
+        const eligibleIds = new Set(candidates.map(entry => entry.id));
+        const rest = adaptive ? state?.remaining.filter(id => eligibleIds.has(id)) : state?.remaining;
+        const deck = rest?.length ? rest : shuffle(
+          (adaptive ? candidates : entries).map(entry => entry.id), random,
+        );
         const byId = new Map(candidates.map((entry) => [entry.id, entry]));
         const id = deck.find((item) => byId.has(item));
         if (id === undefined) invalid(String(i));
@@ -224,6 +247,8 @@ export function draw(
       }
     }
     if (!chosen) invalid(String(i));
+    picked.push(chosen.id);
+    if (chosen.learning_objective) due.delete(chosen.learning_objective);
     draws[key] = {
       cursor: (entries.indexOf(chosen) + 1) % entries.length,
       previous: chosen.id,
@@ -241,5 +266,5 @@ export function draw(
       values.push(value);
     }
   }
-  return { draws, values };
+  return { draws, values, picked, pendingObjectives: [...due] };
 }

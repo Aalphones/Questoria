@@ -170,6 +170,8 @@ export class Platformer {
     this.audioUrlOf(this.line()),
   );
 
+  protected readonly questionIndex = computed(() => (this.gate() ?? this.openedGate())?.index ?? 0);
+  protected readonly missedGate = computed(() => (this.climb().gateMistakes?.[this.questionIndex()] ?? 0) > 0);
   protected readonly question = computed<PlatformerGate | null>(() => {
     const gate = this.gate() ?? this.openedGate();
 

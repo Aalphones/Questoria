@@ -15,12 +15,14 @@ import {
   resolveBindings,
   writeOutput,
 } from '../../services/data-context';
+import type { Adaptation } from '../../services/learning-adapt';
 import { draw } from '../../services/data-draw';
 import { presentation } from '../events/data-step/presentation';
 
 const EMPTY_DATA: MissionData = { context: EMPTY_CONTEXT, draws: {} };
 
 interface Step {
+  adaptation?: Adaptation;
   data: MissionData;
   seed: number;
   index: number;
@@ -32,8 +34,10 @@ interface Step {
 function generate(config: unknown, step: Step): MissionData {
   const { data, seed, index, pools, output } = step;
   if (!output) throw new DataError('undefined_value', '/outputs', 'Liste deklarieren.');
-  const result = draw(config as GenerateConfig, pools, data, seed, index, step.round);
-  return { context: writeOutput(data.context, output, result.values), draws: result.draws };
+  const result = draw(config as GenerateConfig, pools, data, seed, index, step.round, step.adaptation);
+  const picked = { ...data.picked, [output.scope + '.' + output.name]: result.picked };
+  return { context: writeOutput(data.context, output, result.values), draws: result.draws,
+    ...(step.adaptation ? { picked, pendingObjectives: result.pendingObjectives } : {}) };
 }
 
 function combine(config: unknown, { data, output }: Step): MissionData {
@@ -164,6 +168,7 @@ export function resolveData(
   data = EMPTY_DATA,
   round = 0,
   prepared = false,
+  adaptation?: Adaptation,
 ): unknown {
   if (!object(raw)) return raw;
   const config = { ...raw };
@@ -178,12 +183,12 @@ export function resolveData(
   }
   if (event.type === 'reveal') return presentation(config, data);
   if (event.type === 'generate' && config['presentation']) {
-    const saved = prepared ? data : generate(config, { data, seed, index, round, pools, output: event.outputs?.[0] });
+    const saved = prepared ? data : generate(config, { data, seed, index, round, pools, adaptation, output: event.outputs?.[0] });
     return presentation(config['presentation'], saved, true);
   }
   const calculate = calculators[event.type];
   return calculate
-    ? calculate(config, { data, seed, index, round, pools, output: event.outputs?.[0] })
+    ? calculate(config, { data, seed, index, round, pools, adaptation, output: event.outputs?.[0] })
     : config;
 }
 

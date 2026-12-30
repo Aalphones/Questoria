@@ -57,6 +57,8 @@ export interface StepState {
 export interface StoredRun {
   /** Immutable personal pool versions chosen only at the start of this run. */
   readonly taskSets?: import('../services/personal-task-sets').TaskSetBindings;
+  readonly stages?: import('../services/learning-adapt').Adaptation['stages'];
+  readonly due?: readonly string[];
   readonly cursor?: StepState;
   readonly data?: import('./dynamic-data.types').MissionData;
   readonly themeId: string;

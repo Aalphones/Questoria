@@ -24,9 +24,9 @@ final class TaskMedia
             if (!is_array($entry)) {
                 continue;
             }
-            foreach (['image_asset_id', 'audio_asset_id'] as $key) {
+            foreach (['image_asset_id', 'audio_asset_id', 'help_audio_path'] as $key) {
                 if (isset($entry[$key])) {
-                    $this->placeholder($entry[$key], $key === 'audio_asset_id');
+                    $this->placeholder($entry[$key], $key !== 'image_asset_id');
                 }
             }
             $this->tagged($entry);
@@ -105,7 +105,7 @@ final class TaskMedia
         }
         if ($resolved) {
             foreach ($pool['entries'] as &$entry) {
-                foreach (['image_asset_id', 'audio_asset_id'] as $field) {
+                foreach (['image_asset_id', 'audio_asset_id', 'help_audio_path'] as $field) {
                     if (isset($entry[$field])) {
                         $entry[$field] = $resolved[$entry[$field]] ?? $entry[$field];
                     }

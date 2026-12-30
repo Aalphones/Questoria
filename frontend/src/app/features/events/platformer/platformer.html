@@ -6,6 +6,8 @@
   @if (question(); as gate) {
     <qst-question-strip
       class="platformer__question"
+      [item]="questionIndex()"
+      [missed]="missedGate()"
       [question]="gate.question"
       [audioUrl]="questionAudioUrl()"
       [notice]="notice()"

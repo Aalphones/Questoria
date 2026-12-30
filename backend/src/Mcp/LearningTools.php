@@ -33,6 +33,26 @@ final readonly class LearningTools
 
         return [
             Tool::define(
+                'get_learner_profile',
+                'Lernstand lesen',
+                'Zeigt Regeln und die letzten acht Ergebnisse je Ziel über alle Welten.' . self::GUIDE,
+                ['profile_id' => $profile],
+                ['profile_id'],
+                Scopes::LEARNING_READ,
+                'R',
+                fn (array $args): array => $this->reader()->state(Access::mcp($this->grant)->learner($args['profile_id'])['id']),
+            ),
+            Tool::define(
+                'set_learning_rule',
+                'Lernstufe einstellen',
+                'Legt die Stufe je Profil und Lernziel fest oder aktiviert die Automatik.' . self::GUIDE,
+                ['profile_id' => $profile, 'objective_id' => $objective, 'rule' => ['enum' => ['auto', 1, 2, 3]]],
+                ['profile_id', 'objective_id', 'rule'],
+                Scopes::LEARNING_WRITE,
+                'W',
+                $this->setRule(...),
+            ),
+            Tool::define(
                 'get_task_sets',
                 'Aufgabensätze lesen',
                 'Zeigt anpassbare Missionspools, mit pool_id auch Standardaufgaben, Ziehungen, aktive Aufgaben und Versionen.' . self::GUIDE,
@@ -121,6 +141,18 @@ final readonly class LearningTools
                 $this->saveObjective(...),
             ),
         ];
+    }
+
+    private function setRule(array $args): array
+    {
+        $access = Access::mcp($this->grant);
+        $profile = $access->learner($args['profile_id'], true);
+        self::objectiveId($args['objective_id']);
+        if (!in_array($args['rule'], ['auto', 1, 2, 3], true)) {
+            throw new DraftError('invalid_input', '/rule');
+        }
+
+        return $this->reader()->setRule($profile['id'], $args['objective_id'], $args['rule'], $access->accountId);
     }
 
     private function learners(array $args): array

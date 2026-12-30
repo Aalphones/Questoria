@@ -54,6 +54,23 @@ final class SavegameValidator
         }
 
         $run = $requestBody['state']['run'] ?? null;
+        if (is_array($run) && (array_key_exists('stages', $run) || array_key_exists('due', $run))) {
+            $stages = $run['stages'] ?? null;
+            $due = $run['due'] ?? [];
+            if ($version < 7 || !is_array($stages) || !is_array($due) || !array_is_list($due)) {
+                throw new ApiException(422, 'Ungültige Lernstufen');
+            }
+            foreach ($stages as $objective => $stage) {
+                if (!preg_match('/^[a-z0-9_]{3,80}$/D', (string) $objective) || !in_array($stage, [1, 2, 3], true)) {
+                    throw new ApiException(422, 'Ungültige Lernstufe');
+                }
+            }
+            foreach ($due as $objective) {
+                if (!is_string($objective) || !isset($stages[$objective])) {
+                    throw new ApiException(422, 'Ungültige Wiederholung');
+                }
+            }
+        }
         if (is_array($run) && array_key_exists('taskSets', $run)) {
             if ($version < 7) {
                 throw new ApiException(422, 'update_required');

@@ -19,6 +19,7 @@ import {
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { Observable, catchError, forkJoin, map, of, startWith, switchMap } from 'rxjs';
+import type { Adaptation } from '../../services/learning-adapt';
 import type { TaskSetBindings } from '../../services/personal-task-sets';
 import type { DataPool, MissionData } from '../../models/dynamic-data.types';
 import { resolveData } from './resolve-data';
@@ -61,6 +62,7 @@ import { Icon } from '../../ui/icon/icon';
 import { ImageSlot } from '../../ui/image-slot/image-slot';
 import { Result, type TrophyView } from '../result/result';
 import { EpisodeRun } from './episode-run';
+import { QUESTION_HELP } from '../../ui/question-strip/question-strip';
 import { LearningTracker } from './learning-tracker';
 import { assertPlayableConfig, isPresentationEvent, loadEventComponent } from './event-type-map';
 import { checkSection, scoredTotal } from './rounds';
@@ -96,7 +98,9 @@ import { StagePause } from './stage-pause';
   templateUrl: './episode.html',
   styleUrl: './episode.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [EpisodeRun, LearningTracker, StagePause],
+  providers: [EpisodeRun, LearningTracker, StagePause, {
+    provide: QUESTION_HELP, useFactory: () => inject(EpisodeScreen).questionHelp,
+  }],
   host: { 'data-game-surface': '', '[class.episode--presentation]': 'immersiveStage()' },
 })
 export class EpisodeScreen {
@@ -240,6 +244,7 @@ export class EpisodeScreen {
     data: this.run.data(),
     pools: this.loadedEpisode()?.data_pool_ids ?? [],
     taskSets: this.run.taskSets(),
+    adaptation: this.run.adaptation(),
     profileId: this.gameState.playerKey(),
   }));
 
@@ -289,6 +294,17 @@ export class EpisodeScreen {
 
     untracked(() => this.run.rememberVariant(eventId, usedPoolItemId));
   });
+
+  readonly questionHelp = (item: number) => {
+    const state = this.resolvedEventState();
+    const type = this.currentEvent()?.type;
+    const episode = this.loadedEpisode();
+    const world = this.world();
+    if (state.status !== 'loaded' || !type || !episode || !world) return;
+    const hint = this.learning.hint({ type, episode, ...state.data }, item);
+    if (!hint) return;
+    return { ...hint, audioUrl: hint.audio ? this.content.assetUrl(world, hint.audio) : undefined };
+  };
 
   private readonly rememberTask = effect(() => {
     const state = this.resolvedEventState();
@@ -497,7 +513,7 @@ export class EpisodeScreen {
     this.completion.set('open');
     this.missedGoal.set(null);
     this.taskSetNotice.set(false);
-    const start = (sets?: TaskSetBindings, fallback = false): void => {
+    const start = (sets?: TaskSetBindings, fallback = false, adaptation?: Adaptation): void => {
       if (
         request !== this.startRequest || this.gameState.playerKey() !== profile ||
         this.themeId() !== theme || this.episodeId() !== episodeId ||
@@ -507,7 +523,7 @@ export class EpisodeScreen {
         console.warn('Persönliche Aufgaben nicht erreichbar. Neuer Lauf mit Standardaufgaben.');
         this.taskSetNotice.set(true);
       }
-      this.run.startAt(theme, episodeId, world.release_id, episode.events.length, previous, resume, episode.rounds, sets);
+      this.run.startAt(theme, episodeId, world.release_id, episode.events.length, previous, resume, episode.rounds, sets, adaptation);
     };
     // Auch ein alter Lauf ohne Bindung behält seine ursprüngliche Ziehung.
     if (resume || !episode.data_pool_ids?.length) {
@@ -516,9 +532,12 @@ export class EpisodeScreen {
     }
     this.run.configure();
     // Nach dem Verlassen darf eine späte Antwort keinen gespeicherten Lauf ersetzen.
-    this.content.getActiveTaskSets(world, profile, episode.data_pool_ids)
+    forkJoin({
+      sets: this.content.getActiveTaskSets(world, profile, episode.data_pool_ids),
+      adaptation: this.content.getLearningState(world, profile),
+    })
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (sets) => start(sets), error: () => start(undefined, true) });
+      .subscribe({ next: ({ sets, adaptation }) => start(sets, false, adaptation), error: () => start(undefined, true) });
   }
 
   protected reloadApp(): void {
@@ -773,6 +792,7 @@ export class EpisodeScreen {
             request.data,
             request.round,
             request.prepared,
+            request.adaptation,
           );
           assertPlayableConfig(event.type, config);
           return {
@@ -819,6 +839,7 @@ export class EpisodeScreen {
 
 /** Woraus die Konfiguration des laufenden Events entsteht. */
 interface EventConfigRequest {
+  readonly adaptation?: Adaptation;
   readonly event: EpisodeEvent | null;
   readonly world: WorldContext | null;
   readonly difficultyLevelId: string;

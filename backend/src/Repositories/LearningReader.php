@@ -18,6 +18,50 @@ final readonly class LearningReader
     {
     }
 
+    /** Regeln gelten profilweit, die Mission liest nur Ergebnisse ihrer Welt. Neueste zuerst. */
+    public function state(int $profile, ?string $world = null): array
+    {
+        $objectives = [];
+        foreach ($this->query('SELECT objective_id, rule FROM learning_rules WHERE profile_id = ?', [$profile]) as $row) {
+            $id = $row['objective_id'];
+            $rule = $row['rule'] === 'auto' ? 'auto' : (int) $row['rule'];
+            $objectives[$id] = ['objective_id' => $id, 'recent' => [], 'rule' => $rule];
+        }
+        $rows = $this->query(
+            'SELECT r.objectives, r.correct, r.retries, r.mode, r.stage, r.occurred_at' . self::RESULTS
+            . ' WHERE r.profile_id = ? AND r.audio_failed = 0 AND r.objectives <> \'[]\''
+            . ($world === null ? '' : ' AND l.world_id = ?') . self::NEWEST,
+            $world === null ? [$profile] : [$profile, $world],
+        );
+        foreach ($rows as $row) {
+            $ids = json_decode($row['objectives'], true, flags: JSON_THROW_ON_ERROR);
+            unset($row['objectives']);
+            $row['correct'] = (bool) $row['correct'];
+            foreach ($ids as $id) {
+                $objectives[$id] ??= ['objective_id' => $id, 'recent' => [], 'rule' => 'auto'];
+                if (count($objectives[$id]['recent']) < 8) {
+                    $objectives[$id]['recent'][] = $row;
+                }
+            }
+        }
+
+        return ['objectives' => array_values($objectives)];
+    }
+
+    public function setRule(int $profile, string $objective, string|int $rule, int $account): array
+    {
+        if (!$this->query('SELECT 1 FROM learning_objectives WHERE objective_id = ?', [$objective])->fetchColumn()) {
+            throw new DraftError('invalid_input', '/objective_id');
+        }
+        $this->query(
+            'INSERT INTO learning_rules (profile_id, objective_id, rule, updated_by, updated_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP())'
+            . ' ON DUPLICATE KEY UPDATE rule = VALUES(rule), updated_by = VALUES(updated_by), updated_at = VALUES(updated_at)',
+            [$profile, $objective, (string) $rule, $account],
+        );
+
+        return ['profile_id' => $profile, 'objective_id' => $objective, 'rule' => $rule];
+    }
+
     public function learners(int $account, bool $operator): array
     {
         $rows = $this->query(
@@ -59,7 +103,7 @@ final readonly class LearningReader
         $rows = $this->query(
             'SELECT l.world_id, l.release_id, l.episode_id, r.run_id, r.step, r.round, r.item, r.event_type, r.set_id,'
             . ' r.entries, r.objectives, r.question, r.given, r.expected, r.correct, r.retries, r.duration_ms,'
-            . ' r.mode, r.audio_failed, r.occurred_at' . self::RESULTS . $where . self::NEWEST . ' LIMIT ? OFFSET ?',
+            . ' r.mode, r.stage, r.audio_failed, r.occurred_at' . self::RESULTS . $where . self::NEWEST . ' LIMIT ? OFFSET ?',
             [...$parameters, $limit, $offset],
         );
         $items = [];

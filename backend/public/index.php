@@ -188,6 +188,7 @@ $dispatcher = FastRoute\simpleDispatcher(static function (RouteCollector $routes
         '/api/profiles/{profileId}/learning-results',
         [LearningController::class, 'store'],
     );
+    $routes->addRoute('GET', '/api/profiles/{profileId}/learning-state', [LearningController::class, 'state']);
     $routes->addRoute('GET', '/api/profiles/{profileId}/task-sets', [LearningController::class, 'activeSets']);
     $routes->addRoute('GET', '/api/profiles/{profileId}/task-sets/{setId}', [LearningController::class, 'taskSet']);
     $routes->addRoute('GET', '/api/draft-preview/{token}', [DraftPreviewController::class, 'info']);

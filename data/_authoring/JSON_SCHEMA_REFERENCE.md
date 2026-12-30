@@ -138,6 +138,8 @@ Nur in Version 2. Ein `data_pool` sammelt Elemente einer Welt, aus denen Mission
 | `entries[].weight` | Größer als 0, höchstens 1000000, Standard 1 |
 | `entries[].image_asset_id`, `audio_asset_id` | Asset-IDs der Rollen `answer` und `voice` |
 | `entries[].metadata` | Objekt mit weiteren Angaben, mindestens ein Feld |
+| `entries[].stage` | Optional für Lernziele, 1 leicht, 2 mittel (Vorgabe), 3 schwer. Fehlende Plätze werden mit nahegelegenen Stufen besetzt. |
+| `entries[].help_text`, `entries[].help_audio_path` | Optionaler Hinweis und Aufnahme (Medienrolle `voice`). Die Frageleiste zeigt die Hilfe auf Zielstufe 1 sofort, sonst nach dem ersten Fehlversuch. |
 | `entries[].learning_objective` | Optional. Eine [Lernziel-ID](#501-learning_objectives--was-die-aufgabe-unterrichtet) aus dem Katalog. Der Server schreibt sie ins Lernprotokoll jeder Aufgabe, die aus diesem Element gezogen wird |
 | `entries[].check` | Rechenprüfung mit `expression` und entweder `answer_field` oder dem Paar `options_field` und `index_field`. Bei persönlichen Aufgaben mit Rechenlernziel ist die Prüfung Pflicht. |
 

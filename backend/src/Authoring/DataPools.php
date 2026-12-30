@@ -73,6 +73,9 @@ final class DataPools
     public static function media(array $pool, string $path): iterable
     {
         foreach ($pool['entries'] as $index => $entry) {
+            if (isset($entry['help_audio_path'])) {
+                yield ["$path/entries/$index/help_audio_path", $entry['help_audio_path'], 'voice'];
+            }
             foreach (['image_asset_id', 'audio_asset_id'] as $field) {
                 if (isset($entry[$field])) {
                     yield ["$path/entries/$index/$field", $entry[$field], AssetValidator::ECONOMY_ROLES[$field]];

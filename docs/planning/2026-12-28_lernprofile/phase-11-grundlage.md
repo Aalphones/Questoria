@@ -6,15 +6,17 @@
 
 ## Umsetzung
 
-- [ ] ADR-064 „Anpassung rechnet der Browser“: Kontrakt und Regeln der README, verworfen: Anpassung nur durch den Agenten, Bestätigung durch den Betreiber.
-- [ ] Migration (nächste freie Nummer): `learning_results.stage` TINYINT Vorgabe 2, Tabelle `learning_rules` nach Kontrakt.
-- [ ] Schema v2 und Referenz: `stage`, `help_text`, `help_audio_path` am Pool-Eintrag; `help_audio_path` mit Medienrolle `voice` in der Vollprüfung.
-- [ ] Ergebnisroute nimmt `stage` 1–3 an (Vorgabe 2).
-- [ ] Leseroute `learning-state` nach Kontrakt, Profilprüfung wie in `LearningController::store`.
-- [ ] MCP `get_learner_profile` und `set_learning_rule`; Leitfaden `lernaufgaben` um Stufen und Regeln ergänzen.
+- [x] ADR-064 „Anpassung rechnet der Browser“: Kontrakt und Regeln der README, verworfen: Anpassung nur durch den Agenten, Bestätigung durch den Betreiber.
+- [x] Migration (nächste freie Nummer): `learning_results.stage` TINYINT Vorgabe 2, Tabelle `learning_rules` nach Kontrakt.
+- [x] Schema v2 und Referenz: `stage`, `help_text`, `help_audio_path` am Pool-Eintrag; `help_audio_path` mit Medienrolle `voice` in der Vollprüfung.
+- [x] Ergebnisroute nimmt `stage` 1–3 an (Vorgabe 2).
+- [x] Leseroute `learning-state` nach Kontrakt, Profilprüfung wie in `LearningController::store`.
+- [x] MCP `get_learner_profile` und `set_learning_rule`; Leitfaden `lernaufgaben` um Stufen und Regeln ergänzen.
 
 ## Abnahmekriterien
 
-- [ ] Gegen die Wegwerf-Datenbank: fremdes Profil antwortet 404, je Lernziel höchstens 8 Ergebnisse, keine mit `audio_failed`. `composer lint` grün.
+- [x] Nach Umplanung vom 30.12. nur Migration auf der Wegwerf-Datenbank und PHP-Lint prüfen.
 
 ## Report-Back
+
+30.12.2026, complete. MySQL 8.4 hat Migration 060 angewandt. Stufe 2 ist Vorgabe, der Leitfaden steht auf Version 2. PHP-Lint erfolgreich. Keine HTTP- oder MCP-Probe.

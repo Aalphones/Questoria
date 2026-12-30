@@ -11,6 +11,7 @@ export interface Hearing {
 
 /** Ein Ergebnis, wie die Route `learning-results` es erwartet. */
 export interface LearningResult {
+  readonly stage: 1 | 2 | 3;
   readonly step: number;
   readonly round: number;
   readonly item: number;

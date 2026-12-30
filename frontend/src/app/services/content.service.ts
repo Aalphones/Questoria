@@ -1,3 +1,4 @@
+import { adaptation } from './learning-adapt';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -331,6 +332,13 @@ export class ContentService {
     this.pools.set(key, pool);
 
     return pool;
+  }
+
+  getLearningState(release: WorldRelease, profileId: number) {
+    if (this.preview.active() || profileId <= 0) return of(undefined);
+    return this.inSession(this.http.get<Parameters<typeof adaptation>[0]>(
+      `/api/profiles/${profileId}/learning-state`, { params: { world_id: release.world_id } },
+    )).pipe(timeout({ first: 12_000 }), map(adaptation), catchError(() => of(undefined)));
   }
 
   /** Active assignment changes between runs; never cache this endpoint. */

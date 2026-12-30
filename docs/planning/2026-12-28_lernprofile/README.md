@@ -6,8 +6,8 @@ Ziel: Das Spiel wählt ohne KI leichtere oder schwerere Aufgaben und wiederholt 
 
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
-| 11 | [Stufen und Lernstand speichern](phase-11-grundlage.md) | standard | pending |
-| 12 | [Das Spiel passt an](phase-12-anpassung.md) | heikel (Ziehung, Fortsetzen und Spielstand hängen untrennbar zusammen) | pending |
+| 11 | [Stufen und Lernstand speichern](phase-11-grundlage.md) | standard | complete |
+| 12 | [Das Spiel passt an](phase-12-anpassung.md) | heikel (Ziehung, Fortsetzen und Spielstand hängen untrennbar zusammen) | complete |
 | 13 | [Lernprofile sehen und steuern](phase-13-uebersicht.md) | standard | pending |
 | 14 | [Toolkit und Auslieferung](phase-14-auslieferung.md) | standard | pending |
 

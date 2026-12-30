@@ -63,6 +63,7 @@ final class LearningResultsValidator
             ->key('retries', Validator::intType()->min(0)->max(self::MAXIMUM_RETRIES))
             ->key('duration_ms', Validator::intType()->min(0)->max(self::MAXIMUM_DURATION_MS))
             ->key('mode', Validator::in(self::MODES, true))
+            ->key('stage', Validator::intType()->min(1)->max(3), false)
             ->key('audio_failed', Validator::boolType(), false)
             ->key('occurred_at', Validator::stringType()->regex(self::TIME_PATTERN));
 
@@ -114,6 +115,7 @@ final class LearningResultsValidator
             'retries' => $result['retries'],
             'duration_ms' => $result['duration_ms'],
             'mode' => $result['mode'],
+            'stage' => $result['stage'] ?? 2,
             'audio_failed' => (int) ($result['audio_failed'] ?? false),
             'occurred_at' => $this->utcTime($result['occurred_at']),
         ];

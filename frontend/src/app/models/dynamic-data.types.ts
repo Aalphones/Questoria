@@ -47,6 +47,10 @@ export type DataValue =
   | DataObject;
 
 export interface DataPoolEntry {
+  readonly learning_objective?: string;
+  readonly stage?: 1 | 2 | 3;
+  readonly help_text?: string;
+  readonly help_audio_path?: string;
   readonly id: string;
   readonly value: DataValue;
   readonly label?: string;
@@ -89,6 +93,8 @@ export interface DrawState {
 }
 
 export interface MissionData {
+  readonly pendingObjectives?: readonly string[];
+  readonly picked?: Readonly<Record<string, readonly string[]>>;
   readonly context: DataContext;
   readonly draws: Readonly<Record<string, DrawState>>;
 }

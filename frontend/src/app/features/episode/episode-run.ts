@@ -76,6 +76,10 @@ export class EpisodeRun {
   });
   readonly data = computed(() => this.current()?.data);
   readonly taskSets = computed(() => this.current()?.taskSets);
+  readonly adaptation = computed(() => {
+    const run = this.current();
+    return run?.stages ? { stages: run.stages, due: run.due ?? [] } : undefined;
+  }, { equal: (a, b) => a?.stages === b?.stages && a?.due === b?.due });
   /** Die Projekte stammen aus dem Journalstand desselben Spielerprofils und derselben Welt. */
   rosterProgress() { return this.runStore.worldProgress(); }
   projects() { return this.runStore.worldProgress()?.assemblyProjects ?? {}; }
@@ -138,11 +142,12 @@ export class EpisodeRun {
     resume: boolean,
     section?: RoundSection,
     taskSets?: TaskSetBindings,
+    adaptation?: import('../../services/learning-adapt').Adaptation,
   ): void {
     this.configure();
     this.section = section;
     this.write(themeId, () =>
-      this.runStore.startSeedFor(themeId, episodeId, releaseId, eventCount, previous, resume, taskSets),
+      this.runStore.startSeedFor(themeId, episodeId, releaseId, eventCount, previous, resume, taskSets, adaptation),
     );
   }
 

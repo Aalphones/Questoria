@@ -14028,6 +14028,9 @@
               "audio_asset_id": {
                 "$ref": "#/$defs/file"
               },
+              "stage": { "type": "integer", "minimum": 1, "maximum": 3, "default": 2 },
+              "help_text": { "type": "string", "minLength": 1 },
+              "help_audio_path": { "$ref": "#/$defs/file" },
               "learning_objective": {
                 "$ref": "#/$defs/id"
               },

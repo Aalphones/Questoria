@@ -5,6 +5,7 @@ import type { DataPool, MissionData } from '../../models/dynamic-data.types';
 import type { LearningReport, LearningResult, LearningRunKey } from '../../models/learning.types';
 import { LearningLogService } from '../../services/learning-log.service';
 import { personalOrigins, type TaskSetBindings } from '../../services/personal-task-sets';
+import { targetStage } from '../../services/learning-adapt';
 import { originsOf } from '../../services/learning-origin';
 import { recordsOf, type LearningRecord } from '../../services/learning-record';
 import { EpisodeRun, type StepOutcome } from './episode-run';
@@ -22,6 +23,14 @@ export interface LearningTask {
   readonly taskSets?: TaskSetBindings;
 }
 
+function sourceOf(task: LearningTask, item: number) {
+  const entries = originsOf({ config: configOfItem(task.raw, item) }, task.episode, task.data, task.pools);
+  const sources = entries.map(origin => task.pools.find(pool => pool.id === origin.pool_id)
+    ?.entries.find(entry => entry.id === origin.entry_id));
+  const entry = sources.find(source => source?.learning_objective) ?? sources.find(source => source?.stage);
+  return { entries, entry };
+}
+
 /** Ordnet jedem Ergebnis des Laufs seine Aufgabe zu und gibt beides an das Lernprotokoll. */
 @Service()
 export class LearningTracker {
@@ -30,6 +39,19 @@ export class LearningTracker {
 
   /** Je Schritt, weil beim Melden schon der nächste an der Reihe ist. */
   private readonly tasks = new Map<string, LearningTask>();
+
+  hint(task: LearningTask, item: number) {
+    const stages = this.run.adaptation()?.stages;
+    if (!stages) return;
+    const { entry } = sourceOf(task, item);
+    if (!entry?.learning_objective || !entry.help_text) return;
+    const interaction = this.run.cursor()?.interaction;
+    const missed = interaction && (interaction['firstTryCorrect'] === false ||
+      (Array.isArray(interaction['pickedIndexes']) && interaction['pickedIndexes'].length > 0) ||
+      ['retries', 'mistakes', 'mistakeCount', 'missCount', 'multiAttempts', 'assemblyAttempts']
+        .some(key => Number(interaction[key]) > 0));
+    return { text: entry.help_text, audio: entry.help_audio_path, visible: targetStage(entry, stages) === 1 || !!missed };
+  }
 
   remember(task: LearningTask): void {
     this.tasks.set(untracked(this.run.slot), task);
@@ -49,22 +71,21 @@ export class LearningTracker {
     if (task === undefined) return;
 
     const results = recordsOf(task.type, task.config, finished.outcome).map(
-      (record: LearningRecord): LearningResult => ({
-        ...record,
-        step: finished.step,
-        round: finished.round,
-        event_type: task.type,
-        ...personalOrigins(originsOf(
-          { config: configOfItem(task.raw, record.item) },
-          task.episode,
-          task.data,
-          task.pools,
-        ),task.taskSets),
-        duration_ms: finished.durationMs,
-        mode: finished.mode,
-        audio_failed: finished.audioFailed,
-        occurred_at: finished.occurredAt,
-      }),
+      (record: LearningRecord): LearningResult => {
+        const { entries, entry } = sourceOf(task, record.item);
+        return {
+          ...record,
+          stage: entry?.stage ?? 2,
+          step: finished.step,
+          round: finished.round,
+          event_type: task.type,
+          ...personalOrigins(entries, task.taskSets),
+          duration_ms: finished.durationMs,
+          mode: finished.mode,
+          audio_failed: finished.audioFailed,
+          occurred_at: finished.occurredAt,
+        };
+      },
     );
 
     if (results.length === 0) return;
