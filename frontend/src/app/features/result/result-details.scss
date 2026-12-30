@@ -1,0 +1,25 @@
+.result__details {
+  max-width:min(90vw, 28rem); max-height:85dvh;
+  border:1px solid #dfcf99; border-radius:1rem;
+  padding:.65rem 1rem 1rem; color:#fff1d2; background:#15383d;
+  overflow:auto; box-shadow:0 .5rem 2rem #0009;
+}
+.result__details::backdrop { background:#091b23bf; }
+.result__details header { display:flex;justify-content:space-between;align-items:center;gap:.75rem;position:sticky;top:0;background:#15383d;z-index:1; }
+.result__details h3 { margin:.25rem 0;font-size:1.25rem; }
+.result__details p,.result__details h4 { margin:.5rem 0; }
+.result__detail-row { display:flex;align-items:center;gap:.5rem;padding:.3rem 0;border-bottom:1px solid #fff2; }
+.result__detail-row qst-icon,.result__detail-row qst-image-slot {width:2.5rem;height:2.5rem;flex:none;}
+.result__detail-row qst-trophy-icon {font-size:2rem;flex:none;}
+.result__detail-row small,.result__detail-help {display:block;font-size:.8rem;color:#e3ddbd;}
+@media (orientation:landscape) and (max-height:500px) {
+  .result__content { gap:.25rem; padding:.15rem; }
+  .result__heading h2 { font-size:clamp(1.2rem, 6vmin, 1.9rem); }
+  .result__medal { font-size:clamp(2rem, 11vmin, 3.4rem); }
+  .result__collectible--card .result__collectible-button {width:clamp(3rem, 15vmin, 4.5rem);}
+  .result__hero-award {width:min(42dvh, 14rem);}
+  .result__hero-award--card {width:min(33dvh, 12rem);}
+}
+.result__detail-award {display:grid;justify-items:center;gap:.45rem;min-width:min(76vw, 18rem);text-align:center;}
+.result__detail-award qst-image-slot {width:min(65vw, 40dvh, 15rem);height:min(50dvh, 20rem);filter:drop-shadow(0 3px 8px #0008);}
+.result__detail-award qst-icon {width:5rem;height:5rem;}

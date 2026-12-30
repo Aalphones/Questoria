@@ -1,6 +1,7 @@
 import type { PendingReward } from '../models/game-state.types';
 import type { SavegameRun, WorldSave } from '../models/savegame.types';
 import type {
+  EarnedReward,
   Labels,
   Loot,
   Reduction,
@@ -59,12 +60,17 @@ export function credit(
   lost: ReadonlyMap<string, number>;
   /** Die Zeilen aus `gains`, die keinen Rohstoff nennen. */
   extras: string[];
+  earned: EarnedReward[];
 } | null {
   const next = { ...world };
   const gains: string[] = [];
   const booked = new Map<string, number>();
   const lost = new Map<string, number>();
   const extras: string[] = [];
+  const earned: EarnedReward[] = [];
+  const tile = (kind: EarnedReward['kind'], id: string, amount: number | null): EarnedReward => ({
+    kind, id, amount, name: nameOf(labels, kind, id), image: labels?.[kind]?.[id]?.image ?? null,
+  });
   for (const kind of ['resources', 'items'] as const) {
     const balances = { ...world[kind] };
     const totals = new Map<string, number>();
@@ -87,7 +93,7 @@ export function credit(
         const line = `${LABELS[kind]} ${name} +${added}`;
         gains.push(line);
         if (kind === 'resources') booked.set(id, added);
-        else extras.push(line);
+        else { extras.push(line); earned.push(tile(kind, id, added)); }
       }
       if (total > added) {
         lost.set(id, total - added);
@@ -111,11 +117,12 @@ export function credit(
         const line = `${LABELS[kind]} · ${nameOf(labels, kind, id)}`;
         gains.push(line);
         extras.push(line);
+        earned.push(tile(kind, id, null));
       }
     }
     next[kind] = [...owned];
   }
-  return { world: next, gains, booked, lost, extras };
+  return { world: next, gains, booked, lost, extras, earned };
 }
 
 /** Der Aufschlag des legendären Gebäudes auf die wiederholbaren Rohstoffe, abgerundet. */
@@ -471,7 +478,7 @@ export function completeMission(
       newTrophies,
       isFirst,
       gains: payout.gains,
-      loot: { resources: amountsOf(booked), overflow: amountsOf(overflow), helpers, extras: payout.extras },
+      loot: { resources: amountsOf(booked), overflow: amountsOf(overflow), helpers, extras: payout.extras, earned: payout.earned },
       newCardIds,
       newMedalIds,
     }],

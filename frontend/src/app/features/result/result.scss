@@ -9,146 +9,124 @@
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: var(--size-frame-gap);
-  padding: var(--size-frame-menu-block-start) var(--size-frame-inline) var(--size-frame-block-end);
-  background: var(--color-backdrop);
+  padding: max(.5rem, env(safe-area-inset-top)) var(--size-frame-inline) var(--size-frame-block-end);
+  background: radial-gradient(ellipse at 50% 40%, #183f3b4d, #0b2129bd 75%), var(--color-backdrop);
   color: var(--look-text);
 }
-
 .result {
   &__content {
     grid-column: 1 / -1;
     place-self: stretch center;
-    display: grid;
-    grid-template-rows: minmax(0, 1fr);
-    grid-template-columns: minmax(0, 1fr);
-    inline-size: min(100%, 45rem);
-    min-block-size: 0;
-    text-align: center;
-
-    h2,
-    p {
-      margin: 0 0 var(--space-2);
-      break-inside: avoid;
-    }
-
-    h2 {
-      font: var(--look-title-font);
-      font-size: clamp(1.4rem, 5vmin, 3rem);
-    }
-
-    // Auszeichnung: Das Bild nimmt, was unter den beiden Zeilen übrig bleibt.
-    &--award {
-      grid-template-rows: auto auto minmax(0, 1fr);
-      justify-items: center;
-      align-content: safe center;
-    }
-  }
-
-  &__lost-title {
-    break-after: avoid;
-  }
-
-  &__stars {
-    justify-content: center;
-    margin-block-end: var(--space-2);
-    font-size: calc(1.2 * var(--font-size-frame-note-title));
-    break-inside: avoid;
-  }
-
-  // Zeilen aus Kacheln statt Flex: nur so bricht die Liste sauber auf die nächste Seite um.
-  &__loot,
-  &__extras {
-    display: block;
-    padding: 0;
-    margin: 0 0 var(--space-2);
-    list-style: none;
-  }
-
-  &__tile,
-  &__extras li {
-    display: inline-flex;
-    margin: var(--space-1);
-    padding: var(--space-1) var(--space-3);
-    border-radius: var(--look-radius);
-    background: var(--look-surface);
-    color: var(--look-on-surface);
-    break-inside: avoid;
-  }
-
-  &__tile {
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: var(--space-2);
-
-    &--lost {
-      opacity: 0.7;
-    }
-  }
-
-  &__tile-image {
-    inline-size: clamp(2rem, 7vmin, 3.5rem);
-    block-size: clamp(2rem, 7vmin, 3.5rem);
-  }
-
-  &__amount {
-    font: var(--look-title-font);
-    font-size: clamp(1.5rem, 5vmin, 2.5rem);
-    line-height: 1.1;
-    font-variant-numeric: tabular-nums;
-  }
-
-  &__award-image {
-    inline-size: min(45vw, 35dvh);
-    block-size: 100%;
-    max-block-size: 35dvh;
+    justify-content: safe center;
+    inline-size: min(100%, 51rem);
     min-block-size: 0;
+    min-inline-size: 0;
+    padding: .5rem;
+    gap: clamp(.35rem, 1.4dvh, 1rem);
+    text-align: center;
+    overflow: hidden;
   }
-
-  // Fest in der untersten Zeile, auch wenn die Feier mangels Bildern wegfällt.
-  &__map,
-  &__next {
-    grid-row: -2;
+  &__heading { flex: 0 0 auto; max-width: 100%; }
+  &__heading h2 {
+    margin: 0;
+    font: var(--look-title-font);
+    font-size: clamp(1.6rem, 7vmin, 3.8rem);
+    line-height: 1.12;
+    text-wrap: balance;
+    color: #fff3d4;
+    text-shadow: 0 2px 6px #0008;
   }
-
-  &__map {
-    grid-column: 1;
-    justify-self: start;
+  &__level,&__eyebrow { display: block; font-size: clamp(.85rem, 2.8vmin, 1.15rem); color: #fff0c8; }
+  &__medals { display: flex; justify-content: center; gap: clamp(.3rem, 2vmin, 1rem); flex: 0 0 auto; }
+  &__medal {
+    display: grid;
+    place-items: center;
+    position: relative;
+    font-size: clamp(2.4rem, 12vmin, 6.2rem);
+    filter: drop-shadow(0 .15rem .2rem #14232788);
   }
-
-  &__next {
-    grid-column: 2;
-    justify-self: end;
-    max-inline-size: 100%;
+  &__medal--fresh { animation: trophy-pop .55s calc(var(--medal-index)*.09s) both cubic-bezier(.15,.7,.25,1.3); }
+  &__new-badge {
+    position: absolute;
+    bottom: .1em; right: -.02em;
+    width: .32em; height: .32em;
+    padding: .035em;
+    color: #fff;
+    background: #327d53;
+    border: 2px solid #ffe4a0;
+    border-radius: 50%;
   }
-
-  &__celebration {
-    place-self: stretch;
+  &__record { display:flex; align-items:center; gap: .25rem; font-size:.9rem; }
+  &__success-mark {
+    display:grid;place-items:center; width:clamp(3rem, 13vmin, 5rem); aspect-ratio:1;
+    background: radial-gradient(circle,#9fd89a,#387d58); color:#fff9dd;border: 3px solid #e6d389;
+    border-radius:50%;box-shadow:0 0 1.5rem #d3ff9b55; flex-shrink:0;
   }
+  &__success-mark qst-icon { width:60%;height:60%; }
+  &__treasures {
+    display:grid;align-content:center;justify-items:center;gap:clamp(.3rem, 1.3dvh, .85rem);
+    max-height: 100%;width:100%; min-height:0;
+    overflow:auto;overscroll-behavior:contain;
+    scrollbar-width:thin;
+  }
+  &__gallery, &__loot {
+    display:flex;flex-wrap:wrap;justify-content:center;align-items:center;
+    padding:0;margin:0;list-style:none;gap:.45rem;min-width:0;width:100%;
+  }
+  &__collectible { flex: 0 0 auto; }
+  &__collectible-button {
+    position:relative;display:grid;place-items:center;
+    width:clamp(3.2rem, 14vmin, 6.2rem);aspect-ratio:1;
+    color:#fff1c8;background:radial-gradient(ellipse,#48706a,#284b4b);
+    padding:.3rem;border:1px solid #e7cd8b88;border-radius:.6rem;
+    box-shadow:0 .25rem .5rem #0005;cursor:pointer;min-height:44px;
+    animation: reward-pop .45s .2s both ease-out;
+  }
+  &__collectible--card &__collectible-button {
+    width:clamp(5rem, 24vmin, 9.5rem);aspect-ratio: .74;
+    background:#182e33;border:2px solid #f1d491; padding:.15rem;
+    border-radius:.4rem; box-shadow:0 0 1.1rem #efd17f55,0 .3rem .6rem #0009;
+  }
+  &__collectible-button qst-icon { width:60%;height:60%; }
+  &__collectible-count { position:absolute;bottom:.15rem;right:.2rem;background:#16323d;border-radius:.35rem;padding:.1rem .25rem; }
+  &__fallback-name { font-size:.68rem;line-height:1.04;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+  &__tile { display:flex;align-items:center;gap:.35rem;padding:.22rem .5rem;border-radius:.65rem;background:#152f33bb;color:#fff4d7;border:1px solid #e4d59c44;min-width:0; }
+  &__tile--lost { opacity:.72;border-color:#ec9a82; }
+  &__tile-image,&__tile-icon { width:clamp(1.6rem, 7vmin, 3rem);height:clamp(1.6rem, 7vmin, 3rem);flex:none; }
+  &__tile div { display:grid;justify-items:start;min-width:0; }
+  &__tile small { font-size:clamp(.66rem, 2.3vmin, .85rem);line-height:1.12;max-width:9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+  &__amount { font-size:clamp(1rem, 4vmin, 1.9rem);line-height:1;font-weight:800;font-variant-numeric:tabular-nums; }
+  &__utilities { display:flex;justify-content:center;align-items:center;gap:.5rem;flex-shrink:0; }
+  &__icon-button { display:grid;place-items:center;min-height:44px;min-width:44px;border-radius:50%;border:1px solid #f6e8aa66;color:#fff1c8;background:#16383c;cursor:pointer; }
+  &__icon-button qst-icon { width:1.4rem;height:1.4rem; }
+  &__hero-award {
+    display:grid;place-items:center;width:min(56vw, 48dvh, 17rem);aspect-ratio:1;min-height:0;
+    background:radial-gradient(ellipse,#f4c86f55,transparent 70%);animation:reward-pop .5s both ease-out;
+  }
+  &__hero-award--card { aspect-ratio:.716; width:min(55vw, 35dvh, 15rem); }
+  &__hero-award qst-image-slot { filter:drop-shadow(0 .25rem .5rem #0008); }
+  &__hero-award qst-icon { width:60%;height:60%; }
+  &__map,&__next { grid-row:-2; }
+  &__map { grid-column:1;justify-self:start; }
+  &__next { grid-column:2;justify-self:end;max-inline-size:100%; }
+  &__celebration { place-self:stretch;min-height:0; }
 }
-
-// Quer steht die Figur neben Auszeichnung oder Ergebnis, hochkant darüber.
+@keyframes trophy-pop { from{transform:translateY(.4rem) scale(.5);opacity:0}to{transform:none;opacity:1} }
+@keyframes reward-pop { from{transform:translateY(.5rem) scale(.94);opacity:0}to{transform:none;opacity:1} }
+@media(prefers-reduced-motion:reduce) { .result__medal--fresh,.result__collectible-button,.result__hero-award { animation:none } }
 :host(.result--celebrating) {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-
-  .result__content {
-    grid-area: 1 / 2;
-  }
-
-  .result__celebration {
-    grid-area: 1 / 1;
-  }
+  grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);
+  .result__content { grid-area:1/2; }
+  .result__celebration { grid-area:1/1; }
 }
-
 @media (max-width: #{bp.$frame-narrow}) {
   :host(.result--celebrating) {
-    grid-template-rows: minmax(0, 2fr) minmax(0, 3fr) auto;
-    grid-template-columns: auto minmax(0, 1fr);
-
-    .result__content {
-      grid-area: 2 / 1 / auto / -1;
-    }
-
-    .result__celebration {
-      grid-area: 1 / 1 / auto / -1;
-    }
+    grid-template-rows:minmax(0,1fr) minmax(0,3fr) auto;
+    grid-template-columns:auto minmax(0,1fr);
+    .result__content { grid-area:2/1/auto/-1; }
+    .result__celebration { grid-area:1/1/auto/-1; }
   }
 }

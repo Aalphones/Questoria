@@ -1,7 +1,7 @@
 <qst-game-menu
   class="episode__menu"
   [world]="world()"
-  [hasTrigger]="!immersiveStage()"
+  [hasTrigger]="!immersiveStage() && !(isEpisodeFinished() && completion() === 'saved')"
   [isPause]="true"
   [mapLink]="mapBackLink()"
   [extraWays]="pause.ways()"

@@ -1,77 +1,90 @@
 @if (reveal(); as award) {
   <section class="result__content result__content--award" aria-live="polite">
-    <p>{{ award.category }}</p>
-    <h2>{{ award.name }}</h2>
-    @if (award.imageUrl; as url) {
-      <qst-image-slot class="result__award-image" [src]="url" label="" fit="contain" />
-    }
+    <header class="result__heading">
+      <span class="result__eyebrow">{{ award.category }}</span>
+      <h2>{{ award.name }}</h2>
+    </header>
+    <div class="result__hero-award" [class.result__hero-award--card]="award.kind === 'cards'">
+      @if (award.imageUrl; as url) {
+        <qst-image-slot [src]="url" label="" fit="contain" />
+      } @else {
+        <qst-icon [name]="award.icon" />
+      }
+    </div>
   </section>
 } @else {
-  <section class="result__content" aria-live="polite">
-    <qst-paged-box>
-      <h2>{{ location() ? '„' + location() + '“ geschafft!' : 'Ort geschafft!' }}</h2>
-      @if (isRated()) {
-        <qst-trophy-row class="result__stars" [trophies]="stars()" />
-        @if (bestStars() > stars()) {
-          <p>Dein Bestwert bleibt: {{ bestStars() }} von 3 Trophäen</p>
+  <section class="result__content result__summary" aria-label="Level abgeschlossen">
+    <header class="result__heading">
+      <h2>Geschafft!</h2>
+      @if (location(); as name) { <span class="result__level">{{ name }}</span> }
+    </header>
+    @if (isRated()) {
+      <div class="result__medals" role="img" [attr.aria-label]="stars() + ' von 3 Trophäen, ' + trophyWins().length + ' neu'">
+        @for (slot of trophySlots(); track slot.trophy) {
+          <span class="result__medal" [class.result__medal--fresh]="slot.fresh" [style.--medal-index]="slot.trophy">
+            <qst-trophy-icon [reached]="slot.earned" />
+            @if (slot.fresh) { <qst-icon class="result__new-badge" name="check" /> }
+          </span>
         }
-        @if (trophyWins().length) {
-          <ul class="result__extras" aria-label="Neue Trophäen">
-            @for (win of trophyWins(); track win.trophy) {
-              <li>
-                Neue Trophäe: {{ win.text }}
-                @for (line of win.reward; track line.key) {
-                  <span>· @if (line.amount !== null) {+{{ line.amount }}} {{ line.name }}</span>
-                }
+      </div>
+      @if (bestStars() > stars()) {
+        <span class="result__record" [attr.aria-label]="'Bestwert: ' + bestStars() + ' Trophäen'"><qst-trophy-icon /> {{ bestStars() }}/3</span>
+      }
+    } @else {
+      <div class="result__success-mark" aria-hidden="true"><qst-icon name="check" /></div>
+    }
+    @if (received().length || earnedTiles().length || lost().length) {
+      <div class="result__treasures" aria-label="Belohnungen">
+        @if (earnedTiles().length) {
+          <ul class="result__gallery" aria-label="Neue Sammelstücke">
+            @for (gain of earnedTiles(); track gain.id) {
+              <li [class.result__collectible--card]="gain.kind === 'cards'" class="result__collectible">
+                <button type="button" class="result__collectible-button" (click)="showDetails(gain)" [attr.aria-label]="gain.name"
+                  [attr.title]="gain.name">
+                  @if (gain.imageUrl; as url) {
+                    <qst-image-slot [src]="url" label="" fit="contain" />
+                  } @else {
+                    <qst-icon [name]="gain.icon" />
+                    <span class="result__fallback-name">{{ gain.name }}</span>
+                  }
+                  @if (gain.amount !== null) { <b class="result__collectible-count">+{{ gain.amount }}</b> }
+                </button>
               </li>
             }
           </ul>
         }
-      }
-      @if (received().length) {
-        <ul class="result__loot" aria-label="Beute">
-          @for (gain of received(); track gain.id) {
-            <li class="result__tile">
-              @if (gain.imageUrl; as url) {
-                <qst-image-slot class="result__tile-image" [src]="url" label="" fit="contain" />
-              }
-              <strong class="result__amount">+{{ gain.amount }}</strong>
-              <span>{{ gain.name }}</span>
-            </li>
-          }
-        </ul>
-      }
-      @for (help of helpers(); track $index) {
-        <p>{{ help }}</p>
-      }
-      @if (lost().length) {
-        <p class="result__lost-title">Lager voll. Nicht eingelagert:</p>
-        <ul class="result__loot result__loot--lost" aria-label="Nicht eingelagert">
-          @for (loss of lost(); track loss.id) {
-            <li class="result__tile result__tile--lost">
-              @if (loss.imageUrl; as url) {
-                <qst-image-slot class="result__tile-image" [src]="url" label="" fit="contain" />
-              }
-              <strong class="result__amount">{{ loss.amount }}</strong>
-              <span>{{ loss.name }}</span>
-            </li>
-          }
-        </ul>
-      }
-      @if (extras().length) {
-        <ul class="result__extras" aria-label="Außerdem">
-          @for (extra of extras(); track $index) {
-            <li>{{ extra }}</li>
-          }
-        </ul>
-      }
-      @if (nextStep(); as step) {
-        <p>{{ step.text }}</p>
+        @if (received().length || lost().length) {
+          <ul class="result__loot" aria-label="Rohstoffe">
+            @for (gain of received(); track gain.id) {
+              <li class="result__tile" [attr.title]="gain.name">
+                @if (gain.imageUrl; as url) {
+                  <qst-image-slot class="result__tile-image" [src]="url" label="" fit="contain" />
+                } @else { <qst-icon class="result__tile-icon" [name]="gain.icon" /> }
+                <div><strong class="result__amount">+{{ gain.amount }}</strong><small>{{ gain.name }}</small></div>
+              </li>
+            }
+            @for (loss of lost(); track loss.id) {
+              <li class="result__tile result__tile--lost" [attr.title]="'Lager voll: ' + loss.name" [attr.aria-label]="loss.amount + ' ' + loss.name + ' nicht eingelagert'">
+                @if (loss.imageUrl; as url) {
+                  <qst-image-slot class="result__tile-image" [src]="url" label="" fit="contain" />
+                } @else { <qst-icon class="result__tile-icon" [name]="loss.icon" /> }
+                <div><strong class="result__amount">−{{ loss.amount }}</strong><small>{{ loss.name }}</small></div>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
+    <div class="result__utilities">
+      @if (hasDetails() || earnedTiles().length) {
+        <button type="button" class="result__icon-button" aria-label="Belohnungsdetails" title="Belohnungsdetails" (click)="showDetails()">
+          <qst-icon name="info" />
+        </button>
       }
       @if (rewardAudioUrl(); as url) {
-        <qst-read-aloud-button pagedFooter [text]="rewardText()" [audioUrl]="url" [replay]="true" />
+        <qst-read-aloud-button [text]="rewardText()" [audioUrl]="url" [replay]="true" />
       }
-    </qst-paged-box>
+    </div>
   </section>
 }
 @if (isFirstView()) {
@@ -88,3 +101,51 @@
     <qst-main-button class="result__next" [text]="step.linkLabel" [link]="step.link" [queryParams]="step.params ?? null" icon="next" />
   }
 }
+<dialog #detailsDialog class="result__details" aria-labelledby="result-details-heading">
+  <header>
+    <h3 id="result-details-heading">Belohnungen</h3>
+    <button class="result__icon-button" type="button" (click)="closeDetails()" aria-label="Schließen"><qst-icon name="close" /></button>
+  </header>
+  @if (selectedAward(); as award) {
+    <div class="result__detail-award">
+      @if (award.imageUrl; as url) { <qst-image-slot [src]="url" label="" fit="contain" /> }
+      @else { <qst-icon [name]="award.icon" /> }
+      <h3>{{ award.name }}</h3>
+      @if (award.amount !== null) { <b>+{{ award.amount }}</b> }
+    </div>
+  } @else {
+  @if (isRated()) {
+    @for (win of trophyWins(); track win.trophy) {
+      <div class="result__detail-row"><qst-trophy-icon /><div>{{ win.text }}
+        @for (line of win.reward; track line.key) {
+          <small>@if (line.amount !== null) { +{{ line.amount }} } {{ line.name }}</small>
+        }
+      </div></div>
+    }
+    @if (bestStars() > stars()) { <p>Bestwert: {{ bestStars() }}/3</p> }
+  }
+  @for (gain of received(); track gain.id) {
+    <div class="result__detail-row">
+      @if (gain.imageUrl; as url) { <qst-image-slot [src]="url" label="" fit="contain" /> }
+      @else { <qst-icon [name]="gain.icon" /> }
+      <div>+{{ gain.amount }} {{ gain.name }}</div>
+    </div>
+  }
+  @for (help of helpers(); track $index) { <small class="result__detail-help">{{ help }}</small> }
+  @for (gain of earnedTiles(); track gain.id) {
+    <div class="result__detail-row">
+      @if (gain.imageUrl; as url) { <qst-image-slot [src]="url" label="" fit="contain" /> }
+      @else { <qst-icon [name]="gain.icon" /> }
+      <div>@if (gain.amount !== null) { +{{ gain.amount }} } {{ gain.name }}</div>
+    </div>
+  }
+  @if (!loot()?.earned?.length && !earnedTiles().length) {
+    @for (line of extras(); track $index) { <p>{{ line }}</p> }
+  }
+  @if (lost().length) {
+    <h4>Lager voll</h4>
+    @for (loss of lost(); track loss.id) { <p>{{ loss.amount }} {{ loss.name }} nicht eingelagert</p> }
+  }
+  @if (nextStep(); as step) { <p>{{ step.text }}</p> }
+  }
+</dialog>

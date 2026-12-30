@@ -264,6 +264,15 @@ export interface ResourceAmount {
   readonly amount: number;
 }
 
+/** Genau die tatsächlich neu gebuchten Nicht-Rohstoff-Belohnungen. Keine neuen Spielregeln. */
+export interface EarnedReward {
+  readonly kind: 'items' | 'blueprints' | 'medals' | 'cards' | 'unlockedAreas' | 'unlockedMissions';
+  readonly id: string;
+  readonly name: string;
+  readonly amount: number | null;
+  readonly image: string | null;
+}
+
 /** Was ein Abschluss wirklich gebracht hat, für die Anzeige mit Bild und Zahl. */
 export interface Loot {
   /** Ins Lager gebuchte Rohstoffe, samt Zugabe der Stadt. */
@@ -274,6 +283,7 @@ export interface Loot {
   readonly helpers: readonly (ResourceAmount & { readonly buildingId: string })[];
   /** Zeilen zu allem, was kein Rohstoff ist. */
   readonly extras: readonly string[];
+  readonly earned?: readonly EarnedReward[];
 }
 
 export interface TrophyWin {
