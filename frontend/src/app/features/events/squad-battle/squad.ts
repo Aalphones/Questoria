@@ -7,6 +7,7 @@ import { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { EpisodeRun } from '../../episode/episode-run';
 import { StagePause } from '../../episode/stage-pause';
+import { FormationDrag, formationDrop, type FormationTarget } from './formation-drag';
 import { BoardNavigation } from '../assembly/board-navigation';
 import { Ability, abilityDescription, actor, autoBattleMove, basicAbility, readySpecial, Battle, CombatAction, CombatImpact, Gear, Hero, heroStats, Move, play, prepare, Purchase, readSession, replay, Session, SquadConfig, targets, Unit } from './squad.rules';
 
@@ -14,7 +15,7 @@ interface Flight { key:string; x:number;y:number;length:number;angle:number;kind
 
 @Component({
  selector:'qst-squad-battle', changeDetection:ChangeDetectionStrategy.OnPush,
- templateUrl:'./squad.html',styleUrls:['./squad.scss','./squad-arena.scss','./squad-prep.scss','./squad-controls.scss'], host:{class:'episode-stage-fill'},
+ templateUrl:'./squad.html',styleUrls:['./squad.scss','./squad-arena.scss','./squad-prep.scss','./squad-controls.scss','./formation-drag.scss'], host:{class:'episode-stage-fill'},
 })
 export class SquadBattle {
  readonly config=input.required<SquadConfig>(); readonly context=input.required<EventContext>();
@@ -57,12 +58,21 @@ export class SquadBattle {
  });
  protected readonly current=computed(()=>{const b=this.battle();return b?actor(b):undefined;});
  protected readonly selectedHero=computed(()=>this.config().heroes.find(h=>h.id===this.selectedHeroId())??this.rosterHeroes()[0]??this.config().heroes[0]);
+ protected readonly teamSlots=computed(()=>Array.from({length:this.config().team_size},(_,i)=>this.rosterHeroes()[i]??null));
+ protected readonly drag=new FormationDrag(this.host,{
+  canStart:id=>this.preparing()&&!this.pause.isOpen()&&!!this.prep()?.roster.levels[id],
+  canDrop:(id,target)=>this.teamDrop(id,target)!==null,
+  drop:(id,target)=>this.dropHero(id,target),
+ });
+ protected readonly dragHero=computed(()=>this.config().heroes.find(h=>h.id===this.drag.ghost()?.id));
  protected readonly allies=computed(()=>this.displayUnits().filter(u=>u.side==='hero'));
  protected readonly enemies=computed(()=>this.displayUnits().filter(u=>u.side==='enemy'));
  constructor(){
   this.run.trackInteraction({ squadSession:this.stored });
   const detach=new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement).attach();
   inject(DestroyRef).onDestroy(detach);
+  inject(DestroyRef).onDestroy(this.drag.attach());
+  effect(()=>{if(this.pause.isOpen()||!this.preparing())this.drag.cancel();});
   effect(()=>{const c=this.config();untracked(()=>{
    const world=this.run.rosterProgress(), prior=world?.heroRosters?.[c.roster_id];
    if(!this.prep()||this.session()?.started&&!this.battle()){
@@ -108,6 +118,14 @@ export class SquadBattle {
  protected retry(){const s=this.session();if(s){this.motion.set(null);this.preparing.set(false);this.save({...s,started:true,moves:[],queued:[],auto:false});}}
  protected prepareTeam(){this.preparing.set(true);this.selectedHeroId.set(this.rosterHeroes()[0]?.id??null);}
  protected selectHero(id:string){this.selectedHeroId.set(id);}
+ protected tapSlot(index:number){const h=this.teamSlots()[index];if(h)this.selectHero(h.id);else {const selected=this.selectedHero();if(selected)this.dropHero(selected.id,index);}}
+ private teamDrop(id:string,target:FormationTarget):string[]|null{
+  const p=this.prep();return p&&this.preparing()&&!this.pause.isOpen()?formationDrop(p.roster.team,this.config().team_size,p.roster.levels,id,target):null;
+ }
+ private dropHero(id:string,target:FormationTarget):void{
+  const s=this.session(),team=this.teamDrop(id,target);if(!s||!team)return;
+  this.save({...s,team});this.selectedHeroId.set(id);pulseHaptic(18,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);
+ }
  protected closePreparation(){const s=this.session();if(!s)return;this.preparing.set(false);this.motion.set(null);this.flights.set([]);this.landed.set(false);this.save({...s,started:false,moves:[],queued:[]});}
  protected rosterHeroes(){const p=this.prep();return (p?.roster.team??[]).flatMap(id=>this.config().heroes.filter(h=>h.id===id));}
  protected specialReady(u:Unit){const b=this.battle();return !!b&&u.hp>0&&readySpecial(b,u);}

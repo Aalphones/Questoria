@@ -1,0 +1,16 @@
+/* Direct formation placement. The source remains a native focusable button. */
+.formation-hero,.formation-photo,.roster-pick,.reserve-portrait{touch-action:none;user-select:none;-webkit-user-drag:none;cursor:grab}
+.formation-hero img,.formation-photo img,.roster-pick img,.reserve-portrait img{pointer-events:none;-webkit-user-drag:none}
+.formation-hero.empty,.formation li.empty{border:2px dashed #91a989;background:#18373180}
+.empty-hero{font-size:clamp(1.3rem,4vw,2.2rem);align-self:center;justify-self:center;color:#e5e9c2;opacity:.65}
+.formation-hero.drop-hover,.formation li.drop-hover,.roster-picks.drop-hover,.team-reserve.drop-hover{outline:2px solid #ffe59d;outline-offset:-2px;box-shadow:0 0 .6rem #ffe19a88;background:#57734788}
+.drag-active [data-formation-slot]{border-color:#d5c581}
+.formation-ghost{position:fixed;z-index:1000;width:clamp(54px,16vw,92px);height:clamp(64px,18vw,108px);transform:translate(-50%,-112%);display:grid;place-items:center;pointer-events:none;filter:drop-shadow(0 5px 5px #0008);background:#173333bd;border:2px solid #ffe2a1;border-radius:12px}
+.formation-ghost img{width:100%;height:100%;object-fit:contain}
+.formation-ghost span{font-size:2rem;color:#ffe1a0}
+.formation .formation-photo{width:100%;height:auto;min-width:0;display:grid;place-items:center;padding:0;overflow:hidden}
+.formation-photo .empty-hero{position:absolute}
+.formation li.empty{min-height:6rem}
+.reserve-portrait.selected{border:2px solid #ffe1a0;box-shadow:0 0 .3rem #ffdf97}
+.team-reserve{min-height:3rem;padding:.2rem;border:1px dashed #779b7d;border-radius:.6rem}
+@media (orientation:portrait){.roster-picks{display:flex;align-items:stretch;overflow-x:auto;overflow-y:hidden;touch-action:pan-x}.roster-pick{flex:none;width:5.2rem;max-height:100%;touch-action:pan-x;aspect-ratio:auto}.team-reserve{display:flex;overflow-x:auto;overflow-y:hidden;touch-action:pan-x}.team-reserve .hero{flex:0 0 7.5rem}.team-reserve .reserve-portrait{touch-action:pan-x}}

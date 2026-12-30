@@ -3,19 +3,22 @@
  @if (preparing()) {
  <div class="preparation">
   <header class="prep-head"><b>Team {{p.roster.team.length}}/{{config().team_size}}</b><button (click)="closePreparation()">Zurück</button><button class="primary" (click)="begin()">▶ Kämpfen</button></header>
-  <div class="formation-preview" aria-label="Aufstellung">
-   @for(h of rosterHeroes();track h.id){
-    <button class="formation-hero" (click)="selectHero(h.id)" [attr.aria-label]="h.name+', '+($index<2?'Vorne':'Hinten')" [class.selected]="selectedHero()?.id===h.id">
-     @if(picture(h);as src){<img [src]="src" alt="">}@else{<span class="portrait-fallback">{{h.name.slice(0,1)}}</span>}
-     <span>{{h.name}}</span><small>{{$index<2?'Vorne':'Hinten'}}</small>
+  <div class="formation-preview" aria-label="Aufstellung" [class.drag-active]="!!drag.ghost()">
+   @for(h of teamSlots();track $index){
+    <button class="formation-hero" [attr.data-formation-slot]="$index" [class.drop-hover]="drag.hover()===$index"
+     (click)="tapSlot($index)" (pointerdown)="h&&drag.start($event,h.id)" (pointermove)="drag.move($event)" (pointerup)="drag.end($event)" (pointercancel)="drag.interrupt($event)" (lostpointercapture)="drag.interrupt($event)"
+     [attr.aria-label]="(h?.name??'Freier Platz')+', '+($index<2?'Vorne':'Hinten')" [class.selected]="!!h&&selectedHero()?.id===h.id" [class.empty]="!h">
+     @if(h){@if(picture(h);as src){<img [src]="src" alt="" draggable="false">}@else{<span class="portrait-fallback">{{h.name.slice(0,1)}}</span>}<span>{{h.name}}</span>}
+     @else{<span class="empty-hero">＋</span>}
+     <small>{{$index<2?'Vorne':'Hinten'}}</small>
     </button>
    }
   </div>
   <div class="prep-body">
-   <div class="roster-picks" aria-label="Helden auswählen">
+   <div class="roster-picks" aria-label="Helden auswählen oder auf die Reserve ziehen" data-formation-bench [class.drop-hover]="drag.hover()==='bench'">
     @for(h of config().heroes;track h.id){
-     <button class="roster-pick" [class.selected]="selectedHero()?.id===h.id" [class.locked]="!p.roster.levels[h.id]" (click)="selectHero(h.id)" [attr.aria-pressed]="selectedHero()?.id===h.id">
-       @if(picture(h);as src){<img [src]="src" alt="">}@else{<span>{{h.name.slice(0,1)}}</span>}
+     <button class="roster-pick" [class.selected]="selectedHero()?.id===h.id" [class.locked]="!p.roster.levels[h.id]" (click)="selectHero(h.id)" (pointerdown)="drag.start($event,h.id)" (pointermove)="drag.move($event)" (pointerup)="drag.end($event)" (pointercancel)="drag.interrupt($event)" (lostpointercapture)="drag.interrupt($event)" [attr.aria-pressed]="selectedHero()?.id===h.id">
+       @if(picture(h);as src){<img [src]="src" alt="" draggable="false">}@else{<span>{{h.name.slice(0,1)}}</span>}
        @if(p.roster.team.includes(h.id)){<small class="team-mark">✓</small>}
        <strong>{{h.name}}</strong>
      </button>
@@ -46,6 +49,7 @@
     </article>
    }
   </div>
+  @if(drag.ghost();as ghost){@if(dragHero();as h){<div class="formation-ghost" aria-hidden="true" [style.left.px]="ghost.x" [style.top.px]="ghost.y">@if(picture(h);as src){<img [src]="src" alt="">}@else{<span>{{h.name.slice(0,1)}}</span>}</div>}}
   @if(message()){<p role="status" class="prep-message">{{message()}}</p>}
  </div>
  } @else if (!session()?.started) {
