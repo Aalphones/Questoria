@@ -141,6 +141,16 @@ function readInteraction(value: unknown) {
       case 'firstTryCorrect':
         check(typeof field === 'boolean' || (key === 'firstTryCorrect' && field === null));
         return [key, field] as const;
+      case 'mathValues':
+      case 'mathFirst':
+        return [key, field === null ? null : readMathVector(field)] as const;
+      case 'mathUndo':
+        return [key, listOf(field, 10, readMathVector)] as const;
+      case 'mathSolved':
+        check(typeof field === 'boolean');
+        return [key, field] as const;
+      case 'mathMistakes':
+        return [key, count(field)] as const;
       case 'foundValue':
         check(field === null || (typeof field === 'number' && Number.isFinite(field)));
         return [key, field] as const;
@@ -153,6 +163,14 @@ function readInteraction(value: unknown) {
         return [key, count(field)] as const;
     }
   }));
+}
+
+function readMathVector(value: unknown): readonly number[] {
+  return listOf(value, 100, (entry) => {
+    const number = integer(entry);
+    check(Math.abs(number) <= 1000000);
+    return number;
+  });
 }
 
 function readOffer(value: unknown): { kind: 'card' | 'package'; id: string } | null {
