@@ -254,7 +254,7 @@ final class SavegameValidator
         }
         if (array_key_exists('scenario', $value)) {
             $scenario = $value['scenario'];
-            if (!is_array($scenario) || array_diff(array_keys($scenario), ['goals', 'triggerCounts', 'triggerLast', 'blocked', 'notices']) !== []
+            if (!is_array($scenario) || array_diff(array_keys($scenario), ['goals', 'triggerCounts', 'triggerLast', 'blocked', 'notices', 'spawned', 'productionBaseline']) !== []
                 || !is_array($scenario['goals'] ?? null) || count($scenario['goals']) > 32
                 || !is_array($scenario['triggerCounts'] ?? null) || count($scenario['triggerCounts']) > 20
                 || !is_array($scenario['triggerLast'] ?? null) || count($scenario['triggerLast']) > 20
@@ -273,6 +273,23 @@ final class SavegameValidator
                     if (!$id((string) $key) || !$int($n, 0, $maximum)) {
                         $fail();
                     }
+                }
+            }
+            if (array_key_exists('spawned', $scenario)) {
+                if (!is_array($scenario['spawned']) || count($scenario['spawned']) > 20) { $fail(); }
+                $seen = [];
+                foreach ($scenario['spawned'] as $key => $members) {
+                    if (!$id((string) $key) || !is_array($members) || !array_is_list($members) || count($members) > 20 || count($members) !== ($scenario['triggerCounts'][$key] ?? 0)) { $fail(); }
+                    foreach ($members as $member) {
+                        if (!is_string($member) || preg_match('/^spawn-[1-9][0-9]{0,6}$/D', $member) !== 1 || isset($seen[$member])) { $fail(); }
+                        $seen[$member] = true;
+                    }
+                }
+            }
+            if (array_key_exists('productionBaseline', $scenario)) {
+                if (!is_array($scenario['productionBaseline']) || count($scenario['productionBaseline']) > 32) { $fail(); }
+                foreach ($scenario['productionBaseline'] as $key => $amount) {
+                    if (!$id((string) $key) || !$int($amount, 0, 100000)) { $fail(); }
                 }
             }
             foreach ($scenario['blocked'] as $block) {

@@ -71,6 +71,29 @@ final class StrategyScenarioRules
                 case 'era':
                     $ensure(in_array($g['target'], array_column($config['development']['eras'] ?? [], 'id'), true), "$p/target");
                     break;
+                case 'waves_resolved':
+                    $total = 0;
+                    foreach ($g['triggers'] as $trigger) {
+                        $ensure(isset($triggers[$trigger]) && $triggers[$trigger]['action']['kind'] === 'reinforce', "$p/triggers");
+                        $total += $triggers[$trigger]['max'];
+                    }
+                    $ensure(count($g['triggers']) === count(array_unique($g['triggers'])) && $g['amount'] <= $total, "$p/amount");
+                    break;
+                case 'production_window':
+                    $ensure(isset($config['logistics'], $resources[$g['resource']], $sites[$g['site']]) && (isset($config['economy']) || ($config['logistics']['track_production'] ?? false)), "$p/site");
+                    $ensure($g['start_tick'] < $g['end_tick'] && $g['end_tick'] <= $config['duration_ticks'], "$p/end_tick");
+                    break;
+                case 'deadline':
+                    $refs[$key] = [$g['item']];
+                    $ensure($g['end_tick'] <= $config['duration_ticks'], "$p/end_tick");
+                    break;
+                case 'score':
+                    $refs[$key] = array_column($g['items'], 'goal');
+                    $ensure(count($refs[$key]) === count(array_unique($refs[$key])) && $g['amount'] <= array_sum(array_column($g['items'], 'points')), "$p/amount");
+                    break;
+                case 'arrive':
+                    $ensure(in_array($g['entity'], array_column($config['starting_units'], 'id'), true), "$p/entity");
+                    // same area validation as occupy
                 case 'occupy':
                     $a = $g['area'];
                     $ensure($inside($a) && $a['x'] + $a['width'] <= $config['columns'] && $a['y'] + $a['height'] <= $config['rows'], "$p/area");

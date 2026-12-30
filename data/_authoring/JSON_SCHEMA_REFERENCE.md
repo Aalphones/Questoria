@@ -2597,3 +2597,32 @@ denselben Flächenstil, optional Sprite und Dauer; die sichtbare Kreisgröße ko
 aus dem echten `area_radius` der Fähigkeit. Darstellung beginnt ausschließlich
 nach erfolgreicher Speicherung des Flächenbefehls und verursacht keine zweite
 Wirkung. Einzelziel-Fähigkeiten bleiben unverändert.
+
+### Strategie: flexible Szenarioziele
+
+Alle Ziele haben `id`, `label` und `kind`; sie sind wie bisher über
+`all`, `any`, `sequence` und `hold` kombinierbar. Beispiele:
+
+```json
+{"id":"wellen","label":"Zwei Verstärkungen abgewehrt","kind":"waves_resolved","triggers":["welle1","welle2"],"amount":2}
+{"id":"begleitung","label":"Begleitung am Ziel","kind":"arrive","entity":"held","area":{"x":4,"y":3,"width":2,"height":2}}
+{"id":"produktion","label":"Fünf Waren im Zeitfenster","kind":"production_window","site":"werkstatt","resource":"ware","start_tick":100,"end_tick":500,"amount":5}
+{"id":"frist","label":"Rechtzeitig angekommen","kind":"deadline","item":"begleitung","end_tick":400}
+{"id":"wertung","label":"Herausforderung geschafft","kind":"score","items":[{"goal":"frist","points":10},{"goal":"produktion","points":5}],"amount":10}
+```
+
+`waves_resolved` zählt die IDs tatsächlich erschienener Verstärkungen der
+angegebenen Reinforce-Trigger erst nach deren vollständigem Verlust. Ein
+blockiertes Spawnfeld zählt nicht. Ein wiederholter Trigger erzeugt derzeit
+je Auslösung eine Verstärkung, die als einzelne Welle zählt. Das Ziel
+`arrive` ist dauerhaft erfüllt, sobald die lebende benannte Starteinheit
+(kein Gebäude, nicht als versteckter Passagier) das Zielrechteck erreicht.
+`production_window` nutzt den tatsächlich erfassten kumulierten Warenoutput
+und friert den Delta-Wert nach dem Endtick ein; der Starttick ist exklusiv,
+der Endtick inklusiv. Es ist möglich, das Ziel schon innerhalb des Fensters
+zu erfüllen; außerhalb produzierte Ware zählt nicht. `deadline` bleibt
+erfüllt, wenn sein Teilziel spätestens am Endtick erfüllt wurde. `score`
+summiert die autorisierten Punkte aktuell erfüllter Teilziele, ohne Währung
+oder separate Belohnung zu erzeugen. Zyklische oder unbekannte Referenzen und
+unmögliche Schwellen werden abgelehnt. Alte Szenarien erhalten keine neuen
+gespeicherten Felder.

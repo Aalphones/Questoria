@@ -13,6 +13,11 @@ export type Objective =
  | {id:string;label:string;kind:'defeat';side:Side}
  | {id:string;label:string;kind:'research'|'era';target:string}
  | {id:string;label:string;kind:'occupy';side:Side;area:{x:number;y:number;width:number;height:number};amount:number}
+ | {id:string;label:string;kind:'arrive';entity:string;area:{x:number;y:number;width:number;height:number}}
+ | {id:string;label:string;kind:'waves_resolved';triggers:string[];amount:number}
+ | {id:string;label:string;kind:'production_window';resource:string;site:string;start_tick:number;end_tick:number;amount:number}
+ | {id:string;label:string;kind:'deadline';item:string;end_tick:number}
+ | {id:string;label:string;kind:'score';items:{goal:string;points:number}[];amount:number}
  | {id:string;label:string;kind:'hold';item:string;amount:number;interruption:'reset'|'pause'};
 export type TriggerAction =
  | {kind:'announce';label:string;duration:number;style:'warning'|'success'|'info'}
@@ -27,10 +32,12 @@ export interface ScenarioDefinition {
 export interface ObjectiveProgress extends DataObject {value:number;complete:boolean}
 export interface ScenarioBlock extends DataObject,Cell {until:number}
 export interface ScenarioNotice extends DataObject {key:string;label:string;style:'warning'|'success'|'info';until:number}
-export interface ScenarioState extends DataObject {
+export type ScenarioState = DataObject & {
   goals:Record<string,ObjectiveProgress>;triggerCounts:Record<string,number>;triggerLast:Record<string,number>;
   blocked: ScenarioBlock[];
   notices: ScenarioNotice[];
+  spawned?:Record<string,string[]>;
+  productionBaseline?:Record<string,number>;
 }
 interface DevSelector {eras?:{player?:string|null};fog?:{player?:{seen?:unknown[]}}}
 interface ProductionSelector {produced?:Record<string,Record<string,number>>}
@@ -51,7 +58,7 @@ export function isScenarioConfig(c:StrategyConfig):boolean {
   const site=(key:unknown)=>c.starting_buildings.some(b=>b.id===key);
   if(!known(d.win)||(d.lose!==undefined&&!known(d.lose))||
     (d.simultaneous!==undefined&&!['draw','win','lose'].includes(d.simultaneous)))return false;
-  const refs=(g:Objective):string[]=>g.kind==='all'||g.kind==='any'||g.kind==='sequence'?g.items:g.kind==='hold'?[g.item]:[];
+  const refs=(g:Objective):string[]=>g.kind==='all'||g.kind==='any'||g.kind==='sequence'?g.items:g.kind==='hold'||g.kind==='deadline'?[g.item]:g.kind==='score'?g.items.map(i=>i.goal):[];
   for(const g of d.goals){
     switch(g.kind){
       case 'all': case 'any': case 'sequence':
@@ -67,6 +74,17 @@ export function isScenarioConfig(c:StrategyConfig):boolean {
       case 'defeat': if(!side(g.side))return false;break;
       case 'research': if(!c.research?.some(t=>t.id===g.target))return false;break;
       case 'era': if(!c.development?.eras?.some(era=>era.id===g.target))return false;break;
+      case 'arrive':
+        if(!c.starting_units.some(u=>u.id===g.entity)||!point(c,g.area)||!integer(g.area.width,1,c.columns-g.area.x)||!integer(g.area.height,1,c.rows-g.area.y))return false;
+        break;
+      case 'waves_resolved': {
+        const t=Array.isArray(d.triggers)?d.triggers:[];
+        if(!Array.isArray(g.triggers)||!g.triggers.length||g.triggers.length>20||new Set(g.triggers).size!==g.triggers.length||!g.triggers.every(id=>t.some(x=>object(x)&&x.id===id&&x.action?.kind==='reinforce'))||!integer(g.amount,1,t.filter(x=>object(x)&&g.triggers.includes(x.id)).reduce((sum,x)=>sum+x.max,0)))return false;
+        break;
+      }
+      case 'production_window': if(!c.logistics||!c.economy&&!c.logistics.track_production||!resource(g.resource)||!site(g.site)||!integer(g.amount,1,100000)||!integer(g.start_tick,0,c.duration_ticks-1)||!integer(g.end_tick,g.start_tick+1,c.duration_ticks))return false;break;
+      case 'deadline': if(!known(g.item)||!integer(g.end_tick,1,c.duration_ticks))return false;break;
+      case 'score': if(!rows<{goal:string;points:number}>(g.items,1,12,i=>known(i.goal)&&integer(i.points,1,1000))||new Set(g.items.map(i=>i.goal)).size!==g.items.length||!integer(g.amount,1,g.items.reduce((sum,i)=>sum+i.points,0)))return false;break;
       case 'occupy':
         if(!side(g.side)||!point(c,g.area)||!integer(g.area.width,1,c.columns-g.area.x)||!integer(g.area.height,1,c.rows-g.area.y)||!integer(g.amount,1,40))return false;
         break;
@@ -94,7 +112,9 @@ export function isScenarioConfig(c:StrategyConfig):boolean {
 }
 export function initialScenario(c:StrategyConfig):ScenarioState{
   return {goals:Object.fromEntries(c.scenario!.goals.map(g=>[g.id,{value:0,complete:false}])),
-    triggerCounts:{},triggerLast:{},blocked:[],notices:[]};
+    triggerCounts:{},triggerLast:{},blocked:[],notices:[],
+    ...(c.scenario!.goals.some(g=>g.kind==='waves_resolved')?{spawned:{}}:{}),
+    ...(c.scenario!.goals.some(g=>g.kind==='production_window')?{productionBaseline:Object.fromEntries(c.scenario!.goals.filter(g=>g.kind==='production_window'&&g.start_tick===0).map(g=>[g.id,0]))}:{})};
 }
 export function scenarioCellBlocked(s:StrategyState,p:Cell):boolean {
   return !!s.scenario?.blocked.some(b=>b.x===p.x&&b.y===p.y&&b.until>s.tick);
@@ -102,6 +122,7 @@ export function scenarioCellBlocked(s:StrategyState,p:Cell):boolean {
 export function updateGoals(c:StrategyConfig,s:StrategyState):ScenarioState {
   const old=s.scenario!,goals:Record<string,ObjectiveProgress>={};
   const entities=[...s.structures,...s.troops];
+  const baseline=old.productionBaseline&&{...old.productionBaseline};
   const dev=(s as unknown as {development?:DevSelector}).development;
   const production=(s.logistics as unknown as ProductionSelector|undefined)?.produced;
   const resolve=(key:string):ObjectiveProgress=>{
@@ -129,19 +150,31 @@ export function updateGoals(c:StrategyConfig,s:StrategyState):ScenarioState {
       case 'defeat':value=entities.some(e=>e.side===g.side&&e.hp>0)?0:1;break;
       case 'research':value=s.research?.completed.includes(g.target)?1:0;break;
       case 'era':value=dev?.eras?.player===g.target?1:0;break;
+      case 'arrive':value=before.complete||s.troops.some(u=>u.id===g.entity&&u.hp>0&&!isEmbarked(u)&&u.x>=g.area.x&&u.x<g.area.x+g.area.width&&u.y>=g.area.y&&u.y<g.area.y+g.area.height)?1:0;break;
+      case 'waves_resolved':target=g.amount;value=g.triggers.flatMap(t=>old.spawned?.[t]??[]).filter(id=>!entities.some(e=>e.id===id&&e.hp>0)).length;break;
+      case 'production_window': {
+        target=g.amount;
+        if(s.tick<g.start_tick)break;
+        const total=production?.[g.site]?.[g.resource]??0;
+        if(baseline&&baseline[g.id]===undefined)baseline[g.id]=total;
+        value=s.tick>g.end_tick?before.value:Math.max(0,total-(baseline?.[g.id]??total));
+        break;
+      }
+      case 'deadline':value=before.complete||s.tick<=g.end_tick&&resolve(g.item).complete?1:0;break;
+      case 'score':value=g.items.reduce((sum,i)=>sum+(resolve(i.goal).complete?i.points:0),0);target=g.amount;break;
       case 'occupy':value=s.troops.filter(u=>u.side===g.side&&u.hp>0&&!isEmbarked(u)&&u.x>=g.area.x&&u.x<g.area.x+g.area.width&&u.y>=g.area.y&&u.y<g.area.y+g.area.height).length;target=g.amount;break;
     }
     const progress={value:Math.min(value,target),complete:value>=target};goals[key]=progress;return progress;
   };
   for(const g of c.scenario!.goals)resolve(g.id);
-  return {...old,goals};
+  return {...old,goals,...(baseline?{productionBaseline:baseline}:{})};
 }
 export function advanceScenario(c:StrategyConfig,s:StrategyState,canSpawn:(state:StrategyState,p:Cell,type:string,side:Side)=>boolean,entityLimit:number):StrategyState {
   if(!c.scenario||!s.scenario)return s;
   const previous=s.scenario;
   const scenario=updateGoals(c,s);
   const next={...s,scenario:{...scenario,triggerCounts:{...scenario.triggerCounts},triggerLast:{...scenario.triggerLast},
-    blocked:scenario.blocked.filter(b=>b.until>s.tick),notices:scenario.notices.filter(n=>n.until>s.tick)}};
+    blocked:scenario.blocked.filter(b=>b.until>s.tick),notices:scenario.notices.filter(n=>n.until>s.tick),...(scenario.spawned?{spawned:{...scenario.spawned}}:{})}};
   let units=s.troops,resources=s.resources,nextId=s.nextId;
   for(const trigger of c.scenario.triggers??[]){
     const count=previous.triggerCounts[trigger.id]??0,last=previous.triggerLast[trigger.id]??0;
@@ -153,6 +186,7 @@ export function advanceScenario(c:StrategyConfig,s:StrategyState,canSpawn:(state
       if(units.length+s.structures.length>=entityLimit||!canSpawn({...next,troops:units,nextId},a.at,a.type,a.side))continue;
       const uid='spawn-'+nextId++;
       if([...units,...s.structures].some(e=>e.id===uid))continue;
+      if(next.scenario.spawned&&c.scenario.goals.some(g=>g.kind==='waves_resolved'&&g.triggers.includes(trigger.id)))next.scenario.spawned[trigger.id]=[...(next.scenario.spawned[trigger.id]??[]),uid];
       units=[...units,{id:uid,type:a.type,side:a.side,...a.at,hp:model.health,moveReady:s.tick,attackReady:s.tick,targetX:a.at.x,targetY:a.at.y,...(c.terrain?{level:0 as const,targetLevel:0 as const}:{}),...initialCombatUnit(c,a.type)}];
     }else if(a.kind==='grant'){
       const maximum=c.resources.find(r=>r.id===a.resource)!.capacity;
@@ -179,6 +213,15 @@ export function readScenario(raw:unknown,c?:StrategyConfig):raw is ScenarioState
   if(!object(raw))return false;
   const v=raw as unknown as ScenarioState;
   const counts=(value:unknown,max:number)=>object(value)&&Object.keys(value).length<=20&&Object.entries(value).every(([key,n])=>id(key)&&integer(n,0,max));
+  const expectedWaves=c?.scenario?.goals.filter(g=>g.kind==='waves_resolved').flatMap(g=>g.triggers);
+  const expectedWindows=c?.scenario?.goals.filter(g=>g.kind==='production_window').map(g=>g.id);
+  if(v.spawned!==undefined){
+    if(!object(v.spawned)||Object.keys(v.spawned).length>20||!Object.entries(v.spawned).every(([key,ids])=>id(key)&&Array.isArray(ids)&&ids.length===(v.triggerCounts?.[key]??0)&&ids.length<=20&&ids.every(i=>typeof i==='string'&&/^spawn-[1-9][0-9]{0,6}$/.test(i))&&(!c||expectedWaves?.includes(key)))||new Set(Object.values(v.spawned).flat()).size!==Object.values(v.spawned).flat().length)return false;
+  }else if(expectedWaves?.length)return false;
+  if(expectedWaves?.some(key=>(v.triggerCounts?.[key]??0)!==(v.spawned?.[key]?.length??0)))return false;
+  if(v.productionBaseline!==undefined){
+    if(!object(v.productionBaseline)||Object.keys(v.productionBaseline).length>32||!Object.entries(v.productionBaseline).every(([key,n])=>id(key)&&integer(n,0,100000)&&(!c||expectedWindows?.includes(key))))return false;
+  }else if(expectedWindows?.length)return false;
   return object(v.goals)&&Object.keys(v.goals).length<=32&&Object.entries(v.goals).every(([key,p])=>id(key)&&object(p)&&integer(p.value,0,100000)&&typeof p.complete==='boolean'&&(!c||!!c.scenario?.goals.some(g=>g.id===key)))&&
     counts(v.triggerCounts,20)&&counts(v.triggerLast,6000)&&rows<ScenarioBlock>(v.blocked,0,128,b=>integer(b.x,0,c?c.columns-1:127)&&integer(b.y,0,c?c.rows-1:127)&&integer(b.until,1,7200))&&
     rows<ScenarioState['notices'][number]>(v.notices,0,8,n=>typeof n.key==='string'&&n.key.length<=64&&label(n.label)&&integer(n.until,1,7200)&&['warning','info','success'].includes(n.style))&&(!c||!!c.scenario);
