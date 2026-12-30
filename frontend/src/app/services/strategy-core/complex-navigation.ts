@@ -9,7 +9,8 @@ const profileKey=(p:MovementProfile)=>p.kind+':'+(p.max_slope??1)+':'+(p.width??
 const status=(f:string|undefined,open:boolean|undefined,ready:boolean)=>!ready?1:f==='ramp'?2:f==='wall'?3:f==='gate'?open?5:4:f==='tower'?6:f==='bridge'?7:1;
 type TerrainState=Pick<StrategyState,'structures'|'tick'>&{terrainRuntime?:StrategyState['terrainRuntime'];scenario?:StrategyState['scenario']};
 interface Graph {profile:MovementProfile;key:string;groundOnly:boolean;pass:Uint8Array;edges:Uint8Array;versions:Int32Array;links:Map<number,number[]>}
-interface Field {distance:Uint16Array;goals:Set<number>}
+interface Corridor {id:number;axis:'x'|'y';low:number;high:number;sideLow:number;sideHigh:number}
+interface Field {distance:Uint16Array;goals:Set<number>;graph:Graph}
 interface TopologyStats {sectorsBuilt:number;fieldsBuilt:number;fieldsHit:number;invalidations:number}
 const topologyCache=new WeakMap<StrategyConfig,Topology>();
 const occupancyCache=new WeakMap<StrategyState,Occupancy>();
@@ -17,10 +18,10 @@ class Topology {
   readonly n:number;readonly sw:number;readonly sh:number;
   readonly staticBlocked:Uint8Array;readonly surface:Uint8Array;readonly height:Uint8Array;readonly tunnel:Uint8Array;
   readonly structure:Uint8Array;readonly blockedOverlay:Uint8Array;readonly originalSurface:Uint8Array;readonly originalHeight:Uint8Array;readonly originalTunnel:Uint8Array;
-  readonly versions:Int32Array;
+  readonly versions:Int32Array;readonly floodQueue:Int32Array;
   readonly stats:TopologyStats={sectorsBuilt:0,fieldsBuilt:0,fieldsHit:0,invalidations:0};
   private buildings=new Map<number,number>();private mutations=new Map<number,number>();private overlay=new Set<number>();
-  private graphs=new Map<string,Graph>();private fields=new Map<string,Field>();
+  private corridors:Corridor[]=[];private graphs=new Map<string,Graph>();private fields=new Map<string,Field>();
   owner:TerrainState|null=null;
   constructor(readonly c:StrategyConfig){
     this.n=c.columns*c.rows;this.sw=Math.ceil(c.columns/SECTOR);this.sh=Math.ceil(c.rows/SECTOR);
@@ -28,7 +29,7 @@ class Topology {
     for(const p of c.blocked)this.staticBlocked[this.index(p)]=1;
     for(const p of c.terrain?.tiles??[]){const i=this.index(p);this.surface[i]=p.surface==='water'?1:p.surface==='rock'?2:0;this.height[i]=p.height;this.tunnel[i]=p.tunnel?1:0;}
     this.originalSurface=this.surface.slice();this.originalHeight=this.height.slice();this.originalTunnel=this.tunnel.slice();
-    this.versions=new Int32Array(this.sw*this.sh);this.versions.fill(1);
+    this.floodQueue=new Int32Array(2*this.n);this.versions=new Int32Array(this.sw*this.sh);this.versions.fill(1);
   }
   index(p:NavCell):number{
     return p.x<0||p.y<0||p.x>=this.c.columns||p.y>=this.c.rows?-1:p.x+p.y*this.c.columns+ground(p)*this.n;
@@ -65,7 +66,44 @@ class Topology {
     for(const i of this.overlay)if(!overlay.has(i)){this.blockedOverlay[i]=0;this.touch(i,dirty);}
     for(const i of overlay)if(!this.overlay.has(i)){this.blockedOverlay[i]=1;this.touch(i,dirty);}
     this.overlay=overlay;
-    if(dirty.size){for(const i of dirty)this.versions[i]++;this.fields.clear();this.stats.invalidations++;}
+    if(dirty.size){for(const i of dirty)this.versions[i]++;this.corridors=this.findCorridors();this.stats.invalidations++;}
+  }
+
+  /** Group contiguous bridge decks and open gates into crossing corridors.
+   * A river bridge's orientation comes from opposing passable dry banks;
+   * for a gate the same axis is the direction between blocking walls. */
+  private findCorridors():Corridor[]{
+    const eligible=new Set<number>();for(const [i,code] of this.buildings)if(code===7||code===5)eligible.add(i);
+    const result:Corridor[]=[];
+    for(const start of eligible){
+      const queue=[start];eligible.delete(start);
+      for(let h=0;h<queue.length;h++){const p=this.cell(queue[h]);for(const [dx,dy] of DELTA){const j=this.index({x:p.x+dx,y:p.y+dy});if(this.structure[j]===this.structure[start]&&eligible.delete(j))queue.push(j);}}
+      const cells=queue.map(i=>this.cell(i)),x0=Math.min(...cells.map(p=>p.x)),x1=Math.max(...cells.map(p=>p.x)),y0=Math.min(...cells.map(p=>p.y)),y1=Math.max(...cells.map(p=>p.y));
+      if(x1-x0>12||y1-y0>12)continue;
+      const dry=(x:number,y:number)=>{const i=this.index({x,y});return i>=0&&this.surface[i]===0&&!this.staticBlocked[i]&&(!this.structure[i]||[2,5,7].includes(this.structure[i]));};
+      let horizontal=0,vertical=0;
+      for(let y=y0;y<=y1;y++)if(dry(x0-1,y)&&dry(x1+1,y))horizontal++;
+      for(let x=x0;x<=x1;x++)if(dry(x,y0-1)&&dry(x,y1+1))vertical++;
+      if(!horizontal&&!vertical||horizontal===vertical&&horizontal>0)continue;const axis=horizontal>vertical?'x':'y';
+      result.push({id:start,axis,low:axis==='x'?x0:y0,high:axis==='x'?x1:y1,sideLow:axis==='x'?y0:x0,sideHigh:axis==='x'?y1:x1});
+    }
+    return result.sort((a,b)=>a.id-b.id);
+  }
+  crossing(u:Troop,target:NavCell,profile:MovementProfile):Corridor|undefined{
+    if(profile.kind!=='land'||ground(u)!==0||ground(target)!==0)return undefined;
+    let best:Corridor|undefined,score=Infinity;
+    for(const q of this.corridors){const a=u[q.axis],b=target[q.axis],perp=q.axis==='x'?'y':'x',width=profile.width??1;
+      if(!(a<q.low&&b>q.high||a>q.high&&b<q.low))continue;
+      // A broken deck cannot be reserved for a footprint wider than the lane.
+      if(q.sideHigh-q.sideLow+1<width)continue;
+      const graph=this.graph(profile);let lane=false;
+      for(let b=q.sideLow;b<=q.sideHigh-width+1&&!lane;b++){let ok=true;
+        for(let a=q.low-width;a<=q.high+1;a++){const i=this.index(q.axis==='x'?{x:a,y:b}:{x:b,y:a});if(i<0||!graph.pass[i]){ok=false;break;}}
+        lane=ok;
+      }if(!lane)continue;
+      const d=(a<q.low?q.low-a:a-q.high)+Math.max(q.sideLow-u[perp],u[perp]-q.sideHigh,0);
+      if(d<score){score=d;best=q;}
+    }return best;
   }
   onePass(profile:MovementProfile,p:NavCell,overlay=true):boolean{
     const index=this.index(p);if(index<0)return false;const i=index%this.n,f=this.structure[i];if(overlay&&this.blockedOverlay[i])return false;
@@ -97,22 +135,35 @@ class Topology {
       }
       this.graphs.set(id,g);
     }
-    const dirty:number[]=[];for(let i=0;i<g.versions.length;i++)if(g.versions[i]!==this.versions[i])dirty.push(i);
+    const dirty:number[]=[];for(let i=0;i<g.versions.length;i++)if(g.versions[i]!==this.versions[i])dirty.push(i);if(!dirty.length)return g;
+    const changed=new Set<number>();
     const each=(sector:number,fn:(i:number)=>void)=>{
       const x0=sector%this.sw*SECTOR,y0=Math.floor(sector/this.sw)*SECTOR;
       for(let y=y0;y<Math.min(this.c.rows,y0+SECTOR);y++)for(let x=x0;x<Math.min(this.c.columns,x0+SECTOR);x++){
         const i=x+y*this.c.columns;fn(i);fn(i+this.n);}
     };
-    for(const sector of dirty)each(sector,i=>{g!.pass[i]=(!groundOnly||i<this.n)&&this.pass(profile,i)?1:0;});
+    for(const sector of dirty)each(sector,i=>{const next=(!groundOnly||i<this.n)&&this.pass(profile,i)?1:0;if(g!.pass[i]!==next)changed.add(i);g!.pass[i]=next;});
     for(const sector of dirty){each(sector,i=>{
-      if(!g!.pass[i]){g!.edges[i]=0;return;}
+      if(!g!.pass[i]){if(g!.edges[i])changed.add(i);g!.edges[i]=0;return;}
       const p=this.cell(i);let bits=0;for(let d=0;d<4;d++){
          const [dx,dy]=DELTA[d],j=this.index({x:p.x+dx,y:p.y+dy,level:p.level});
          if(j>=0&&g!.pass[j]&&this.slope(profile,i,j))bits|=1<<d;
       }
       if(profile.kind==='land'&&this.structure[i%this.n]===2&&g!.pass[(i+this.n)%(2*this.n)])bits|=16;
-      g!.edges[i]=bits;});
+      if(g!.edges[i]!==bits)changed.add(i);g!.edges[i]=bits;});
       g.versions[sector]=this.versions[sector];this.stats.sectorsBuilt++;
+    }
+    if(changed.size){
+      // A cached distance field is still exact iff all changed local Bellman
+      // equations remain satisfied. Invalidate only fields actually affected.
+      // Non-local links can change their far endpoint's edge equation too.
+      for(const i of [...changed])for(const j of g.links.get(i)??[])changed.add(j);
+      for(const [key,f] of this.fields){if(f.graph!==g)continue;let valid=true;
+        for(const i of changed){let expected=OUT;
+          if(g.pass[i]){if(f.goals.has(i))expected=0;else this.neighbors(g,i,j=>{if(f.distance[j]!==OUT)expected=Math.min(expected,f.distance[j]+1);});}
+          if(f.distance[i]!==expected){valid=false;break;}}
+        if(!valid)this.fields.delete(key);
+      }
     }
     return g;
   }
@@ -134,11 +185,17 @@ class Topology {
     const key=g.key+'|'+ids.join(',');let f=this.fields.get(key);
     if(f){this.fields.delete(key);this.fields.set(key,f);this.stats.fieldsHit++;return f;}
     const distance=new Uint16Array(2*this.n);distance.fill(OUT);
-    const q=new Int32Array(distance.length);let head=0,tail=0;for(const i of ids){q[tail++]=i;distance[i]=0;}
+    const q=this.floodQueue,edges=g.edges,w=this.c.columns,n=this.n,links=g.links;let head=0,tail=0;for(const i of ids){q[tail++]=i;distance[i]=0;}
     while(head<tail){
-      const i=q[head++];this.neighbors(g,i,j=>{if(distance[j]!==OUT)return;distance[j]=distance[i]+1;q[tail++]=j;});
+      const i=q[head++],bits=edges[i],d=distance[i]+1;
+      if(bits&1){const j=i-w;if(distance[j]===OUT){distance[j]=d;q[tail++]=j;}}
+      if(bits&2){const j=i+1;if(distance[j]===OUT){distance[j]=d;q[tail++]=j;}}
+      if(bits&4){const j=i+w;if(distance[j]===OUT){distance[j]=d;q[tail++]=j;}}
+      if(bits&8){const j=i-1;if(distance[j]===OUT){distance[j]=d;q[tail++]=j;}}
+      if(bits&16){const j=i<n?i+n:i-n;if(distance[j]===OUT){distance[j]=d;q[tail++]=j;}}
+      if(links.size)for(const j of links.get(i)??[])if(g.pass[j]&&distance[j]===OUT){distance[j]=d;q[tail++]=j;}
     }
-    f={distance,goals:new Set(ids)};this.fields.set(key,f);this.stats.fieldsBuilt++;
+    f={distance,goals:new Set(ids),graph:g};this.fields.set(key,f);this.stats.fieldsBuilt++;
     if(this.fields.size>MAX_FIELDS)this.fields.delete(this.fields.keys().next().value!);
     return f;
   }
@@ -292,3 +349,27 @@ export function complexYieldPoint(c:StrategyConfig,s:StrategyState,u:Troop,profi
   return best<0?null:t.cell(best);
 }
 export function navStagger(id:string):number{let hash=0;for(let i=0;i<id.length;i++)hash=(Math.imul(hash,33)+id.charCodeAt(i))>>>0;return hash%61;}
+
+/** Traffic reservations are pure functions of the stored tick and movement
+ * orders. The 320-tick alternating time windows are replayable without another
+ * mutable state field. Opposing units clear the approach rather than queue
+ * nose-to-nose against the other party. Units already on a deck always leave
+ * via their original order, never reverse on the crossing. */
+export function complexTrafficStep(c:StrategyConfig,s:StrategyState,u:Troop,profile:MovementProfile,target:NavCell):{step:NavCell|null}|null{
+  const t=topology(c,s),q=t.crossing(u,target,profile);if(!q)return null;
+  const a=u[q.axis],perp=q.axis==='x'?'y':'x',dir=target[q.axis]>a?1:-1;
+  const distance=dir===1?q.low-a:a-q.high;
+  if(distance<1||distance>18||Math.max(q.sideLow-u[perp],u[perp]-q.sideHigh,0)>24)return null;
+  // Only reserve a corridor when there are real conflicting approach orders.
+  const opposing=s.troops.some(v=>v.id!==u.id&&!v.embarkedOn&&v.hp>0&&ground(v)===0&&(c.terrain?.movement.find(p=>p.unit===v.type)?.kind??'land')==='land'&&
+    (dir===1?v[q.axis]>q.high&&(q.axis==='x'?v.targetX:v.targetY)<q.low:v[q.axis]<q.low&&(q.axis==='x'?v.targetX:v.targetY)>q.high)&&Math.max(q.sideLow-v[perp],v[perp]-q.sideHigh,0)<=24&&Math.abs(v[q.axis]-(dir===1?q.high:q.low))<=22);
+  if(!opposing)return null;
+  const favored=(Math.floor(s.tick/320)+(q.id%2))%2===0?1:-1;if(dir===favored)return null;
+  // A line of staging cells, not individual destinations; the reverse field
+  // is shared by the entire waiting convoy and physical occupancy still wins.
+  const boundary=dir===1?q.low-18:q.high+18;if(boundary<0||boundary>=(q.axis==='x'?c.columns:c.rows))return null;
+  if(distance>=18)return {step:null};
+  const targets:NavCell[]=[];
+  for(let b=Math.max(0,q.sideLow-24);b<=Math.min((perp==='x'?c.columns:c.rows)-1,q.sideHigh+24);b++)targets.push(q.axis==='x'?{x:boundary,y:b,level:0}:{x:b,y:boundary,level:0});
+  const route=complexRoute(c,s,profile,u,targets,true);return {step:route?.[0]??null};
+}

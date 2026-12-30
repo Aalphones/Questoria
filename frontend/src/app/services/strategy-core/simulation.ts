@@ -2,7 +2,7 @@ import {fireHits,weatherMoveTicks} from './scenario-hazards';
 import {collectDue} from './combat-primitives';
 import {validFactionSide,factionDefeat,isFactionConfig,initialFactions,readFactions,validPact,pact,advanceFactions,advanceFactionLocals,updateFactionSight,factionVisibleMap,partyResource,putPartyResource,type FactionConfig,type FactionState,type PactCommand} from './factions';
 import {clearLargeVision} from './large-vision';
-import {invalidateComplex,complexFriendlyPass,complexDistance,complexYieldPoint,navStagger} from './complex-navigation';
+import {invalidateComplex,complexFriendlyPass,complexDistance,complexYieldPoint,navStagger,complexTrafficStep} from './complex-navigation';
 import {advanceTacticalOrder, clearTacticsOnCommand, initialTactics, isTacticalCommand, isTacticsConfig, pruneTactics, readTactics, tacticsCommand, type TacticalCommand, type TacticsConfig, type TacticsState} from './tactics';
 import {validProjectileVisual,shotVisual,validShotVisual,type ProjectileVisual} from './projectile-visuals';
 import {civilianOccupied,constructionCommand,isConstructionConfig,rallyReachable,validConstructionRecord,validStructureConstruction,type ConstructionCommand} from './construction';
@@ -358,6 +358,8 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
           const desired={x:u.targetX,y:u.targetY,level:u.targetLevel??0};
           if(large){
             const profile=profileFor(c,u.type);
+            const traffic=complexTrafficStep(c,s,u,profile,desired);
+            if(traffic){delete u.navAside;delete u.navWait;if(traffic.step)terrainMove(u,traffic.step,c,s);u.moveReady=s.tick+effectiveMoveTicks(s,u,d.move_ticks);continue;}
             if(u.navAside&&s.tick>=u.navAside.until){delete u.navAside;delete u.navWait;}
             if(u.navAside){
               const aside=u.navAside,route=movementRoute(c,s,u,aside,true);
