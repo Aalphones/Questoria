@@ -102,3 +102,5 @@ footer button {touch-action:manipulation;}
 }
 
 .panel--paused .action-feedback,.panel--paused .particle{animation-play-state:paused;}
+
+.task-hud{padding-right:calc(max(.45rem,env(safe-area-inset-right)) + 48px);}.task-label{padding:.45rem .7rem;}.scene-options{position:absolute;right:max(.25rem,env(safe-area-inset-right));top:.2rem;z-index:45;pointer-events:auto;}

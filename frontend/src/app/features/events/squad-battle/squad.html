@@ -61,8 +61,14 @@
  } @else if(displayBattle();as b){
   <div class="battle-top" aria-label="Kampfsteuerung">
    <span class="wave-counter" [attr.aria-label]="'Welle '+(b.wave+1)+' von '+config().waves.length">◈ {{b.wave+1}} / {{config().waves.length}}</span>
-   <div class="battle-controls"><button (click)="toggleAuto()" [attr.aria-pressed]="session()?.auto" class="auto-switch" aria-label="Spezialfähigkeiten automatisch auslösen" title="Spezialfähigkeiten automatisch auslösen">⚡ AUTO @if(session()?.auto){<span>✓</span>}</button>
-    <button (click)="toggleFast()" [attr.aria-pressed]="fast()" aria-label="Kampfgeschwindigkeit" title="Kampfgeschwindigkeit">{{fast()?'2×':'1×'}}</button></div>
+   <details #squadMenu class="qst-mechanic-options squad-options" (toggle)="optionsOpen.set(squadMenu.open)" (keydown.escape)="squadMenu.open=false">
+    <summary aria-label="Optionen">⚙</summary>
+    <div class="qst-mechanic-options__panel">
+      <button (click)="toggleAuto()" [attr.aria-pressed]="session()?.auto">{{session()?.auto?'Spezialfähigkeiten automatisch ✓':'Spezialfähigkeiten manuell'}}</button>
+      <button (click)="toggleFast()" [attr.aria-pressed]="fast()">Tempo {{fast()?'2×':'1×'}}</button>
+      <button (click)="squadMenu.open=false">Fertig</button>
+    </div>
+   </details>
   </div>
   <div class="field" [class.animating]="!!motion()" [class.paused]="pauseOpen()" [class.reduced]="reduced()" [style.background-image]="background()">
    <div class="fx-layer" aria-hidden="true">@for(fx of flights();track fx.key){<span class="flight" [class]="fx.kind" [style.left.px]="fx.x" [style.top.px]="fx.y" [style.width.px]="fx.length" [style.transform]="'rotate('+fx.angle+'deg)'"><i></i><b></b></span>}</div>

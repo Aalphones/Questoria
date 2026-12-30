@@ -9,7 +9,7 @@
   }@else{
     <b>{{activeTrack()?.label}}</b>
     @if(confirmAbandon()){<button (click)="confirmAbandon.set(false)">Bleiben</button>}
-    <button (click)="abandon()" [disabled]="loading()">{{confirmAbandon()?'Ohne Lohn beenden':'Abbrechen'}}</button>
+    <button (click)="abandon()" aria-label="Bergfahrt abbrechen" [disabled]="loading()">{{confirmAbandon()?'Ohne Lohn beenden':'×'}}</button>
   }
  </nav>
  @if(activeTrack();as track){

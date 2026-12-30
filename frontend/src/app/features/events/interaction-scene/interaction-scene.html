@@ -1,14 +1,27 @@
 <section class="panel" [class.panel--paused]="presentationPaused()" [style.--scene-bg]="'url(' + url(scene().background) + ')'">
     <header class="task-hud">
       @if (action(); as active) {
-        <button type="button" class="task-label" (click)="promptOpen.set(!promptOpen())" [attr.aria-expanded]="promptOpen()" [attr.aria-label]="active.prompt">{{ active.label }} <span aria-hidden="true">ⓘ</span></button>
-        <button type="button" (click)="replay()" aria-label="Aufgabe vorlesen">🔊</button>
+        <strong class="task-label">{{active.label}}</strong>
       } @else {
         <strong>{{ complete() ? 'Geschafft!' : 'Nächster Ort' }}</strong>
       }
       <span class="step-lamps" role="status" [attr.aria-label]="completedCount()+' von '+requiredCount()+' erledigt'">
         @for (step of config().actions; track step.id) { @if (!step.optional) { <i [class.done]="state().completed.includes(step.id)"></i> } }
       </span>
+      <details #sceneMenu class="qst-mechanic-options scene-options" (keydown.escape)="sceneMenu.open=false">
+        <summary aria-label="Optionen">⚙</summary>
+        <div class="qst-mechanic-options__panel">
+          @if(action();as active){
+            <p>{{active.prompt}}</p>
+            <button type="button" (click)="replay()">🔊 Vorlesen</button>
+            <button type="button" (click)="alternative(active)" [disabled]="active.tool !== currentTool().id">☝ Werkzeug schrittweise anwenden</button>
+            <button type="button" (click)="hint.set(!hint());sceneMenu.open=false" [attr.aria-pressed]="hint()">? Ziel zeigen</button>
+          }
+          <button type="button" (click)="undo();sceneMenu.open=false" [disabled]="!canUndo()">↶ Zurücknehmen</button>
+          @if(!complete() && config().allow_skip){<button type="button" (click)="end(true)">⏭ Überspringen</button>}
+          <button type="button" (click)="sceneMenu.open=false">Fertig</button>
+        </div>
+      </details>
     </header>
 
   <div class="stage-view" #stageView [style.--scene-bg]="'url(' + url(scene().background) + ')'">
@@ -71,7 +84,6 @@
     }
   </div>
 
-    @if (promptOpen() && action(); as active) { <p class="prompt-card">{{ active.prompt }}</p> }
     @if (notice()) { <p class="scene-notice" role="status">{{ notice() }}</p> }
   </div>
   <div class="dock">
@@ -112,14 +124,8 @@
     </div>
   }
   <footer>
-    @if (action(); as active) {
-      <progress [value]="progress(active)" max="100" [attr.aria-label]="active.label"></progress>
-      <button type="button" (click)="alternative(active)" [disabled]="active.tool !== currentTool().id" aria-label="Werkzeug schrittweise per Tippen anwenden" title="Schrittweise antippen">☝</button>
-      <button type="button" (click)="hint.set(!hint())" [attr.aria-pressed]="hint()" aria-label="Ziel zeigen" title="Ziel zeigen">?</button>
-    }
-    <button type="button" (click)="undo()" [disabled]="!canUndo()" aria-label="Zurücknehmen">↶</button>
-    @if (config().mode === 'free') { <button type="button" (click)="end()">Fertig</button> }
-    @if (!complete() && config().allow_skip) { <button type="button" (click)="end(true)" aria-label="Überspringen">⏭</button> }
+    @if(action();as active){<progress [value]="progress(active)" max="100" [attr.aria-label]="active.label"></progress>}
+    @if(config().mode==='free'){<button type="button" (click)="end()">Fertig</button>}
   </footer>
   </div>
 </div>

@@ -35,6 +35,7 @@ export class SquadBattle {
  protected readonly message=signal('');
  protected readonly submitting=signal(false);
  protected readonly fast=signal(false);
+ protected readonly optionsOpen=signal(false);
  protected readonly preparing=signal(false);
  private readonly hidden=signal(false);
  protected readonly motion=signal<{before:Battle;action:CombatAction}|null>(null);
@@ -83,12 +84,12 @@ export class SquadBattle {
   });});
   effect(onCleanup=>{
    const b=this.battle(),s=this.session(),u=this.current();
-   if(this.pause.isOpen()||this.hidden()||this.preparing()||this.motion()||b?.status!=='playing'||!s||!u)return;
-   const timer=setTimeout(()=>{if(!this.pause.isOpen()&&!this.document.hidden&&this.battle()===b){const latest=this.session();const m=autoBattleMove(b,!!latest?.auto,latest?.queued??[]);if(m)this.move(m);}},this.fast()?80:210);
+   if(this.pause.isOpen()||this.optionsOpen()||this.hidden()||this.preparing()||this.motion()||b?.status!=='playing'||!s||!u)return;
+   const timer=setTimeout(()=>{if(!this.pause.isOpen()&&!this.optionsOpen()&&!this.document.hidden&&this.battle()===b){const latest=this.session();const m=autoBattleMove(b,!!latest?.auto,latest?.queued??[]);if(m)this.move(m);}},this.fast()?80:210);
    onCleanup(()=>clearTimeout(timer));
   });
   effect(onCleanup=>{
-   if(!this.motion()||this.pause.isOpen()||this.hidden())return;
+   if(!this.motion()||this.pause.isOpen()||this.optionsOpen()||this.hidden())return;
    const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
    const frame=this.motion()!;const hit=setTimeout(()=>{if(!this.landed()){this.landed.set(true);this.sound.play(frame.action.effect==='heal'||frame.action.effect==='shield'?'collect':'tap');}},untracked(this.landed)?0:reduced?0:this.fast()?140:340);
    const timer=setTimeout(()=>{this.motion.set(null);this.flights.set([]);this.landed.set(false);},reduced?100:this.fast()?380:780);
@@ -130,7 +131,7 @@ export class SquadBattle {
  protected rosterHeroes(){const p=this.prep();return (p?.roster.team??[]).flatMap(id=>this.config().heroes.filter(h=>h.id===id));}
  protected specialReady(u:Unit){const b=this.battle();return !!b&&u.hp>0&&readySpecial(b,u);}
  protected queued(u:Unit){return this.session()?.queued?.includes(u.key)??false;}
- protected special(u:Unit){const s=this.session();if(!s||s.auto||!this.specialReady(u)||u.side!=='hero'||!s.team.includes(u.hero.id))return;const q=s.queued??[];pulseHaptic(18,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);this.save({...s,queued:q.includes(u.key)?q.filter(k=>k!==u.key):[...q,u.key]});}
+ protected special(u:Unit){const s=this.session();if(this.optionsOpen()||!s||s.auto||!this.specialReady(u)||u.side!=='hero'||!s.team.includes(u.hero.id))return;const q=s.queued??[];pulseHaptic(18,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);this.save({...s,queued:q.includes(u.key)?q.filter(k=>k!==u.key):[...q,u.key]});}
  protected toggleAuto(){const s=this.session();if(s)this.save({...s,auto:!s.auto});}
  protected description(a:Ability){return abilityDescription(a);}
  protected itemName(id?:string,group='items'){const c=this.context();return id?(this.content.rulesFor(c.world_id,c.release_id)?.labels?.[group]?.[id]?.name??(group==='items'?'Fragment':'Rohstoff')):'';}
@@ -139,13 +140,13 @@ export class SquadBattle {
  protected role(h:Hero){return ({tank:'Schutz',attacker:'Angriff',healer:'Heilung',support:'Unterstützung',controller:'Störung'})[h.role];}
  protected effectLabel(a:Ability){return ({damage:'Schaden',heal:'Heilung',shield:'Schild',poison:'Gift',weakness:'Schwäche',cleanse:'Reinigen',drain:'Energie stehlen',taunt:'Schutzruf',expose:'Entblößen',regenerate:'Regeneration'})[a.effect];}
  protected actionLabel(a:CombatAction){return ({damage:'Angriff',heal:'Heilung',shield:'Schild',poison:'Gift',weakness:'Schwäche',cleanse:'Reinigung',drain:'Energie entzogen',taunt:'Schutzruf',expose:'Entblößt',regenerate:'Regeneration'})[a.effect];}
- protected pauseOpen(){return this.pause.isOpen();}
+ protected pauseOpen(){return this.pause.isOpen()||this.optionsOpen();}
  protected heroName(id:string){return this.config().heroes.find(h=>h.id===id)?.name??id;}
  protected background(){const id=this.config().background;return id?'url("'+this.content.assetUrl(this.context(),id)+'")':null;}
  protected actionSource(u:Unit){return this.motion()?.action.actor===u.key;}
  protected impact(u:Unit):CombatImpact|undefined{return this.landed()?this.motion()?.action.impacts.find(v=>v.key===u.key):undefined;}
  protected toggleFast(){this.fast.update(v=>!v);}
- private move(m:Move){const b=this.battle(),s=this.session();if(this.pause.isOpen()||this.motion()||!b||!s)return;
+ private move(m:Move){const b=this.battle(),s=this.session();if(this.pause.isOpen()||this.optionsOpen()||this.motion()||!b||!s)return;
   const next=play(this.config(),b,m);if(!next)return;
   if(next.action){this.landed.set(false);this.flights.set(this.makeFlights(b,next.action,m));this.motion.set({before:b,action:next.action});}
   this.save({...s,moves:[...s.moves,m],queued:(s.queued??[]).filter(k=>k!==next.action?.actor)});

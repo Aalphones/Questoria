@@ -34,10 +34,8 @@ button:active {transform:translateY(2px);box-shadow:none;}button:focus-visible {
   .actions button{font-size:.73rem;padding:.32rem .15rem;overflow-wrap:anywhere;}
 }
 
-.touch-toggle{position:absolute;inset:auto auto max(.5rem,env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);min-width:44px;min-height:44px;padding:.2rem;z-index:2;background:#16323def;color:#fff4d4;box-shadow:none;}
-.touch-toggle[aria-pressed=true]{background:#f4bd69;color:#17363d;}
-.touch-toggle:active{transform:translate(-50%,2px);}
-@media(max-width:650px){.touch-toggle{inset:auto max(.35rem,env(safe-area-inset-right)) max(7.5rem,calc(env(safe-area-inset-bottom) + 7rem)) auto;transform:none;}.touch-toggle:active{transform:translateY(2px);}}
-
-.runner-help{font-size:.82rem;margin:.15rem;}.runner-help summary{cursor:pointer;min-height:44px;display:grid;place-items:center;}.runner-help p{margin:0;}.runner-help[open]{background:#10232bad;border-radius:.5rem;}
 @media(max-height:430px){.overlay h3{font-size:1.05rem;margin:.15rem;}.overlay p{margin:.15rem;}.runner-help summary{min-height:44px;}.overlay button{margin:.15rem;}}
+
+.runner-options{position:absolute;top:max(.35rem,env(safe-area-inset-top));right:max(.35rem,env(safe-area-inset-right));z-index:6;}
+.runner:has(.runner-options) header{right:calc(max(.35rem,env(safe-area-inset-right)) + 48px);}
+.runner-options p{font-size:.85rem;margin:.25rem 0;}

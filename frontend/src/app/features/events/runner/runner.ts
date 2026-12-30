@@ -39,6 +39,8 @@ export class Runner {
   readonly context = input.required<EventContext>();
   private readonly saved = signal<DataObject | null>(null);
   protected readonly active = signal(false);
+  protected readonly optionsOpen=signal(false);
+  private resumeAfterOptions=false;
   protected readonly state = signal<RunnerState | null>(null);
   protected readonly feedback = signal('');
   protected readonly currentModule=computed(()=>{const s=this.state();return s?activeModule(this.config(),s):undefined;});
@@ -125,8 +127,13 @@ export class Runner {
     if(command){this.move(command);if(event.pointerType!=='mouse')pulseHaptic();}
   }
   protected cancelPointer(event:PointerEvent):void{this.pointers.cancel(event.pointerId)}
+  protected optionsChanged(open:boolean):void {
+    this.optionsOpen.set(open);
+    if(open){this.resumeAfterOptions=this.active();this.freeze();}
+    else if(this.resumeAfterOptions){this.resumeAfterOptions=false;if(!document.hidden&&!this.stagePause.isOpen())this.start();}
+  }
   protected start(): void {
-    if (this.stagePause.isOpen() || this.state()?.result !== 'running') return;
+    if (this.optionsOpen() || this.stagePause.isOpen() || this.state()?.result !== 'running') return;
     this.clearFeedback();
     this.commands = []; this.pointers.clear(); this.previous=this.state(); this.lastFrame = 0; this.accum = 0;
     this.active.set(true);
@@ -135,9 +142,9 @@ export class Runner {
     if (!this.active()) return;
     this.active.set(false); this.clearFeedback(); this.commands = []; this.pointers.clear(); this.accum = 0; this.lastFrame = 0; this.save();
   }
-  protected visibility(): void { if (document.hidden) this.freeze(); }
+  protected visibility(): void { if (document.hidden) {this.resumeAfterOptions=false;this.freeze();} }
   protected retry(): void {
-    if (this.submitted) return;
+    if (this.submitted||this.optionsOpen()) return;
     const initial=startRunner(this.config());this.active.set(false); this.state.set(initial);this.previous=initial;this.motion.reset(initial);this.paintedAt=0;
     this.commands = []; this.clearFeedback(); this.save();
   }

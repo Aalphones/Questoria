@@ -7,7 +7,7 @@
     <nav><a routerLink="/">‹ Galaxie</a>@if(hasCity()&&!faithfulActive()&&!strategyActive()){<a [routerLink]="['/stadt',themeId()]">Stadt</a>}
       @if(faithfulActive() || strategyActive() || (rally() && !starting() && match()?.phase==='active')){<div class="game-exit">
         @if(confirmAbandon()){<button (click)="confirmAbandon.set(false)">Bleiben</button>}
-        <button [disabled]="busy() || cardAnimating()" (click)="abandon()">{{confirmAbandon()?'Jetzt abbrechen':'Abbrechen'}}</button>
+        <button aria-label="Partie abbrechen" [disabled]="busy() || cardAnimating()" (click)="abandon()">{{confirmAbandon()?'Jetzt abbrechen':'×'}}</button>
       </div>}
     </nav>
     <header [class.rally-meta]="rally()">
@@ -19,19 +19,30 @@
     </header>
     @if(world()?.releaseNotice; as notice){<p role="status">{{notice}}</p>}
     @if(error()){<p role="alert">{{error()}}</p>}
-    @if(config()?.cosmetics?.length){
-      <details class="cosmetics"><summary>Deine Ausrüstung (nur Optik)</summary>
+    @if(strategy()&&!strategyActive()&&config()?.cosmetics?.length){
+      <details class="cosmetics qst-mechanic-options lobby-options"><summary aria-label="Optionen">⚙</summary><div class="qst-mechanic-options__panel"><strong>Deine Ausrüstung (nur Optik)</strong>
         @for(c of config()?.cosmetics;track c.id){
           <button [disabled]="busy() || !owned(c.unlock_item_id)" [class.equipped]="equipped()?.id===c.id" (click)="equip(c.id)">
             @if(c.sprite){<img [src]="asset(c.sprite)" alt="">}
             {{c.label}} @if(!owned(c.unlock_item_id)){· Noch gesperrt}
           </button>
         }
-      </details>
+      </div></details>
     }
     @if(duel();as game){
       @if(context();as ctx){
-        <qst-card-duel [config]="game" [context]="ctx" [externalReplay]="replay()" [busy]="busy()" (deckStarted)="start($event)" (movePlayed)="move($event)" (animationChanged)="cardAnimating.set($event)" />
+        <qst-card-duel [config]="game" [context]="ctx" [externalReplay]="replay()" [busy]="busy()" (deckStarted)="start($event)" (movePlayed)="move($event)" (animationChanged)="cardAnimating.set($event)">
+          @if(config()?.cosmetics?.length){
+            <div class="cosmetic-choices" duel-options>
+              <strong>Deine Ausrüstung (nur Optik)</strong>
+              @for(c of config()?.cosmetics;track c.id){
+                <button [disabled]="busy() || !owned(c.unlock_item_id)" [class.equipped]="equipped()?.id===c.id" (click)="equip(c.id)">
+                  @if(c.sprite){<img [src]="asset(c.sprite)" alt="">}{{c.label}} @if(!owned(c.unlock_item_id)){· Noch gesperrt}
+                </button>
+              }
+            </div>
+          }
+        </qst-card-duel>
       }
     }
     @if(strategy();as game){
@@ -43,7 +54,18 @@
     }
     @if(rally();as game){
       @if(context();as ctx){
-        <qst-micro-rally [config]="game" [context]="ctx" [externalState]="replay()" [busy]="busy()" (raceStarted)="raceStart($event)" (raceAdvanced)="raceAdvance($event)" (restartRequested)="again()" />
+        <qst-micro-rally [config]="game" [context]="ctx" [externalState]="replay()" [busy]="busy()" (raceStarted)="raceStart($event)" (raceAdvanced)="raceAdvance($event)" (restartRequested)="again()">
+          @if(config()?.cosmetics?.length){
+            <div class="cosmetic-choices" rally-options>
+              <strong>Deine Ausrüstung (nur Optik)</strong>
+              @for(c of config()?.cosmetics;track c.id){
+                <button [disabled]="busy() || !owned(c.unlock_item_id)" [class.equipped]="equipped()?.id===c.id" (click)="equip(c.id)">
+                  @if(c.sprite){<img [src]="asset(c.sprite)" alt="">}{{c.label}} @if(!owned(c.unlock_item_id)){· Noch gesperrt}
+                </button>
+              }
+            </div>
+          }
+        </qst-micro-rally>
       }
     }
     @if(!starting() && match()?.phase==='finished' && !cardAnimating()){

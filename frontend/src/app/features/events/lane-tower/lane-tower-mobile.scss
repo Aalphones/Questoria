@@ -38,6 +38,6 @@
   .tower{grid-template-rows:40px minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);gap:.2rem;padding:.2rem}
   .tower-hud{min-height:40px}.tower-dock{padding:.2rem;gap:.2rem}
   .defender-card{flex-basis:clamp(48px,10vw,76px);min-width:44px;height:clamp(44px,14dvh,58px);padding:.1rem}.card-icon{width:16px;height:16px;font-size:.7rem}.cost{font-size:.65rem}.dock-bar button{height:44px}
-  .supply{height:40px}.gear{min-height:40px}.wave-time{font-size:.85rem}
+  .supply{height:40px}.gear{min-height:44px}.wave-time{font-size:.85rem}
 }
 @media(prefers-reduced-motion:reduce){.projectile,.enemy,.unit-health i{transition:none!important}.enemy.is-walking img,.enemy.is-walking .enemy-glyph,.warning-marker,.battle-fx{animation:none!important}.income-fly{animation:none;opacity:.65}}

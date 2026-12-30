@@ -1,9 +1,5 @@
 <section class="dress-stage" [style.--ratio]="config().ratio ?? .65" [style.background-image]="config().background ? 'url('+url(config().background ?? '')+')' : null">
   <header>
-    @if (config().question) {
-      <button type="button" class="info" [attr.aria-expanded]="hint()" (click)="hint.set(!hint())" aria-label="Aufgabe anzeigen">ⓘ</button>
-      <button type="button" (click)="speak()" aria-label="Aufgabe vorlesen">🔊</button>
-    }
     @if (config().goal) {
       <div class="goal" role="group" aria-label="Gesuchtes Outfit">
         @for (item of goals(); track item.id) {
@@ -12,7 +8,14 @@
         @for (slot of goalSlots(); track slot.id) { <span [class.complete]="filled(slot.id)">{{ slot.label }} {{ filled(slot.id)?'✓':'○' }}</span> }
       </div>
     }
-    <button type="button" (click)="reset()" aria-label="Outfit zurücksetzen">↶</button>
+    <details #dressMenu class="qst-mechanic-options dress-options" (keydown.escape)="dressMenu.open=false">
+      <summary aria-label="Optionen">⚙</summary>
+      <div class="qst-mechanic-options__panel">
+        @if(config().question){<p>{{config().question}}</p><button type="button" (click)="speak()">🔊 Vorlesen</button>}
+        <button type="button" (click)="reset();dressMenu.open=false">↶ Outfit zurücksetzen</button>
+        <button type="button" (click)="dressMenu.open=false">Fertig</button>
+      </div>
+    </details>
     @if (!config().goal) { <button type="button" class="finish" (click)="end()" [disabled]="!canFinish()">Fertig ✓</button> }
   </header>
   <div class="studio">
@@ -33,7 +36,7 @@
           }
         }
       </div>
-      @if (hint() && config().question) { <p class="instruction">{{ config().question }}</p> }
+
     </div>
     <aside class="wardrobe">
       <nav class="categories" aria-label="Kleidungskategorien">

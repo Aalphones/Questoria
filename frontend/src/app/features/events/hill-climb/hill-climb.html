@@ -6,15 +6,26 @@
       @if(!endless()){<div class="distance-track" role="progressbar" [attr.aria-valuemin]="0" [attr.aria-valuemax]="config().goal" [attr.aria-valuenow]="distance()" aria-label="Streckenfortschritt"><i [style.width.%]="percent()"></i></div>}
       <span class="meter" [attr.aria-label]="garage().coins+' Münzen'"><span class="coin" aria-hidden="true">●</span> {{ garage().coins }}</span>
     </div>
+    <details #hillMenu class="qst-mechanic-options hill-options" (toggle)="optionsChanged(hillMenu.open)" (keydown.escape)="hillMenu.open=false">
+      <summary aria-label="Optionen">⚙</summary>
+      <div class="qst-mechanic-options__panel">
+        <button type="button" [attr.aria-pressed]="autoGas()" (click)="toggleAuto()">{{autoGas()?'Auto-Gas an':'Auto-Gas aus'}}</button>
+        <button type="button" [attr.aria-pressed]="inputMode.touchOverride()" (click)="toggleTouch()">{{inputMode.touchOverride()?'Automatische Eingabewahl':'Bildschirmtasten immer zeigen'}}</button>
+        <p class="hill-help" aria-label="Steuerung">
+
+            @if(inputMode.mode()==='gamepad'){<span>RT/A · {{gasLabel()}}</span><span>LT · ▰</span>@if(garage().nitro>0){<span>B · ⚡</span>}}
+            @else if(inputMode.mode()==='keyboard'){<span>↑ · {{gasLabel()}}</span><span>↓ · ▰</span>@if(garage().nitro>0){<span>␣ · ⚡</span>}}
+            @else{<span>Pedale gedrückt halten. Bei Bedarf Auto-Gas wählen.</span>}
+                  </p>
+        <button type="button" (click)="hillMenu.open=false">Fertig</button>
+      </div>
+    </details>
+    @if(s.phase==='driving'&&externalSession()!==null){<button class="hill-pause" type="button" (click)="pause()" aria-label="Pause">Ⅱ</button>}
     @if(s.phase==='driving'){
-      @if(paused()&&!fault()){
+      @if(paused()&&!fault()&&!optionsOpen()){
         <button class="resume" type="button" (click)="resume()" aria-label="Weiterfahren">▶</button>
       }
       @if(!paused()&&!fault()){
-        <div class="drive-options">
-          @if(!inputMode.showTouchControls()){<button type="button" (click)="toggleTouch()" aria-label="Touch-Steuerung einblenden" title="Touch-Steuerung">☝</button>}
-          @if(externalSession()!==null){<button type="button" (click)="pause()" aria-label="Pause">Ⅱ</button>}
-        </div>
         @if(inputMode.showTouchControls()){
           <div class="pedals">
             <div class="drive-pedals">
@@ -42,16 +53,11 @@
                 }
               </button>
           </div>
-        }@else{
-          <div class="key-hints" aria-label="Steuerung">
-            @if(inputMode.mode()==='gamepad'){<span>RT/A · {{gasLabel()}}</span><span>LT · ▰</span>@if(garage().nitro>0){<span>B · ⚡</span>}}
-            @else{<span>↑ · {{gasLabel()}}</span><span>↓ · ▰</span>@if(garage().nitro>0){<span>␣ · ⚡</span>}}
-          </div>
         }
       }
     }@else{
       <div class="garage-panel">
-        <div class="garage-controls"><button type="button" [attr.aria-pressed]="autoGas()" (click)="toggleAuto()" title="Automatisch beschleunigen" aria-label="Automatisch beschleunigen">▶▶</button></div>
+
         <div class="garage-heading">
           @switch(s.phase){
             @case('won'){<span class="result-icon" aria-hidden="true">🏁</span><strong>{{ distance() }} m · {{ s.earned }} <span class="coin">●</span></strong>}

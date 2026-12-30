@@ -40,6 +40,8 @@ export class HillClimb {
   protected readonly state=signal<HillState|null>(null);
   private readonly saved=signal('');
   protected readonly paused=signal(false);
+  protected readonly optionsOpen=signal(false);
+  private resumeAfterOptions=false;
   protected readonly autoGas=signal(false);
   protected readonly busy=signal(false);
   protected readonly fault=signal(false);
@@ -115,7 +117,13 @@ export class HillClimb {
     const next=applyHillAction(this.config(),this.wallet,this.core,action);if(!next)return false;
     this.actions.push(action);this.core=next.state;this.wallet=next.garage;this.publish();this.checkpoint();return true;
   }
+  protected optionsChanged(open:boolean):void{
+    this.optionsOpen.set(open);
+    if(open){this.resumeAfterOptions=this.core?.phase==='driving'&&!this.paused();this.pause();}
+    else if(this.resumeAfterOptions){this.resumeAfterOptions=false;if(!document.hidden&&!this.stage?.isOpen())this.resume();}
+  }
   protected start():void{
+    if(this.optionsOpen())return;
     if(this.core?.phase==='driving'){this.resume();return;}
     if(this.driveTicks>=HILL_MAX_DRIVE_TICKS-600){this.fault.set(true);return;}
     const action=this.core?.phase==='ready'?'start':this.core?.phase==='crashed'&&!this.endless()?'retry':null;
@@ -157,8 +165,8 @@ export class HillClimb {
     this.audio.stop();this.audio.pauseMusic();this.clearControls();if(this.core?.phase==='driving'){this.paused.set(true);this.checkpoint();}
     this.last=0;this.accumulator=0;
   }
-  protected resume():void{if(this.core?.phase==='driving'&&!this.stage?.isOpen()&&!this.busy()){this.paused.set(false);this.last=0;this.accumulator=0;}}
-  protected visibility():void{if(document.hidden)this.pause();}
+  protected resume():void{if(!this.optionsOpen()&&this.core?.phase==='driving'&&!this.stage?.isOpen()&&!this.busy()){this.paused.set(false);this.last=0;this.accumulator=0;}}
+  protected visibility():void{if(document.hidden){this.resumeAfterOptions=false;this.pause();}}
   private inputFor():HillInput{
     const pad=this.inputMode.gamepad(),pressed=(i:number)=>!!pad?.buttons[i]?.pressed;
     const key=(...codes:string[])=>codes.some(c=>this.keys.has(c));
@@ -168,7 +176,7 @@ export class HillClimb {
   }
   private loop=(time:number):void=>{
     const pad=this.inputMode.gamepad(),action=!!pad?.buttons[0]?.pressed;
-    if(action&&!this.gamepadAction&&!this.busy()&&!this.stage?.isOpen()){
+    if(action&&!this.optionsOpen()&&!this.gamepadAction&&!this.busy()&&!this.stage?.isOpen()){
       if(this.core?.phase==='ready'||this.paused())this.start();
       else if(this.core?.phase==='crashed'||this.core?.phase==='won'){
         // Gamepad primary advances only on a fresh press after a result.

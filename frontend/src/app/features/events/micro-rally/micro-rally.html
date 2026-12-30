@@ -146,6 +146,7 @@
         <button type="button" (click)="inputMode.toggleTouchControls()">{{inputMode.touchOverride()?'Automatische Eingabewahl':'Touch-Steuerung immer zeigen'}}</button>
         <label><input type="checkbox" [checked]="haptics()" (change)="toggleHaptics()"> Vibration / Controller-Feedback</label>
         <label><input type="checkbox" [checked]="reduced()" (change)="reduced.set(!reduced())"> Weniger Bewegung</label>
+        <ng-content select="[rally-options]" />
         <button class="primary" type="button" (click)="closeSettings()">Fertig</button>
       </div>
     </section>

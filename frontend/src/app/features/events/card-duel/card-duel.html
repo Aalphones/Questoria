@@ -1,10 +1,11 @@
 <section class="duel visual-duel" [class.faithful]="faithful()" [attr.data-profile]="profile()" [class.in-play]="state().phase!=='deck'" [class.card-dragging]="!!dragGhost()" [class.matching]="isMatching()" [style.--duel-rows]="config().rows.length">
   <div class="duel-content" [attr.inert]="helpOpen()||inspectOpen()?'':null">
   <header class="duel-head">
-    <div><h2>{{ config().title }}</h2></div><button class="help-icon" type="button" aria-label="Spielregeln" [attr.aria-expanded]="helpOpen()" (click)="toggleHelp()">?</button>
+    <div><h2>{{ config().title }}</h2></div>
     @if(state().phase!=='deck'){
       <div class="turn" [class.opponent]="state().turn===1" role="status">{{state().phase==='over'?'Partie beendet':state().turn===1?'Gegner spielt …':'Dein Zug'}}</div>
     }
+<button class="help-icon" type="button" aria-label="Optionen und Spielregeln" [attr.aria-expanded]="helpOpen()" (click)="toggleHelp()">⚙</button>
   </header>
   @if(state().phase==='deck'){
     <div class="setup">
@@ -226,6 +227,7 @@
     <div class="card-overlay" role="dialog" aria-modal="true" aria-label="Spielregeln" (keydown.escape)="helpOpen.set(false)">
       <div class="card-inspector"><button class="close-inspector" type="button" (click)="helpOpen.set(false)" aria-label="Schließen">×</button><h3>{{purpose()}}</h3>
         @for(hint of instructions();track $index){<p><b>{{quickGuide()[$index][0]}}</b> {{hint}}</p>}
+        <ng-content select="[duel-options]" />
       </div>
     </div>
   }

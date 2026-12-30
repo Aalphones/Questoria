@@ -46,3 +46,5 @@ button:disabled {opacity:.55;}
 
 .clothes-shell{display:flex;flex-direction:column;min-height:0;min-width:0;gap:.2rem;}.clothes-shell .clothes{flex:1;}.rail-scroll{flex:none;padding:0;}
 @media(orientation:portrait),(max-width:680px){.clothes-shell{flex-direction:row;align-items:center;}.clothes-shell .clothes{min-width:0;}}
+
+.dress-stage header{position:relative;min-height:44px;padding-inline-end:calc(env(safe-area-inset-right) + 48px);}.dress-options{position:absolute;right:env(safe-area-inset-right);top:0;z-index:130;}

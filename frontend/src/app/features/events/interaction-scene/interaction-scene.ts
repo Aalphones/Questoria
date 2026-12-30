@@ -96,7 +96,6 @@ export class InteractionScene {
   private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
   private readonly stageView = viewChild.required<ElementRef<HTMLElement>>('stageView');
   private readonly size=signal({width:1,height:1});
-  protected readonly promptOpen=signal(false);
   protected readonly layout=computed(()=>{
     const {width,height}=this.size(), scene=this.scene();
     const zones=this.config().actions.filter(a=>a.scene===scene.id).map(a=>a.zone);
@@ -134,7 +133,6 @@ export class InteractionScene {
       }
       if (!action || action.id === this.lastPrompt || this.finished) return;
       this.lastPrompt = action.id;
-      this.promptOpen.set(false);
       if (this.narration.mode() === 'listen') this.narration.speak(action.prompt, this.audio(action.audio_path));
     });
     afterNextRender(() => {

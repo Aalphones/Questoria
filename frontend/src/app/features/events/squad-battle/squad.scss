@@ -22,3 +22,5 @@ img{object-fit:contain;display:block}
 .unit.source .combat-avatar{animation:lunge .6s ease both;z-index:5}.foes .unit.source .combat-avatar{animation:lunge-right .6s ease both}
 .unit.impacted .combat-avatar::after{content:'';position:absolute;inset:15%;border-radius:50%;border:3px solid #ffc975;box-shadow:0 0 1.4rem #faffb799;animation:shock .6s ease both}
 .combat-impact{position:absolute;top:10%;z-index:8;display:grid;line-height:1.1;color:#ffbd88;text-shadow:0 2px 4px #151b18;font-size:clamp(.85rem,2vw,1.4rem);font-weight:bold;animation:rise .6s ease-out both}.combat-impact.helpful{color:#a7ffb8}.combat-impact small{font-size:.68em}
+
+.squad-options{position:relative;z-index:12;}

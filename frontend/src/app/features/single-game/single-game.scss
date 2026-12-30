@@ -45,3 +45,5 @@ button,a{min-height:44px;touch-action:manipulation}
 .strategy-start{min-height:min(65dvh,28rem);display:grid;place-content:center;justify-items:center;gap:.7rem;text-align:center;border-radius:1rem;background:radial-gradient(ellipse,#366664,#14333f)}
 .strategy-start>div{font-size:clamp(3rem,16vmin,7rem);color:#f7d086}
 .strategy-start h2,.strategy-start p{margin:0}
+
+.cosmetic-choices{display:grid;gap:.3rem;}.cosmetic-choices button{display:flex;align-items:center;gap:.35rem;text-align:left;}.cosmetic-choices img{width:2rem;height:2rem;object-fit:contain;}.strategy-shell:not(.card-surface){position:relative;}.strategy-shell .lobby-options{position:absolute;top:.7rem;right:.7rem;max-width:min(90%,24rem);z-index:6;padding:0;background:transparent;}
