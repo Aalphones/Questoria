@@ -9,6 +9,7 @@ import {
   inject,
   input,
   signal,
+  viewChild,
 } from '@angular/core';
 
 import { ImageSearchConfig, ScenePoint, SearchTarget } from '../../../models/content.types';
@@ -23,6 +24,7 @@ import { questionAudioUrlOf } from '../question-audio';
 import { GameSound } from '../../../services/game-sound.service';
 import { SceneLayerView } from '../scene-media/scene-layer';
 import { hitTarget, motionPosition, translatedTarget } from './image-search.types';
+import { isPointerTap,panAtFocalPoint } from './pointer-geometry';
 
 /** Bezugsseitenverhältnis der Suchfläche — passend zum Rest der App. */
 const IMAGE_ASPECT_RATIO = 16 / 9;
@@ -61,6 +63,7 @@ export class ImageSearch {
 
   readonly config = input.required<ImageSearchConfig>();
   readonly context = input.required<EventContext>();
+  private readonly area=viewChild<ElementRef<HTMLElement>>('area');
 
   protected readonly zoom = signal(1);
   protected readonly pan = signal({x:0,y:0});
@@ -155,29 +158,47 @@ export class ImageSearch {
     const gamepad = bindGamepadFocus(host);
     inject(DestroyRef).onDestroy(gamepad);
     this.run.trackInteraction({ foundIndexes: this.foundIndexes, missCount: this.missCount, exploredTargets: this.activated, hiddenTargets: this.hidden, motionCompletedTargets:this.motionCompleted });
-    const onResize = ():void => this.resetView();
-    window.addEventListener('resize',onResize);
+    const fallbackUp=(event:PointerEvent):void=>this.up(event);
+    const cancelInput=():void=>{
+      this.dragged=true;this.pointers.clear();this.pinchDistance=0;this.cancelPan();
+    };
+    window.addEventListener('pointerup',fallbackUp);
+    window.addEventListener('pointercancel',fallbackUp);
+    window.addEventListener('blur',cancelInput);
+    let resize:ResizeObserver|undefined;
     afterNextRender(() => {
+      const area=this.area()?.nativeElement;
+      if(area){
+        let size={width:area.clientWidth,height:area.clientHeight};
+        resize=new ResizeObserver(()=>{
+          const next={width:area.clientWidth,height:area.clientHeight};
+          if(next.width===size.width && next.height===size.height) return;
+          cancelInput();
+          const pan=this.pan();
+          // Browserleisten/Orientierung dürfen die aktuelle Vergrößerung nicht
+          // einfach löschen; den Ausschnitt am gleichen Motiv halten.
+          this.applyPan(pan.x*next.width/Math.max(1,size.width),pan.y*next.height/Math.max(1,size.height),area);
+          size=next;
+        });
+        resize.observe(area);
+      }
       for (const target of this.config().targets) {
         if (target.sound_asset_id) this.sound.preload(this.url(target.sound_asset_id));
       }
     });
-    this.destroyRef.onDestroy(() => {window.removeEventListener('resize',onResize);clearTimeout(this.missMarkerTimeout); this.cancelPan(); this.cancelMotion(); this.stopSound?.(); this.narration.stop();});
+    this.destroyRef.onDestroy(() => {resize?.disconnect();window.removeEventListener('pointerup',fallbackUp);window.removeEventListener('pointercancel',fallbackUp);window.removeEventListener('blur',cancelInput);clearTimeout(this.missMarkerTimeout); this.cancelPan(); this.cancelMotion(); this.stopSound?.(); this.narration.stop();});
   }
 
-  /** Fängt Tipps auf die Bildfläche — egal ob auf einem unsichtbaren Ziel oder daneben. */
-  protected onImageTap(event: MouseEvent): void {
-    // Enter auf der Fläche trägt keine Tipp-Stelle (`detail` 0) und wäre sonst immer ein Fehlgriff.
-    if ((this.solved() && !this.explore()) || event.detail === 0 || this.dragged) {
-      return;
-    }
-
-    const area = event.currentTarget as HTMLElement;
-    const rect = (area.querySelector('.image-search__world') ?? area).getBoundingClientRect();
-    const xPercent = ((event.clientX - rect.left) / rect.width) * 100;
-    const yPercent = ((event.clientY - rect.top) / rect.height) * 100;
-
-    this.registerTap(xPercent, yPercent, rect.width);
+  /** Nur eine abgeschlossene einzelne Zeigergeste zählt als Tipp; der Browser-
+   * Click nach Pinch/Pan/Pen wird nicht zusätzlich ausgewertet. */
+  private tapAt(x:number,y:number,area:HTMLElement):void {
+    if(this.solved()&&!this.explore())return;
+    const rect=(area.querySelector('.image-search__world') ?? area).getBoundingClientRect();
+    if(rect.width<=0 || rect.height<=0)return;
+    const xPercent=(x-rect.left)/rect.width*100;
+    const yPercent=(y-rect.top)/rect.height*100;
+    if(xPercent<0 || xPercent>100 || yPercent<0 || yPercent>100)return;
+    this.registerTap(xPercent,yPercent,rect.width);
   }
 
   /** Tastatur-Weg: ein Ziel aus der unsichtbaren Liste — Enter zählt als Tipp genau darauf. */
@@ -233,15 +254,17 @@ export class ImageSearch {
   }
   protected resetView(): void {this.cancelPan();this.zoom.set(1); this.pan.set({x:0,y:0});}
   protected restart():void {this.resetView();this.activated.set([]);this.hidden.set([]);this.foundIndexes.set([]);this.activations.set({});this.motionCompleted.set([]);this.position.set({});this.moving.set([]);this.info.set('');this.pulse.set(null);this.cancelMotion();this.stopSound?.();this.narration.stop();}
-  protected changeZoom(multiplier:number, element: HTMLElement, x?: number,y?: number): void {
+  protected changeZoom(multiplier:number, element: HTMLElement, x?: number,y?: number, oldX?:number,oldY?:number): void {
     this.cancelPan();
     const before = this.zoom();
     const after = Math.max(1,Math.min(this.maxZoom(),before*multiplier));
     const rect = element.getBoundingClientRect(), pan = this.pan();
-    const cx=(x ?? (rect.left+rect.width/2))-rect.left-rect.width/2;
-    const cy=(y ?? (rect.top+rect.height/2))-rect.top-rect.height/2;
+    const centerX=rect.left+rect.width/2,centerY=rect.top+rect.height/2;
+    const current={x:(x??centerX)-centerX,y:(y??centerY)-centerY};
+    const old={x:(oldX??x??centerX)-centerX,y:(oldY??y??centerY)-centerY};
+    const next=panAtFocalPoint(pan,before,after,old,current);
     this.zoom.set(after);
-    this.applyPan(cx-(cx-pan.x)*after/before,cy-(cy-pan.y)*after/before,element);
+    this.applyPan(next.x,next.y,element);
   }
   protected wheel(event:WheelEvent):void {
     if (!this.advanced()) return;
@@ -260,25 +283,28 @@ export class ImageSearch {
     }
   }
   protected down(event:PointerEvent):void {
-    if (!this.advanced()) return;
+    if(event.button!==0 || this.pointers.has(event.pointerId))return;
+    if(this.pointers.size>=2){this.dragged=true;return;}
     const el=event.currentTarget as HTMLElement;
     this.cancelPan();
     this.lastPanTime=event.timeStamp;
-    el.setPointerCapture(event.pointerId);
+    try{el.setPointerCapture(event.pointerId);}catch{/* Window fallback releases input. */}
     this.pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
-    if (this.pointers.size===1){ this.dragged=false;this.origin={x:event.clientX,y:event.clientY}; }
+    if (this.pointers.size===1){ this.dragged=false;this.origin={x:event.clientX,y:event.clientY};this.pinchDistance=0; }
     if (this.pointers.size===2) {this.dragged=true;this.pinchDistance=this.distance();}
   }
   protected move(event:PointerEvent):void {
     const prev=this.pointers.get(event.pointerId);
     if(!prev) return;
+    const old=[...this.pointers.values()];
     this.pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
     const el=event.currentTarget as HTMLElement;
     if(this.pointers.size===2){
       const distance=this.distance(), points=[...this.pointers.values()];
-      if(this.pinchDistance>0 && distance>0) this.changeZoom(distance/this.pinchDistance,el,(points[0].x+points[1].x)/2,(points[0].y+points[1].y)/2);
+      if(this.pinchDistance>0 && distance>0) this.changeZoom(distance/this.pinchDistance,el,
+        (points[0].x+points[1].x)/2,(points[0].y+points[1].y)/2,(old[0].x+old[1].x)/2,(old[0].y+old[1].y)/2);
       this.pinchDistance=distance;
-    } else if(this.pointers.size===1 && (this.dragged || Math.hypot(event.clientX-this.origin.x,event.clientY-this.origin.y)>7)){
+    } else if(this.pointers.size===1 && (this.dragged || Math.hypot(event.clientX-this.origin.x,event.clientY-this.origin.y)>9)){
       this.dragged=true;
       const p=this.pan();
       const elapsed=Math.max(8,event.timeStamp-this.lastPanTime);
@@ -288,12 +314,19 @@ export class ImageSearch {
     }
   }
   protected up(event:PointerEvent):void {
+    if(!this.pointers.has(event.pointerId))return;
+    const cancelled=event.type!=='pointerup';
     const wasPinching=this.pointers.size===2 || this.pinchDistance!==0;
+    const point={x:event.clientX,y:event.clientY};
+    const tap=isPointerTap(this.origin,point,this.dragged||wasPinching,this.pointers.size===1,cancelled);
     this.pointers.delete(event.pointerId);
+    if(cancelled)this.dragged=true;
+    const area=this.area()?.nativeElement;
     if(this.pointers.size===0) {
       this.pinchDistance=0;
-      if (event.type==='pointerup' && this.dragged && !wasPinching && this.zoom()>1 &&
-          event.timeStamp-this.lastPanTime<70) this.glide(event.currentTarget as HTMLElement);
+      if(tap&&area)this.tapAt(point.x,point.y,area);
+      else if (!cancelled && area && this.dragged && !wasPinching && this.zoom()>1 &&
+          event.timeStamp-this.lastPanTime<70) this.glide(area);
     }
   }
   private cancelPan():void {

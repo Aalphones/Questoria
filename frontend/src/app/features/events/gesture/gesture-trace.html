@@ -1,7 +1,7 @@
 <section class="spell" [class.spell--cast]="isDone()">
   <h2>{{ spell().label }}</h2>
   @if (!isDone()) {
-    <p role="status">{{ failed() ? 'Fast! Zeichne noch einmal in Ruhe.' : 'Zeichne den aktuellen Zauberstrich.' }}</p>
+    <p role="status" class="spell__hint">{{ failed() ? 'Fast! Noch einmal.' : spell().guide === 'memory' && !guideVisible() ? 'Erinnere dich an die Form.' : 'Beginne am leuchtenden Punkt.' }}</p>
   } @else {
     <p role="status">Zauber gewirkt!</p>
   }
@@ -12,11 +12,9 @@
       }
     </div>
   }
-  <p class="spell__hint">{{ spell().guide === 'memory' && !guideVisible() ? 'Erinnere dich an die Form.' : 'Beginne am leuchtenden Punkt.' }}</p>
   <svg class="spell__surface" viewBox="0 0 100 100" role="img"
     [attr.aria-label]="spell().label"
-    (pointerdown)="start($event)" (pointermove)="move($event)" (pointerup)="end($event)"
-    (pointercancel)="resetPointer($event)" (lostpointercapture)="resetPointer($event)">
+    (pointerdown)="start($event)" (lostpointercapture)="resetPointer($event)">
     <circle class="spell__seal" cx="50" cy="50" r="44" />
     @for (accepted of completedTrails(); track $index) {
       <polyline class="spell__accepted" [attr.points]="accepted" />
@@ -44,15 +42,15 @@
   </svg>
   @if (!isDone()) {
     <div class="spell__actions">
-      <button type="button" (click)="demonstration.set(!demonstration())">{{ demonstration() ? 'Vorführung ausblenden' : 'Vorführen' }}</button>
+      <button type="button" [attr.aria-label]="demonstration() ? 'Vorführung ausblenden' : 'Zauberstrich vorführen'" (click)="demonstration.set(!demonstration())">{{ demonstration() ? 'Stopp' : 'Vorführen' }}</button>
       @if (spell().guide === 'memory') {
-        <button type="button" (click)="showHint.set(!showHint())">{{ showHint() ? 'Vorlage verbergen' : 'Vorlage zeigen' }}</button>
+        <button type="button" [attr.aria-label]="showHint() ? 'Vorlage verbergen' : 'Vorlage zeigen'" (click)="showHint.set(!showHint())">{{ showHint() ? 'Verbergen' : 'Vorlage' }}</button>
       }
       @if (spell().alternative !== false) {
-        <button type="button" (click)="cast()">Zauber mit Hilfe wirken</button>
+        <button type="button" aria-label="Zauber mit Hilfe wirken" (click)="cast()">Hilfe</button>
       }
       @if (cancellable()) {
-        <button type="button" (click)="cancelled.emit()">Zurück zum Spiel</button>
+        <button type="button" aria-label="Zurück zum Spiel" (click)="cancelled.emit()">Zurück</button>
       }
     </div>
   }

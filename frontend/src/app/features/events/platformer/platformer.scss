@@ -7,8 +7,9 @@
   overflow: clip;
   // Den Fokus hält die ganze Fläche nur für die Tastatur, ein Rahmen darum zeigte nichts an.
   outline: none;
-  // Kein Rollen, Zoomen, Markieren und kein Halte-Menü beim Spielen.
-  touch-action: none;
+  // Nur die Spielfläche und Daumenfelder blockieren native Gesten.
+  // Lesbare Hinweise dürfen auf kleinen Bildschirmen weiterhin rollen.
+  touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -21,6 +22,7 @@
     inset: 0;
     inline-size: 100%;
     block-size: 100%;
+    touch-action: none;
   }
 
   // Links steht der Pausenknopf des Gerüsts, deshalb bleibt die erste Spalte leer. Gleich breite
@@ -122,7 +124,8 @@
     inset-block-end: 0;
     display: none;
     align-items: end;
-    padding: var(--space-6) var(--size-frame-inline) var(--size-frame-block-end);
+    padding: var(--space-4) var(--size-frame-inline) max(var(--size-frame-block-end), env(safe-area-inset-bottom));
+    min-block-size: 32%;
     touch-action: none;
 
     &--visible {
@@ -132,14 +135,18 @@
 
   &__run-pad {
     inset-inline-start: 0;
-    gap: var(--size-frame-gap);
+    padding-inline-start: max(var(--size-frame-inline), env(safe-area-inset-left));
+    gap: min(var(--size-frame-gap), 1.5vw);
+    inline-size: min(52%, 18rem);
+    justify-content: space-around;
   }
 
   &__jump-pad {
     inset-inline-end: 0;
     justify-content: end;
-    min-inline-size: 34%;
-    min-block-size: 45%;
+    padding-inline-end: max(var(--size-frame-inline), env(safe-area-inset-right));
+    min-inline-size: 42%;
+    min-block-size: 34%;
   }
 
   &__key {
@@ -147,8 +154,8 @@
 
     display: grid;
     place-items: center;
-    inline-size: var(--size-frame-run);
-    block-size: var(--size-frame-run);
+    inline-size: clamp(48px, 16vw, var(--size-frame-run));
+    block-size: clamp(48px, 16vw, var(--size-frame-run));
     border-radius: var(--radius-pill);
     pointer-events: none;
     transition: scale var(--duration-fast) var(--easing-standard);
@@ -220,11 +227,17 @@
   pointer-events: none;
 }
 
+.platformer__run-pad--visible ~ .platformer__spells {
+  inset: auto 22% max(35%, calc(100px + env(safe-area-inset-bottom)));
+}
+
 .platformer__spell {
   pointer-events: auto;
   border: 0;
   border-radius: .7rem;
   padding: .6rem .8rem;
+  min-block-size: 44px;
+  touch-action: manipulation;
   font: inherit;
   color: #12222e;
   background: #ffe3a2;

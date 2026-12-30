@@ -61,7 +61,6 @@ const LINE_MS_PER_WORD = 450;
 const LINE_MS_EXTRA = 2000;
 const LINE_MS_MINIMUM = 4000;
 /** So lange steht zu Beginn aufgeklappt, welche Gebäude helfen. */
-const HELP_NOTICE_MS = 5000;
 const PRAISE_MS = 2600;
 
 /**
@@ -130,7 +129,6 @@ export class Platformer {
   ));
   private openedTimer: ReturnType<typeof setTimeout> | undefined;
   private lineTimer: ReturnType<typeof setTimeout> | undefined;
-  private helpTimer: ReturnType<typeof setTimeout> | undefined;
   private praiseTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** Welche Gebäude helfen. Bleibt als zugeklappter Hinweis erreichbar. */
@@ -146,7 +144,7 @@ export class Platformer {
     return this.skills().hasUmbrella ? `${help} In der Luft gehalten gleitest du.` : help;
   });
 
-  protected readonly hasPads = signal(matchMedia('(pointer: coarse)').matches);
+  protected readonly hasPads = signal(matchMedia('(any-pointer: coarse)').matches);
   /** Ohne Bilder geht es sofort los, dann blitzte der Hinweis nur auf. */
   protected readonly isLoading = computed<boolean>(
     () => this.game() === null && firstImageUrls(this.look()).length > 0,
@@ -254,7 +252,6 @@ export class Platformer {
     this.destroyRef.onDestroy(() => {
       clearTimeout(this.openedTimer);
       clearTimeout(this.lineTimer);
-      clearTimeout(this.helpTimer);
       clearTimeout(this.praiseTimer);
       this.narration.stop();
       this.pause.ways.set([]);
@@ -321,8 +318,7 @@ export class Platformer {
 
     if (text !== null) {
       this.help.set(text);
-      this.isHelpOpen.set(true);
-      this.helpTimer = setTimeout((): void => this.isHelpOpen.set(false), HELP_NOTICE_MS);
+      this.isHelpOpen.set(false);
     }
   }
 
@@ -363,7 +359,7 @@ export class Platformer {
         pauseRequested: () => this.pause.isOpen.set(true),
         sounded: (event: SoundEvent) => this.sound.play(event),
         touchDetected: () => this.hasPads.set(true),
-        keyboardDetected: () => this.hasPads.set(false),
+        keyboardDetected: () => { if(!matchMedia('(any-pointer: coarse)').matches) this.hasPads.set(false); },
         positionChanged: (column: number) => this.column.set(column),
       },
     );

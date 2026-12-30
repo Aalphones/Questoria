@@ -12,14 +12,14 @@
     <div class="image-search__controls">
       <button type="button" aria-label="Vergrößern" [disabled]="zoom()>=maxZoom()" (click)="changeZoom(1.25, area)">+</button>
       <button type="button" aria-label="Verkleinern" [disabled]="zoom()<=1" (click)="changeZoom(.8, area)">−</button>
-      <button type="button" (click)="resetView()">Übersicht</button>
+      <button type="button" aria-label="Ganzes Bild anzeigen" title="Übersicht" (click)="resetView()">⛶</button>
       <span class="image-search__zoom" aria-hidden="true">{{ (zoom()*100).toFixed(0) }}%</span>
-      @if(explore()){<button type="button" (click)="restart()">Neustart</button>}
-      @if(config().prompt_sound_asset_id) { <button type="button" (click)="replayPrompt()">Geräusch hören</button> }
+      @if(explore()){<button type="button" aria-label="Neue Entdeckung starten" title="Neustart" (click)="restart()">↻</button>}
+      @if(config().prompt_sound_asset_id) { <button type="button" aria-label="Geräusch erneut hören" title="Geräusch hören" (click)="replayPrompt()">♪</button> }
     </div>
   }
   <button #area type="button" class="image-search__area" [class.zoomable]="advanced()" [style.aspect-ratio]="aspect()" [style.max-block-size]="'calc(100cqw / '+aspect()+')'"
-    (click)="onImageTap($event)" (wheel)="wheel($event)" (pointerdown)="down($event)" (pointermove)="move($event)"
+    (wheel)="wheel($event)" (pointerdown)="down($event)" (pointermove)="move($event)"
     (pointerup)="up($event)" (pointercancel)="up($event)" (lostpointercapture)="up($event)" (keydown)="moveKey($event)">
     <span class="image-search__world" [style.transform]="'translate('+pan().x+'px,'+pan().y+'px) scale('+zoom()+')'">
     <qst-image-slot [src]="imageUrl()" [label]="config().image" />

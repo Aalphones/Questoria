@@ -40,7 +40,8 @@ export class PlatformerControls {
   /** Quelle → Aktion in der Reihenfolge des Drückens. */
   private readonly held = new Map<string, Action>();
   /** Ein Tipp, der zwischen zwei Rechenschritten beginnt und endet, geht nicht verloren. */
-  private hasUnreadJump = false;
+  private readonly unreadJumps = new Set<string>();
+  private readonly pointers = new Map<number, HTMLElement>();
   private surfaces: ControlSurfaces | null = null;
 
   constructor(private readonly handlers: ControlHandlers) {}
@@ -56,7 +57,8 @@ export class PlatformerControls {
     window.addEventListener('keyup', this.onKeyUp, options);
     window.addEventListener('blur', this.interrupt, options);
     window.addEventListener('pointerdown', this.onAnyPointerDown, options);
-    window.addEventListener('pointerup', this.handlers.gestureMade, options);
+    window.addEventListener('pointerup', this.onPointerUp, options);
+    window.addEventListener('pointercancel', this.onPointerCancel, options);
     document.addEventListener('visibilitychange', this.onVisibilityChange, options);
 
     for (const surface of [surfaces.run, surfaces.jump]) {
@@ -65,29 +67,34 @@ export class PlatformerControls {
           return 'jump';
         }
 
-        return runActionAt(surface, event.clientX);
+        return runActionAt(surface, event.clientX, this.held.get(pointerSource(event)));
       };
 
       surface.addEventListener(
         'pointerdown',
         (event: PointerEvent) => {
+          if (!this.handlers.isPlaying() || event.button !== 0 || this.pointers.has(event.pointerId)) return;
           event.preventDefault();
-          surface.setPointerCapture(event.pointerId);
+          this.pointers.set(event.pointerId, surface);
+          // Nicht alle Mobilbrowser können in derselben Situation Capture übernehmen.
+          // Window-Pointerup bleibt in diesem Fall der sichere Rückweg.
+          try { surface.setPointerCapture(event.pointerId); } catch { /* release via window */ }
           this.press(pointerSource(event), actionAt(event));
         },
         options,
       );
       surface.addEventListener(
         'pointermove',
-        (event: PointerEvent) => this.slide(pointerSource(event), actionAt(event)),
+        (event: PointerEvent) => { if(this.pointers.get(event.pointerId)===surface) this.slide(pointerSource(event), actionAt(event)); },
         options,
       );
       surface.addEventListener(
         'pointerup',
-        (event: PointerEvent) => this.release(pointerSource(event)),
+        (event: PointerEvent) => this.releasePointer(event.pointerId, false),
         options,
       );
-      surface.addEventListener('pointercancel', this.interrupt, options);
+      surface.addEventListener('pointercancel', this.onPointerCancel, options);
+      surface.addEventListener('lostpointercapture', this.onPointerCancel, options);
       // Langes Halten ruft auf dem Telefon sonst ein Menü auf und bricht den Zeiger ab.
       surface.addEventListener(
         'contextmenu',
@@ -105,16 +112,21 @@ export class PlatformerControls {
   /** Die Eingabe für den nächsten Rechenschritt. */
   read(): PlatformerInput {
     const actions = [...this.held.values()];
-    const isJumpHeld = this.hasUnreadJump || actions.includes('jump');
+    const isJumpHeld = this.unreadJumps.size > 0 || actions.includes('jump');
 
-    this.hasUnreadJump = false;
+    this.unreadJumps.clear();
 
     return { run: runDirection(actions), isJumpHeld };
   }
 
   releaseAll(): void {
+    const pointers = [...this.pointers];
+    this.pointers.clear();
     this.held.clear();
-    this.hasUnreadJump = false;
+    this.unreadJumps.clear();
+    for (const [pointerId, surface] of pointers) {
+      if(surface.hasPointerCapture(pointerId)) { try { surface.releasePointerCapture(pointerId); } catch { /* already released */ } }
+    }
     this.showHeld();
   }
 
@@ -124,7 +136,7 @@ export class PlatformerControls {
     this.held.set(source, action);
 
     if (action === 'jump') {
-      this.hasUnreadJump = true;
+      this.unreadJumps.add(source);
     }
 
     this.showHeld();
@@ -134,6 +146,27 @@ export class PlatformerControls {
     this.held.delete(source);
     this.showHeld();
   }
+
+  private releasePointer(id: number, cancelled: boolean): void {
+    const surface = this.pointers.get(id);
+    if (!surface) return;
+    this.pointers.delete(id);
+    const source = `pointer-${id}`;
+    if (cancelled) this.unreadJumps.delete(source);
+    this.release(source);
+    if(surface.hasPointerCapture(id)) { try { surface.releasePointerCapture(id); } catch { /* already released */ } }
+  }
+
+  private readonly onPointerUp = (event: PointerEvent): void => {
+    this.releasePointer(event.pointerId,false);
+    this.handlers.gestureMade();
+  };
+
+  private readonly onPointerCancel = (event: PointerEvent): void => {
+    // Ein abgebrochener Sprungfinger darf nicht gleichzeitig den Laufdaumen
+    // löschen oder das ganze Spiel pausieren. Nur echte Fokusverluste pausieren.
+    this.releasePointer(event.pointerId,true);
+  };
 
   /** Meldet den Flächen über `data-held`, welcher Knopf gerade eingedrückt aussieht. */
   private showHeld(): void {
@@ -175,6 +208,10 @@ export class PlatformerControls {
       return;
     }
 
+    const target = event.target;
+    if (target instanceof HTMLElement && target.closest('button,input,textarea,select,[contenteditable="true"]') &&
+        event.code !== PAUSE_KEY) return;
+
     if (event.code === PAUSE_KEY) {
       event.preventDefault();
       this.interrupt();
@@ -206,14 +243,13 @@ function pointerSource(event: PointerEvent): string {
   return `pointer-${event.pointerId}`;
 }
 
-function runActionAt(surface: HTMLElement, clientX: number): Action {
+/** Der Bereich um die Mitte verhindert Richtungsflattern beim gehaltenen Daumen. */
+export function runActionAt(surface: Pick<HTMLElement,'getBoundingClientRect'>, clientX: number, held?: Action): 'left'|'right' {
   const bounds = surface.getBoundingClientRect();
-
-  if (clientX < bounds.left + bounds.width / 2) {
-    return 'left';
-  }
-
-  return 'right';
+  const center=bounds.left+bounds.width/2;
+  const hysteresis=Math.min(12,bounds.width*.055);
+  if ((held==='left' || held==='right') && Math.abs(clientX-center)<hysteresis) return held;
+  return clientX<center?'left':'right';
 }
 
 function latestRunAction(actions: readonly Action[]): Action | undefined {

@@ -28,7 +28,7 @@
     }
     @if (help(); as text) {
       <details #helpBox class="platformer__note" [open]="isHelpOpen() && line() === null" (toggle)="isHelpOpen.set(helpBox.open)">
-        <summary class="platformer__summary" (click)="returnFocus()">Deine Stadt hilft</summary>
+        <summary class="platformer__summary" (click)="returnFocus()" aria-label="Deine Stadt hilft – Vorteile anzeigen">✦ Stadthilfe</summary>
         {{ text }}
       </details>
     }

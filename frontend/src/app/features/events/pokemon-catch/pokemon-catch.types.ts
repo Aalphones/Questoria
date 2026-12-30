@@ -140,3 +140,40 @@ export function landingQuality(deltaX: number, deltaY: number, radiusX: number, 
   const distance = Math.hypot(deltaX/radiusX, deltaY/radiusY);
   return distance <= .45 ? 'Volltreffer' : distance <= 1 ? 'Treffer' : null;
 }
+
+/**
+ * Ein Wischer reagiert über die sichtbare Bühnengröße relativ zur Handbewegung.
+ * Kleine Displays brauchen keine hohen Desktop-Pixelgeschwindigkeiten. Ein
+ * bewusst bis zum Ziel gezogener und dort losgelassener Ball darf auch ohne
+ * Schnippgeschwindigkeit landen. Bloßes Tippen bleibt ein Nicht-Wurf.
+ */
+export function estimateFlick(
+  samples: readonly FlickSample[], offset: {x:number;y:number}, stageHeight:number, touch:boolean,
+): Flick | null {
+  const end=samples.at(-1), origin=samples[0];
+  if (!end || !origin) return null;
+  const height=Math.max(120,stageHeight);
+  const dragged=Math.hypot(offset.x,offset.y);
+  const minimumDrag=Math.min(32,Math.max(14,height*.06));
+  if (touch && dragged<minimumDrag) return null;
+  const first=samples.find(sample=>end.time-sample.time <= FLICK_SAMPLE_WINDOW_MS && end.time>sample.time) ?? origin;
+  const elapsed=(end.time-first.time)/1000;
+  const vx=elapsed>0?(end.x-first.x)/elapsed:0;
+  const vy=elapsed>0?(end.y-first.y)/elapsed:0;
+  const speed=Math.hypot(vx,vy);
+  const minimumSpeed=touch?Math.min(MIN_FLICK_SPEED,Math.max(115,height*.55)):MIN_FLICK_SPEED;
+  const duration=(distance:number):number=>Math.min(MAX_FLIGHT_MS,Math.max(MIN_FLIGHT_MS,distance/FLIGHT_PIXELS_PER_SECOND*1000));
+  if (!Number.isFinite(speed) || !Number.isFinite(dragged)) return null;
+  if (speed<minimumSpeed) {
+    // Halten und loslassen nach einem langen, bewussten Zielzug: sichtbar am
+    // Berührungsort landen, nicht wegen des letzten stationären Samples scheitern.
+    if(touch && dragged>=height*.18) return {...offset,distance:0,durationMs:MIN_FLIGHT_MS};
+    return null;
+  }
+  const lower=height*(touch ? .1 : MIN_REACH_SHARE);
+  const upper=height*(touch ? 1.05 : MAX_REACH_SHARE);
+  // Bei langen Touchgesten reduziert sich der zusätzliche Schwung.
+  const touchFactor=touch?Math.max(.22,1-dragged/height):1;
+  const reach=Math.min(upper,Math.max(lower,speed*FLICK_REACH_SECONDS*touchFactor));
+  return {x:offset.x+vx/speed*reach,y:offset.y+vy/speed*reach,distance:reach,durationMs:duration(reach)};
+}

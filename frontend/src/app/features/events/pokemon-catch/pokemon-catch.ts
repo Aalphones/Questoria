@@ -31,8 +31,6 @@ import {
   DWELL_JITTER_SHARE,
   DWELL_MS,
   EASY_FROM_THROW,
-  FLICK_REACH_SECONDS,
-  FLICK_SAMPLE_WINDOW_MS,
   FLIGHT_PIXELS_PER_SECOND,
   Flick,
   FlickSample,
@@ -40,15 +38,12 @@ import {
   HIT_TOLERANCE_SHARE,
   INTRO_VISIBLE_MS,
   MAX_FLIGHT_MS,
-  MAX_REACH_SHARE,
-  MIN_FLICK_SPEED,
-  MIN_FLIGHT_MS,
-  MIN_REACH_SHARE,
   RETURN_MS,
   TARGET_SLOTS,
   TargetSlot,
   ThrowState,
   landingQuality,
+  estimateFlick,
 } from './pokemon-catch.types';
 
 /**
@@ -146,6 +141,7 @@ export class PokemonCatch implements OnInit {
 
   /** Der laufende Zeiger und seine Messpunkte — bewusst kein Signal: kein Bild hängt daran. */
   private activePointerId: number | null = null;
+  private isTouchThrow = false;
   private pointerStart: FlickSample = { x: 0, y: 0, time: 0 };
   private dragOffset: { x: number; y: number } = { x: 0, y: 0 };
   private flickSamples: FlickSample[] = [];
@@ -209,14 +205,14 @@ export class PokemonCatch implements OnInit {
     }
 
     if (this.missed()) {
-      return 'Knapp daneben — noch einen Ball?';
+      return 'Knapp daneben. Noch einmal!';
     }
 
     if (this.weakFlick()) {
-      return 'Etwas mehr Schwung — wisch den Ball nach oben!';
+      return 'Etwas mehr Schwung!';
     }
 
-    return this.holding() ? 'Ziele auf den Ring, dann lass los.' : 'Wisch den Ball zum Ziel.';
+    return this.holding() ? 'Zum Ring, dann loslassen.' : 'Wisch den Ball zum Ring.';
   });
 
   protected readonly returning = computed(() => this.throwState() === 'zurueck');
@@ -313,15 +309,17 @@ export class PokemonCatch implements OnInit {
   protected onBallPointerDown(event: PointerEvent): void {
     const ballElement = this.ballElement()?.nativeElement;
 
-    if (this.throwState() !== 'bereit' || ballElement === undefined) {
+    if (this.throwState() !== 'bereit' || ballElement === undefined || event.button!==0 || this.activePointerId!==null) {
       return;
     }
 
+    this.introVisible.set(false);
     // Sonst zieht der Browser stattdessen die Seite oder das Ballbild.
     event.preventDefault();
-    ballElement.setPointerCapture(event.pointerId);
+    try { ballElement.setPointerCapture(event.pointerId); } catch { /* Window listener is the fallback. */ }
 
     this.activePointerId = event.pointerId;
+    this.isTouchThrow = event.pointerType==='touch' || event.pointerType==='pen';
     const stage = this.stageElement()?.nativeElement.getBoundingClientRect();
     const ball = ballElement.getBoundingClientRect();
     this.aimOrigin = { x: centerX(ball) - (stage?.left ?? 0), y: centerY(ball) - (stage?.top ?? 0) };
@@ -337,9 +335,11 @@ export class PokemonCatch implements OnInit {
     // Das Mitziehen schreibt nur Custom Properties — dafür muss Angular nicht
     // bei jedem Zwischenschritt neu zeichnen.
     this.zone.runOutsideAngular(() => {
-      ballElement.addEventListener('pointermove', this.handlePointerMove);
-      ballElement.addEventListener('pointerup', this.handlePointerUp);
-      ballElement.addEventListener('pointercancel', this.handlePointerCancel);
+      const win=this.document.defaultView;
+      win?.addEventListener('pointermove', this.handlePointerMove);
+      win?.addEventListener('pointerup', this.handlePointerUp);
+      win?.addEventListener('pointercancel', this.handlePointerCancel);
+      win?.addEventListener('blur', this.cancelOnBlur);
       ballElement.addEventListener('lostpointercapture', this.handlePointerCancel);
     });
   }
@@ -354,6 +354,7 @@ export class PokemonCatch implements OnInit {
       y: event.clientY - this.pointerStart.y,
     };
     this.applyDragOffset();
+    for(const sample of event.getCoalescedEvents?.() ?? []) this.rememberSample(sample);
     this.rememberSample(event);
     this.drawPreview();
   };
@@ -376,6 +377,12 @@ export class PokemonCatch implements OnInit {
     this.zone.run(() => this.returnBall());
   };
 
+  private readonly cancelOnBlur = ():void => {
+    if(this.activePointerId===null) return;
+    this.stopTracking(this.activePointerId);
+    this.zone.run(()=>this.returnBall());
+  };
+
   /** Der Finger ist weg — jetzt entscheidet der Schwung, ob und wohin es geht. */
   private release(): void {
     const flick = this.readFlick();
@@ -395,56 +402,17 @@ export class PokemonCatch implements OnInit {
    * Antippen oder ein Schubsen, kein Wurf.
    */
   private readFlick(): Flick | null {
-    const last = this.flickSamples.at(-1);
-    const first = this.oldestSampleInWindow();
-
-    if (last === undefined || first === undefined) {
-      return null;
-    }
-
-    const seconds = (last.time - first.time) / 1000;
-
-    if (seconds <= 0) {
-      return null;
-    }
-
-    const velocityX = (last.x - first.x) / seconds;
-    const velocityY = (last.y - first.y) / seconds;
-    const speed = Math.hypot(velocityX, velocityY);
-
-    if (speed < MIN_FLICK_SPEED) {
-      return null;
-    }
-
-    const distance = this.clampReach(speed * FLICK_REACH_SECONDS);
-
-    return {
-      x: this.dragOffset.x + (velocityX / speed) * distance,
-      y: this.dragOffset.y + (velocityY / speed) * distance,
-      distance,
-      durationMs: clamp((distance / FLIGHT_PIXELS_PER_SECOND) * 1000, MIN_FLIGHT_MS, MAX_FLIGHT_MS),
-    };
-  }
-
-  private oldestSampleInWindow(): FlickSample | undefined {
-    const last = this.flickSamples.at(-1);
-
-    if (last === undefined) {
-      return undefined;
-    }
-
-    const inWindow = this.flickSamples.filter(
-      (sample: FlickSample) => last.time - sample.time <= FLICK_SAMPLE_WINDOW_MS,
-    );
-
-    return inWindow[0] ?? this.flickSamples[0];
+    const stageHeight=this.stageElement()?.nativeElement.getBoundingClientRect().height ?? 0;
+    return estimateFlick(this.flickSamples,this.dragOffset,stageHeight,this.isTouchThrow);
   }
 
   private rememberSample(event: PointerEvent): void {
+    const last=this.flickSamples.at(-1);
+    if(last && (event.timeStamp<last.time || (event.timeStamp===last.time && event.clientX===last.x && event.clientY===last.y))) return;
     this.flickSamples.push({ x: event.clientX, y: event.clientY, time: event.timeStamp });
 
     // Mehr als eine Handvoll Punkte braucht niemand — das Fenster ist kurz.
-    if (this.flickSamples.length > 12) {
+    if (this.flickSamples.length > 24) {
       this.flickSamples.shift();
     }
   }
@@ -452,15 +420,17 @@ export class PokemonCatch implements OnInit {
   private stopTracking(pointerId: number): void {
     const ballElement = this.ballElement()?.nativeElement;
 
-    ballElement?.removeEventListener('pointermove', this.handlePointerMove);
-    ballElement?.removeEventListener('pointerup', this.handlePointerUp);
-    ballElement?.removeEventListener('pointercancel', this.handlePointerCancel);
+    const win=this.document.defaultView;
+    win?.removeEventListener('pointermove', this.handlePointerMove);
+    win?.removeEventListener('pointerup', this.handlePointerUp);
+    win?.removeEventListener('pointercancel', this.handlePointerCancel);
+    win?.removeEventListener('blur', this.cancelOnBlur);
     ballElement?.removeEventListener('lostpointercapture', this.handlePointerCancel);
     this.clearPreview();
     this.activePointerId = null;
 
     if (ballElement?.hasPointerCapture(pointerId) === true) {
-      ballElement.releasePointerCapture(pointerId);
+      try { ballElement.releasePointerCapture(pointerId); } catch { /* already released */ }
     }
 
   }
@@ -477,6 +447,7 @@ export class PokemonCatch implements OnInit {
       return;
     }
 
+    this.introVisible.set(false);
     this.dragOffset = { x: 0, y: 0 };
     this.applyDragOffset();
     this.missed.set(false);
@@ -653,17 +624,6 @@ export class PokemonCatch implements OnInit {
       distance,
       durationMs: clamp((distance / FLIGHT_PIXELS_PER_SECOND) * 1000, 450, MAX_FLIGHT_MS),
     };
-  }
-
-  /** Die Flugweite bleibt in einem Rahmen, den die Bühne hergibt. */
-  private clampReach(distance: number): number {
-    const stageHeight = this.stageElement()?.nativeElement.getBoundingClientRect().height ?? 0;
-
-    if (stageHeight <= 0) {
-      return distance;
-    }
-
-    return clamp(distance, stageHeight * MIN_REACH_SHARE, stageHeight * MAX_REACH_SHARE);
   }
 
   private applyDragOffset(): void {

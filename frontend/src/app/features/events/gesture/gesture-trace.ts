@@ -1,8 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, NgZone, computed, inject, input, output, signal } from '@angular/core';
 import { GesturePoint, GestureSpell } from '../../../models/gesture.types';
 import { matchesGesture } from './path-match';
-
-const MAX_POINTS = 1024;
+import { appendStroke, drawingPoint } from './stroke-input';
 
 @Component({
   selector: 'qst-gesture-trace',
@@ -33,57 +32,101 @@ export class GestureTrace {
   protected readonly trail = computed(() => this.svgPoints(this.points()));
   protected readonly guide = computed(() => this.svgPoints(this.paths()[this.progress()]));
   private activePointer: number | null = null;
+  private activeSurface: SVGSVGElement | null = null;
+  private pending: GesturePoint[] = [];
+  private frame: number | null = null;
+  private readonly zone=inject(NgZone);
+
+  constructor() {
+    inject(DestroyRef).onDestroy(()=>this.endTracking());
+  }
 
   protected start(event: PointerEvent): void {
     if (this.activePointer !== null || this.isDone() || event.button !== 0) return;
     event.preventDefault();
     const surface = event.currentTarget as SVGSVGElement;
-    surface.setPointerCapture(event.pointerId);
-    this.activePointer = event.pointerId;
+    this.activePointer=event.pointerId;
+    this.activeSurface=surface;
+    try { surface.setPointerCapture(event.pointerId); } catch { /* window fallback */ }
     this.failed.set(false);
     this.demonstration.set(false);
-    this.points.set([this.point(event, surface)]);
+    this.points.set([drawingPoint(event.clientX,event.clientY,surface.getBoundingClientRect())]);
+    this.zone.runOutsideAngular(()=>{
+      window.addEventListener('pointermove',this.move);
+      window.addEventListener('pointerup',this.end);
+      window.addEventListener('pointercancel',this.cancel);
+      window.addEventListener('blur',this.blur);
+    });
   }
 
-  protected move(event: PointerEvent): void {
-    if (event.pointerId !== this.activePointer) return;
-    const surface = event.currentTarget as SVGSVGElement;
-    const samples = event.getCoalescedEvents?.() ?? [];
-    this.points.update(points => [...points, ...(samples.length ? samples : [event]).map(sample => this.point(sample, surface))]
-      .filter((_, index, all) => all.length <= MAX_POINTS || index % 2 === 0));
-  }
+  private readonly move=(event:PointerEvent):void=>{
+    const surface=this.activeSurface;
+    if(event.pointerId!==this.activePointer || !surface) return;
+    const rect=surface.getBoundingClientRect();
+    const coalesced=event.getCoalescedEvents?.() ?? [];
+    for(const sample of [...coalesced,event]) this.pending.push(drawingPoint(sample.clientX,sample.clientY,rect));
+    if(this.frame===null) this.frame=requestAnimationFrame(()=>{
+      this.frame=null;
+      this.zone.run(()=>this.flush());
+    });
+  };
 
-  protected end(event: PointerEvent): void {
-    if (this.activePointer !== event.pointerId) return;
+  private readonly end=(event:PointerEvent):void=>{
+    if(event.pointerId!==this.activePointer) return;
     this.move(event);
-    this.activePointer = null;
-    if (matchesGesture(this.points(), { ...this.spell(), path: this.paths()[this.progress()] })) {
-      this.completed.update(strokes => [...strokes, this.points()]);
-      if (this.progress() + 1 === this.paths().length) this.cast();
-      else { this.progress.update(n => n + 1); this.points.set([]); }
-    } else { this.failed.set(true); this.attempted.emit(false); }
+    this.zone.run(()=>{
+      this.flush();
+      this.endTracking();
+      if(matchesGesture(this.points(),{...this.spell(),path:this.paths()[this.progress()]})) {
+        this.completed.update(strokes=>[...strokes,this.points()]);
+        if(this.progress()+1===this.paths().length) this.cast();
+        else {this.progress.update(n=>n+1);this.points.set([]);}
+      } else {this.failed.set(true);this.attempted.emit(false);}
+    });
+  };
+
+  private flush():void {
+    if(this.frame!==null){cancelAnimationFrame(this.frame);this.frame=null;}
+    const points=this.pending;
+    this.pending=[];
+    if(points.length) this.points.update(existing=>appendStroke(existing,points));
   }
 
-  protected resetPointer(event: PointerEvent): void {
-    if (event.pointerId !== this.activePointer) return;
-    this.activePointer = null;
-    this.points.set([]);
+  private readonly cancel=(event:PointerEvent):void=>{
+    if(event.pointerId===this.activePointer) this.blur();
+  };
+
+  private readonly blur=():void=>{
+    if(this.activePointer===null) return;
+    this.endTracking();
+    this.zone.run(()=>this.points.set([]));
+  };
+
+  protected resetPointer(event:PointerEvent):void {this.cancel(event);}
+
+  private endTracking():void {
+    const pointer=this.activePointer,surface=this.activeSurface;
+    this.activePointer=null;
+    this.activeSurface=null;
+    if(this.frame!==null){cancelAnimationFrame(this.frame);this.frame=null;}
+    this.pending=[];
+    window.removeEventListener('pointermove',this.move);
+    window.removeEventListener('pointerup',this.end);
+    window.removeEventListener('pointercancel',this.cancel);
+    window.removeEventListener('blur',this.blur);
+    if(pointer!==null && surface?.hasPointerCapture(pointer)) {
+      try { surface.releasePointerCapture(pointer); } catch { /* already released */ }
+    }
   }
 
   protected cast(): void {
     if (this.isDone()) return;
-    this.activePointer = null;
+    this.endTracking();
     this.isDone.set(true);
     this.attempted.emit(true);
     const strokes = this.completed();
     // Bei Hilfe wird nur der fehlende Pfad ergänzt, eigene gültige Striche bleiben erhalten.
     this.casted.emit([...strokes, ...this.paths().slice(strokes.length)]);
-  }
-
-  private point(event: PointerEvent, element: SVGSVGElement): GesturePoint {
-    const rect = element.getBoundingClientRect();
-    const clamp = (value: number): number => Math.min(1, Math.max(0, value));
-    return [clamp((event.clientX - rect.left) / Math.max(1, rect.width)), clamp((event.clientY - rect.top) / Math.max(1, rect.height))];
   }
 
   private svgPoints(points: readonly GesturePoint[]): string {
