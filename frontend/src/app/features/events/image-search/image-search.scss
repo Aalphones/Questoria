@@ -1,30 +1,40 @@
 :host {
-  display: contents;
+  display:grid;
+  position:relative;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  gap:.25rem;
+  inline-size:100%;
+  block-size:100%;
+  min-block-size:0;
+  overflow:hidden;
 }
+.image-search__hud {display:flex;align-items:center;justify-content:space-between;gap:.35rem;min-width:0;padding-inline-start:calc(var(--size-frame-round) + var(--size-frame-gap));}
+.image-search__hud qst-question-strip{font-size:clamp(.85rem,2.4vw,1.15rem);min-width:0;max-height:23dvh;overflow:auto;padding:.25rem .4rem;}
+.image-search__stage{position:relative;display:grid;place-items:center;container-type:size;min-width:0;min-height:0;overflow:hidden;}
+.image-search__toolbar{display:flex;align-items:center;justify-content:space-between;gap:.35rem;min-height:0;flex-wrap:wrap;}
+.image-search__notice{flex:1 1 5rem;margin:0;padding:.3rem .6rem;border-radius:.65rem;background:var(--look-paper);color:var(--look-on-paper);font-size:.85rem;max-height:3.4rem;overflow:auto;}
+.image-search__next{margin-inline-start:auto;}
+.image-search__counter progress{width:3.2rem;accent-color:var(--color-progress-done-strong);}
+
 
 .image-search {
   &__area {
     display: block;
     position: relative;
-    // Seitenverhältnis bleibt fest 16:9 (Content-Kontrakt für die x/y-Prozente der Ziele, siehe IMAGE_ASPECT_RATIO in image-search.ts). `flex-basis: 0` lässt die Fläche den ganzen Rest der Körperhöhe beanspruchen, statt sich an der vollen Breite auszurichten und dann zu klein zu geraten.
-    flex: 1 1 0%;
-    align-self: center;
-    inline-size: auto;
-    max-inline-size: 100%;
-    min-inline-size: 0;
-    min-block-size: 0;
-    // KRITISCH: Ohne diesen Deckel gewinnt auf hohen Fenstern die vom Flex erzwungene Höhe, die Breite läuft in `max-inline-size` — und das Seitenverhältnis kippt. Dann sitzen die Ziel-Prozente nicht mehr auf ihren Motiven. Bezug ist die Körperbreite der Aufgabe.
-    max-block-size: calc(100cqw * 9 / 16);
-    aspect-ratio: 16 / 9;
+    // Actual viewport fills the available stage. World below keeps the authored image aspect.
+    inline-size:100%;
+    block-size:100%;
+    min-inline-size:0;
+    min-block-size:0;
     padding: 0;
     border: none;
-    border-radius: var(--look-radius);
+    border-radius:.5rem;
     overflow: hidden;
     background: none;
     cursor: crosshair;
     touch-action: manipulation;
     // Bezugsgröße für die cqw-Angaben der Ziel-Punkte.
-    container-type: inline-size;
+    container-type: size;
 
     &:focus-visible {
       outline: 2px solid var(--look-focus-inner);
@@ -97,7 +107,7 @@
     margin: 0;
   }
 }
-.image-search__world {position:absolute;inset:0;display:block;transform-origin:center;pointer-events:none;}
+.image-search__world {position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(100cqw,calc(100cqh * var(--image-aspect,1.7777778)));aspect-ratio:var(--image-aspect,1.7777778);display:block;container-type:inline-size;transform-origin:center;pointer-events:none;}
 .image-search__world qst-image-slot {width:100%;height:100%;}
 .image-search__area.zoomable {touch-action:none;cursor:grab;}
 .image-search__area.zoomable:active {cursor:grabbing;}
@@ -106,7 +116,7 @@
 
 // Die per Tastatur oder Controller erreichbaren Zielnamen bleiben bis zum Fokus
 // verborgen. Bei Fokus entsteht eine normale sichtbare Auswahl, keine Blindnavigation.
-.image-search__keyboard-targets:focus-within {position:relative;inline-size:auto;block-size:auto;padding:.35rem;margin:0;overflow:auto;clip-path:none;white-space:normal;display:flex;flex-wrap:wrap;gap:.3rem;list-style:none;background:var(--look-paper);color:var(--look-on-paper);max-block-size:6rem;}
+.image-search__keyboard-targets:focus-within {position:absolute;inset:auto .25rem .25rem;inline-size:auto;block-size:auto;padding:.35rem;margin:0;overflow:auto;clip-path:none;white-space:normal;display:flex;flex-wrap:wrap;gap:.3rem;list-style:none;background:var(--look-paper);color:var(--look-on-paper);max-block-size:6rem;}
 .image-search__keyboard-targets button:focus-visible {outline:3px solid #d87c24;}
 
 
@@ -114,7 +124,7 @@
 .image-search__controls button { box-shadow:0 2px 6px #17384022; padding-inline:.65rem; }
 .image-search__controls button:disabled { opacity:.45;cursor:default; }
 .image-search__zoom { font-variant-numeric:tabular-nums; min-inline-size:3.5rem; text-align:center; font-weight:700; color:var(--look-on-paper); }
-.image-search__counter { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .7rem; }
+.image-search__counter { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.2rem .4rem; }
 .image-search__progress { display:flex; flex-wrap:wrap; gap:.25rem; max-width:9rem; }
 .image-search__progress span { width:.65rem;height:.65rem;border-radius:50%;border:1px solid currentColor;opacity:.5; }
 .image-search__progress span.done { opacity:1;background:var(--color-progress-done-strong);border-color:transparent; }
@@ -133,4 +143,15 @@
   .image-search__controls button { padding-inline: .35rem; font-size: 1.15rem; }
   .image-search__zoom { min-inline-size: 2.8rem; font-size:.85rem; }
   .image-search__last-found { display:none; }
+}
+
+@media (max-width:430px) { .image-search__hud {padding-inline-start:calc(var(--size-frame-round) + .25rem);}.image-search__counter progress{display:none;}.image-search__toolbar{gap:.2rem;}.image-search__notice{max-height:2.6rem;} }
+@media (max-height:430px) and (orientation:landscape) {
+  :host{grid-template-columns:minmax(0,1fr) minmax(100px,20%);grid-template-rows:auto minmax(0,1fr);}
+  .image-search__hud{grid-column:1/-1;}
+  .image-search__stage{grid-column:1;grid-row:2;}
+  .image-search__toolbar{grid-column:2;grid-row:2;flex-direction:column;justify-content:center;align-items:stretch;flex-wrap:nowrap;}
+  .image-search__controls{display:grid;grid-template-columns:repeat(2,minmax(44px,1fr));}
+  .image-search__notice{flex:0 1 auto;max-height:2.5rem;}
+  .image-search__next{margin-inline-start:0;}
 }

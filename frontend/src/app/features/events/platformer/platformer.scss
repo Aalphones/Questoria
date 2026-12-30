@@ -39,6 +39,8 @@
 
   &__question {
     grid-column: 2;
+    max-block-size: 24dvh;
+    overflow: auto;
     pointer-events: auto;
   }
 
@@ -47,8 +49,9 @@
     grid-row: 1;
     justify-self: end;
     display: flex;
-    flex-direction: column;
-    align-items: flex-end;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
     gap: .25rem;
   }
 
@@ -70,8 +73,8 @@
     grid-column: 1 / -1;
     flex-direction: column;
     align-items: center;
-    gap: var(--space-2);
-    max-block-size: 31dvh;
+    gap: .15rem;
+    max-block-size: 24dvh;
     overflow-y: auto;
     touch-action: pan-y;
   }
@@ -221,21 +224,6 @@
   z-index: 3;
 }
 
-.platformer__spells {
-  position: absolute;
-  inset: auto 25% 1rem;
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: .5rem;
-  pointer-events: none;
-}
-
-.platformer__run-pad--visible ~ .platformer__spells,
-.platformer__assist-pad ~ .platformer__spells {
-  inset: auto 22% max(35%, calc(100px + env(safe-area-inset-bottom)));
-}
-
 .platformer__spell {
   pointer-events: auto;
   border: 0;
@@ -294,3 +282,17 @@
 .platformer__assist-key:active { scale:.94; }
 
 .platformer__assist-hint { font:700 var(--font-size-frame-small)/1 var(--font-body); }
+
+.platformer__hud-details { position:relative; pointer-events:auto; color:var(--look-on-paper); }
+.platformer__hud-details summary { @include frame.surface; display:flex; align-items:center; gap:.3rem; min-height:44px; padding:.25rem .55rem; border-radius:var(--radius-pill); cursor:pointer; font-weight:700; list-style:none; }
+.platformer__hud-details summary::-webkit-details-marker {display:none;}
+.platformer__hud-details p,.platformer__spell-options {position:absolute; z-index:2; inset:calc(100% + .25rem) 0 auto auto; width:min(80vw,17rem); max-height:35dvh; overflow:auto; margin:0; background:var(--look-paper); padding:.5rem; border-radius:.8rem; box-shadow:var(--shadow-md);}
+.platformer__spell-options {display:grid;gap:.3rem;}
+@media (max-width: 700px), (max-height: 430px) {
+  .platformer__top {gap:.25rem;}
+  .platformer__stock {gap:.2rem;}
+  .platformer__toggle-label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+  .platformer__auto-toggle,.platformer__hud-details summary {min-width:44px;justify-content:center;padding:.25rem;}
+  .platformer__bubble,.platformer__note {font-size:clamp(.8rem,2.4vw,1rem);}
+  .platformer__messages {max-block-size:20dvh;}
+}

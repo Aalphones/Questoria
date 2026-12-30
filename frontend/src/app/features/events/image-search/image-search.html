@@ -1,24 +1,14 @@
-<qst-task-card
-  tag="Aufgabe · Bildsuche"
-  [question]="questionText()"
-  [questionAudioUrl]="questionAudioUrl()"
-  [solved]="solved()"
-  [fill]="true"
-  [notice]="notice()"
-  (next)="finish()"
-  (questionFinished)="replayPrompt()"
->
-  @if (advanced()) {
-    <div class="image-search__controls">
-      <button type="button" aria-label="Vergrößern" [disabled]="zoom()>=maxZoom()" (click)="changeZoom(1.25, area)">+</button>
-      <button type="button" aria-label="Verkleinern" [disabled]="zoom()<=1" (click)="changeZoom(.8, area)">−</button>
-      <button type="button" aria-label="Ganzes Bild anzeigen" title="Übersicht" (click)="resetView()">⛶</button>
-      <span class="image-search__zoom" aria-hidden="true">{{ (zoom()*100).toFixed(0) }}%</span>
-      @if(explore()){<button type="button" aria-label="Neue Entdeckung starten" title="Neustart" (click)="restart()">↻</button>}
-      @if(config().prompt_sound_asset_id) { <button type="button" aria-label="Geräusch erneut hören" title="Geräusch hören" (click)="replayPrompt()">♪</button> }
-    </div>
-  }
-  <button #area type="button" class="image-search__area" [class.zoomable]="advanced()" [style.aspect-ratio]="aspect()" [style.max-block-size]="'calc(100cqw / '+aspect()+')'"
+<header class="image-search__hud">
+  <qst-question-strip [question]="questionText()" [audioUrl]="questionAudioUrl()" />
+  <div class="image-search__counter" role="status" aria-live="polite">
+    <strong>{{ explore() ? activated().length + " entdeckt" : foundLabel() }}</strong>
+    @if (!explore()) {
+      <progress [value]="foundIndexes().length" [max]="requiredFinds()" aria-label="Fundfortschritt"></progress>
+    }
+  </div>
+</header>
+<section class="image-search__stage" aria-label="Suchbild">
+  <button #area type="button" class="image-search__area" [class.zoomable]="advanced()" [style.--image-aspect]="aspect()"
     (wheel)="wheel($event)" (pointerdown)="down($event)" (pointermove)="move($event)"
     (pointerup)="up($event)" (pointercancel)="up($event)" (lostpointercapture)="up($event)" (keydown)="moveKey($event)">
     <span class="image-search__world" [style.transform]="'translate('+pan().x+'px,'+pan().y+'px) scale('+zoom()+')'">
@@ -44,7 +34,7 @@
         @if (view.found && !explore() && !hidden().includes(view.index)) {
           <span class="image-search__mark">
             <span class="image-search__mark-ring" aria-hidden="true">✓</span>
-            <span class="image-search__mark-label">{{ view.target.label }}</span>
+            <span class="visually-hidden">{{ view.target.label }}</span>
           </span>
         } @else {
           <span class="image-search__hit-floor" aria-hidden="true"></span>
@@ -54,12 +44,11 @@
 
     @if (missMarker(); as marker) {
       <span class="image-search__point" [style.left.%]="marker.x" [style.top.%]="marker.y">
-        <span class="image-search__miss" aria-hidden="true">Da ist nichts</span>
+        <span class="image-search__miss" aria-hidden="true">×</span>
       </span>
     }
     </span>
   </button>
-
   <ul class="visually-hidden image-search__keyboard-targets">
     @for (view of targetViews(); track view.index) {
       <li>
@@ -74,17 +63,23 @@
     }
   </ul>
 
-  <div task-card-action class="image-search__counter" role="status" aria-live="polite">
-    <strong>{{ explore() ? activated().length + " entdeckt" : foundLabel() }}</strong>
-    @if (!explore()) {
-      <span class="image-search__progress" aria-hidden="true">
-        @for (unit of progressUnits(); track unit) {
-          <span [class.done]="unit < foundIndexes().length"></span>
-        }
-      </span>
-      @if (foundBadges().length) {
-        <span class="image-search__last-found" aria-hidden="true">✓ {{ foundBadges().at(-1) }}</span>
-      }
-    }
-  </div>
-</qst-task-card>
+</section>
+<footer class="image-search__toolbar">
+  @if (advanced()) {
+    <div class="image-search__controls">
+      <button type="button" aria-label="Vergrößern" [disabled]="zoom()>=maxZoom()" (click)="changeZoom(1.25, area)">+</button>
+      <button type="button" aria-label="Verkleinern" [disabled]="zoom()<=1" (click)="changeZoom(.8, area)">−</button>
+      <button type="button" aria-label="Ganzes Bild anzeigen" title="Übersicht" (click)="resetView()">⛶</button>
+
+      @if(explore()){<button type="button" aria-label="Neue Entdeckung starten" title="Neustart" (click)="restart()">↻</button>}
+      @if(config().prompt_sound_asset_id) { <button type="button" aria-label="Geräusch erneut hören" title="Geräusch hören" (click)="replayPrompt()">♪</button> }
+    </div>
+  }
+
+  @if (notice(); as message) {
+    <p class="image-search__notice" role="status">{{ message }}</p>
+  }
+  @if (solved()) {
+    <qst-main-button class="image-search__next" text="Weiter" icon="next" (pressed)="finish()" />
+  }
+</footer>

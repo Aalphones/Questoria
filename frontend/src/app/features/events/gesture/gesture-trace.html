@@ -1,10 +1,11 @@
 <section class="spell" [class.spell--cast]="isDone()">
-  <h2>{{ spell().label }}</h2>
+  <header class="spell__heading"><h2>{{ spell().label }}</h2>
   @if (!isDone()) {
-    <p role="status" class="spell__hint">{{ failed() ? 'Fast! Noch einmal.' : spell().guide === 'memory' && !guideVisible() ? 'Erinnere dich an die Form.' : 'Beginne am leuchtenden Punkt.' }}</p>
+    <p role="status" class="spell__hint">{{ failed() ? 'Fast! Noch einmal.' : spell().guide === 'memory' && !guideVisible() ? 'Erinnere dich an die Form.' : 'Am Lichtpunkt starten.' }}</p>
   } @else {
     <p role="status">Zauber gewirkt!</p>
   }
+  </header>
   @if (paths().length > 1) {
     <div class="spell__steps" aria-label="Zeichenfortschritt">
       @for (path of paths(); track $index) {

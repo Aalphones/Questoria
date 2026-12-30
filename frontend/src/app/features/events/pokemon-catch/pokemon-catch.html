@@ -7,6 +7,7 @@
   class="pokemon-catch__intro"
   [class.pokemon-catch__intro--verblasst]="!introVisible()"
   [attr.aria-hidden]="introVisible() ? null : 'true'"
+  [attr.inert]="introVisible() ? null : ''"
 >
   <div class="pokemon-catch__intro-box">
     <qst-read-aloud-button [text]="intro()" [audioUrl]="introAudioUrl()" />

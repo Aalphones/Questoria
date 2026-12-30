@@ -22,8 +22,25 @@
         [attr.aria-label]="assistedRun().enabled ? 'Auto-Lauf ausschalten, klassische Steuerung' : 'Auto-Lauf einschalten, zum Springen tippen oder hochwischen'"
         title="Auto-Lauf: Tippen oder hochwischen zum Springen" (click)="toggleAssistMode()">
         <span aria-hidden="true">{{ assistedRun().enabled ? (assistedRun().direction > 0 ? '→' : assistedRun().direction < 0 ? '←' : 'Ⅱ') : '✦' }}</span>
-        Auto-Lauf
+        <span class="platformer__toggle-label">Auto-Lauf</span>
       </button>
+    }
+    @if (help(); as text) {
+      <details #helpBox class="platformer__hud-details" [open]="isHelpOpen() && line() === null"
+        (toggle)="isHelpOpen.set(helpBox.open)">
+        <summary aria-label="Deine Stadt hilft – Vorteile anzeigen" title="Stadthilfe">✦</summary>
+        <p>{{ text }}</p>
+      </details>
+    }
+    @if (availableSpells().length && !activeSpell()) {
+      <details class="platformer__hud-details">
+        <summary title="Zauber auswählen" aria-label="Zauber auswählen">✧ <span class="platformer__toggle-label">Zauber</span></summary>
+        <div class="platformer__spell-options" role="group" aria-label="Verfügbare Zauber">
+          @for (spell of availableSpells(); track spell.id) {
+            <button type="button" class="platformer__spell" (click)="beginMagic(spell)">✦ {{ spell.label }}</button>
+          }
+        </div>
+      </details>
     }
   </div>
 
@@ -36,15 +53,8 @@
         </p>
         <qst-read-aloud-button [text]="spoken.text" [audioUrl]="lineAudioUrl()" [replay]="true" />
       </div>
-    }
-    @if (praised(); as text) {
+    } @else if (praised(); as text) {
       <p class="platformer__note" role="status">{{ text }}</p>
-    }
-    @if (help(); as text) {
-      <details #helpBox class="platformer__note" [open]="isHelpOpen() && line() === null" (toggle)="isHelpOpen.set(helpBox.open)">
-        <summary class="platformer__summary" (click)="returnFocus()" aria-label="Deine Stadt hilft – Vorteile anzeigen">✦ Stadthilfe</summary>
-        {{ text }}
-      </details>
     }
   </div>
 </div>
@@ -97,11 +107,5 @@
   <div class="platformer__magic">
     <qst-gesture-trace [spell]="spell" [cancellable]="true"
       (casted)="castMagic()" (cancelled)="activeSpell.set(null)" />
-  </div>
-} @else {
-  <div class="platformer__spells">
-    @for (spell of availableSpells(); track spell.id) {
-      <button type="button" class="platformer__spell" (click)="beginMagic(spell)">✦ {{ spell.label }}</button>
-    }
   </div>
 }

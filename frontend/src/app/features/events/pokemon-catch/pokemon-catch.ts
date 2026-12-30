@@ -73,6 +73,7 @@ import {
   selector: 'qst-pokemon-catch',
   imports: [ImageSlot, MainButton, ReadAloudButton],
   templateUrl: './pokemon-catch.html',
+  host: { class: 'episode-stage-fill' },
   styleUrl: './pokemon-catch.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -213,7 +214,7 @@ export class PokemonCatch implements OnInit {
       return 'Etwas mehr Schwung!';
     }
 
-    return this.holding() ? 'Zum Ring, dann loslassen.' : 'Wisch den Ball zum Ring.';
+    return this.throwCount()===0 && !this.flying() ? (this.holding() ? 'Loslassen!' : 'Zum Ring wischen') : null;
   });
 
   protected readonly returning = computed(() => this.throwState() === 'zurueck');

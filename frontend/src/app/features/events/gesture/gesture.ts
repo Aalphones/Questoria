@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, signal } from '@angular/core';
 import { GestureConfig, GesturePoint } from '../../../models/gesture.types';
 import { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
@@ -33,7 +33,7 @@ import { GestureTrace } from './gesture-trace';
   `,
   styles: `
     :host { position: relative; display: grid; place-items: center; overflow: hidden; }
-    qst-gesture-trace { position: relative; z-index: 1; }
+    qst-gesture-trace { position: absolute; inset: 0; z-index: 1; }
     .magic { position: absolute; transform: translate(-50%,-50%); width: min(45vw, 60dvh); aspect-ratio: 1;
       display: grid; place-items: center; background: radial-gradient(circle,#fffbd8 0%,#ffb84d88 35%,transparent 72%); }
     .magic { animation: magicReveal 1.35s .35s ease-out both; }
@@ -59,6 +59,7 @@ import { GestureTrace } from './gesture-trace';
   host: { class: 'episode-stage-fill' },
 })
 export class Gesture {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly content = inject(ContentService);
   private readonly sound = inject(GameSound);
   private readonly run = inject(EpisodeRun);
@@ -72,7 +73,7 @@ export class Gesture {
   protected readonly castPaths = computed(() => this.strokes().map(stroke => toScenePath(stroke)));
   protected readonly flightPath = computed(() => {
     const stroke = this.strokes().at(-1);
-    const point = scenePoint(stroke?.at(-1) ?? [.5,.5]);
+    const point = stroke?.at(-1) ?? [50,50];
     const {x=.5,y=.5} = this.config().effect;
     return `M${point[0]} ${point[1]} Q${(point[0]+x*100)/2} ${Math.min(point[1],y*100)-12} ${x*100} ${y*100}`;
   });
@@ -91,7 +92,10 @@ export class Gesture {
 
   protected apply(strokes: readonly (readonly GesturePoint[])[]): void {
     if (this.cast()) return;
-    this.strokes.set(strokes);
+    const stage=this.host.getBoundingClientRect();
+    const surface=this.host.querySelector('.spell__surface')?.getBoundingClientRect();
+    this.strokes.set(strokes.map(stroke=>stroke.map(point=>scenePoint(point,stage,surface))));
+
     this.cast.set(true);
     this.sound.play(this.config().sound ?? 'gate_right');
     this.finishLater();
@@ -103,10 +107,13 @@ export class Gesture {
   }
 }
 
-function scenePoint(point: GesturePoint): GesturePoint {
-  return [25+point[0]*50, 25+point[1]*50];
+function scenePoint(point: GesturePoint,stage:DOMRect,surface?:DOMRect): GesturePoint {
+  if(!surface || !stage.width || !stage.height)return [25+point[0]*50,25+point[1]*50];
+  const size=Math.min(surface.width,surface.height);
+  return [100*(surface.left-stage.left+(surface.width-size)/2+point[0]*size)/stage.width,
+    100*(surface.top-stage.top+(surface.height-size)/2+point[1]*size)/stage.height];
 }
 
 function toScenePath(stroke: readonly GesturePoint[]): string {
-  return stroke.map((point,index) => `${index === 0 ? 'M' : 'L'}${scenePoint(point).join(' ')}`).join(' ');
+  return stroke.map((point,index) => `${index === 0 ? 'M' : 'L'}${point.join(' ')}`).join(' ');
 }

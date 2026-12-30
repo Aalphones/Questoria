@@ -1,3 +1,4 @@
+import { InputModeService } from '../../../services/input-mode.service';
 import { pulseHaptic } from '../../../services/haptics';
 import { bindGamepadFocus } from '../scene-media/gamepad-focus';
 import {
@@ -6,6 +7,9 @@ import {
   DestroyRef,
   ElementRef,
   afterNextRender,
+  afterRenderEffect,
+  effect,
+  untracked,
   computed,
   inject,
   input,
@@ -18,14 +22,15 @@ import { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
-import { TaskCard } from '../../../ui/task-card/task-card';
+import { QuestionStrip } from '../../../ui/question-strip/question-strip';
+import { MainButton } from '../../../ui/main-button/main-button';
 import { MISS_NOTICE } from '../../../ui/task-card/task-card.types';
 import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
 import { GameSound } from '../../../services/game-sound.service';
 import { SceneLayerView } from '../scene-media/scene-layer';
 import { hitTarget, motionPosition, translatedTarget } from './image-search.types';
-import { isPointerTap,panAtFocalPoint } from './pointer-geometry';
+import { clampScenePan, coverZoom, fitScene, isPointerTap,panAtFocalPoint } from './pointer-geometry';
 
 /** Bezugsseitenverhältnis der Suchfläche — passend zum Rest der App. */
 const IMAGE_ASPECT_RATIO = 16 / 9;
@@ -48,13 +53,15 @@ interface TargetView {
  */
 @Component({
   selector: 'qst-image-search',
-  imports: [TaskCard, ImageSlot, SceneLayerView],
+  imports: [QuestionStrip, MainButton, ImageSlot, SceneLayerView],
+  host: { class: 'episode-stage-fill' },
   templateUrl: './image-search.html',
   styleUrl: './image-search.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ImageSearch {
   private readonly sound = inject(GameSound);
+  private readonly inputMode=inject(InputModeService);
   private stopSound?: () => void;
   private readonly content = inject(ContentService);
   private readonly narration = inject(NarrationService);
@@ -77,8 +84,6 @@ export class ImageSearch {
   protected readonly hidden = signal<readonly number[]>([]);
   protected readonly info = signal('');
   protected readonly pulse = signal<{ index:number; count:number } | null>(null);
-  protected readonly foundBadges = computed(() => this.foundIndexes().map(i => this.config().targets[i]?.label).filter(Boolean));
-  protected readonly progressUnits = computed(() => Array.from({length:this.requiredFinds()},(_,i)=>i));
   private panFrame: number | null = null;
   private panVelocity = {x:0,y:0};
   private lastPanTime = 0;
@@ -125,7 +130,7 @@ export class ImageSearch {
   });
 
   protected readonly foundLabel = computed<string>(
-    () => `Gefunden ${this.foundIndexes().length} von ${this.requiredFinds()}`,
+    () => `${this.foundIndexes().length} / ${this.requiredFinds()}`,
   );
 
   /**
@@ -133,7 +138,7 @@ export class ImageSearch {
    * denen mehr gültige Objekte im Bild stecken als verlangt werden (jedes
    * davon zählt, nicht nur eine fest verdrahtete Teilmenge).
    */
-  private readonly requiredFinds = computed<number>(() => {
+  protected readonly requiredFinds = computed<number>(() => {
     const config = this.config();
 
     return config.find_count ?? (config.find_all ? config.targets.filter(t => t.required !== false).length : 1);
@@ -145,15 +150,33 @@ export class ImageSearch {
 
   protected readonly notice = computed<string | null>(() => {
     if (this.info()) return this.info();
-    if (this.explore()) return 'Entdecke das Bild in deinem Tempo.';
-    if (this.solved()) {
-      return 'Richtig!';
-    }
+    if (this.explore()) return null;
+    if (this.solved()) return null;
 
     return this.isMissed() ? MISS_NOTICE : null;
   });
 
 
+  private readonly awaitingPrompt = signal(false);
+  private readonly questionNarration = effect(() => {
+    const question=this.questionText();
+    untracked(()=>{
+      if(this.narration.mode()==='listen')this.narration.speak(question,this.questionAudioUrl());
+      else this.narration.stop();
+      this.awaitingPrompt.set(true);
+    });
+  });
+  private readonly soundAfterQuestion = effect(()=>{
+    if(this.awaitingPrompt() && this.narration.spokenLine()===null){
+      this.awaitingPrompt.set(false);
+      untracked(()=>this.replayPrompt());
+    }
+  });
+  private readonly nextFocus = afterRenderEffect(()=>{
+    // Preserve keyboard progression, do not displace a finger/pointer on the picture.
+    if(this.solved() && !this.explore() && this.inputMode.mode()!=='touch')
+      this.area()?.nativeElement.parentElement?.parentElement?.querySelector<HTMLButtonElement>('.image-search__next button')?.focus({preventScroll:true});
+  });
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const gamepad = bindGamepadFocus(host);
@@ -171,6 +194,9 @@ export class ImageSearch {
       const area=this.area()?.nativeElement;
       if(area){
         let size={width:area.clientWidth,height:area.clientHeight};
+        // Tall phones open on an enlarged scene with real pan/zoom instead of a
+        // narrow postcard. The overview button always restores the entire motif.
+        if(this.advanced() && size.height>size.width*1.1) this.zoom.set(coverZoom(size,this.aspect(),this.maxZoom()));
         resize=new ResizeObserver(()=>{
           const next={width:area.clientWidth,height:area.clientHeight};
           if(next.width===size.width && next.height===size.height) return;
@@ -178,7 +204,8 @@ export class ImageSearch {
           const pan=this.pan();
           // Browserleisten/Orientierung dürfen die aktuelle Vergrößerung nicht
           // einfach löschen; den Ausschnitt am gleichen Motiv halten.
-          this.applyPan(pan.x*next.width/Math.max(1,size.width),pan.y*next.height/Math.max(1,size.height),area);
+          const previousFit=fitScene(size,this.aspect()),nextFit=fitScene(next,this.aspect());
+          this.applyPan(pan.x*nextFit.width/Math.max(1,previousFit.width),pan.y*nextFit.height/Math.max(1,previousFit.height),area);
           size=next;
         });
         resize.observe(area);
@@ -354,8 +381,7 @@ export class ImageSearch {
 
   private distance():number {const [a,b]=this.pointers.values();return a && b?Math.hypot(a.x-b.x,a.y-b.y):0;}
   private applyPan(x:number,y:number,el:HTMLElement):void {
-    const dx=el.clientWidth*(this.zoom()-1)/2,dy=el.clientHeight*(this.zoom()-1)/2;
-    this.pan.set({x:Math.max(-dx,Math.min(dx,x)),y:Math.max(-dy,Math.min(dy,y))});
+    this.pan.set(clampScenePan({x,y},{width:el.clientWidth,height:el.clientHeight},this.aspect(),this.zoom()));
   }
   protected targetPosition(index:number):ScenePoint|undefined {
     const current=this.position()[index];

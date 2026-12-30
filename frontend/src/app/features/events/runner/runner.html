@@ -7,17 +7,17 @@
       <div class="headline"><h2>{{config().title}}</h2><span class="mode">{{config().profile==='flight'?'FLUG':config().profile==='troop'?'TRUPP':'LAUF'}}</span></div>
       <div class="stats">
         <span class="pill health" aria-label="Lebenspunkte">♥ {{player.health}} / {{config().health}}</span>
-        @if(config().profile==='troop'){<span class="pill team">Trupp <b>{{player.troop}}</b></span>@if(currentModule();as module){<span class="pill team">✦ {{module.label}}</span>}<span class="pill score">✦ {{player.enemies}} @if(config().required_enemies){/ {{config().required_enemies}}}</span>}
+        @if(config().profile==='troop'){<span class="pill team" aria-label="Truppgröße">♟ <b>{{player.troop}}</b></span>@if(currentModule();as module){<span class="pill team module" [attr.aria-label]="'Truppmodul: '+module.label" [title]="module.label">✦ {{module.label}}</span>}<span class="pill score">✦ {{player.enemies}} @if(config().required_enemies){/ {{config().required_enemies}}}</span>}
         <span class="pill coins">◆ <b>{{player.pickups}}</b> @if(config().required_collect){ / {{config().required_collect}} }</span>
-        <span class="pill distance">{{remaining()}} m</span><span class="pill score">{{player.score}} P</span>
+        <span class="pill distance" aria-label="Reststrecke">{{remaining()}} m</span>
       </div>
       <progress [value]="progress()" max="100" aria-label="Streckenfortschritt"></progress>
     </header>
     @if(config().profile==='flight'){
       <div class="flight-status">
-        <span>HÖHE</span>
+        <span class="visually-hidden">Flughöhe</span>
         @for(level of [2,1,0];track level){<span class="height-indicator" [class.on]="player.altitude===level">{{level+1}}</span>}
-        @if(player.boost>0){<span class="boost-status">BOOST</span>}
+        @if(player.boost>0){<span class="boost-status" aria-label="Boost aktiv">⚡</span>}
       </div>
     }
     @if(feedback()){<output class="feedback" aria-live="polite">{{feedback()}}</output>}
@@ -38,10 +38,15 @@
       <div class="overlay">
         @if(player.result==='running'){
           <h3>{{player.distance?'Pausiert':config().profile==='flight'?'Bereit zum Abheben?':config().profile==='troop'?'Führe deinen Trupp!':'Auf die Plätze!'}}</h3>
-          <p>Wische auf der Strecke, nutze die großen Tasten oder die Pfeiltasten.</p>
-          @if(config().profile==='flight'){<p>Höhen wechseln, durch Ringe fliegen. Leertaste: Impuls, X: Boost.</p>}
-          @else if(config().profile==='ground'){<p>Weiche aus, spring über Hürden und rutsche unter Balken durch.</p>}
-          @else{<p>Dein Trupp sendet automatisch Energieimpulse geradeaus. Wähle die besten Zahlentore und bleib auf der Spur eines Gegners, bis er verschwindet.</p>}
+
+          @if(config().profile==='flight'){<p>Durch Ringe fliegen, Hindernissen ausweichen.</p>}
+          @else if(config().profile==='ground'){<p>Über Hürden springen, unter Balken rutschen.</p>}
+          @else{<p>Zahlentore vergrößern den Trupp. Gegner direkt anvisieren.</p>}
+          <details class="runner-help"><summary>Steuerung</summary>
+            @if(inputMode.mode()==='gamepad'){<p>Stick / Steuerkreuz · A · B · Start</p>}
+            @else if(inputMode.mode()==='keyboard'){<p>Pfeile · Leertaste @if(config().profile==='flight'){· X (Boost)} · P (Pause)</p>}
+            @else {<p>Wischen oder Bildschirmtasten @if(config().profile==='flight'){· Impuls / Boost}</p>}
+          </details>
           <button type="button" (click)="start()">{{player.distance?'Fortsetzen':config().profile==='flight'?'Abheben':'Loslaufen'}}</button>
           @if(player.distance){<button class="secondary" type="button" (click)="retry()">Neustart</button>}
         }@else if(player.result==='success'){
