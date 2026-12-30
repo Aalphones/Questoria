@@ -88,6 +88,16 @@ final readonly class AgentGuide
         $result['text'] = $text ?: self::NO_TEXT;
         if ($topic === 'bauen' && in_array('get_schema', $this->visible, true)) {
             $result['text'] .= "\n\nGestenmagie: get_schema(gesture, 2) zeigt Nachzeichnen als Szenenzauber; get_schema(platformer, 2) beschreibt optionale Level-Zauber (spells). Die Wirkung kommt unmittelbar in der Szene, ohne Lernabfrage.";
+            $result['text'] .= "\n\nFilmische Vollbild-Präsentation ohne Spiel-HUD: get_schema(storybook, 2) bietet Bilderfolgen mit Kamera-Presets, Sprite-Bewegungen, Mehr-Ebenen-Parallax, Sprache, Musik und Übergängen. get_schema(dialog, 2) zeigt filmische Dialoge mit Sprecherfokus und Voice-Automatik. get_schema(reward, 2) ermöglicht illustrierte Truhen, Booster und direkte Kartenanzeige; Vergabe bleibt gesichert. get_schema(reveal, 2) liefert Bildstapel und visuelles Aufdecken. Wenige Bilder und bewusst gewählte Effekte statt langer Textwände; keine eigenen Eventtypen erfinden.";
+            if (in_array('search_assets', $this->visible, true)) {
+                $result['text'] .= "\nZuerst search_assets: passende Medien wiederverwenden; Hintergrund, transparente Sprites und Ton getrennt halten.";
+            }
+            if (in_array('request_asset_generation', $this->visible, true)) {
+                $result['text'] .= " request_asset_generation beauftragt nur die unterstützten Bild- und Sprachtypen. Krea-2-Rendergrenze und Worker-Fähigkeiten beachten; keine Musik-/SFX-Jobs erfinden.";
+            }
+            if (in_array('prepare_asset_upload', $this->visible, true)) {
+                $result['text'] .= " Eigene bzw. berechtigte vorhandene Musik und Effekte mit prepare_asset_upload und passender Rolle (music/sfx) einreichen; das Schema zeigt die Medienverweise.";
+            }
         }
         return $result;
     }
