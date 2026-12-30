@@ -1,0 +1,45 @@
+.in-garage{grid-template-rows:minmax(0,1fr)}
+.garage{height:100%;min-height:0;min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(.3rem,1.3vh,.75rem);width:min(100%,62rem);margin-inline:auto;padding:.45rem clamp(.35rem,2vw,1.5rem);box-sizing:border-box}
+.garage-heading{display:flex;justify-content:space-between;align-items:center;gap:.45rem;min-width:0}
+.in-mission .garage-heading{padding-inline-start:calc(var(--size-frame-inline) + var(--size-frame-round) + var(--size-frame-gap));min-height:calc(var(--size-frame-block-start) + var(--size-frame-round))}
+.garage-heading h2{font-size:clamp(1.05rem,3.8vw,2rem);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.garage-heading>div{min-width:0}
+.eyebrow{font:italic 800 .85rem 'Barlow Condensed',var(--font-body);letter-spacing:.13em;color:var(--gold)}
+.showroom{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:.2rem;min-height:0;text-align:center;padding:.5rem;border:1px solid #83aebb4f;border-radius:1.3rem;background:radial-gradient(ellipse at center,#5d879143,#17344220 70%);overflow:hidden}
+.showroom h3{font-size:clamp(1.15rem,4vw,2.1rem);color:#fff9e6;align-self:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vehicle-hero{position:relative;display:grid;place-items:center;min-height:0;overflow:hidden}
+.car-art{display:block;width:min(78%,28rem);height:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 10px 12px #051c26aa)}
+.vehicle-hero button{position:absolute;top:50%;transform:translateY(-50%);background:#102e3da6;border:1px solid #8da7a97a;font-size:2rem;line-height:1;padding:0;z-index:1}
+.prev{left:0}.next{right:0}
+.vehicle-dots{display:flex;justify-content:center;align-items:center;gap:.2rem}
+.vehicle-dots button{padding:0;background:transparent;min-height:44px;min-width:44px;display:grid;place-items:center;border:1px solid transparent}
+.vehicle-dots button span{width:1.3rem;height:1.3rem;background:var(--dot);border-radius:50%;box-shadow:inset 0 2px #ffffff66;border:2px solid #b9d4db77}
+.vehicle-dots .selected{background:#355d6b;border-color:#ffc978}.vehicle-dots .selected span{border-color:white}
+.garage-choice{display:grid;grid-template-rows:auto auto auto;gap:.55rem;align-self:end}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem .7rem;background:#122d3a80;padding:.55rem;border-radius:.8rem}
+.stat{display:grid;grid-template-columns:1rem minmax(0,1fr);align-items:center;gap:.06rem .35rem;min-width:0}
+.stat-icon{grid-row:1/3;color:var(--gold);font-size:1rem}
+.stat-label{font-size:clamp(.65rem,2.6vw,.8rem);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meter{height:.38rem;background:#102633;border-radius:1rem;overflow:hidden}
+.meter i{height:100%;display:block;background:linear-gradient(90deg,#65bfc6,#f9d477);border-radius:1rem}
+.mode-picker{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.mode-picker button{display:grid;grid-template-columns:1.8rem minmax(0,1fr);align-items:center;text-align:left;gap:0 .4rem;border:2px solid #597c88;min-height:58px;background:#1f414e;padding:.35rem .55rem;min-width:0}
+.mode-picker button.selected{background:#ffe0a6;color:var(--ink);border-color:#fff2cb;box-shadow:0 3px #926a45}
+.mode-picker svg{grid-row:1/3;width:1.8rem}
+.mode-picker strong{font-size:clamp(.82rem,3vw,1.1rem)}
+.mode-picker small{font-size:.67rem}
+.start{font-size:clamp(1.2rem,4vw,1.6rem);min-height:58px;width:100%}
+@media(orientation:landscape),(min-width:780px){
+  .garage{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);align-items:center}
+  .garage-heading{grid-column:1/-1}
+  .showroom{height:100%;grid-row:2;box-sizing:border-box}
+  .garage-choice{grid-column:2;grid-row:2;align-self:center}
+}
+@media(max-height:500px){
+  .garage{gap:.25rem;padding:.18rem .25rem}.garage-choice{gap:.32rem}.showroom{padding:.2rem}.showroom h3{font-size:1rem}.vehicle-dots button{min-height:44px}
+  .stats{padding:.35rem;gap:.25rem}.mode-picker button{min-height:48px}.start{min-height:48px;font-size:1.1rem}
+}
+@media(orientation:portrait) and (max-height:600px){
+  .garage{gap:.25rem}.garage-choice{gap:.3rem}.showroom{padding:.25rem}.stats{padding:.35rem;gap:.2rem}.mode-picker button,.start{min-height:48px}
+}
+.garage-notice{margin:0;font-size:.75rem;color:#ffe1a3}

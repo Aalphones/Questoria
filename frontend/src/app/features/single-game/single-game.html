@@ -1,14 +1,14 @@
 @if(!ready()){
   <qst-content-error message="Dieses Einzelspiel konnte nicht geladen oder gespeichert werden." />
 }@else{
-  <main class="single-game" [class.card-surface]="faithfulActive()">
+  <main class="single-game" [class.card-surface]="faithfulActive()" [class.rally-shell]="rally()">
     <nav><a routerLink="/">‹ Galaxie</a>@if(hasCity()&&!faithfulActive()){<a [routerLink]="['/stadt',themeId()]">Stadt</a>}
       @if(faithfulActive()){<div class="game-exit">
         @if(confirmAbandon()){<button (click)="confirmAbandon.set(false)">Bleiben</button>}
         <button [disabled]="busy() || cardAnimating()" (click)="abandon()">{{confirmAbandon()?'Jetzt abbrechen':'Abbrechen'}}</button>
       </div>}
     </nav>
-    <header>
+    <header [class.rally-meta]="rally()">
       @if(equipped()?.sprite;as src){<img [src]="asset(src)" alt="">}
       <h1>{{world()?.title}}</h1>
       <span>{{stats().wins}} Siege · {{stats().losses}} Niederlagen · {{stats().draws}} Unentschieden</span>

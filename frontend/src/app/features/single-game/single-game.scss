@@ -18,3 +18,21 @@ button,a{min-height:44px;touch-action:manipulation}
 .card-surface qst-card-duel{height:100%;min-height:0;min-width:0;display:grid}
 .game-exit{display:flex;gap:.25rem}
 @media(pointer:coarse){.single-game.card-surface{padding-top:max(.25rem,env(safe-area-inset-top));padding-bottom:max(.25rem,env(safe-area-inset-bottom))}}
+/* Racing has its own HUD and full-screen garage. The direct-game shell must not
+   add a second statistics/controls area or force a page scroll during a race. */
+.single-game.rally-shell{
+  width:100%;max-width:none;height:100dvh;min-height:0;box-sizing:border-box;overflow:hidden;
+  padding:max(.2rem,env(safe-area-inset-top)) max(.3rem,env(safe-area-inset-right)) max(.2rem,env(safe-area-inset-bottom)) max(.3rem,env(safe-area-inset-left));
+  gap:.25rem;grid-template-rows:auto minmax(0,1fr);grid-template-columns:1fr;
+}
+.rally-shell nav{justify-content:flex-start;gap:.3rem;min-height:44px}
+.rally-shell nav a{padding:.35rem .65rem;background:#204552;color:#fff4d6;border:1px solid #6d969d}
+.rally-shell .rally-meta{display:none}
+.rally-shell qst-micro-rally{grid-row:2;min-height:0;min-width:0}
+.rally-shell:has(.summary),.rally-shell:has(.abandon){grid-template-rows:auto minmax(0,1fr) auto}
+.rally-shell .summary,.rally-shell .abandon{padding:.25rem .4rem;max-height:5rem;overflow:auto;line-height:1.15;font-size:.78rem}
+.rally-shell .summary h2{font-size:.9rem;margin:.1rem 0}.rally-shell .summary p,.rally-shell .summary ul{margin:.15rem 0}
+.rally-shell .abandon{justify-content:flex-end;background:transparent}
+.rally-shell .abandon button{padding:.25rem .5rem;font-size:.78rem;background:#31515c;color:#fff4d6;border-color:#6d969d}
+.rally-shell>p[role="status"],.rally-shell>p[role="alert"]{position:absolute;z-index:6;inset:auto .4rem .4rem;padding:.3rem .6rem;background:#204552;border:1px solid #8da7a9;border-radius:.5rem;font-size:.8rem;margin:0}
+.rally-shell .cosmetics{position:absolute;right:.4rem;top:.3rem;z-index:6;max-width:70%;padding:.4rem}

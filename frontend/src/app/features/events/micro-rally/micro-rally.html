@@ -1,21 +1,70 @@
-<section class="rally" [class.in-mission]="externalState()===null">
+<section class="rally" [class.in-mission]="externalState()===null" [class.in-garage]="!started()">
+  @if(!started()){
+    <div class="garage">
+      <header class="garage-heading"><div><span class="eyebrow">MICRO RALLY</span><h2>{{config().title}}</h2></div><button class="gear" type="button" aria-label="Einstellungen" (click)="openSettings()">⚙</button></header>
+      <div class="showroom">
+        <h3>{{vehicle().name}}</h3>
+        <div class="vehicle-hero" [style.--car-color]="vehicle().color">
+          @if(config().vehicles.length>1){<button class="prev" type="button" (click)="moveVehicle(-1)" [disabled]="waiting()" aria-label="Vorheriges Fahrzeug">‹</button>}
+          @if(vehicle().sprite;as src){<img [src]="asset(src)" alt="" class="car-art">}
+          @else{
+            <svg class="car-art" viewBox="0 0 300 164" aria-hidden="true">
+              <ellipse cx="149" cy="139" rx="118" ry="15" fill="#071d2b88"/>
+              <g transform="translate(9 1)">
+                <path d="M37 67 72 49 90 43 257 98 223 122 39 104Z" fill="#101d26" stroke="#071924" stroke-width="4"/>
+                <g fill="#15262e" stroke="#07141c" stroke-width="3">
+                  <ellipse cx="68" cy="105" rx="23" ry="34"/><ellipse cx="219" cy="119" rx="23" ry="32"/><ellipse cx="255" cy="93" rx="18" ry="25"/><ellipse cx="99" cy="64" rx="18" ry="26"/>
+                </g>
+                <g fill="#778891" stroke="#263b47" stroke-width="5"><ellipse cx="65" cy="105" rx="12" ry="18"/><ellipse cx="218" cy="120" rx="13" ry="18"/><ellipse cx="254" cy="94" rx="9" ry="14"/></g>
+                <path d="M42 67 88 34 132 18 215 34 259 76 274 98 239 122 193 129 47 91Z" fill="currentColor" style="color:var(--car-color)" stroke="#071d2b" stroke-width="4" stroke-linejoin="round"/>
+                <path d="M42 67 47 91 193 129 239 122 274 98 267 76 232 100 190 109Z" fill="#05223666"/>
+                <path d="m93 36 39-18 83 16 24 27-44 20-91-24Z" fill="#9ad5e2" stroke="#122d42" stroke-width="5" stroke-linejoin="round"/>
+                <path d="m125 23 10 5 64 34-12 8-66-36z" fill="#d2f3ff88"/>
+                <path d="m84 61 24-7 87 27-16 17-64-17Z" fill="#1d4659" stroke="#0f2d3f" stroke-width="3"/>
+                <path d="m194 109 31-4 23-14-1 9-22 14-29 5z" fill="#fff5c3"/>
+                <path d="m47 75 13 3 2 12-14-3z" fill="#ff776a"/>
+                <path d="m145 88 23 8-4 8-24-7z" fill="#fff9db"/>
+                <path d="M84 105 187 134" stroke="#9eb5b6" stroke-width="2"/>
+              </g>
+            </svg>
+          }
+          @if(config().vehicles.length>1){<button class="next" type="button" (click)="moveVehicle(1)" [disabled]="waiting()" aria-label="Nächstes Fahrzeug">›</button>}
+        </div>
+        <div class="vehicle-dots" role="group" aria-label="Fahrzeug auswählen">
+          @for(option of config().vehicles;track option.id;let i=$index){<button [class.selected]="selected()===i" [attr.aria-label]="option.name" [attr.aria-pressed]="selected()===i" [style.--dot]="option.color" (click)="selectVehicle(i)" [disabled]="waiting()" type="button"><span></span></button>}
+        </div>
+      </div>
+      <div class="garage-choice">
+        <div class="stats" aria-label="Fahrzeugeigenschaften">
+          @for(stat of stats();track stat.label){<div class="stat" [attr.aria-label]="stat.label+' '+(stat.value*100).toFixed(0)+' Prozent'"><span class="stat-icon" aria-hidden="true">{{stat.icon}}</span><span class="stat-label">{{stat.label}}</span><div class="meter" role="presentation"><i [style.width.%]="stat.value*100"></i></div></div>}
+        </div>
+        <div class="mode-picker" role="group" aria-label="Fahrmodus">
+          <button type="button" [attr.aria-pressed]="laneAssist()" [class.selected]="laneAssist()" (click)="chooseMode(true)" [disabled]="waiting()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V3m8 18V3m8 18V3m-12 9 4-4 4 4M8 16l4-4 4 4"/></svg><strong>Spurhilfe</strong><small>Auto fährt</small></button>
+          <button type="button" [attr.aria-pressed]="!laneAssist()" [class.selected]="!laneAssist()" (click)="chooseMode(false)" [disabled]="waiting()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M4 9l6 2m4 0 6-2m-8 5v7"/></svg><strong>Klassisch</strong><small>Selbst fahren</small></button>
+        </div>
+        <button class="primary start" type="button" (click)="start()" [disabled]="waiting()">▶ Losfahren</button>
+        @if(notice()){<p role="status" class="garage-notice">{{notice()}}</p>}
+      </div>
+    </div>
+  }
+  @if(started()){
   <header class="race-header">
-    <div [class.visually-hidden]="started()" class="race-label"><h2>{{config().title}}</h2><span>{{config().mode==='race'?'Rennen':config().mode==='training'?'Training':'Zeitfahren'}}</span></div>
+
     @if (state();as s) {
       <div class="hud" aria-label="Rennanzeige">
         <div class="chip" role="group" [attr.aria-label]="'Runde '+lap()+' von '+config().laps">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V3m0 1c5-3 9 3 14 0v10c-5 3-9-3-14 0M9 3v10m5-9v10m5-5c-5 3-9-3-14 0"/></svg>
-          <div><small>RUNDE</small><b>{{lap()}}<i>/{{config().laps}}</i></b></div>
+          <div><b>{{lap()}}<i>/{{config().laps}}</i></b></div>
         </div>
         @if(config().mode==='race'){
           <div class="chip rank" role="group" [attr.aria-label]="'Rang '+position()+' von '+s.cars.length">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v8a4 4 0 0 1-8 0V3zm0 2H4v3a4 4 0 0 0 4 4m8-7h4v3a4 4 0 0 1-4 4m-4 3v5m-4 1h8"/></svg>
-            <div><small>RANG</small><b>{{position()}}<i>/{{s.cars.length}}</i></b></div>
+            <div><b>{{position()}}<i>/{{s.cars.length}}</i></b></div>
           </div>
         }
         <div class="chip clock" role="group" [attr.aria-label]="'Zeit '+format(s.ticks)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M9 2h6m-3 3V2m6 5 2-2m-8 3v5l3 2"/></svg>
-          <div><small>ZEIT</small><b>{{hudTime(s.ticks)}}</b></div>
+          <div><b>{{hudTime(s.ticks)}}</b></div>
         </div>
         <div class="chip speed" role="group" [attr.aria-label]="speed()+' Kilometer pro Stunde'">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19a10 10 0 1 1 16 0M5 12l2 1m5-7v2m7 4-2 1m-5 3 5-6"/><circle cx="12" cy="16" r="1"/></svg>
@@ -23,34 +72,17 @@
         </div>
         <div class="chip gates" role="group" [attr.aria-label]="'Nächstes Tor '+nextGate()+' von '+track().gates.length">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4h16v17M4 8h16M8 4v4m4-4v4m4-4v4m-4 7 3 3-3 3m-5-3h8"/></svg>
-          <div><small>TOR</small><b>{{nextGate()}}<i>/{{track().gates.length}}</i></b></div>
+          <div><b>{{nextGate()}}<i>/{{track().gates.length}}</i></b></div>
         </div>
       </div>
     }
+  <button class="gear race-gear" type="button" aria-label="Steuerung und Anzeige" (click)="openSettings()">⚙</button>
   </header>
-  <div class="stage">
-    @if(laneAssist()||autoThrottle()||surface()){<div class="condition" aria-label="Fahrstatus">@if(laneAssist()){<span>SPURHILFE</span>}@else if(autoThrottle()){<span>AUTO-GAS</span>}@if(surface()){<span>{{surface()}}</span>}</div>}
+  }
+  <div class="stage" [class.hidden-stage]="!started()">
+    @if(laneAssist()||autoThrottle()||surface()){<div class="condition" aria-label="Fahrstatus">@if(laneAssist()){<span aria-label="Spurhilfe aktiv" title="Spurhilfe aktiv">⇧</span>}@else if(autoThrottle()){<span aria-label="Auto-Gas aktiv" title="Auto-Gas aktiv">⚡</span>}@if(surface()){<span>{{surface()}}</span>}</div>}
     <canvas #canvas [class.lane-assist]="laneAssist()" (pointerdown)="swipeDown($event)" (pointermove)="swipeMove($event)" (pointerup)="swipeUp($event)" (pointercancel)="swipeCancel($event)" (lostpointercapture)="swipeCancel($event)" aria-label="Scrollende Rennstrecke. Der gelbe Pfeil zeigt zum nächsten Kontrollpunkt."></canvas>
-    @if (!started()) {
-      <div class="overlay">
-        <h3>Wähle dein RC-Auto</h3>
-        <div class="mode-picker" role="group" aria-label="Fahrmodus">
-          <button type="button" [attr.aria-pressed]="!laneAssist()" [class.selected]="!laneAssist()" (click)="chooseMode(false)" [disabled]="waiting()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M4 9l6 2m4 0 6-2m-8 5v7"/></svg><strong>Klassisch</strong><small>Lenken &amp; Gas</small></button>
-          <button type="button" [attr.aria-pressed]="laneAssist()" [class.selected]="laneAssist()" (click)="chooseMode(true)" [disabled]="waiting()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V3m8 18V3m8 18V3m-12 9 4-4 4 4M8 16l4-4 4 4"/></svg><strong>Spurhilfe</strong><small>3 Spuren · Auto fährt</small></button>
-        </div>
-        <div class="vehicles">
-          @for(vehicle of config().vehicles;track vehicle.id;let i=$index){
-            <button type="button" class="vehicle" [class.selected]="selected()===i" (click)="selectVehicle(i)" [disabled]="waiting()">
-              <span class="swatch" [style.background]="vehicle.color"></span><strong>{{vehicle.name}}</strong>
-              <small>Tempo {{vehicle.speed}} · Griff {{vehicle.grip}}</small>
-              <small>Beschl. {{vehicle.acceleration}} · Lenkung {{vehicle.steering}}</small>
-            </button>
-          }
-        </div>
-        <p>{{laneAssist()?'Wische oder tippe links, Mitte oder rechts. Dein Auto lenkt und fährt automatisch. Weiche Hindernissen aus!':'Passiere die gelben Tore der Reihe nach, weiche aus und nutze Rampen.'}}</p>
-        <button type="button" (click)="start()" [disabled]="waiting()">Start</button>
-      </div>
-    } @else if (state();as s) {
+    @if (started() && state();as s) {
       @if (s.result==='finished') {
         <div class="overlay">
           <h3>Ziel erreicht!</h3>
@@ -58,16 +90,16 @@
           <p>Gesamt {{format(s.cars[0].finish)}} · Beste Runde {{format(s.cars[0].bestLap)}}</p>
           <p>{{s.cars[0].collisions}} Kontakte @if(best()){ · Bestzeit dieses Geräts {{format(best())}} }</p>
           @if(config().target_ms;as target){<p>{{ms(s.cars[0].finish)<=target?'Zielzeit erreicht!':'Zielzeit noch nicht erreicht.'}}</p>}
-          @if(externalState()===null){<button type="button" (click)="finish()" [disabled]="waiting()">Weiter</button>}
+          @if(externalState()===null){<button class="primary" type="button" (click)="finish()" [disabled]="waiting()">Weiter</button>}
           <button type="button" (click)="retry()" [disabled]="waiting()">Noch einmal</button>
         </div>
       } @else if (s.result==='timeout') {
         <div class="overlay"><h3>Zeit abgelaufen</h3><p>Versuch eine andere Ideallinie.</p><button type="button" (click)="retry()" [disabled]="waiting()">Neu starten</button></div>
       } @else if(!active()&&!waiting()){
         <div class="overlay">
-          <h3>Rennen pausiert</h3>
+          <h3>Pause</h3>
           @if(notice()){<p role="status">{{notice()}}</p>}
-          <button type="button" (click)="start()">Fortsetzen</button>
+          <button class="primary" type="button" (click)="start()">Weiterfahren</button>
           @if(externalState()===null){<button type="button" (click)="retry()">Neustart</button>}
         </div>
       }
@@ -75,11 +107,12 @@
     @if(countdown()>0&&active()){<div class="countdown" aria-live="polite">{{countdown()}}</div>}
     @if(waiting()){<p class="saving" role="status">Zwischenstand sichern…</p>}
   </div>
+  @if(started()&&(active()||waiting())&&inputMode.showTouchControls()){
   <div class="controls" [class.left-handed]="leftHanded()" [class.assisted-controls]="laneAssist()">
     @if(laneAssist()){
       <div class="lane-controls" role="group" aria-label="Spur wählen">
         @for(option of lanes;track option){
-          <button type="button" class="lane-button" [class.selected]="lane()===option" [attr.aria-pressed]="lane()===option" [attr.aria-label]="option===0?'Linke Spur':option===1?'Mittlere Spur':'Rechte Spur'" (pointerdown)="lanePress($event,option)" (click)="laneClick($event,option)" [disabled]="!active()||waiting()"><span aria-hidden="true">{{option===0?'‹':option===1?'↑':'›'}}</span><small>{{option===0?'Links':option===1?'Mitte':'Rechts'}}</small></button>
+          <button type="button" class="lane-button" [class.selected]="lane()===option" [attr.aria-pressed]="lane()===option" [attr.aria-label]="option===0?'Linke Spur':option===1?'Mittlere Spur':'Rechte Spur'" (pointerdown)="lanePress($event,option)" (click)="laneClick($event,option)" [disabled]="!active()||waiting()"><span aria-hidden="true">{{option===0?'‹':option===1?'↑':'›'}}</span></button>
         }
       </div>
     }@else{
@@ -91,25 +124,31 @@
       <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
     </div>
     <div class="pedals">
-      <button type="button" class="brake" aria-label="Bremse oder Rückwärts" (pointerdown)="pedal($event,'brake')" (pointerup)="release($event)" (pointercancel)="release($event)" (lostpointercapture)="release($event)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l5 5v8l-5 5H8l-5-5V8zM9 8v8m6-8v8"/></svg><span>Bremse</span></button>
-      <button type="button" class="drift" aria-label="Drift halten" (pointerdown)="pedal($event,'drift')" (pointerup)="release($event)" (pointercancel)="release($event)" (lostpointercapture)="release($event)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19c4 0 3-5 7-5s3 5 7 5M3 14c4 0 3-5 7-5s3 5 7 5m-1-8 4-3 2 4"/></svg><span>Drift</span></button>
-      <button class="gas" aria-label="Gas halten" type="button" (pointerdown)="pedal($event,'throttle')" (pointerup)="release($event)" (pointercancel)="release($event)" (lostpointercapture)="release($event)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-8 12h6l-1 8 9-12h-6z"/></svg><span>Gas</span></button>
+      <div class="drive-slider" role="slider" tabindex="0" (keydown)="driveKey($event,true)" (keyup)="driveKey($event,false)" (blur)="driveValue.set(0)" aria-orientation="vertical" aria-label="Gas und Bremse, alternativ Pfeil hoch und runter" aria-valuemin="-100" aria-valuemax="100" [attr.aria-valuenow]="(driveValue()*100).toFixed(0)" [attr.aria-valuetext]="driveValue()>0?'Gas '+(driveValue()*100).toFixed(0)+' Prozent':driveValue()<0?'Bremse oder Rückwärts '+(-driveValue()*100).toFixed(0)+' Prozent':'Neutral'" (pointerdown)="driveDown($event)" (pointermove)="driveMove($event)" (pointerup)="driveRelease($event)" (pointercancel)="driveRelease($event)" (lostpointercapture)="driveRelease($event)">
+        <span class="drive-up" aria-hidden="true">▲</span><span class="drive-neutral"></span><span class="drive-down" aria-hidden="true">▼</span>
+        <span class="drive-knob" [style.top.%]="50-driveValue()*35"></span>
+      </div>
     </div>
     }
-    @if(externalState()!==null){<button type="button" class="pause-button" (click)="pause()" [disabled]="!active()" aria-label="Pause">Ⅱ</button>}
+
   </div>
-  @if(!active()&&!waiting()){
-    <details class="settings">
-      <summary>Steuerung & Anzeige</summary>
-      @if(laneAssist()){<p>Spurhilfe: Wischen, Spur antippen, Pfeile links/rechts oder Controller-Stick. Bestzeiten werden separat gespeichert.</p>}@else{
-      <p>Pfeile oder WASD, Controller oder Lenkrad und Pedale.</p>}
-      @if(!laneAssist()){
-      <label>Tasten <select [value]="keyboard()" (change)="changeKeyboard($event)"><option value="both">Pfeile & WASD</option><option value="arrows">Pfeile</option><option value="wasd">WASD</option></select></label>
-      <label><input type="checkbox" [checked]="leftHanded()" (change)="leftHanded.set(!leftHanded())"> Linkshändig</label>
-      <label><input type="checkbox" [checked]="autoThrottle()" (change)="autoThrottle.set(!autoThrottle())"> Automatisch Gas (Bremse hat Vorrang)</label>
-      <label><input type="checkbox" [checked]="assisted()" (change)="assisted.set(!assisted())"> Sanfte Lenkung</label>
-      }
-      <label><input type="checkbox" [checked]="reduced()" (change)="reduced.set(!reduced())"> Weniger Bewegung/Details</label>
-    </details>
   }
+  @if(settingsOpen()){
+    <section class="settings-modal" role="dialog" aria-modal="true" aria-label="Renneinstellungen">
+      <div class="settings-panel">
+        <header><h3>Einstellungen</h3><button type="button" (click)="closeSettings()" aria-label="Schließen">×</button></header>
+        @if(!laneAssist()){
+          <label class="keyboard-settings">Tasten<select [value]="keyboard()" (change)="changeKeyboard($event)"><option value="both">Pfeile &amp; WASD</option><option value="arrows">Pfeile</option><option value="wasd">WASD</option></select></label>
+          <label><input type="checkbox" [checked]="leftHanded()" (change)="leftHanded.set(!leftHanded())"> Linkshändig</label>
+          <label><input type="checkbox" [checked]="autoThrottle()" (change)="autoThrottle.set(!autoThrottle())"> Auto-Gas</label>
+          <label><input type="checkbox" [checked]="assisted()" (change)="assisted.set(!assisted())"> Sanfte Lenkung</label>
+        }
+        <button type="button" (click)="inputMode.toggleTouchControls()">{{inputMode.touchOverride()?'Automatische Eingabewahl':'Touch-Steuerung immer zeigen'}}</button>
+        <label><input type="checkbox" [checked]="haptics()" (change)="toggleHaptics()"> Vibration / Controller-Feedback</label>
+        <label><input type="checkbox" [checked]="reduced()" (change)="reduced.set(!reduced())"> Weniger Bewegung</label>
+        <button class="primary" type="button" (click)="closeSettings()">Fertig</button>
+      </div>
+    </section>
+  }
+
 </section>

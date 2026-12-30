@@ -1,73 +1,51 @@
-:host {display:grid;min-height:0;width:100%;height:100%;color:#fff7e6;}
-.rally {display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:.4rem;background:#183139;width:100%;height:100%;padding:max(.45rem,env(safe-area-inset-top)) max(.45rem,env(safe-area-inset-right)) max(.45rem,env(safe-area-inset-bottom)) max(.45rem,env(safe-area-inset-left));box-sizing:border-box;min-height:0;}
-.race-header{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .65rem;min-width:0;}
-/* Full-bleed episode stage is under the outer pause circle. Reserve its actual frame dimensions. */
-.in-mission .race-header{padding-inline-start:calc(var(--size-frame-inline) + var(--size-frame-round) + var(--size-frame-gap));min-height:calc(var(--size-frame-block-start) + var(--size-frame-round));}
-.race-label{min-width:0;max-width:100%;display:flex;align-items:center;gap:.5rem;}
-.race-label h2{font-family:var(--font-heading);font-weight:400;font-size:clamp(.95rem,2.1vw,1.4rem);margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.race-label span{font-size:.65rem;white-space:nowrap;color:#ffe0a6;}
-.hud{display:flex;flex:1 1 100%;gap:.3rem;flex-wrap:wrap;min-width:0;}
-.chip{display:flex;align-items:center;gap:.28rem;flex:1 0 auto;min-width:0;max-width:9rem;padding:.24rem .46rem;background:#294c56;border:1px solid #6d969d;border-radius:.72rem;box-shadow:inset 0 1px #ffffff18;}
-.chip svg,.pedals svg,.steer svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
-.chip svg{width:1.13rem;height:1.13rem;flex-shrink:0;color:#ffca76;}
-.chip div{display:grid;line-height:1;text-align:left;}
-.chip small{font:700 .62rem var(--font-body);letter-spacing:.045em;color:#e3e5d6;}
-.chip b{font:italic 800 clamp(1.05rem,3.8vw,1.55rem)/1 'Barlow Condensed',var(--font-body);font-variant-numeric:tabular-nums;white-space:nowrap;}
-.chip i{font-size:.78em;color:#d4dfd9;}
-.chip.speed{background:#386372;}
-.chip.clock{background:#243d49;}
-.chip.gates{border-color:#d6a960;}
-.condition{position:absolute;top:.4rem;right:.4rem;z-index:1;display:flex;gap:.25rem;pointer-events:none;}
-.condition span{padding:.2rem .4rem;border-radius:.4rem;background:#183139dd;color:#e4ffb9;font:italic 800 .85rem 'Barlow Condensed',var(--font-body);}
-
-.stage {position:relative;overflow:hidden;border-radius:.65rem;min-height:160px;background:#486b48;}
-canvas {display:block;width:100%;height:100%;}
-.overlay {position:absolute;inset:auto 10% 12%;max-height:88%;overflow:auto;background:#182c32f2;padding:.65rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.45rem;border:2px solid #fff4bc;border-radius:.8rem;text-align:center;}
-.overlay h3,.overlay p {width:100%;margin:.15rem;}.overlay p{font-size:.9rem;}
-.vehicles{display:flex;justify-content:center;flex-wrap:wrap;gap:.4rem;}
-.vehicle {display:grid;justify-items:center;gap:.15rem;min-width:100px;border:2px solid transparent;text-align:center;font-size:.84rem;}
-.vehicle small{font-size:.73rem;}.vehicle.selected{border-color:white;outline:2px solid #fff0a5;}
-.swatch{width:2.4rem;height:1rem;border-radius:.35rem;border:2px solid #26363a;}
-button {background:#f0bb68;color:#183138;border:0;border-radius:.5rem;padding:.45rem .75rem;min-height:48px;min-width:48px;font:inherit;font-weight:bold;}
-button:disabled {opacity:.55;}
-button:focus-visible,select:focus-visible{outline:2px solid white;outline-offset:2px;}
-.controls {display:flex;align-items:center;justify-content:space-between;gap:.4rem;flex-wrap:wrap;}
-.pause-button{min-width:48px;padding:.45rem;font-size:1.25rem;background:#31515c;color:#fff4d6;}
-.steer {display:flex;gap:.5rem;align-items:center;justify-content:space-around;min-height:58px;width:min(32%,12rem);min-width:110px;border:2px solid #86a9a7;background:#28515d;border-radius:3rem;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;font-size:.88rem;}
-.steer svg.chevron{width:1.25rem;height:1.25rem;flex-shrink:0;color:#f0d7b3;}.steer svg.wheel{width:2.55rem;height:2.55rem;stroke-width:3;max-width:55%;}
-.pedals {display:flex;gap:.3rem;}.pedals button{min-height:58px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
-.pedals button{display:grid;place-items:center;align-content:center;gap:.12rem;border:2px solid #fff3bb50;box-shadow:0 3px #142b36;font-family:var(--font-body);font-size:.78rem;}
-.pedals svg{width:1.55rem;height:1.55rem;}
-.pedals .gas{background:#96c970;color:#183825;}
-.pedals .brake{background:#d77761;color:#2d1f24;}
-.pedals .drift{background:#e8bc73;color:#473523;}
-.pedals button:active,.steer:active{filter:brightness(.7);}
-.left-handed .pedals {order:-1;}
-.settings {font-size:.8rem;max-height:6rem;overflow:auto;}.settings p {margin:.3rem 0;}.settings label{display:inline-flex;align-items:center;gap:.3rem;margin:.2rem .5rem .2rem 0;}
-.saving {position:absolute;bottom:.4rem;left:.4rem;padding:.35rem;background:#183139dc;border-radius:.4rem;font-size:.78rem;}
-@media (max-height:480px){.rally{padding:max(.2rem,env(safe-area-inset-top)) max(.2rem,env(safe-area-inset-right)) max(.2rem,env(safe-area-inset-bottom)) max(.2rem,env(safe-area-inset-left));gap:.2rem;}.stage{min-height:90px;}.overlay{inset:5% 10%;padding:.3rem;}.controls button,.steer{min-height:48px;}.settings{max-height:3rem;}.chip small{font-size:.55rem;}.chip b{font-size:1.15rem;}.chip{padding:.15rem .3rem;}.chip svg{width:1rem;height:1rem;}.pedals svg{width:1.2rem;height:1.2rem;}}
-@media (max-width:510px){.overlay{inset:5% 5%;}.steer{width:auto;min-width:90px;flex:1;gap:.15rem;}.pedals button{font-size:.8rem;padding:.35rem;min-width:48px;}.controls{gap:.2rem;flex-wrap:nowrap;}.pedals{gap:.2rem;}.pause-button{min-width:48px;}}
-
-.countdown {position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(3rem,15vw,9rem);color:#fff46a;background:#192f3444;font-weight:900;pointer-events:none;text-shadow:0 3px 4px #182a30;}
-
-
-
-@media(max-width:375px){.steer{font-size:.73rem;min-width:82px;}.steer svg.chevron{width:.9rem;}.steer svg.wheel{width:2.1rem;height:2.1rem;}.pedals button{font-size:.72rem;padding:.28rem .2rem;}.controls,.pedals{gap:.14rem;}}
-
-@media(max-width:480px){.chip{padding:.22rem .32rem;gap:.22rem;font-size:.8rem;}.chip b{font-size:1.18rem;}.chip svg{width:.95rem;height:.95rem;}.chip small{font-size:.55rem;}.race-label span{display:none;}.hud{gap:.22rem;}.in-mission .race-header{padding-inline-start:calc(var(--size-frame-inline) + var(--size-frame-round) + var(--size-frame-gap));}}
-
-/* A lane-only run retains the same course and rendering, but gives both thumbs three large targets. */
-canvas.lane-assist{touch-action:none;}
-.mode-picker{display:flex;justify-content:center;flex-wrap:wrap;gap:.45rem;width:100%;}
-.mode-picker button{display:grid;grid-template-columns:1.55rem 1fr;gap:.1rem .35rem;align-items:center;text-align:left;background:#31515c;color:#fff4d6;border:2px solid transparent;padding:.42rem .6rem;}
-.mode-picker button.selected{background:#ffcf80;color:#142e35;border-color:#ffe8b0;box-shadow:0 2px #8e653d;}
-.mode-picker svg{grid-row:1/3;width:1.55rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
-.mode-picker small{font-size:.65rem;}
-.lane-controls{display:flex;flex:1;gap:.35rem;min-width:0;}
-.lane-button{display:grid;place-items:center;align-content:center;flex:1;min-width:48px;min-height:60px;background:#315966;color:#fff4d6;border:2px solid #6f9da3;box-shadow:0 3px #142b36;line-height:1;}
-.lane-button span{font:italic 800 2rem/1 'Barlow Condensed',var(--font-body);}
-.lane-button small{font-size:.71rem;}
-.lane-button.selected{background:#ffcf80;color:#17333d;border-color:#fff0bd;}
-.lane-button:active{transform:translateY(2px);box-shadow:none;}
-.assisted-controls{flex-wrap:nowrap;}
-@media(max-height:460px){.lane-button{min-height:48px;}.lane-button span{font-size:1.5rem;}}
+:host {display:grid;min-width:0;min-height:0;width:100%;height:100%;color:#fff7e6;}
+.rally {
+  --ink:#142936;--gold:#ffcb78;--line:#5d8996;--panel:#203d49;
+  position:relative;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:.35rem;
+  background:radial-gradient(ellipse at 50% 12%,#365968,#142c38 68%);
+  width:100%;height:100%;min-height:0;min-width:0;overflow:hidden;
+  padding:max(.35rem,env(safe-area-inset-top)) max(.45rem,env(safe-area-inset-right)) max(.4rem,env(safe-area-inset-bottom)) max(.45rem,env(safe-area-inset-left));box-sizing:border-box;
+}
+button{border:0;border-radius:.9rem;min-height:48px;min-width:48px;padding:.45rem .7rem;font:700 1rem var(--font-body);color:#fff5df;background:#31515c;touch-action:manipulation;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #fff4bb;outline-offset:2px}
+.primary{background:linear-gradient(180deg,#ffe2a1,#f4b65d);color:var(--ink);box-shadow:0 3px #906139;font-family:var(--font-heading);font-weight:400}
+.secondary{background:#315968}
+h2,h3{font-family:var(--font-heading);font-weight:400;line-height:1.04;margin:0}
+.gear{padding:0;font-size:1.7rem;border:1px solid var(--line);border-radius:50%}
+.race-header{display:flex;align-items:center;gap:.3rem;min-width:0}
+.in-mission .race-header{padding-inline-start:calc(var(--size-frame-inline) + var(--size-frame-round) + var(--size-frame-gap));min-height:calc(var(--size-frame-block-start) + var(--size-frame-round))}
+.hud{display:flex;flex:1;align-items:center;gap:.3rem;min-width:0;flex-wrap:wrap}
+.chip{display:flex;align-items:center;justify-content:center;gap:.24rem;flex:1 1 auto;padding:.28rem .4rem;min-width:0;background:#183642;border:1px solid #71949b80;border-radius:.7rem;box-shadow:inset 0 1px #ffffff18}
+.chip svg,.pedals svg,.steer svg,.mode-picker svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chip svg{width:1.2rem;height:1.2rem;flex-shrink:0;color:var(--gold)}
+.chip div{display:grid;line-height:1;text-align:left}
+.chip small{font:700 .62rem var(--font-body);color:#d8e6e2}
+.chip b{font:italic 800 clamp(1.15rem,4vw,1.75rem)/1 'Barlow Condensed',var(--font-body);font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip i{font-size:.73em;color:#d4dfd9}
+.chip.speed{background:#386372}.chip.clock{background:#243d49}.chip.gates{border-color:#d6a960}
+.condition{position:absolute;top:.35rem;right:.35rem;z-index:1;display:flex;gap:.25rem;pointer-events:none}
+.condition span{padding:.2rem .4rem;border-radius:.4rem;background:#183139dd;color:#e4ffb9;font:italic 800 .85rem 'Barlow Condensed',var(--font-body)}
+.stage{position:relative;overflow:hidden;border-radius:.8rem;min-height:0;min-width:0;background:#486b48}
+.hidden-stage{display:none}
+canvas{display:block;width:100%;height:100%;min-height:0}
+canvas.lane-assist{touch-action:none}
+.overlay{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(90%,26rem);max-height:96%;overflow:auto;background:#182e38f5;padding:clamp(.5rem,2vh,1.2rem);display:grid;gap:.55rem;border:1px solid #e8c67b;border-radius:1.1rem;text-align:center;box-sizing:border-box;box-shadow:0 8px 30px #041a2499}
+.overlay h3{font-size:clamp(1.2rem,5vw,2rem)}.overlay p{margin:0;font-size:.83rem}
+.settings-modal{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:.4rem;background:#061b26bd}
+.settings-panel{display:grid;gap:.55rem;width:min(94%,26rem);max-height:95%;overflow:auto;box-sizing:border-box;background:#254552;border:1px solid #9db8b9;border-radius:1.2rem;padding:1rem}
+.settings-panel header{display:flex;justify-content:space-between;align-items:center}
+.settings-panel label{display:flex;gap:.65rem;align-items:center;min-height:44px;padding:.25rem .55rem;background:#183641;border-radius:.65rem;font-size:.9rem}
+.settings-panel input{accent-color:#ffcf80;width:1.35rem;height:1.35rem;flex-shrink:0}
+.settings-panel select{font:inherit;min-width:0;max-width:60%;margin-left:auto}
+.saving{position:absolute;bottom:.4rem;left:.4rem;padding:.35rem;background:#183139dc;border-radius:.4rem;font-size:.78rem}
+.countdown{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(3rem,15vw,9rem);color:#fff46a;background:#192f3444;font-weight:900;pointer-events:none;text-shadow:0 3px 4px #182a30}
+@media(pointer:coarse){.settings-panel .keyboard-settings{display:none}}
+@media(max-width:480px){
+  .chip{padding:.2rem .3rem;gap:.18rem}.chip svg{width:.9rem;height:.9rem}.chip b{font-size:1.2rem}.chip small{font-size:.52rem}.hud{gap:.22rem}
+}
+@media(max-height:500px){
+  .rally{gap:.2rem;padding:max(.2rem,env(safe-area-inset-top)) max(.35rem,env(safe-area-inset-right)) max(.25rem,env(safe-area-inset-bottom)) max(.35rem,env(safe-area-inset-left))}
+  .chip{padding:.15rem .3rem}.chip b{font-size:1.2rem}.chip svg{width:.95rem;height:.95rem}.in-mission .race-header{min-height:44px}
+}
+.race-gear{width:44px;min-width:44px;min-height:44px;font-size:1.55rem;flex-shrink:0}
