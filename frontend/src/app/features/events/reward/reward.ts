@@ -59,6 +59,14 @@ export class Reward {
     this.run.pending().map((entry: PendingReward) => this.labelOf(entry).name),
   );
 
+  protected readonly heading = computed(() => {
+    const award = this.award();
+    if (award === undefined) return 'Entdeckung …';
+    if (award?.kind === 'card') return 'Neue Sammelkarte!';
+    if (award?.kind === 'package') return 'Schatz gefunden!';
+    return 'Alles entdeckt';
+  });
+
   protected readonly message = computed<string>(() => {
     const award = this.award();
     const label = this.label();
@@ -68,8 +76,7 @@ export class Reward {
         ? 'Aus dieser Auswahl hast du schon alles. Diesmal gibt es nichts Neues.'
         : 'Weiter zum nächsten Schritt.';
     }
-    const what = award.kind === 'card' ? 'Sammelkarte' : 'Belohnung';
-    return `${what} vorgemerkt: ${label.name}. Sie wird beim erfolgreichen Abschluss gebucht.`;
+    return `${label.name} wartet in deiner Schatzsammlung auf den erfolgreichen Missionsabschluss.`;
   });
 
   /** Die Wahl steht vor der Anzeige im Spielstand, ein Neuladen zeigt dieselbe. */

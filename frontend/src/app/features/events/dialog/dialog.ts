@@ -69,6 +69,25 @@ export class Dialog {
 
   protected readonly speakerName = computed<string>(() => this.currentLine()?.name ?? '');
 
+  protected readonly lineProgress = computed(() => ({
+    current: this.lineIndex() + 1,
+    total: this.lines().length,
+  }));
+  protected readonly atStart = computed(() => this.lineIndex() === 0);
+  protected readonly atEnd = computed(() => this.lineIndex() + 1 >= this.lines().length);
+
+  /** Speakers are staged at their authored sizes. Only the active pose shifts focus;
+   * narration, playback and reader navigation never change the story's event count. */
+  protected readonly isSpeaking = computed(() => {
+    const active = this.narration.spokenLine();
+    return active !== null && active.text === this.lineText();
+  });
+
+  protected previous(): void {
+    if (!this.atStart()) this.lineIndex.update(index => index - 1);
+  }
+
+
   protected readonly isSpeakingRight = computed<boolean>(
     () => this.currentLine()?.position === 'right',
   );
@@ -127,12 +146,13 @@ export class Dialog {
   protected onKey(event: KeyboardEvent): void {
     if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
       this.document.querySelector('dialog:modal')) return;
-    if (event.key !== 'ArrowRight' && event.key !== ' ') return;
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft' && event.key !== ' ') return;
     const target = event.target;
     if (event.key === ' ' && target instanceof HTMLElement &&
       target.closest('button, a, input, select, textarea, [contenteditable]')) return;
     event.preventDefault();
-    this.next();
+    if (event.key === 'ArrowLeft') this.previous();
+    else this.next();
   }
 
   /** Wer auf einem Platz steht: die zuletzt gespielte Zeile dieser Seite belegt ihn. */

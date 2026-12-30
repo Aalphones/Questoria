@@ -2,6 +2,8 @@
   <div
     class="dialog__figure dialog__figure--left"
     [class.dialog__figure--flipped]="figure.isFlipped"
+    [class.dialog__figure--active]="!isSpeakingRight()"
+    [class.dialog__figure--talking]="!isSpeakingRight() && isSpeaking()"
     [style.--figure-scale]="figure.scale"
     [style.--figure-shift]="figure.shift"
     [style.--figure-lift]="figure.lift"
@@ -13,6 +15,8 @@
   <div
     class="dialog__figure dialog__figure--right"
     [class.dialog__figure--flipped]="figure.isFlipped"
+    [class.dialog__figure--active]="isSpeakingRight()"
+    [class.dialog__figure--talking]="isSpeakingRight() && isSpeaking()"
     [style.--figure-scale]="figure.scale"
     [style.--figure-shift]="figure.shift"
     [style.--figure-lift]="figure.lift"
@@ -25,12 +29,28 @@
 <div class="dialog__bubble" [class.dialog__bubble--right]="isSpeakingRight()" [style.--bubble-drop]="bubbleDrop()">
   <button type="button" class="dialog__line" (click)="next()">
     <span class="dialog__copy" aria-live="polite">
-      <strong>{{ speakerName() }}</strong>
-      <span>{{ lineText() }}</span>
+      @for (step of [lineProgress().current]; track step) {
+        <span class="dialog__utterance">
+          <strong>{{ speakerName() }}</strong>
+          <span>{{ lineText() }}</span>
+        </span>
+      }
     </span>
+    <span class="dialog__cue" aria-hidden="true">{{ atEnd() ? '✓' : '▸' }}</span>
     <span class="visually-hidden">Weiter</span>
   </button>
   @if (lineText(); as line) {
     <qst-read-aloud-button [text]="line" [audioUrl]="audioUrl()" [replay]="true" />
   }
 </div>
+
+<nav class="dialog__controls" aria-label="Gespräch">
+  <button type="button" class="dialog__nav" [disabled]="atStart()" (click)="previous()" aria-label="Vorherige Zeile">‹</button>
+  <span class="dialog__position" aria-live="off">
+    <span class="dialog__meter" aria-hidden="true">
+      <span [style.--line-progress]="lineProgress().current / lineProgress().total"></span>
+    </span>
+    {{ lineProgress().current }} / {{ lineProgress().total }}
+  </span>
+  <button type="button" class="dialog__nav dialog__nav--next" (click)="next()">{{ atEnd() ? 'Los!' : 'Weiter' }} <span aria-hidden="true">›</span></button>
+</nav>

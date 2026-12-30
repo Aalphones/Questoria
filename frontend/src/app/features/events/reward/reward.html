@@ -1,8 +1,19 @@
-<div class="reward__card">
-  <h2 class="reward__title">Zwischenstand</h2>
+<div class="reward__card" [class.reward__card--awarded]="award()">
+  <h2 class="reward__title">{{ heading() }}</h2>
 
-  @if (imageUrl(); as url) {
-    <img class="reward__image" [src]="url" [alt]="label()?.name ?? ''" />
+  @if (award(); as found) {
+    <div class="reward__pedestal" [class.reward__pedestal--card]="found.kind === 'card'">
+      <div class="reward__halo" aria-hidden="true"></div>
+      @if (imageUrl(); as url) {
+        <img class="reward__image" [src]="url" [alt]="label()?.name ?? ''" />
+      } @else {
+        <span class="reward__emblem" aria-hidden="true">{{ found.kind === 'card' ? '✦' : '◆' }}</span>
+      }
+      @for (spark of [0, 1, 2, 3, 4, 5]; track spark) {
+        <span class="reward__spark" [style.--spark-index]="spark" aria-hidden="true">✦</span>
+      }
+    </div>
+    <strong class="reward__name">{{ label()?.name }}</strong>
   }
 
   @if (message()) {
@@ -13,10 +24,14 @@
   }
 
   @if (pendingNames().length) {
-    <p class="reward__pending">Bisher vorgemerkt: {{ pendingNames().join(', ') }}</p>
+    <div class="reward__pending" aria-label="Bisher gefundene Schätze">
+      @for (name of pendingNames(); track $index) {
+        <span class="reward__token"><span aria-hidden="true">✓</span> {{ name }}</span>
+      }
+    </div>
   }
 </div>
 
 <div class="reward__actions">
-  <qst-main-button text="Weiter" icon="next" [disabled]="award() === undefined" (pressed)="finish()" />
+  <qst-main-button [text]="award() ? 'Mitnehmen' : 'Weiter'" icon="next" [disabled]="award() === undefined" (pressed)="finish()" />
 </div>

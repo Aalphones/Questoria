@@ -12,12 +12,15 @@
   box-sizing: border-box;
   align-self: safe center;
   justify-self: center;
-  max-inline-size: min(48rem, 100%);
+  inline-size: min(58rem, 100%);
+  max-block-size: 100%;
+  overflow: auto;
   padding: var(--space-4);
   border-radius: var(--look-radius);
   text-align: center;
   background: var(--look-paper);
   color: var(--look-on-paper);
+  box-shadow: var(--shadow-lg);
   overflow-wrap: anywhere;
 }
 .back { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; z-index: -1; opacity: .35; }
@@ -62,9 +65,72 @@
   border-radius: var(--radius-md);
   background: var(--look-surface);
   color: var(--look-on-surface);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  overflow-wrap: anywhere;
   img { max-inline-size: 100%; max-block-size: 12rem; object-fit: contain; }
 }
 [data-layout='cards'] .tile { min-block-size: 10rem; }
+.tile--hidden {
+  background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--look-primary) 20%, var(--look-surface)) 0 1rem, var(--look-surface) 1rem 2rem);
+  border: .16rem solid color-mix(in srgb, var(--look-on-surface) 45%, transparent);
+}
+.tile__seal {
+  display: grid;
+  place-items: center;
+  font: var(--look-title-font);
+  font-size: clamp(2rem, 10vw, 5rem);
+  border-radius: var(--radius-pill);
+  inline-size: min(8rem, 100%);
+  aspect-ratio: 1;
+  background: var(--look-primary);
+  color: var(--look-on-primary);
+  border: .25rem double currentColor;
+}
+.panel__uncover {
+  display: grid;
+  position: absolute;
+  inset: 0;
+  place-items: end center;
+  padding: var(--space-3);
+  z-index: 1;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-block-size: var(--size-frame-side);
+    padding-inline: var(--space-4);
+    border-radius: var(--look-radius);
+    background: var(--look-primary);
+    color: var(--look-on-primary);
+    box-shadow: var(--shadow-md);
+    font-weight: 700;
+  }
+  &:focus-visible { outline: .18rem solid currentColor; outline-offset: -.3rem; }
+}
+.panel--covered:has(.panel__uncover) {
+  padding-block-end: calc(var(--size-frame-side) + var(--space-5));
+}
+.panel--covered:has(.panel__uncover):hover .tile__seal {
+  translate: 0 -.22rem;
+  transition: translate var(--duration-enter) var(--easing-standard);
+}
+.panel--revealed .items[data-animation='flip'] { animation: none; }
+.panel--revealed .items[data-animation='flip'] .tile {
+  animation: cardReveal var(--duration-map-view) var(--easing-standard) both;
+  animation-delay: calc(min(var(--tile-order), 7) * 28ms);
+  transform-style: preserve-3d;
+}
+@keyframes cardReveal {
+  from { transform: perspective(35rem) rotateY(-100deg) translateY(.35rem); opacity: .2; }
+  to { transform: perspective(35rem) rotateY(0deg) translateY(0); opacity: 1; }
+}
+
 .frame .tile { border: 2px solid currentColor; }
 [data-tone='moss'] .tile, [data-tone='alternate'] .tile:nth-child(odd) {
   background: var(--color-level-1-surface);
@@ -92,7 +158,8 @@
 [data-animation='spin'] { animation: spin .4s ease-out; }
 [data-animation='pop'] { animation: pop .4s ease-out; }
 @media (prefers-reduced-motion: reduce) {
-  .items[data-animation], .stage[data-animation] { animation: none; }
+  .items[data-animation], .stage[data-animation], .panel--revealed .items[data-animation='flip'] .tile { animation: none; }
+  .tile__seal { transition: none; }
 }
 @keyframes fade { from { opacity: 0; } }
 @keyframes flip { from { transform: rotateY(90deg); } }

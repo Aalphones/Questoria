@@ -23,6 +23,22 @@
     inline-size: calc(var(--figure-width) * var(--figure-scale));
     block-size: min(100%, var(--figure-height) * var(--figure-scale));
     --image-slot-position: center bottom;
+    transform-origin: center bottom;
+    filter: brightness(.83) saturate(.85);
+    transition: filter var(--duration-map-view) var(--easing-standard),
+      translate var(--duration-map-view) var(--easing-standard);
+    translate: 0 .45rem;
+    pointer-events: none;
+
+    &--active {
+      filter: none;
+      translate: 0 0;
+      z-index: 1;
+    }
+
+    &--talking qst-image-slot {
+      animation: dialogSpeak 1.1s ease-in-out infinite;
+    }
 
     &--left {
       inset-inline-start: var(--figure-side);
@@ -40,6 +56,7 @@
 
   &__advance {
     position: absolute;
+    z-index: 2;
     inset: 0;
     inline-size: 100%;
     padding: 0;
@@ -55,11 +72,12 @@
 
   &__bubble {
     position: absolute;
+    z-index: 3;
     --bubble-top: calc(max(var(--size-frame-menu-block-start), 18%) + var(--bubble-drop) * var(--figure-size));
     inset-block-start: var(--bubble-top);
     inset-inline-start: 34%;
     inline-size: min(36%, 28rem);
-    max-block-size: calc(100% - var(--bubble-top) - var(--space-4));
+    max-block-size: calc(100% - var(--bubble-top) - var(--size-frame-side) - var(--space-6));
     display: flex;
     align-items: flex-start;
     gap: var(--space-1);
@@ -112,9 +130,75 @@
     }
   }
 
-  &__copy {
+  &__copy, &__utterance {
     display: grid;
     gap: var(--space-1);
+  }
+
+  &__utterance {
+    animation: dialogLine var(--duration-enter) var(--easing-standard) both;
+  }
+
+  &__cue {
+    display: block;
+    text-align: end;
+    color: var(--look-on-paper);
+    font-weight: 700;
+  }
+
+  &__controls {
+    display: flex;
+    position: absolute;
+    inset: auto var(--size-frame-inline) var(--size-frame-block-end) auto;
+    z-index: 4;
+    align-items: center;
+    gap: var(--space-2);
+    border-radius: var(--look-radius);
+    padding: var(--space-2);
+    background: var(--look-paper);
+    color: var(--look-on-paper);
+    box-shadow: var(--shadow-md);
+  }
+
+  &__position {
+    display: grid;
+    gap: var(--space-1);
+    min-inline-size: 4rem;
+    text-align: center;
+    font-size: var(--font-size-frame-small);
+  }
+
+  &__meter {
+    display: block;
+    block-size: .35rem;
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+    background: color-mix(in srgb, currentColor 16%, transparent);
+
+    span {
+      display: block;
+      block-size: 100%;
+      background: var(--look-primary);
+      transform: scaleX(var(--line-progress, 0));
+      transform-origin: left center;
+      transition: transform var(--duration-enter) var(--easing-standard);
+    }
+  }
+
+  &__nav {
+    @include frame.control;
+    min-inline-size: var(--size-frame-side);
+    min-block-size: var(--size-frame-side);
+    border: 0;
+    border-radius: var(--look-radius);
+    background: var(--look-surface);
+    color: var(--look-on-surface);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:disabled { opacity: .42; cursor: default; }
+    &--next { background: var(--look-primary); color: var(--look-on-primary); padding-inline: var(--space-3); }
   }
 }
 
@@ -143,4 +227,13 @@
       }
     }
   }
+}
+
+/* Kleine, lesbare Bühnenbewegung statt Skalierungs-Sprung oder Sprite-Flackern. */
+@keyframes dialogSpeak { 0%, 100% { translate: 0 0; } 50% { translate: 0 -.16rem; } }
+@keyframes dialogLine { from { opacity: 0; translate: 0 .4rem; } to { opacity: 1; translate: 0 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog__figure--talking qst-image-slot, .dialog__utterance { animation: none; }
+  .dialog__figure { translate: none; transition: none; }
 }

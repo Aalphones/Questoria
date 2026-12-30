@@ -1,6 +1,6 @@
 :host {
   display: grid;
-  grid-template-rows: 1fr auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--size-frame-gap);
 }
@@ -12,7 +12,10 @@
     justify-self: center;
     justify-items: center;
     gap: var(--space-4);
-    max-inline-size: var(--size-document-inline);
+    inline-size: min(100%, var(--size-document-inline));
+    max-block-size: 100%;
+    overflow: auto;
+    position: relative;
     padding: var(--space-8) var(--space-6);
     border-radius: var(--look-radius);
     background: var(--look-paper);
@@ -29,13 +32,77 @@
     font-size: var(--font-size-display);
   }
 
+  &__pedestal {
+    display: grid;
+    place-items: center;
+    position: relative;
+    isolation: isolate;
+    min-inline-size: min(13rem, 100%);
+    min-block-size: 4rem;
+    padding: var(--space-3);
+    transform-style: preserve-3d;
+    animation: rewardArrival var(--duration-map-view) var(--easing-standard) both;
+  }
+
+  &__halo {
+    position: absolute;
+    z-index: -1;
+    inset: 5%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, color-mix(in srgb, var(--look-primary) 44%, transparent) 0%, transparent 70%);
+    animation: rewardHalo var(--duration-confetti) ease-out both;
+  }
+
   &__image {
     max-inline-size: 100%;
-    max-block-size: var(--size-reward-image);
+    max-block-size: min(var(--size-reward-image), 42dvh);
     object-fit: contain;
+    filter: drop-shadow(0 .55rem .6rem color-mix(in srgb, var(--look-on-paper) 26%, transparent));
+  }
+
+  &__emblem {
+    display: grid;
+    place-items: center;
+    inline-size: 5rem;
+    aspect-ratio: 1;
+    border-radius: 30%;
+    background: var(--look-primary);
+    color: var(--look-on-primary);
+    border: .2rem double currentColor;
+    font-size: 3rem;
+    box-shadow: var(--shadow-lg);
+  }
+
+  &__spark {
+    position: absolute;
+    z-index: 1;
+    inset: 50% auto auto 50%;
+    color: var(--look-primary);
+    pointer-events: none;
+    animation: rewardSpark var(--duration-confetti) ease-out both;
+    animation-delay: calc(var(--spark-index) * 55ms);
+    transform: rotate(calc(var(--spark-index) * 60deg)) translateX(3rem);
+  }
+
+  &__name {
+    font-size: var(--font-size-title);
+  }
+
+  &__token {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--look-surface);
+    color: var(--look-on-surface);
   }
 
   &__pending {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-1);
     margin: 0;
     font-size: var(--font-size-body);
   }
@@ -59,4 +126,23 @@
     display: flex;
     justify-content: flex-end;
   }
+}
+
+@keyframes rewardArrival {
+  from { transform: perspective(35rem) rotateY(-70deg) translateY(1.5rem); opacity: 0; }
+  to { transform: perspective(35rem) rotateY(0deg) translateY(0); opacity: 1; }
+}
+@keyframes rewardHalo {
+  from { scale: .35; opacity: 0; }
+  30% { scale: 1.15; opacity: 1; }
+  to { scale: 1; opacity: .8; }
+}
+@keyframes rewardSpark {
+  from { opacity: 0; transform: rotate(calc(var(--spark-index) * 60deg)) translateX(0) scale(.5); }
+  24% { opacity: 1; }
+  to { opacity: 0; transform: rotate(calc(var(--spark-index) * 60deg)) translateX(7rem) scale(.35); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reward__pedestal, .reward__halo, .reward__spark { animation: none; }
+  .reward__spark { display: none; }
 }

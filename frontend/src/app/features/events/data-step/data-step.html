@@ -1,5 +1,7 @@
 @if (face(); as side) {
-  <section class="panel" [attr.data-tone]="side.palette">
+  <section class="panel" [attr.data-tone]="side.palette"
+    [class.panel--covered]="phase === 'covered'"
+    [class.panel--revealed]="phase === 'visible'">
     @if (side.background; as id) {
       <img class="back" [src]="url(id)" alt="" />
     }
@@ -20,9 +22,9 @@
         [class.large]="side.size === 'large'" [class.heading]="side.font === 'heading'"
         [attr.data-layout]="side.layout" [attr.data-animation]="phase === 'visible' && !side.layers ? display()?.animation : null">
         @for (item of side.items; track $index) {
-          <div class="tile">
+          <div class="tile" [class.tile--hidden]="item.hidden" [style.--tile-order]="$index">
             @if (item.hidden) {
-              <span aria-label="Verdeckt">?</span>
+              <span class="tile__seal" aria-label="Verdeckt">?</span>
             } @else {
               @if (item.image; as image) { <img [src]="url(image)" alt="" /> }
               <span>{{ narration.textFor(item.text, item.simple) }}</span>
@@ -31,14 +33,20 @@
         }
       </div>
     }
+    @if (phase === 'covered' && display()?.trigger === 'confirmation') {
+      <button type="button" class="panel__uncover" (click)="uncover()"
+        [attr.aria-label]="side.button ?? 'Aufdecken'">
+        <span>{{ side.button ?? 'Aufdecken' }} <span aria-hidden="true">✦</span></span>
+      </button>
+    }
     @if (phase === 'blocked') { <p>Diesmal bleibt das Ergebnis verdeckt.</p> }
   </section>
 
   <div class="actions">
     @if (phase === 'covered') {
-      @if (display()?.trigger === 'confirmation') {
-        <qst-main-button [text]="side.button ?? 'Aufdecken'" (pressed)="uncover()" />
-      } @else { <span class="wait" role="status">Gleich wird aufgedeckt …</span> }
+      @if (display()?.trigger === 'delay') {
+        <span class="wait" role="status">Gleich wird aufgedeckt …</span>
+      }
     } @else {
       <qst-main-button [text]="phase === 'blocked' ? 'Weiter' : side.button ?? 'Weiter'" icon="next" (pressed)="next()" />
     }
