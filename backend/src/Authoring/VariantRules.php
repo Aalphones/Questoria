@@ -127,6 +127,9 @@ final class VariantRules
             SquadRules::config($c, $path);
         }
         if ($kind === 'strategy_simulation') {
+            if ($c['sandbox'] ?? false) {
+                throw new DraftError('invalid_value', "$path/sandbox", hint: 'Sandbox ist ein direktes Einzelspiel ohne Missionsabschluss.');
+            }
             StrategyRules::check($c, $path);
         }
         if ($kind === 'lane_tower') {

@@ -152,10 +152,19 @@
                 "pattern": "^[\\s\\S]{0,280}$"
               },
               "motion": {
-                "enum": ["still", "nod", "bright", "thoughtful"]
+                "enum": [
+                  "still",
+                  "nod",
+                  "bright",
+                  "thoughtful"
+                ]
               },
               "transition": {
-                "enum": ["cut", "fade", "slide"]
+                "enum": [
+                  "cut",
+                  "fade",
+                  "slide"
+                ]
               },
               "linger_ms": {
                 "type": "integer",
@@ -177,13 +186,20 @@
           "$ref": "#/$defs/relativeMedia"
         },
         "presentation": {
-          "enum": ["classic", "cinematic"]
+          "enum": [
+            "classic",
+            "cinematic"
+          ]
         },
         "auto_advance": {
           "type": "boolean"
         },
         "subtitles": {
-          "enum": ["full", "brief", "hidden"]
+          "enum": [
+            "full",
+            "brief",
+            "hidden"
+          ]
         }
       },
       "required": [
@@ -2033,7 +2049,13 @@
     "reward_config": {
       "type": "object",
       "properties": {
-        "presentation": { "enum": ["chest", "booster", "spotlight"] },
+        "presentation": {
+          "enum": [
+            "chest",
+            "booster",
+            "spotlight"
+          ]
+        },
         "card_id": {
           "$ref": "#/$defs/id"
         },
@@ -4824,7 +4846,9 @@
               "$ref": "#/$defs/relativeMedia"
             }
           },
-          "required": ["prop"],
+          "required": [
+            "prop"
+          ],
           "additionalProperties": false
         },
         "lantern": {
@@ -4834,7 +4858,9 @@
               "$ref": "#/$defs/relativeMedia"
             }
           },
-          "required": ["prop"],
+          "required": [
+            "prop"
+          ],
           "additionalProperties": false
         },
         "companion": {
@@ -6966,7 +6992,11 @@
                 "type": "object",
                 "properties": {
                   "presentation": {
-                    "enum": ["chest", "booster", "spotlight"]
+                    "enum": [
+                      "chest",
+                      "booster",
+                      "spotlight"
+                    ]
                   },
                   "card_id": {
                     "anyOf": [
@@ -8325,7 +8355,11 @@
       "type": "object",
       "properties": {
         "world_type": {
-          "enum": ["adventure", "single_game", "hero_rpg"]
+          "enum": [
+            "adventure",
+            "single_game",
+            "hero_rpg"
+          ]
         },
         "single_game": {
           "$ref": "#/$defs/single_game_config"
@@ -8513,20 +8547,76 @@
       "additionalProperties": false,
       "allOf": [
         {
-          "if": { "required": ["world_type"], "properties": { "world_type": { "const": "single_game" } } },
+          "if": {
+            "required": [
+              "world_type"
+            ],
+            "properties": {
+              "world_type": {
+                "const": "single_game"
+              }
+            }
+          },
           "then": {
-            "required": ["single_game"],
-            "not": { "anyOf": [{ "required": ["arc_overview"] }, { "required": ["maps"] }, { "required": ["hero_rpg"] }] }
+            "required": [
+              "single_game"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "arc_overview"
+                  ]
+                },
+                {
+                  "required": [
+                    "maps"
+                  ]
+                },
+                {
+                  "required": [
+                    "hero_rpg"
+                  ]
+                }
+              ]
+            }
           },
           "else": {
-            "required": ["difficulty_levels", "arc_overview", "maps"],
-            "not": { "required": ["single_game"] }
+            "required": [
+              "difficulty_levels",
+              "arc_overview",
+              "maps"
+            ],
+            "not": {
+              "required": [
+                "single_game"
+              ]
+            }
           }
         },
         {
-          "if": { "required": ["world_type"], "properties": { "world_type": { "const": "hero_rpg" } } },
-          "then": { "required": ["hero_rpg"] },
-          "else": { "not": { "required": ["hero_rpg"] } }
+          "if": {
+            "required": [
+              "world_type"
+            ],
+            "properties": {
+              "world_type": {
+                "const": "hero_rpg"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "hero_rpg"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "hero_rpg"
+              ]
+            }
+          }
         }
       ],
       "examples": [
@@ -12345,10 +12435,19 @@
               {
                 "type": "object",
                 "properties": {
-                  "match": { "const": "loss" },
-                  "count": { "type": "integer", "minimum": 1, "maximum": 1000 }
+                  "match": {
+                    "const": "loss"
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000
+                  }
                 },
-                "required": ["match", "count"],
+                "required": [
+                  "match",
+                  "count"
+                ],
                 "additionalProperties": false
               },
               {
@@ -13945,12 +14044,35 @@
           "items": {
             "type": "object",
             "properties": {
-              "x": {"type": "number", "minimum": 0, "maximum": 240},
-              "y": {"type": "number", "minimum": 0, "maximum": 240},
-              "radius": {"type": "number", "minimum": 1.2, "maximum": 5},
-              "kind": {"enum": ["mud", "ice", "boost"]}
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 240
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 240
+              },
+              "radius": {
+                "type": "number",
+                "minimum": 1.2,
+                "maximum": 5
+              },
+              "kind": {
+                "enum": [
+                  "mud",
+                  "ice",
+                  "boost"
+                ]
+              }
             },
-            "required": ["x", "y", "radius", "kind"],
+            "required": [
+              "x",
+              "y",
+              "radius",
+              "kind"
+            ],
             "additionalProperties": false
           }
         },
@@ -13981,297 +14103,244 @@
       "additionalProperties": false
     },
     "runner_config": {
-        "type": "object",
-        "properties": {
-          "profile": {
-            "enum": [
-              "ground",
-              "flight",
-              "troop"
-            ]
-          },
-          "title": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          },
-          "length": {
-            "type": "integer",
-            "minimum": 24,
-            "maximum": 2400
-          },
-          "speed": {
-            "type": "integer",
-            "minimum": 2,
-            "maximum": 16
-          },
-          "health": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 10
-          },
-          "team_power": {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "enum": [
+            "ground",
+            "flight",
+            "troop"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "length": {
+          "type": "integer",
+          "minimum": 24,
+          "maximum": 2400
+        },
+        "speed": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 16
+        },
+        "health": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "team_power": {
           "anyOf": [
-            {"type": "integer", "minimum": 0, "maximum": 200},
-            {"$ref": "#/$defs/text_binding"}
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 200
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
           ]
         },
         "initial_troop": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 200
-          },
-          "max_troop": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 200
-          },
-          "required_collect": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 20000
-          },
-          "rows": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "at": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 2400
-                },
-                "pieces": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "lane": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 2
-                      },
-                      "altitude": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 2
-                      },
-                      "module_id": {"type":"string","pattern":"^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$"},
-                        "kind": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "max_troop": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "required_collect": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20000
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2400
+              },
+              "pieces": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "lane": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "altitude": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "module_id": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$"
+                    },
+                    "kind": {
+                      "enum": [
+                        "pickup",
+                        "ring",
+                        "hurdle",
+                        "overhang",
+                        "block",
+                        "enemy",
+                        "gate",
+                        "ally",
+                        "module"
+                      ]
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "sprite": {
+                      "$ref": "#/$defs/relativeMedia"
+                    },
+                    "resource_id": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+                      "not": {
                         "enum": [
-                          "pickup",
-                          "ring",
-                          "hurdle",
-                          "overhang",
-                          "block",
-                          "enemy",
-                          "gate",
-                          "ally",
-                          "module"
-                        ]
-                      },
-                      "label": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 60
-                      },
-                      "sprite": {
-                        "$ref": "#/$defs/relativeMedia"
-                      },
-                      "resource_id": {
-                        "type": "string",
-                        "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
-                        "not": {
-                          "enum": [
-                            "__proto__",
-                    "constructor",
-                            "prototype"
-                          ]
-                        }
-                      },
-                      "amount": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 200
-                      },
-                      "operation": {
-                        "enum": [
-                          "add",
-                          "subtract",
-                          "multiply",
-                          "divide"
+                          "__proto__",
+                          "constructor",
+                          "prototype"
                         ]
                       }
                     },
-                    "required": [
-                      "lane",
-                      "kind"
-                    ],
-                    "additionalProperties": false
+                    "amount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 200
+                    },
+                    "operation": {
+                      "enum": [
+                        "add",
+                        "subtract",
+                        "multiply",
+                        "divide"
+                      ]
+                    }
                   },
-                  "minItems": 1,
-                  "maxItems": 9
-                }
-              },
-              "required": [
-                "at",
-                "pieces"
-              ],
-              "additionalProperties": false
-            },
-            "minItems": 1,
-            "maxItems": 200
-          },
-          "background": {
-            "$ref": "#/$defs/relativeMedia"
-          },
-          "player_sprite": {
-            "$ref": "#/$defs/relativeMedia"
-          },
-          "required_enemies": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 600
-          },
-          "troop_modules": {
-            "type":"object","required":["initial","loadouts"],"additionalProperties":false,
-            "properties":{"initial":{"type":"string","pattern":"^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$"},"loadouts":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"object","required":["id","label","pattern"],"additionalProperties":false,"properties":{"id":{"type":"string","pattern":"^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$"},"label":{"type":"string","minLength":1,"maxLength":60},"pattern":{"enum":["pulse","rapid","surge"]},"sprite":{"$ref":"#/$defs/relativeMedia"},"projectile":{"type":"object","required":["sprite"],"additionalProperties":false,"properties":{"sprite":{"$ref":"#/$defs/relativeMedia"}}}}}}}
-          },
-          "troop_projectile": {
-            "type": "object",
-            "properties": {
-              "sprite": {
-                "$ref": "#/$defs/relativeMedia"
+                  "required": [
+                    "lane",
+                    "kind"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 9
               }
             },
             "required": [
-              "sprite"
+              "at",
+              "pieces"
             ],
             "additionalProperties": false
           },
-          "player_animation": {
-            "type": "object",
-            "properties": {
-              "idle": {
+          "minItems": 1,
+          "maxItems": 200
+        },
+        "background": {
+          "$ref": "#/$defs/relativeMedia"
+        },
+        "player_sprite": {
+          "$ref": "#/$defs/relativeMedia"
+        },
+        "required_enemies": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 600
+        },
+        "troop_modules": {
+          "type": "object",
+          "required": [
+            "initial",
+            "loadouts"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "initial": {
+              "type": "string",
+              "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$"
+            },
+            "loadouts": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
                 "type": "object",
+                "required": [
+                  "id",
+                  "label",
+                  "pattern"
+                ],
+                "additionalProperties": false,
                 "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$"
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "pattern": {
+                    "enum": [
+                      "pulse",
+                      "rapid",
+                      "surge"
+                    ]
+                  },
                   "sprite": {
                     "$ref": "#/$defs/relativeMedia"
-                  }
-                },
-                "required": [
-                  "sprite"
-                ],
-                "additionalProperties": false
-              },
-              "run": {
-                "type": "array",
-                "minItems": 1,
-                "maxItems": 12,
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "sprite": {
-                      "$ref": "#/$defs/relativeMedia"
-                    }
                   },
-                  "required": [
-                    "sprite"
-                  ],
-                  "additionalProperties": false
-                }
-              },
-              "jump": {
-                "type": "object",
-                "properties": {
-                  "sprite": {
-                    "$ref": "#/$defs/relativeMedia"
-                  }
-                },
-                "required": [
-                  "sprite"
-                ],
-                "additionalProperties": false
-              },
-              "slide": {
-                "type": "object",
-                "properties": {
-                  "sprite": {
-                    "$ref": "#/$defs/relativeMedia"
-                  }
-                },
-                "required": [
-                  "sprite"
-                ],
-                "additionalProperties": false
-              },
-              "flight": {
-                "type": "array",
-                "minItems": 1,
-                "maxItems": 12,
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "sprite": {
-                      "$ref": "#/$defs/relativeMedia"
+                  "projectile": {
+                    "type": "object",
+                    "required": [
+                      "sprite"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "sprite": {
+                        "$ref": "#/$defs/relativeMedia"
+                      }
                     }
-                  },
-                  "required": [
-                    "sprite"
-                  ],
-                  "additionalProperties": false
-                }
-              },
-              "fire": {
-                "type": "array",
-                "minItems": 1,
-                "maxItems": 12,
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "sprite": {
-                      "$ref": "#/$defs/relativeMedia"
-                    }
-                  },
-                  "required": [
-                    "sprite"
-                  ],
-                  "additionalProperties": false
+                  }
                 }
               }
-            },
-            "additionalProperties": false
-          },
-          "curves": {
-            "type": "array",
-            "minItems": 0,
-            "maxItems": 48,
-            "items": {
-              "type": "object",
-              "properties": {
-                "at": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 2400
-                },
-                "offset": {
-                  "type": "number",
-                  "minimum": -1.5,
-                  "maximum": 1.5
-                }
-              },
-              "required": [
-                "at",
-                "offset"
-              ],
-              "additionalProperties": false
+            }
+          }
+        },
+        "troop_projectile": {
+          "type": "object",
+          "properties": {
+            "sprite": {
+              "$ref": "#/$defs/relativeMedia"
             }
           },
-          "scenery": {
-            "type": "array",
-            "minItems": 1,
-            "maxItems": 12,
-            "items": {
+          "required": [
+            "sprite"
+          ],
+          "additionalProperties": false
+        },
+        "player_animation": {
+          "type": "object",
+          "properties": {
+            "idle": {
               "type": "object",
               "properties": {
                 "sprite": {
@@ -14282,29 +14351,148 @@
                 "sprite"
               ],
               "additionalProperties": false
+            },
+            "run": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "sprite": {
+                    "$ref": "#/$defs/relativeMedia"
+                  }
+                },
+                "required": [
+                  "sprite"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "jump": {
+              "type": "object",
+              "properties": {
+                "sprite": {
+                  "$ref": "#/$defs/relativeMedia"
+                }
+              },
+              "required": [
+                "sprite"
+              ],
+              "additionalProperties": false
+            },
+            "slide": {
+              "type": "object",
+              "properties": {
+                "sprite": {
+                  "$ref": "#/$defs/relativeMedia"
+                }
+              },
+              "required": [
+                "sprite"
+              ],
+              "additionalProperties": false
+            },
+            "flight": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "sprite": {
+                    "$ref": "#/$defs/relativeMedia"
+                  }
+                },
+                "required": [
+                  "sprite"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "fire": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "sprite": {
+                    "$ref": "#/$defs/relativeMedia"
+                  }
+                },
+                "required": [
+                  "sprite"
+                ],
+                "additionalProperties": false
+              }
             }
           },
-          "checkpoints": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 2399
+          "additionalProperties": false
+        },
+        "curves": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 48,
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2400
+              },
+              "offset": {
+                "type": "number",
+                "minimum": -1.5,
+                "maximum": 1.5
+              }
             },
-            "minItems": 0,
-            "maxItems": 20
+            "required": [
+              "at",
+              "offset"
+            ],
+            "additionalProperties": false
           }
         },
-        "required": [
-          "profile",
-          "title",
-          "length",
-          "speed",
-          "health",
-          "rows"
-        ],
-        "additionalProperties": false
+        "scenery": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "properties": {
+              "sprite": {
+                "$ref": "#/$defs/relativeMedia"
+              }
+            },
+            "required": [
+              "sprite"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "checkpoints": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2399
+          },
+          "minItems": 0,
+          "maxItems": 20
+        }
       },
+      "required": [
+        "profile",
+        "title",
+        "length",
+        "speed",
+        "health",
+        "rows"
+      ],
+      "additionalProperties": false
+    },
     "interaction_scene_config": {
       "type": "object",
       "properties": {
@@ -20001,7 +20189,9 @@
     "strategy_simulation_config": {
       "type": "object",
       "properties": {
-        "terrain": { "$ref": "#/$defs/strategy_terrain_config" },
+        "terrain": {
+          "$ref": "#/$defs/strategy_terrain_config"
+        },
         "id": {
           "type": "string",
           "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
@@ -20188,7 +20378,16 @@
               "sprite_asset_id": {
                 "$ref": "#/$defs/relativeMedia"
               },
-              "requires_era": {"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$","not":{"enum":["constructor","prototype"]}},
+              "requires_era": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                "not": {
+                  "enum": [
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
               "requires_research": {
                 "type": "array",
                 "minItems": 0,
@@ -20378,7 +20577,16 @@
               "sprite_asset_id": {
                 "$ref": "#/$defs/relativeMedia"
               },
-              "requires_era": {"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$","not":{"enum":["constructor","prototype"]}},
+              "requires_era": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                "not": {
+                  "enum": [
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
               "requires_research": {
                 "type": "array",
                 "minItems": 0,
@@ -20547,7 +20755,9 @@
           ],
           "additionalProperties": false
         },
-        "development": {"$ref":"#/$defs/strategy_development_config"},
+        "development": {
+          "$ref": "#/$defs/strategy_development_config"
+        },
         "research": {
           "type": "array",
           "minItems": 1,
@@ -20605,11 +20815,63 @@
                 "minimum": 1,
                 "maximum": 1200
               },
-              "requires_any": {"type":"array","items":{"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$","not":{"enum":["constructor","prototype"]}},"minItems":0,"maxItems":12,"uniqueItems":true},
-              "excludes": {"type":"array","items":{"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$","not":{"enum":["constructor","prototype"]}},"minItems":0,"maxItems":12,"uniqueItems":true},
-              "requires_era": {"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$","not":{"enum":["constructor","prototype"]}},
-              "grants_era": {"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$","not":{"enum":["constructor","prototype"]}},
-              "cancel_refund_percent": {"type":"integer","minimum":0,"maximum":100},
+              "requires_any": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                  "not": {
+                    "enum": [
+                      "constructor",
+                      "prototype"
+                    ]
+                  }
+                },
+                "minItems": 0,
+                "maxItems": 12,
+                "uniqueItems": true
+              },
+              "excludes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                  "not": {
+                    "enum": [
+                      "constructor",
+                      "prototype"
+                    ]
+                  }
+                },
+                "minItems": 0,
+                "maxItems": 12,
+                "uniqueItems": true
+              },
+              "requires_era": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                "not": {
+                  "enum": [
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "grants_era": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                "not": {
+                  "enum": [
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "cancel_refund_percent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
               "requires": {
                 "type": "array",
                 "minItems": 0,
@@ -20653,7 +20915,9 @@
         "logistics": {
           "type": "object",
           "properties": {
-            "track_production": {"type": "boolean"},
+            "track_production": {
+              "type": "boolean"
+            },
             "step_ticks": {
               "type": "integer",
               "minimum": 1,
@@ -20700,8 +20964,7 @@
                 ],
                 "additionalProperties": false
               }
-            }
-,
+            },
             "plans": {
               "type": "array",
               "minItems": 1,
@@ -20772,8 +21035,7 @@
             "max_carriers"
           ],
           "additionalProperties": false
-        }
-,
+        },
         "civic": {
           "type": "object",
           "properties": {
@@ -21568,8 +21830,7 @@
             "win"
           ],
           "additionalProperties": false
-        }
-,
+        },
         "economy": {
           "type": "object",
           "properties": {
@@ -21905,6 +22166,49 @@
           },
           "required": [],
           "additionalProperties": false
+        },
+        "flow": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "const": "realtime"
+                }
+              },
+              "required": [
+                "mode"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "const": "turn_based"
+                },
+                "ticks_per_round": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 400
+                },
+                "action_budget": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 40
+                }
+              },
+              "required": [
+                "mode",
+                "ticks_per_round",
+                "action_budget"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "sandbox": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -22236,28 +22540,86 @@
       "type": "object",
       "properties": {
         "kind": {
-          "enum": ["card_duel", "micro_rally", "hill_climb"]
+          "enum": [
+            "card_duel",
+            "micro_rally",
+            "hill_climb",
+            "strategy_simulation"
+          ]
         },
         "config": {
           "oneOf": [
-            {"$ref": "#/$defs/card_duel_config"},
-            {"$ref": "#/$defs/micro_rally_config"},
-            {"$ref": "#/$defs/hill_climb_config"}
+            {
+              "$ref": "#/$defs/card_duel_config"
+            },
+            {
+              "$ref": "#/$defs/micro_rally_config"
+            },
+            {
+              "$ref": "#/$defs/hill_climb_config"
+            },
+            {
+              "$ref": "#/$defs/strategy_simulation_config"
+            }
           ]
         },
         "tracks": {
-          "type": "array", "maxItems": 11,
+          "type": "array",
+          "maxItems": 11,
           "items": {
-            "type": "object", "required": ["id", "label", "config"], "additionalProperties": false,
+            "type": "object",
+            "required": [
+              "id",
+              "label",
+              "config"
+            ],
+            "additionalProperties": false,
             "properties": {
-              "id": {"type": "string", "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$", "not": {"enum": ["default", "__proto__", "constructor", "prototype"]}},
-              "label": {"type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S"},
-              "config": {"$ref": "#/$defs/hill_climb_config"},
+              "id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+                "not": {
+                  "enum": [
+                    "default",
+                    "__proto__",
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "\\S"
+              },
+              "config": {
+                "$ref": "#/$defs/hill_climb_config"
+              },
               "unlock": {
-                "type": "object", "required": ["track_id", "distance"], "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "track_id",
+                  "distance"
+                ],
+                "additionalProperties": false,
                 "properties": {
-                  "track_id": {"type": "string", "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$", "not": {"enum": ["__proto__", "constructor", "prototype"]}},
-                  "distance": {"type": "integer", "minimum": 1, "maximum": 5000}
+                  "track_id": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+                    "not": {
+                      "enum": [
+                        "__proto__",
+                        "constructor",
+                        "prototype"
+                      ]
+                    }
+                  },
+                  "distance": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5000
+                  }
                 }
               }
             }
@@ -22279,7 +22641,7 @@
                   ]
                 }
               },
-              "minItems": 1,
+              "minItems": 0,
               "maxItems": 8,
               "uniqueItems": true
             },
@@ -22296,7 +22658,7 @@
                   ]
                 }
               },
-              "minItems": 1,
+              "minItems": 0,
               "maxItems": 8,
               "uniqueItems": true
             },
@@ -22377,19 +22739,180 @@
       ],
       "allOf": [
         {
-          "if": { "required": ["kind"], "properties": { "kind": { "const": "card_duel" } } },
-          "then": { "properties": { "config": { "$ref": "#/$defs/card_duel_config" } }, "not": {"required": ["tracks"]} }
+          "if": {
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "strategy_simulation"
+              },
+              "config": {
+                "required": [
+                  "sandbox"
+                ],
+                "properties": {
+                  "sandbox": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "rewards": {
+                "properties": {
+                  "win": {
+                    "maxItems": 0
+                  },
+                  "loss": {
+                    "maxItems": 0
+                  }
+                },
+                "not": {
+                  "required": [
+                    "draw"
+                  ]
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "rewards": {
+                "properties": {
+                  "win": {
+                    "minItems": 1
+                  },
+                  "loss": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
         },
         {
-          "if": { "required": ["kind"], "properties": { "kind": { "const": "micro_rally" } } },
-          "then": { "properties": { "config": { "$ref": "#/$defs/micro_rally_config" } }, "not": {"required": ["tracks"]} }
+          "if": {
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "strategy_simulation"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "$ref": "#/$defs/strategy_simulation_config"
+              }
+            },
+            "not": {
+              "required": [
+                "tracks"
+              ]
+            }
+          }
         },
         {
-          "if": { "required": ["kind"], "properties": { "kind": { "const": "hill_climb" } } },
-          "then": { "properties": {
-            "config": { "allOf": [{ "$ref": "#/$defs/hill_climb_config" }, {"required":["mode"],"properties":{"mode":{"const":"endless"}}}] },
-            "tracks": {"items":{"properties":{"config":{"required":["mode"],"properties":{"mode":{"const":"endless"}}}}}}
-          }}
+          "if": {
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "card_duel"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "$ref": "#/$defs/card_duel_config"
+              }
+            },
+            "not": {
+              "required": [
+                "tracks"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "micro_rally"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "$ref": "#/$defs/micro_rally_config"
+              }
+            },
+            "not": {
+              "required": [
+                "tracks"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "hill_climb"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/hill_climb_config"
+                  },
+                  {
+                    "required": [
+                      "mode"
+                    ],
+                    "properties": {
+                      "mode": {
+                        "const": "endless"
+                      }
+                    }
+                  }
+                ]
+              },
+              "tracks": {
+                "items": {
+                  "properties": {
+                    "config": {
+                      "required": [
+                        "mode"
+                      ],
+                      "properties": {
+                        "mode": {
+                          "const": "endless"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       ],
       "additionalProperties": false
@@ -22496,20 +23019,38 @@
               "maxItems": 12,
               "items": {
                 "type": "object",
-                "properties": {"sprite": {"$ref": "#/$defs/relativeMedia"}},
-                "required": ["sprite"],
+                "properties": {
+                  "sprite": {
+                    "$ref": "#/$defs/relativeMedia"
+                  }
+                },
+                "required": [
+                  "sprite"
+                ],
                 "additionalProperties": false
               }
             },
             "jump": {
               "type": "object",
-              "properties": {"sprite": {"$ref": "#/$defs/relativeMedia"}},
-              "required": ["sprite"],
+              "properties": {
+                "sprite": {
+                  "$ref": "#/$defs/relativeMedia"
+                }
+              },
+              "required": [
+                "sprite"
+              ],
               "additionalProperties": false
             },
-            "ground_anchor": {"type": "number", "minimum": 0.5, "maximum": 1}
+            "ground_anchor": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 1
+            }
           },
-          "required": ["run"],
+          "required": [
+            "run"
+          ],
           "additionalProperties": false
         },
         "background_asset_id": {

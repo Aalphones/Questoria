@@ -63,5 +63,5 @@ export const startStrategy=(c:StrategyConfig):string=>JSON.stringify(initialStra
 export function verifiedStrategyResult(c:StrategyConfig,replay:string):'win'|'loss'|'draw'|null{
   const s=restoreStrategy(c,replay);
   if(!s||s.phase==='active')return null;
-  return c.sandbox?'draw':s.phase==='won'?'win':'loss';
+  return c.sandbox||String(s.phase)==='draw'?'draw':s.phase==='won'?'win':'loss';
 }

@@ -11,11 +11,13 @@ final class SingleGameRules
     {
         $path = "/world/$world/single_game";
         $game = $objects['world'][$world]['single_game'] ?? throw new DraftError('missing_definition', $path);
-        if (!in_array($game['kind'] ?? '', ['card_duel', 'micro_rally', 'hill_climb'], true)) {
+        if (!in_array($game['kind'] ?? '', ['card_duel', 'micro_rally', 'hill_climb', 'strategy_simulation'], true)) {
             throw new DraftError('invalid_value', "$path/kind");
         }
         if ($game['kind'] === 'card_duel') {
             CardDuelRules::check($game['config'], "$path/config");
+        } elseif ($game['kind'] === 'strategy_simulation') {
+            StrategyRules::check($game['config'], "$path/config");
         } elseif ($game['kind'] === 'hill_climb') {
             HillRules::check($game['config'], "$path/config");
             self::hillTracks($game, $path);
@@ -25,7 +27,11 @@ final class SingleGameRules
                 throw new DraftError('invalid_value', "$path/config/mode", hint: 'Single-Game-Rennen verwenden Zeitfahrt oder Rennen, kein unbelohntes Training.');
             }
         }
-        foreach (['win', 'loss', 'draw'] as $outcome) {
+        $sandbox = $game['kind'] === 'strategy_simulation' && ($game['config']['sandbox'] ?? false);
+        if ($sandbox && (($game['rewards']['win'] ?? null) !== [] || ($game['rewards']['loss'] ?? null) !== [] || isset($game['rewards']['draw']))) {
+            throw new DraftError('invalid_value', "$path/rewards", hint: 'Sandboxpartien haben keine Abschlussbelohnung.');
+        }
+        foreach ($sandbox ? [] : ['win', 'loss', 'draw'] as $outcome) {
             $ids = $game['rewards'][$outcome] ?? null;
             if ($ids === null && $outcome === 'draw') {
                 continue;
