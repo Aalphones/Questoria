@@ -225,7 +225,7 @@ final readonly class Registry
             return false;
         }
         if (isset($rule['oneOf'])) {
-            return self::valid($rule['oneOf'][0], $value) || self::valid($rule['oneOf'][1], $value);
+            return array_any($rule['oneOf'], static fn (array $alternative): bool => self::valid($alternative, $value));
         }
         if (isset($rule['properties'])) {
             $fields = (array) $rule['properties'];
