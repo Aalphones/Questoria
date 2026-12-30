@@ -1,330 +1,754 @@
 {
   "$comment": "Beschreibt jede spielbare Mechanik. Felder, Ausgaben und bindbare Stellen ergänzt get_schema aus Schema und Prüfcode. Beispiele sind Operationen für apply_changes in der Welt Kompassstation.",
   "mechanics": {
-      "runner": {
-        "since": 2,
-        "placement": "inline",
-        "summary": "Gemeinsamer endlicher Boden-, Flug- und Tor-Läufer: automatisch vorwärts, Spuren, Sprung/Rutschen oder Höhenwechsel, Fundstücke, Rechentore, Verstärkung und abstrakte Gegner.",
-        "combines": [
-          "Story und Belohnungen als separate Events; team_power kann mit Helden-RPG als numerische Missionsausgabe ausgetauscht werden."
-        ],
-        "notes": [
-          "20-Hz-Simulation, feste Reihen in Metern (at), lane 0–2, beim Flug altitude 0–2. Mindestens speed × 2 Meter Abstand zwischen Reihen; pro Spur/Höhe ein Objekt, Torreihen genau drei Tore.",
-          "ground: pickup, block, hurdle, overhang. flight: pickup, ring, block, enemy. troop: pickup, gate, ally, enemy, block. pickup/ring amount 1–100, optional resource_id; enemy/ally amount 1–200. gate operation add/subtract/multiply/divide, amount add/subtract 0–200, ×/÷ 1–10. Trupp bleibt zwischen 1 und max_troop, höchstens 200.",
-          "Jede Reihe hat einen sicheren Weg; required_collect begrenzt den nötigen Fundstückwert. Gesundheit 1–10; Verlust führt zu Wiederholung ohne Vergabe. Touch-Wischen, Tasten, Gamepad und sichtbare Tasten; bewusste Pause bei Tabwechsel. Wiederaufnahme am letzten gespeicherten Reihen-/Haltepunkt.",
-          "Optionale Bilder background und player_sprite, je Stück sprite. Eigenständige 2,5D-Darstellung, keine externen Renderer/Assets. Keine 3D-GLB-Strecken, Abschnittsgeneratoren, Endless-Modi oder nahtlose Profilwechsel in dieser Fassung.",
-          "Numerische Ausgaben team_power, troop_count, score, distance (m), hits, gates_passed, enemies_defeated, completed (bool). Optional team_power als Eingabe im Trupp-Profil statisch oder typgebunden, Anfangszuwachs mit max_troop begrenzt. Ressourcensammlung läuft über vorhandene Missionsergebnisse und Belohnungspakete."
-        ],
-        "examples": {
-          "boden": {
-            "operations": [
-              {
-                "op": "upsert_mission",
-                "definition": {
-                  "episode_id": "erste_runde",
-                  "active_map_id": "dock",
-                  "node_id": "start",
-                  "background": "karte.png",
-                  "events": [
-                    {
-                      "type": "runner",
-                      "config": {
-                        "profile": "ground",
-                        "title": "Wiesenlauf",
-                        "length": 75,
-                        "speed": 5,
-                        "health": 3,
-                        "required_collect": 2,
-                        "rows": [
+    "runner": {
+      "since": 2,
+      "placement": "inline",
+      "summary": "Gemeinsamer endlicher Boden-, Flug- und Tor-Läufer: automatisch vorwärts, Spuren, Sprung/Rutschen oder Höhenwechsel, Fundstücke, Rechentore, Verstärkung und abstrakte Gegner.",
+      "combines": [
+        "Story und Belohnungen als separate Events; team_power kann mit Helden-RPG als numerische Missionsausgabe ausgetauscht werden."
+      ],
+      "notes": [
+        "20-Hz-Simulation, feste Reihen in Metern (at), lane 0–2, beim Flug altitude 0–2. Mindestens speed × 2 Meter Abstand zwischen Reihen; pro Spur/Höhe ein Objekt, Torreihen genau drei Tore.",
+        "ground: pickup, block, hurdle, overhang. flight: pickup, ring, block, enemy. troop: pickup, gate, ally, enemy, block. pickup/ring amount 1–100, optional resource_id; enemy/ally amount 1–200. gate operation add/subtract/multiply/divide, amount add/subtract 0–200, ×/÷ 1–10. Trupp bleibt zwischen 1 und max_troop, höchstens 200.",
+        "Jede Reihe hat einen sicheren Weg; required_collect begrenzt den nötigen Fundstückwert. Gesundheit 1–10; Verlust führt zu Wiederholung ohne Vergabe. Touch-Wischen, Tasten, Gamepad und sichtbare Tasten; bewusste Pause bei Tabwechsel. Wiederaufnahme am letzten gespeicherten Reihen-/Haltepunkt.",
+        "Optionale Bilder background und player_sprite, je Stück sprite. Eigenständige 2,5D-Darstellung, keine externen Renderer/Assets. Keine 3D-GLB-Strecken, Abschnittsgeneratoren, Endless-Modi oder nahtlose Profilwechsel in dieser Fassung.",
+        "Numerische Ausgaben team_power, troop_count, score, distance (m), hits, gates_passed, enemies_defeated, completed (bool). Optional team_power als Eingabe im Trupp-Profil statisch oder typgebunden, Anfangszuwachs mit max_troop begrenzt. Ressourcensammlung läuft über vorhandene Missionsergebnisse und Belohnungspakete."
+      ],
+      "examples": {
+        "boden": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "runner",
+                    "config": {
+                      "profile": "ground",
+                      "title": "Wiesenlauf",
+                      "length": 75,
+                      "speed": 5,
+                      "health": 3,
+                      "required_collect": 2,
+                      "rows": [
+                        {
+                          "at": 12,
+                          "pieces": [
+                            {
+                              "lane": 1,
+                              "kind": "pickup",
+                              "amount": 1
+                            }
+                          ]
+                        },
+                        {
+                          "at": 24,
+                          "pieces": [
+                            {
+                              "lane": 1,
+                              "kind": "hurdle"
+                            },
+                            {
+                              "lane": 0,
+                              "kind": "block"
+                            }
+                          ]
+                        },
+                        {
+                          "at": 36,
+                          "pieces": [
+                            {
+                              "lane": 0,
+                              "kind": "pickup",
+                              "amount": 2
+                            },
+                            {
+                              "lane": 1,
+                              "kind": "overhang"
+                            }
+                          ]
+                        },
+                        {
+                          "at": 48,
+                          "pieces": [
+                            {
+                              "lane": 2,
+                              "kind": "pickup",
+                              "amount": 2
+                            }
+                          ]
+                        },
+                        {
+                          "at": 60,
+                          "pieces": [
+                            {
+                              "lane": 0,
+                              "kind": "block"
+                            },
+                            {
+                              "lane": 2,
+                              "kind": "hurdle"
+                            }
+                          ]
+                        }
+                      ],
+                      "checkpoints": [
+                        30
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "flug": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "runner",
+                    "config": {
+                      "profile": "flight",
+                      "title": "Durch die Wolken",
+                      "length": 75,
+                      "speed": 5,
+                      "health": 3,
+                      "required_collect": 1,
+                      "rows": [
+                        {
+                          "at": 12,
+                          "pieces": [
+                            {
+                              "lane": 0,
+                              "kind": "ring",
+                              "altitude": 2,
+                              "amount": 1
+                            }
+                          ]
+                        },
+                        {
+                          "at": 24,
+                          "pieces": [
+                            {
+                              "lane": 1,
+                              "kind": "enemy",
+                              "altitude": 1,
+                              "amount": 1
+                            }
+                          ]
+                        },
+                        {
+                          "at": 36,
+                          "pieces": [
+                            {
+                              "lane": 2,
+                              "kind": "ring",
+                              "altitude": 0,
+                              "amount": 3
+                            },
+                            {
+                              "lane": 1,
+                              "kind": "block",
+                              "altitude": 1
+                            }
+                          ]
+                        },
+                        {
+                          "at": 48,
+                          "pieces": [
+                            {
+                              "lane": 0,
+                              "kind": "ring",
+                              "altitude": 2,
+                              "amount": 2
+                            }
+                          ]
+                        },
+                        {
+                          "at": 60,
+                          "pieces": [
+                            {
+                              "lane": 1,
+                              "kind": "enemy",
+                              "altitude": 2,
+                              "amount": 1
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "trupp": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "runner",
+                    "config": {
+                      "profile": "troop",
+                      "title": "Das Gefolge",
+                      "length": 75,
+                      "speed": 5,
+                      "health": 3,
+                      "required_collect": 0,
+                      "rows": [
+                        {
+                          "at": 12,
+                          "pieces": [
+                            {
+                              "lane": 0,
+                              "kind": "gate",
+                              "operation": "add",
+                              "amount": 10
+                            },
+                            {
+                              "lane": 1,
+                              "kind": "gate",
+                              "operation": "multiply",
+                              "amount": 2
+                            },
+                            {
+                              "lane": 2,
+                              "kind": "gate",
+                              "operation": "subtract",
+                              "amount": 3
+                            }
+                          ]
+                        },
+                        {
+                          "at": 24,
+                          "pieces": [
+                            {
+                              "lane": 0,
+                              "kind": "ally",
+                              "amount": 3
+                            },
+                            {
+                              "lane": 1,
+                              "kind": "enemy",
+                              "amount": 5
+                            }
+                          ]
+                        },
+                        {
+                          "at": 36,
+                          "pieces": [
+                            {
+                              "lane": 0,
+                              "kind": "gate",
+                              "operation": "multiply",
+                              "amount": 3
+                            },
+                            {
+                              "lane": 1,
+                              "kind": "gate",
+                              "operation": "divide",
+                              "amount": 2
+                            },
+                            {
+                              "lane": 2,
+                              "kind": "gate",
+                              "operation": "add",
+                              "amount": 6
+                            }
+                          ]
+                        },
+                        {
+                          "at": 48,
+                          "pieces": [
+                            {
+                              "lane": 0,
+                              "kind": "block"
+                            },
+                            {
+                              "lane": 2,
+                              "kind": "pickup",
+                              "amount": 3
+                            }
+                          ]
+                        },
+                        {
+                          "at": 60,
+                          "pieces": [
+                            {
+                              "lane": 0,
+                              "kind": "gate",
+                              "operation": "subtract",
+                              "amount": 5
+                            },
+                            {
+                              "lane": 1,
+                              "kind": "gate",
+                              "operation": "add",
+                              "amount": 2
+                            },
+                            {
+                              "lane": 2,
+                              "kind": "gate",
+                              "operation": "multiply",
+                              "amount": 2
+                            }
+                          ]
+                        }
+                      ],
+                      "initial_troop": 8,
+                      "max_troop": 80
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "trupp_team_kette": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "runner",
+                    "config": {
+                      "profile": "troop",
+                      "title": "Das Gefolge",
+                      "length": 75,
+                      "speed": 5,
+                      "health": 3,
+                      "required_collect": 0,
+                      "rows": [
+                        {
+                          "at": 12,
+                          "pieces": [
+                            {
+                              "lane": 0,
+                              "kind": "gate",
+                              "operation": "add",
+                              "amount": 10
+                            },
+                            {
+                              "lane": 1,
+                              "kind": "gate",
+                              "operation": "multiply",
+                              "amount": 2
+                            },
+                            {
+                              "lane": 2,
+                              "kind": "gate",
+                              "operation": "subtract",
+                              "amount": 3
+                            }
+                          ]
+                        },
+                        {
+                          "at": 24,
+                          "pieces": [
+                            {
+                              "lane": 0,
+                              "kind": "ally",
+                              "amount": 3
+                            },
+                            {
+                              "lane": 1,
+                              "kind": "enemy",
+                              "amount": 5
+                            }
+                          ]
+                        },
+                        {
+                          "at": 36,
+                          "pieces": [
+                            {
+                              "lane": 0,
+                              "kind": "gate",
+                              "operation": "multiply",
+                              "amount": 3
+                            },
+                            {
+                              "lane": 1,
+                              "kind": "gate",
+                              "operation": "divide",
+                              "amount": 2
+                            },
+                            {
+                              "lane": 2,
+                              "kind": "gate",
+                              "operation": "add",
+                              "amount": 6
+                            }
+                          ]
+                        },
+                        {
+                          "at": 48,
+                          "pieces": [
+                            {
+                              "lane": 0,
+                              "kind": "block"
+                            },
+                            {
+                              "lane": 2,
+                              "kind": "pickup",
+                              "amount": 3
+                            }
+                          ]
+                        },
+                        {
+                          "at": 60,
+                          "pieces": [
+                            {
+                              "lane": 0,
+                              "kind": "gate",
+                              "operation": "subtract",
+                              "amount": 5
+                            },
+                            {
+                              "lane": 1,
+                              "kind": "gate",
+                              "operation": "add",
+                              "amount": 2
+                            },
+                            {
+                              "lane": 2,
+                              "kind": "gate",
+                              "operation": "multiply",
+                              "amount": 2
+                            }
+                          ]
+                        }
+                      ],
+                      "initial_troop": 8,
+                      "max_troop": 80
+                    },
+                    "outputs": [
+                      {
+                        "scope": "mission",
+                        "name": "trupp",
+                        "type": {
+                          "type": "object",
+                          "fields": {
+                            "troop_count": {
+                              "type": "number"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "squad_battle",
+                    "config": {
+                      "title": "Waldprüfung",
+                      "roster_id": "waldteam",
+                      "team_size": 2,
+                      "heroes": [
+                        {
+                          "id": "guard",
+                          "name": "Waldwacht",
+                          "role": "tank",
+                          "hp": 90,
+                          "attack": 18,
+                          "speed": 20,
+                          "abilities": [
+                            {
+                              "id": "hit",
+                              "label": "Stoss",
+                              "effect": "damage",
+                              "target": "enemy",
+                              "power": 100,
+                              "cooldown": 0
+                            },
+                            {
+                              "id": "shield",
+                              "label": "Schutzkreis",
+                              "effect": "shield",
+                              "target": "all_allies",
+                              "power": 18,
+                              "cooldown": 3
+                            }
+                          ],
+                          "starter": true,
+                          "tags": [
+                            "wald"
+                          ]
+                        },
+                        {
+                          "id": "guide",
+                          "name": "Pfadfinder",
+                          "role": "support",
+                          "hp": 90,
+                          "attack": 18,
+                          "speed": 20,
+                          "abilities": [
+                            {
+                              "id": "hit",
+                              "label": "Stoss",
+                              "effect": "damage",
+                              "target": "enemy",
+                              "power": 100,
+                              "cooldown": 0
+                            },
+                            {
+                              "id": "heal",
+                              "label": "Heillicht",
+                              "effect": "heal",
+                              "target": "ally",
+                              "power": 100,
+                              "cooldown": 2
+                            }
+                          ],
+                          "starter": true,
+                          "tags": [
+                            "wald"
+                          ]
+                        },
+                        {
+                          "id": "scout",
+                          "name": "Sternenscout",
+                          "role": "attacker",
+                          "hp": 90,
+                          "attack": 18,
+                          "speed": 20,
+                          "abilities": [
+                            {
+                              "id": "hit",
+                              "label": "Stoss",
+                              "effect": "damage",
+                              "target": "enemy",
+                              "power": 100,
+                              "cooldown": 0
+                            },
+                            {
+                              "id": "dash",
+                              "label": "Sternensprung",
+                              "effect": "damage",
+                              "target": "enemy",
+                              "power": 100,
+                              "cooldown": 2,
+                              "bonus_below_half": 50
+                            }
+                          ],
+                          "fragment_item_id": "scout_fragment",
+                          "recruit_cost": 3,
+                          "train_resource_id": "holz",
+                          "train_cost": 2,
+                          "max_level": 5
+                        }
+                      ],
+                      "waves": [
+                        [
                           {
-                            "at": 12,
-                            "pieces": [
+                            "id": "thorn",
+                            "name": "Dornenling",
+                            "role": "controller",
+                            "hp": 90,
+                            "attack": 18,
+                            "speed": 20,
+                            "abilities": [
                               {
-                                "lane": 1,
-                                "kind": "pickup",
-                                "amount": 1
-                              }
-                            ]
-                          },
-                          {
-                            "at": 24,
-                            "pieces": [
-                              {
-                                "lane": 1,
-                                "kind": "hurdle"
-                              },
-                              {
-                                "lane": 0,
-                                "kind": "block"
-                              }
-                            ]
-                          },
-                          {
-                            "at": 36,
-                            "pieces": [
-                              {
-                                "lane": 0,
-                                "kind": "pickup",
-                                "amount": 2
-                              },
-                              {
-                                "lane": 1,
-                                "kind": "overhang"
-                              }
-                            ]
-                          },
-                          {
-                            "at": 48,
-                            "pieces": [
-                              {
-                                "lane": 2,
-                                "kind": "pickup",
-                                "amount": 2
-                              }
-                            ]
-                          },
-                          {
-                            "at": 60,
-                            "pieces": [
-                              {
-                                "lane": 0,
-                                "kind": "block"
-                              },
-                              {
-                                "lane": 2,
-                                "kind": "hurdle"
+                                "id": "hit",
+                                "label": "Stoss",
+                                "effect": "damage",
+                                "target": "enemy",
+                                "power": 100,
+                                "cooldown": 0
                               }
                             ]
                           }
                         ],
-                        "checkpoints": [
-                          30
-                        ]
-                      }
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          "flug": {
-            "operations": [
-              {
-                "op": "upsert_mission",
-                "definition": {
-                  "episode_id": "erste_runde",
-                  "active_map_id": "dock",
-                  "node_id": "start",
-                  "background": "karte.png",
-                  "events": [
-                    {
-                      "type": "runner",
-                      "config": {
-                        "profile": "flight",
-                        "title": "Durch die Wolken",
-                        "length": 75,
-                        "speed": 5,
-                        "health": 3,
-                        "required_collect": 1,
-                        "rows": [
+                        [
                           {
-                            "at": 12,
-                            "pieces": [
+                            "id": "wind",
+                            "name": "Windgeist",
+                            "role": "attacker",
+                            "hp": 90,
+                            "attack": 18,
+                            "speed": 20,
+                            "abilities": [
                               {
-                                "lane": 0,
-                                "kind": "ring",
-                                "altitude": 2,
-                                "amount": 1
-                              }
-                            ]
-                          },
-                          {
-                            "at": 24,
-                            "pieces": [
-                              {
-                                "lane": 1,
-                                "kind": "enemy",
-                                "altitude": 1,
-                                "amount": 1
-                              }
-                            ]
-                          },
-                          {
-                            "at": 36,
-                            "pieces": [
-                              {
-                                "lane": 2,
-                                "kind": "ring",
-                                "altitude": 0,
-                                "amount": 3
-                              },
-                              {
-                                "lane": 1,
-                                "kind": "block",
-                                "altitude": 1
-                              }
-                            ]
-                          },
-                          {
-                            "at": 48,
-                            "pieces": [
-                              {
-                                "lane": 0,
-                                "kind": "ring",
-                                "altitude": 2,
-                                "amount": 2
-                              }
-                            ]
-                          },
-                          {
-                            "at": 60,
-                            "pieces": [
-                              {
-                                "lane": 1,
-                                "kind": "enemy",
-                                "altitude": 2,
-                                "amount": 1
+                                "id": "hit",
+                                "label": "Stoss",
+                                "effect": "damage",
+                                "target": "enemy",
+                                "power": 100,
+                                "cooldown": 0
                               }
                             ]
                           }
                         ]
+                      ],
+                      "synergy": {
+                        "tag": "wald",
+                        "count": 2,
+                        "shield": 10
+                      },
+                      "reinforcements": {
+                        "$bind": "${mission.trupp.troop_count}"
                       }
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          "trupp": {
-            "operations": [
-              {
-                "op": "upsert_mission",
-                "definition": {
-                  "episode_id": "erste_runde",
-                  "active_map_id": "dock",
-                  "node_id": "start",
-                  "background": "karte.png",
-                  "events": [
-                    {
-                      "type": "runner",
-                      "config": {
-                        "profile": "troop",
-                        "title": "Das Gefolge",
-                        "length": 75,
-                        "speed": 5,
-                        "health": 3,
-                        "required_collect": 0,
-                        "rows": [
-                          {
-                            "at": 12,
-                            "pieces": [
-                              {
-                                "lane": 0,
-                                "kind": "gate",
-                                "operation": "add",
-                                "amount": 10
-                              },
-                              {
-                                "lane": 1,
-                                "kind": "gate",
-                                "operation": "multiply",
-                                "amount": 2
-                              },
-                              {
-                                "lane": 2,
-                                "kind": "gate",
-                                "operation": "subtract",
-                                "amount": 3
-                              }
-                            ]
-                          },
-                          {
-                            "at": 24,
-                            "pieces": [
-                              {
-                                "lane": 0,
-                                "kind": "ally",
-                                "amount": 3
-                              },
-                              {
-                                "lane": 1,
-                                "kind": "enemy",
-                                "amount": 5
-                              }
-                            ]
-                          },
-                          {
-                            "at": 36,
-                            "pieces": [
-                              {
-                                "lane": 0,
-                                "kind": "gate",
-                                "operation": "multiply",
-                                "amount": 3
-                              },
-                              {
-                                "lane": 1,
-                                "kind": "gate",
-                                "operation": "divide",
-                                "amount": 2
-                              },
-                              {
-                                "lane": 2,
-                                "kind": "gate",
-                                "operation": "add",
-                                "amount": 6
-                              }
-                            ]
-                          },
-                          {
-                            "at": 48,
-                            "pieces": [
-                              {
-                                "lane": 0,
-                                "kind": "block"
-                              },
-                              {
-                                "lane": 2,
-                                "kind": "pickup",
-                                "amount": 3
-                              }
-                            ]
-                          },
-                          {
-                            "at": 60,
-                            "pieces": [
-                              {
-                                "lane": 0,
-                                "kind": "gate",
-                                "operation": "subtract",
-                                "amount": 5
-                              },
-                              {
-                                "lane": 1,
-                                "kind": "gate",
-                                "operation": "add",
-                                "amount": 2
-                              },
-                              {
-                                "lane": 2,
-                                "kind": "gate",
-                                "operation": "multiply",
-                                "amount": 2
-                              }
-                            ]
+                    },
+                    "outputs": [
+                      {
+                        "scope": "mission",
+                        "name": "helden",
+                        "type": {
+                          "type": "object",
+                          "fields": {
+                            "team_power": {
+                              "type": "number"
+                            }
                           }
-                        ],
-                        "initial_troop": 8,
-                        "max_troop": 80
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "runner",
+                    "config": {
+                      "profile": "troop",
+                      "title": "Gemeinsam zurück",
+                      "length": 75,
+                      "speed": 5,
+                      "health": 3,
+                      "required_collect": 0,
+                      "rows": [
+                        {
+                          "at": 12,
+                          "pieces": [
+                            {
+                              "lane": 0,
+                              "kind": "gate",
+                              "operation": "add",
+                              "amount": 10
+                            },
+                            {
+                              "lane": 1,
+                              "kind": "gate",
+                              "operation": "multiply",
+                              "amount": 2
+                            },
+                            {
+                              "lane": 2,
+                              "kind": "gate",
+                              "operation": "subtract",
+                              "amount": 3
+                            }
+                          ]
+                        },
+                        {
+                          "at": 24,
+                          "pieces": [
+                            {
+                              "lane": 0,
+                              "kind": "ally",
+                              "amount": 3
+                            },
+                            {
+                              "lane": 1,
+                              "kind": "enemy",
+                              "amount": 5
+                            }
+                          ]
+                        },
+                        {
+                          "at": 36,
+                          "pieces": [
+                            {
+                              "lane": 0,
+                              "kind": "gate",
+                              "operation": "multiply",
+                              "amount": 3
+                            },
+                            {
+                              "lane": 1,
+                              "kind": "gate",
+                              "operation": "divide",
+                              "amount": 2
+                            },
+                            {
+                              "lane": 2,
+                              "kind": "gate",
+                              "operation": "add",
+                              "amount": 6
+                            }
+                          ]
+                        },
+                        {
+                          "at": 48,
+                          "pieces": [
+                            {
+                              "lane": 0,
+                              "kind": "block"
+                            },
+                            {
+                              "lane": 2,
+                              "kind": "pickup",
+                              "amount": 3
+                            }
+                          ]
+                        },
+                        {
+                          "at": 60,
+                          "pieces": [
+                            {
+                              "lane": 0,
+                              "kind": "gate",
+                              "operation": "subtract",
+                              "amount": 5
+                            },
+                            {
+                              "lane": 1,
+                              "kind": "gate",
+                              "operation": "add",
+                              "amount": 2
+                            },
+                            {
+                              "lane": 2,
+                              "kind": "gate",
+                              "operation": "multiply",
+                              "amount": 2
+                            }
+                          ]
+                        }
+                      ],
+                      "initial_troop": 8,
+                      "max_troop": 80,
+                      "team_power": {
+                        "$bind": "${mission.helden.team_power}"
                       }
                     }
-                  ]
-                }
+                  }
+                ]
               }
-            ]
-          }
+            }
+          ]
         }
-      },
+      }
+    },
     "interaction_scene": {
       "since": 2,
       "placement": "inline",

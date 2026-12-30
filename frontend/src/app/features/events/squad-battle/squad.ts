@@ -82,7 +82,7 @@ export class SquadBattle {
  protected complete(){const s=this.session(),b=this.battle(),p=this.prep();if(!s||!p||b?.status!=='won'||this.submitting())return;
   this.submitting.set(true);
   const alive=b.units.filter(u=>u.side==='hero'&&u.hp>0);
-  this.finish({kind:'story',details:{victory:true,survivors:alive.length,rounds:b.round,team_power:alive.reduce((sum,u)=>sum+p.roster.levels[u.hero.id],0)},heroRoster:{expectedRevision:s.revision,team:s.team,purchases:s.purchases,session:this.stored()}});
+  this.finish({kind:'story',details:{victory:true,survivors:alive.length,rounds:b.round,team_power:Math.min(200,alive.reduce((sum,u)=>sum+p.roster.levels[u.hero.id],0))},heroRoster:{expectedRevision:s.revision,team:s.team,purchases:s.purchases,session:this.stored()}});
  }
  protected cost(h:Hero){const p=this.prep();return p?.roster.levels[h.id]?p.resources[h.train_resource_id??'']??0:p?.items[h.fragment_item_id??'']??0;}
  protected rank(h:Hero){return this.prep()?.roster.ranks?.[h.id]??1;}
