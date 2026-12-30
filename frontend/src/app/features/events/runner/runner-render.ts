@@ -381,6 +381,9 @@ export class RunnerRenderer{
       return;
     }
     const heroArt=this.image(anim?.idle?.sprite??c.player_sprite);
+    const runImages=anim?.run?.map(frame=>this.image(frame.sprite));
+    const runIndex=runImages?.length&&runImages.every(img=>img!==null)?(moving?Math.max(0,Math.floor(f.distance*3.8)%runImages.length):0):runImages?.findIndex(img=>img!==null)??-1;
+    const mirroredRun=!!anim?.run?.[runIndex]?.mirror_x;
     const jump=f.jump>.02,slide=f.slide>.02,pose=jump?this.image(anim?.jump?.sprite):slide?this.image(anim?.slide?.sprite):
       moving?(frameOf(anim?.run)??heroArt):heroArt;
     if(c.profile==='troop'){
@@ -398,7 +401,7 @@ export class RunnerRenderer{
     const lift=f.jump*h*1.22;
     oval(g,ground.x,ground.y,h*(.30-f.jump*.11),h*(.09-f.jump*.03),'#263e3955');
     if(s.protection>0&&!reduced){g.strokeStyle='#f8c56d';g.lineWidth=2;g.beginPath();g.ellipse(ground.x,ground.y-h*.48-lift,h*.48,h*.65,0,0,tau);g.stroke()}
-    if(pose||heroArt){g.save();g.translate(ground.x,ground.y-lift);g.rotate(f.bank*.085);this.fit(g,(pose||heroArt)!,0,0,h,h*.95);g.restore()}
+    if(pose||heroArt){g.save();g.translate(ground.x,ground.y-lift);g.rotate(f.bank*.085);if(!jump&&!slide&&moving&&mirroredRun)g.scale(-1,1);this.fit(g,(pose||heroArt)!,0,0,h,h*.95);g.restore()}
     else this.person(g,ground.x,ground.y-lift,h,moving?f.stride:0,f.jump,f.slide,'#67b7b2',null);
     if(slide&&!reduced)for(let i=0;i<4;i++){const r=hash(i+2);oval(g,ground.x+(r-.5)*h*.7,ground.y+h*.07+i*h*.022,h*.055,h*.028,'#cdb48a99')}
   }

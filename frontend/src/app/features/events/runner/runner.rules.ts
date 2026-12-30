@@ -19,7 +19,7 @@ export interface CourseRow {
   readonly at: number;
   readonly pieces: readonly Piece[];
 }
-export interface RunnerFrameMedia { readonly sprite: string }
+export interface RunnerFrameMedia { readonly sprite: string; readonly mirror_x?: boolean }
 export interface RunnerAnimation {
   readonly idle?: RunnerFrameMedia;
   readonly run?: readonly RunnerFrameMedia[];
@@ -153,12 +153,13 @@ export function isRunnerConfig(value: unknown): value is RunnerConfig {
       checkpoints.some((at, i) => !integer(at, 1, length - 1) || (i > 0 && at <= checkpoints[i-1])))) return false;
   const frame = (entry:unknown):boolean => object(entry)&&text(entry['sprite'],255)&&Object.keys(entry).length===1;
   const frames = (entries:unknown,max:number):boolean => Array.isArray(entries)&&entries.length>=1&&entries.length<=max&&entries.every(frame);
+  const runFrames=(entries:unknown):boolean=>Array.isArray(entries)&&entries.length>=1&&entries.length<=12&&entries.every(e=>object(e)&&text(e['sprite'],255)&&Object.keys(e).every(k=>k==='sprite'||k==='mirror_x')&&(e['mirror_x']===undefined||typeof e['mirror_x']==='boolean'));
   const modules=value['troop_modules'];
   if(modules!==undefined&&(!object(modules)||profile!=='troop'||Object.keys(modules).some(k=>!['initial','loadouts'].includes(k))||!moduleId(modules['initial'])||!Array.isArray(modules['loadouts'])||modules['loadouts'].length<1||modules['loadouts'].length>8||modules['loadouts'].some(m=>!object(m)||Object.keys(m).some(k=>!['id','label','pattern','sprite','projectile'].includes(k))||!moduleId(m['id'])||!text(m['label'],60)||!['pulse','rapid','surge'].includes(String(m['pattern']))||(m['sprite']!==undefined&&!text(m['sprite'],255))||(m['projectile']!==undefined&&!frame(m['projectile'])))||new Set(modules['loadouts'].map(m=>m['id'])).size!==modules['loadouts'].length||!modules['loadouts'].some(m=>m['id']===modules['initial'])))return false;
   const animation=value['player_animation'];
   if(animation!==undefined&&(!object(animation)||Object.keys(animation).some(k=>!['idle','run','jump','slide','flight','fire'].includes(k))||
     ['idle','jump','slide'].some(k=>animation[k]!==undefined&&!frame(animation[k]))||
-    ['run','flight','fire'].some(k=>animation[k]!==undefined&&!frames(animation[k],12)))) return false;
+    (animation['run']!==undefined&&!runFrames(animation['run']))||['flight','fire'].some(k=>animation[k]!==undefined&&!frames(animation[k],12)))) return false;
   if((value['troop_projectile']!==undefined&&(profile!=='troop'||!frame(value['troop_projectile'])))||
     (profile!=='troop'&&object(animation)&&animation['fire']!==undefined))return false;
   const curves=value['curves'];

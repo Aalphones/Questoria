@@ -15122,6 +15122,9 @@
                 "properties": {
                   "sprite": {
                     "$ref": "#/$defs/relativeMedia"
+                  },
+                  "mirror_x": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
