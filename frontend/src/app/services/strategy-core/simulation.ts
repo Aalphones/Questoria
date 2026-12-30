@@ -3,7 +3,7 @@ import {validPaintRecord,type StrategyPaintCommand} from './strategy-paint';
 import { collectAmount, remainingCapacity } from './economic-primitives';
 import {fireHits,weatherMoveTicks} from './scenario-hazards';
 import {collectDue} from './combat-primitives';
-import {validFactionSide,factionDefeat,isFactionConfig,initialFactions,readFactions,validPact,pact,advanceFactions,advanceFactionLocals,updateFactionSight,factionVisibleMap,partyResource,putPartyResource,type FactionConfig,type FactionState,type PactCommand} from './factions';
+import {validFactionSide,factionActorConfig,factionDefeat,isFactionConfig,initialFactions,readFactions,validPact,pact,advanceFactions,advanceFactionLocals,updateFactionSight,factionVisibleMap,partyResource,putPartyResource,type FactionConfig,type FactionState,type PactCommand} from './factions';
 import {clearLargeVision} from './large-vision';
 import {invalidateComplex,complexFriendlyPass,complexDistance,complexYieldPoint,navStagger,complexTrafficStep} from './complex-navigation';
 import {advanceTacticalOrder, clearTacticsOnCommand, initialTactics, isTacticalCommand, isTacticsConfig, pruneTactics, readTactics, tacticsCommand, type TacticalCommand, type TacticsConfig, type TacticsState} from './tactics';
@@ -479,7 +479,7 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
   }
   if(c.terrain)syncPassengers(c,s,previous.troops);
   if(s.development)s=updateFog(c,s);
-  pruneTactics(s);if(s.factions)s=updateFactionSight(c,s,partyVisibility??undefined);if(s.factions)s=advanceFactions(c,s,(state,cmd,actor)=>applyCommand({...c,opponent:c.factions!.parties.find(p=>p.side===actor)!.profile},state,cmd,actor));if(s.opponent)s=advanceOpponent(c,s,(state,cmd)=>applyCommand(c,state,cmd,'enemy'));
+  pruneTactics(s);if(s.factions)s=updateFactionSight(c,s,partyVisibility??undefined);if(s.factions)s=advanceFactions(c,s,(state,cmd,actor)=>applyCommand(factionActorConfig(c,actor),state,cmd,actor));if(s.opponent)s=advanceOpponent(c,s,(state,cmd)=>applyCommand(c,state,cmd,'enemy'));
   if(s.scenario){
     s=advanceScenario(c,s,(state,p,type,side)=>{
       if(!c.terrain)return free(c,state,p);

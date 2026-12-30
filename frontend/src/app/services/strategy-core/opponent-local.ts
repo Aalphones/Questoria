@@ -1,3 +1,4 @@
+import {terrainProjection} from './navigation-config';
 import type {FactionSide} from './factions';
 import {resolveCarrierCollapse} from './terrain';
 import type {DataObject} from '../../models/dynamic-data.types';
@@ -15,7 +16,7 @@ const obj=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Ar
  * External supplier stocks stay in the one shared economy, never cloned into a second treasury. */
 export function localOpponentConfig(c:StrategyConfig,actor:FactionSide='enemy'):StrategyConfig{
   const local=c.opponent!.local!;
-  return {...c,factions:undefined,opponent:undefined,goal:{kind:'defeat'},starting_buildings:c.starting_buildings.map(b=>{const {stock,...rest}=b;return {...rest,side:switchSide(b.side,actor),...(b.side===actor&&stock!==undefined?{stock}:{})};}),starting_units:c.starting_units.map(u=>({...u,side:switchSide(u.side,actor)})),logistics:{...c.logistics!,starting_routes:local.starting_routes??[],plans:local.plans,max_carriers:local.max_carriers??c.logistics!.max_carriers}};
+  return terrainProjection({...c,factions:undefined,opponent:undefined,goal:{kind:'defeat'},starting_buildings:c.starting_buildings.map(b=>{const {stock,...rest}=b;return {...rest,side:switchSide(b.side,actor),...(b.side===actor&&stock!==undefined?{stock}:{})};}),starting_units:c.starting_units.map(u=>({...u,side:switchSide(u.side,actor)})),logistics:{...c.logistics!,starting_routes:local.starting_routes??[],plans:local.plans,max_carriers:local.max_carriers??c.logistics!.max_carriers}},c);
 }
 export function isOpponentLocalConfig(c:StrategyConfig):boolean{
   const local=c.opponent?.local;if(local===undefined)return true;if(!obj(local as unknown)||!c.logistics)return false;

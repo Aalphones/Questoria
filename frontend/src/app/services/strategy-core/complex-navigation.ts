@@ -1,3 +1,4 @@
+import {terrainConfig} from './navigation-config';
 import type {Cell} from './grid';
 import type {StrategyConfig,StrategyState,Troop} from './simulation';
 import type {MovementProfile,NavCell,TerrainChange} from './terrain';
@@ -201,12 +202,12 @@ class Topology {
   }
 }
 function topology(c:StrategyConfig,s:TerrainState):Topology{
-  let t=topologyCache.get(c);if(!t){t=new Topology(c);topologyCache.set(c,t);}
+  const staticConfig=terrainConfig(c);let t=topologyCache.get(staticConfig);if(!t){t=new Topology(staticConfig);topologyCache.set(staticConfig,t);}
   t.sync(s);return t;
 }
-export function complexTopologyStats(c:StrategyConfig):Readonly<TopologyStats>|undefined{return topologyCache.get(c)?.stats;}
+export function complexTopologyStats(c:StrategyConfig):Readonly<TopologyStats>|undefined{return topologyCache.get(terrainConfig(c))?.stats;}
 export function invalidateComplex(c:StrategyConfig,s:StrategyState):void{
-  const t=topologyCache.get(c);if(t?.owner===s)t.owner=null;
+  const t=topologyCache.get(terrainConfig(c));if(t?.owner===s)t.owner=null;
   occupancyCache.delete(s);
 }
 class Occupancy {
