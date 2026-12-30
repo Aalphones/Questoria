@@ -29,3 +29,12 @@ c.factions.parties[1].profile.research_priority=['upgrade_a'];c.factions.parties
 assert(r.isStrategyConfig(c));let s=r.initialStrategy(c);for(let i=0;i<100;i++)s=r.advanceStrategy(c,s);
 assert.deepEqual(s.factions.bots.enemy.research.completed,['upgrade_a']);assert.deepEqual(s.factions.bots.ai2.research.completed,['upgrade_b']);assert.deepEqual(s.factions.bots.ai3.research.completed,[]);assert.equal(s.factions.bots.enemy.era,'late');assert.equal(s.factions.bots.ai2.era,'late');assert.equal(s.factions.bots.ai3.era,'early');assert.deepEqual(s.research.completed,[]);assert.deepEqual(s.development.enemyResearch.completed,[]);assert.deepEqual(r.restoreStrategy(c,JSON.stringify(s)),s);
 fs.writeFileSync('/tmp/questoria-faction-research-checkpoint.json',JSON.stringify(s));fs.writeFileSync('/tmp/questoria-faction-research-config.json',JSON.stringify(c));console.log('Independent asymmetric paid research paths and era per faction, exact replay passed');
+const local=JSON.parse(fs.readFileSync(path.join(__dirname,'faction-local-fixture.json'),'utf8'));
+assert(r.isStrategyConfig(local),'multi local config');let z=r.initialStrategy(local);
+for(let i=0;i<190&&z.phase==='active';i++)z=r.advanceStrategy(local,z);
+for(const side of ['enemy','ai2','ai3']){const bot=z.factions.bots[side];assert(bot.local);assert(Object.keys(bot.local.logistics.sites).every(id=>id.startsWith(side+'_')));assert(Object.keys(bot.local.economy.jobs).every(id=>id.startsWith(side+'_')));assert(bot.local.logistics.routes.length>0,side+' real owned routes');assert(bot.local.economy.jobs[side+'_oven'].workers>0);assert.deepEqual(bot.local.economy.suppliers,{});}
+const buyer=z.economy.suppliers.bread_buyer,seller=z.economy.suppliers.water_seller;
+const buyerLots=(z.civic.trades.bread_sale??0)+Object.values(z.factions.bots).reduce((a,b)=>a+(b.local.civic.trades.bread_sale??0),0);
+const waterLots=(z.civic.trades.water_buy??0)+Object.values(z.factions.bots).reduce((a,b)=>a+(b.local.civic.trades.water_buy??0),0);
+assert(buyerLots>0);assert.equal(buyer.stock.bread,buyerLots*2);assert.equal(seller.stock.water,12-waterLots*8);assert(waterLots<=1);assert.deepEqual(r.restoreStrategy(local,JSON.stringify(z)),z);
+fs.writeFileSync('/tmp/questoria-faction-local-checkpoint.json',JSON.stringify(z));console.log('Real separate local stocks, route reservations, actual workers and one finite shared market, exact replay passed:',buyerLots,waterLots);

@@ -59,7 +59,7 @@ final class StrategyLogisticsRules
                 $starts[$site['id']] = $site['type'];
             }
             if (isset($site['stock'])) {
-                if (!$hasLogistics || ($site['side'] !== 'player' && !isset($config['opponent']['local']))) {
+                if (!$hasLogistics || ($site['side'] !== 'player' && !isset($config['opponent']['local']) && !array_any($config['factions']['parties']??[],static fn(array $p):bool=>$p['side']===$site['side']&&isset($p['profile']['local'])))) {
                     throw new DraftError('invalid_definition', "$path/starting_buildings/$i/stock");
                 }
                 $fits($sum($site['stock'], "$path/starting_buildings/$i/stock"), $capacities[$site['type']], "$path/starting_buildings/$i/stock");

@@ -75,7 +75,7 @@ interface Proposal {score:number;key:string;cmd:Command}
  * validated command entry point as the player, with an explicit AI actor. */
 export function advanceOpponent(c:StrategyConfig,s:StrategyState,apply:(s:StrategyState,cmd:Command)=>Decision,actor:FactionSide='enemy'):StrategyState{
   const a=c.opponent,ai=s.opponent;if(!a||!ai||!s.enemyResources||ai.nextThink>s.tick||s.phase!=='active')return s;
-  const next={...s,opponent:{...ai,nextThink:s.tick+a.think_ticks,lastAction:null}},seq=s.sequence+1,demand=desiredResources(c,s,actor),proposals:Proposal[]=opponentLocalProposals(c,s,seq);
+  const next={...s,opponent:{...ai,nextThink:s.tick+a.think_ticks,lastAction:null}},seq=s.sequence+1,demand=desiredResources(c,s,actor),proposals:Proposal[]=opponentLocalProposals(c,s,seq,actor);
   const buildings=s.structures.filter(b=>enemy(b,actor)),units=s.troops.filter(b=>enemy(b,actor)),visible=visibleEnemies(c,s,actor),research=researchForSide(s,actor);const knownPositions=new Set([...s.structures,...s.troops].filter(e=>e.side!==actor&&canSee(c,s,actor,e)).map(e=>e.id));
   const need=(key:string)=>(demand.get(key)??0)>(s.enemyResources?.[key]??0);
   // Recovery takes precedence over expansion when a necessary producer was lost.
@@ -83,7 +83,7 @@ export function advanceOpponent(c:StrategyConfig,s:StrategyState,apply:(s:Strate
     for(const d of c.buildings){if(!factionTypeAllowed(c,actor,'building',d.id)||!factionUnlocked(c,s,actor,d.requires_research,d.requires_era))continue;
       const count=friendlyCount(s,d.id,'building',actor),target=targetTypes(a.building_targets,d.id),producer=d.produces&&need(d.produces.resource_id),neededFacility=c.research?.some(t=>a.research_priority?.includes(t.id)&&!research?.completed.includes(t.id)&&t.facility===d.id),neededTrain=d.trains?.some(k=>a.max_units>friendlyCount(s,k,'unit',actor)&&(!a.unit_targets?.length||targetTypes(a.unit_targets,k)));
       const recovery=!!d.produces&&!buildings.some(b=>c.buildings.find(q=>q.id===b.type)?.produces?.resource_id===d.produces!.resource_id);
-      let score=localBuildPriority(c,s,d.id);if(target&&count<target.count)score=Math.max(score,50+target.priority);if(recovery&&producer)score=Math.max(score,220);else if(producer&&count<2)score=Math.max(score,120);if(count===0&&(neededFacility||neededTrain))score=Math.max(score,100);if(!score||!budget(c,s,d.costs,recovery||score>=215))continue;
+      let score=localBuildPriority(c,s,d.id,actor);if(target&&count<target.count)score=Math.max(score,50+target.priority);if(recovery&&producer)score=Math.max(score,220);else if(producer&&count<2)score=Math.max(score,120);if(count===0&&(neededFacility||neededTrain))score=Math.max(score,100);if(!score||!budget(c,s,d.costs,recovery||score>=215))continue;
       for(const [index,p] of places.entries()){proposals.push({score:score-index/1000,key:'b:'+d.id+':'+index,cmd:{kind:'build',seq,type:d.id,...p}});}
     }
   }

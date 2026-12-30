@@ -1,3 +1,4 @@
+import type {FactionSide} from './factions';
 import {resolveCarrierCollapse} from './terrain';
 import type {DataObject} from '../../models/dynamic-data.types';
 import type {StrategyConfig,StrategyState,Structure,Decision,Command} from './simulation';
@@ -8,50 +9,50 @@ import {aggregate} from '../material.rules';
 import {factionUnlocked,factionTypeAllowed,researchForSide} from './development';
 export interface OpponentLocalConfig {starting_routes?:RouteDefinition[];plans?:RoutePlan[];max_carriers?:number}
 export type OpponentLocalState=DataObject & {logistics:LogisticsState;civic?:CivicState;economy?:EconomyState};
-const switchSide=(side:import('./development').StrategySide):'player'|'enemy'=>side==='player'?'enemy':'player';
+const switchSide=(side:FactionSide,actor:FactionSide='enemy'):'player'|'enemy'=>side===actor?'player':'enemy';
 const obj=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 /** Same catalogs and same simulation functions, viewed from the opponent's ownership.
  * External supplier stocks stay in the one shared economy, never cloned into a second treasury. */
-export function localOpponentConfig(c:StrategyConfig):StrategyConfig{
+export function localOpponentConfig(c:StrategyConfig,actor:FactionSide='enemy'):StrategyConfig{
   const local=c.opponent!.local!;
-  return {...c,opponent:undefined,goal:{kind:'defeat'},starting_buildings:c.starting_buildings.map(b=>{const {stock,...rest}=b;return {...rest,side:switchSide(b.side),...(b.side==='enemy'&&stock!==undefined?{stock}:{})};}),starting_units:c.starting_units.map(u=>({...u,side:switchSide(u.side)})),logistics:{...c.logistics!,starting_routes:local.starting_routes??[],plans:local.plans,max_carriers:local.max_carriers??c.logistics!.max_carriers}};
+  return {...c,factions:undefined,opponent:undefined,goal:{kind:'defeat'},starting_buildings:c.starting_buildings.map(b=>{const {stock,...rest}=b;return {...rest,side:switchSide(b.side,actor),...(b.side===actor&&stock!==undefined?{stock}:{})};}),starting_units:c.starting_units.map(u=>({...u,side:switchSide(u.side,actor)})),logistics:{...c.logistics!,starting_routes:local.starting_routes??[],plans:local.plans,max_carriers:local.max_carriers??c.logistics!.max_carriers}};
 }
 export function isOpponentLocalConfig(c:StrategyConfig):boolean{
   const local=c.opponent?.local;if(local===undefined)return true;if(!obj(local as unknown)||!c.logistics)return false;
   return isLogisticsConfig(localOpponentConfig(c));
 }
-function actorView(s:StrategyState,l:OpponentLocalState):StrategyState{
-  return {...s,opponent:undefined,opponentLocal:undefined,structures:s.structures.map(b=>({...b,side:switchSide(b.side)})),troops:s.troops.map(u=>({...u,side:switchSide(u.side)})),resources:s.enemyResources??{},logistics:l.logistics,civic:l.civic,economy:l.economy?{...l.economy,suppliers:s.economy?.suppliers??{}}:undefined};
+function actorView(s:StrategyState,l:OpponentLocalState,actor:FactionSide='enemy'):StrategyState{
+  return {...s,factions:undefined,opponent:undefined,opponentLocal:undefined,structures:s.structures.map(b=>({...b,side:switchSide(b.side,actor)})),troops:s.troops.map(u=>({...u,side:switchSide(u.side,actor)})),resources:s.enemyResources??{},logistics:l.logistics,civic:l.civic,economy:l.economy?{...l.economy,suppliers:s.economy?.suppliers??{}}:undefined};
 }
-export function opponentLocalView(c:StrategyConfig,s:StrategyState):{config:StrategyConfig;state:StrategyState}|null{
-  return c.opponent?.local&&s.opponentLocal?{config:localOpponentConfig(c),state:actorView(s,s.opponentLocal)}:null;
+export function opponentLocalView(c:StrategyConfig,s:StrategyState,actor:FactionSide='enemy'):{config:StrategyConfig;state:StrategyState}|null{
+  return c.opponent?.local&&s.opponentLocal?{config:localOpponentConfig(c,actor),state:actorView(s,s.opponentLocal,actor)}:null;
 }
 function remember(s:StrategyState,view:StrategyState):StrategyState{
   const economy=view.economy,suppliers=economy?.suppliers;const logistics=view.logistics!;const produced=logistics.produced?Object.fromEntries(Object.entries(logistics.produced).filter(([id])=>!id.startsWith('spawn-')||view.structures.some(b=>b.id===id&&b.side==='player'))):undefined;
   return {...s,enemyResources:view.resources,opponentLocal:{logistics:{...logistics,...(produced?{produced}:{})},...(view.civic?{civic:view.civic}:{}),...(economy?{economy:{...economy,suppliers:{}}}:{})},...(s.economy&&suppliers?{economy:{...s.economy,suppliers}}:{})};
 }
-export function initialOpponentLocal(c:StrategyConfig,s:StrategyState):OpponentLocalState{
-  const cfg=localOpponentConfig(c),l:OpponentLocalState={logistics:initialLogistics(cfg),...(cfg.civic?{civic:initialCivic(cfg)}:{})};
-  if(cfg.economy)l.economy={...initialEconomy(cfg,actorView(s,l)),suppliers:{}};
+export function initialOpponentLocal(c:StrategyConfig,s:StrategyState,actor:FactionSide='enemy'):OpponentLocalState{
+  const cfg=localOpponentConfig(c,actor),l:OpponentLocalState={logistics:initialLogistics(cfg),...(cfg.civic?{civic:initialCivic(cfg)}:{})};
+  if(cfg.economy)l.economy={...initialEconomy(cfg,actorView(s,l,actor)),suppliers:{}};
   return l;
 }
-export function advanceOpponentLocal(c:StrategyConfig,s:StrategyState):StrategyState{
-  const scope=opponentLocalView(c,s);if(!scope)return s;const cfg=scope.config;let v=scope.state;
+export function advanceOpponentLocal(c:StrategyConfig,s:StrategyState,actor:FactionSide='enemy'):StrategyState{
+  const scope=opponentLocalView(c,s,actor);if(!scope)return s;const cfg=scope.config;let v=scope.state;
   if(v.economy)v={...v,...advanceEconomy(cfg,v)};
   if(cfg.terrain)resolveCarrierCollapse(cfg,v);
   v={...v,logistics:advanceLogistics(cfg,v)!};
   if(v.civic){v={...v,...advanceCivic(cfg,v)};if(v.economy)v.economy=reconcileEconomy(cfg,v);}
   return remember(s,v);
 }
-export function applyOpponentLocal(c:StrategyConfig,s:StrategyState,cmd:Command):Decision{
-  const scope=opponentLocalView(c,s);if(!scope)return {ok:false,reason:'unavailable'};const cfg=scope.config,v=scope.state;
+export function applyOpponentLocal(c:StrategyConfig,s:StrategyState,cmd:Command,actor:FactionSide='enemy'):Decision{
+  const scope=opponentLocalView(c,s,actor);if(!scope)return {ok:false,reason:'unavailable'};const cfg=scope.config,v=scope.state;
   if(cmd.kind==='route'||cmd.kind==='cancel_route'||cmd.kind==='itinerary'){const result=logisticsCommand(cfg,v,{...cmd,seq:(s.opponent?.decisions??0)+1});return result.ok?{ok:true,state:remember(s,{...v,logistics:result.logistics})}:result;}
   if(cmd.kind==='workforce'){const result=assignWorkforce(cfg,v,cmd);return result.ok?{ok:true,state:remember(s,{...v,economy:result.economy})}:result;}
   if(cmd.kind==='trade'){if(!c.opponent?.trade_offers?.includes(cmd.offer))return {ok:false,reason:'unavailable'};const result=tradeCommand(cfg,v,cmd);return result.ok?{ok:true,state:remember(s,result.state)}:result;}
   return {ok:false,reason:'unknown'};
 }
-export function readOpponentLocal(value:unknown,c?:StrategyConfig):value is OpponentLocalState{
-  if(!obj(value))return false;const l=value as unknown as OpponentLocalState,cfg=c?.opponent?.local?localOpponentConfig(c):undefined;
+export function readOpponentLocal(value:unknown,c?:StrategyConfig,actor:FactionSide='enemy'):value is OpponentLocalState{
+  if(!obj(value))return false;const l=value as unknown as OpponentLocalState,cfg=c?.opponent?.local?localOpponentConfig(c,actor):undefined;
   if(c&&!cfg)return false;
   return readLogistics(l.logistics,cfg)&&(l.civic!==undefined?readCivic(l.civic,cfg):!cfg?.civic)&&(l.economy!==undefined?!!l.civic&&readEconomy(l.economy,cfg)&&Object.keys(l.economy.suppliers).length===0:!cfg?.economy);
 }
@@ -60,8 +61,8 @@ const cap=(c:StrategyConfig,b:Structure,key:string)=>c.buildings.find(d=>d.id===
 const distance=(a:Structure,b:Structure)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 interface Need {site:string;key:string;amount:number;priority:number}
 /** Local consumption/production demands; no knowledge of the other player's warehouses. */
-export function opponentLocalNeeds(c:StrategyConfig,s:StrategyState):Need[]{
-  const scope=opponentLocalView(c,s);if(!scope)return [];const cfg=scope.config,v=scope.state,l=v.logistics!,needs:Need[]=[];
+export function opponentLocalNeeds(c:StrategyConfig,s:StrategyState,actor:FactionSide='enemy'):Need[]{
+  const scope=opponentLocalView(c,s,actor);if(!scope)return [];const cfg=scope.config,v=scope.state,l=v.logistics!,needs:Need[]=[];
   const push=(b:Structure,key:string,amount:number,priority:number)=>{const desired=Math.min(cap(cfg,b,key),amount);if(desired>0)needs.push({site:b.id,key,amount:desired,priority});};
   for(const b of v.structures){if(b.side!=='player'||b.ready>v.tick||!l.sites[b.id])continue;
     const base=housingFor(cfg,b),home=v.civic?.homes[b.id],recipe=cfg.buildings.find(d=>d.id===b.type)?.recipe;
@@ -71,13 +72,13 @@ export function opponentLocalNeeds(c:StrategyConfig,s:StrategyState):Need[]{
   }
   return needs;
 }
-export function localProductionDemand(c:StrategyConfig,s:StrategyState,key:string):boolean{
-  const l=s.opponentLocal?.logistics;return !!l&&opponentLocalNeeds(c,s).some(n=>n.key===key&&(l.sites[n.site]?.stock[key]??0)+reservedInbound(l,n.site,key)<n.amount);
+export function localProductionDemand(c:StrategyConfig,s:StrategyState,key:string,actor:FactionSide='enemy'):boolean{
+  const l=s.opponentLocal?.logistics;return !!l&&opponentLocalNeeds(c,s,actor).some(n=>n.key===key&&(l.sites[n.site]?.stock[key]??0)+reservedInbound(l,n.site,key)<n.amount);
 }
 /** Per think-tick recommendations use only real local stocks, route reservations,
  * jobs and supplier offers. Shared reducer confirms each proposed action. */
-export function opponentLocalProposals(c:StrategyConfig,s:StrategyState,seq:number):LocalProposal[]{
-  const scope=opponentLocalView(c,s);if(!scope)return [];const cfg=scope.config,v=scope.state,l=v.logistics!,a=c.opponent!,needs=opponentLocalNeeds(c,s),own=v.structures.filter(b=>b.side==='player'),proposals:LocalProposal[]=[];
+export function opponentLocalProposals(c:StrategyConfig,s:StrategyState,seq:number,actor:FactionSide='enemy'):LocalProposal[]{
+  const scope=opponentLocalView(c,s,actor);if(!scope)return [];const cfg=scope.config,v=scope.state,l=v.logistics!,a=c.opponent!,needs=opponentLocalNeeds(c,s,actor),own=v.structures.filter(b=>b.side==='player'),proposals:LocalProposal[]=[];
   const needAt=(site:string,key:string)=>Math.max(0,...needs.filter(n=>n.site===site&&n.key===key).map(n=>n.amount));
   const missing=(n:Need)=>Math.max(0,n.amount-(l.sites[n.site]?.stock[n.key]??0)-reservedInbound(l,n.site,n.key));
   const shortages=needs.filter(n=>missing(n)>0).sort((a,b)=>b.priority-a.priority||a.site.localeCompare(b.site)||a.key.localeCompare(b.key));
@@ -87,7 +88,7 @@ export function opponentLocalProposals(c:StrategyConfig,s:StrategyState,seq:numb
       if(j.roles.includes('recipe')&&d?.recipe&&(l.sites[b.id]?.remaining||d.recipe.outputs.some(o=>shortages.some(n=>n.key===o.resource_id))))rank=Math.max(rank,180);
       if(j.roles.includes('transport')){const readyCargo=l.routes.some(r=>{const src=l.sites[r.source];return !!src&&(src.stock[r.resource_id]??0)>=r.amount+(r.reserve??0);});if(l.carriers.length)rank=Math.max(rank,225);else if(readyCargo||shortages.some(n=>own.some(src=>src.id!==n.site&&(l.sites[src.id]?.stock[n.key]??0)>needAt(src.id,n.key))))rank=Math.max(rank,205);}
       if(j.roles.includes('service')&&cfg.economy?.services?.some(svc=>svc.building===b.type)&&Object.keys(v.civic?.homes??{}).length)rank=Math.max(rank,165);
-      if(j.roles.includes('research')&&c.research?.some(t=>t.facility===b.type&&a.research_priority?.includes(t.id)&&!researchForSide(s,'enemy')?.completed.includes(t.id)))rank=Math.max(rank,150);
+      if(j.roles.includes('research')&&c.research?.some(t=>t.facility===b.type&&a.research_priority?.includes(t.id)&&!researchForSide(s,actor)?.completed.includes(t.id)))rank=Math.max(rank,150);
       if(j.roles.includes('training')&&(b.training||d?.trains?.some(k=>a.unit_targets?.some(t=>t.type===k))))rank=Math.max(rank,140);
       if(j.roles.includes('production')&&d?.produces)rank=Math.max(rank,130);
     }}return {b,j,rank,workers:v.economy?.jobs[b.id]?.workers??0};});
@@ -122,9 +123,9 @@ export function opponentLocalProposals(c:StrategyConfig,s:StrategyState,seq:numb
   return proposals;
 }
 /** For build scoring: actual local demand and missing labor/essential suppliers. */
-export function localBuildPriority(c:StrategyConfig,s:StrategyState,type:string):number{
-  const scope=opponentLocalView(c,s);if(!scope)return 0;const cfg=scope.config,v=scope.state,d=cfg.buildings.find(b=>b.id===type),own=v.structures.filter(b=>b.side==='player');if(!d||!factionTypeAllowed(c,'enemy','building',type)||!factionUnlocked(c,s,'enemy',d.requires_research,d.requires_era))return 0;
-  const shortages=opponentLocalNeeds(c,s).filter(n=>(v.logistics!.sites[n.site]?.stock[n.key]??0)+reservedInbound(v.logistics!,n.site,n.key)<n.amount);
+export function localBuildPriority(c:StrategyConfig,s:StrategyState,type:string,actor:FactionSide='enemy'):number{
+  const scope=opponentLocalView(c,s,actor);if(!scope)return 0;const cfg=scope.config,v=scope.state,d=cfg.buildings.find(b=>b.id===type),own=v.structures.filter(b=>b.side==='player');if(!d||!factionTypeAllowed(c,actor,'building',type)||!factionUnlocked(c,s,actor,d.requires_research,d.requires_era))return 0;
+  const shortages=opponentLocalNeeds(c,s,actor).filter(n=>(v.logistics!.sites[n.site]?.stock[n.key]??0)+reservedInbound(v.logistics!,n.site,n.key)<n.amount);
   if(d.recipe?.outputs.some(o=>shortages.some(n=>n.key===o.resource_id))&&!own.some(b=>cfg.buildings.find(t=>t.id===b.type)?.recipe?.outputs.some(o=>d.recipe?.outputs.some(x=>x.resource_id===o.resource_id))))return 215;
   const housing=cfg.civic?.housing.find(h=>h.building===type),capacity=own.reduce((n,b)=>n+(cfg.civic?.housing.find(h=>h.building===b.type)?.capacity??0),0),needed=own.reduce((n,b)=>n+(jobFor(cfg,b)?.minimum??0),0);
   if(housing&&capacity<needed&&own.filter(b=>b.type===type).length<2)return 160;

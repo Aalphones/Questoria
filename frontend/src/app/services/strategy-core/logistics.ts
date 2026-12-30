@@ -64,7 +64,7 @@ export function isLogisticsConfig(c:StrategyConfig):boolean {
     }
   }
   for(const b of c.starting_buildings)if(b.stock!==undefined){
-    if(b.side!=='player'){if(c.opponent?.local)continue;return false;}if(!materials(c,b.stock))return false;
+    if(b.side!=='player'){if(c.opponent?.local||c.factions?.parties.some(p=>p.side===b.side&&p.profile?.local))continue;return false;}if(!materials(c,b.stock))return false;
     for(const [key,n] of aggregate(b.stock)!)if(n>(c.buildings.find(d=>d.id===b.type)?.storage?.find(r=>r.resource_id===key)?.capacity??0))return false;
   }
   const routeValid=(r:RouteDefinition):boolean=>{

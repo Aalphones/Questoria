@@ -1,0 +1,497 @@
+{
+  "id": "labor_parteien_waren",
+  "title": "Vier Siedlungen",
+  "instruction": "Jede Siedlung handelt und transportiert eigene Waren. Versorge dein Dorf.",
+  "columns": 20,
+  "rows": 20,
+  "duration_ticks": 1000,
+  "blocked": [],
+  "resources": [
+    {
+      "id": "coin",
+      "label": "Münzen",
+      "initial": 0,
+      "capacity": 40
+    },
+    {
+      "id": "bread",
+      "label": "Brot",
+      "initial": 0,
+      "capacity": 40
+    },
+    {
+      "id": "water",
+      "label": "Wasser",
+      "initial": 0,
+      "capacity": 40
+    }
+  ],
+  "buildings": [
+    {
+      "id": "bakery",
+      "label": "Bäckerei",
+      "width": 1,
+      "height": 1,
+      "health": 40,
+      "build_ticks": 20,
+      "costs": [],
+      "sprite_asset_id": "5d31b88f0dc1ea31e942343e7a3e647f.webp",
+      "storage": [
+        {
+          "resource_id": "bread",
+          "capacity": 12
+        }
+      ],
+      "recipe": {
+        "inputs": [],
+        "outputs": [
+          {
+            "resource_id": "bread",
+            "amount": 2
+          }
+        ],
+        "duration_ticks": 20
+      }
+    },
+    {
+      "id": "market",
+      "label": "Markt",
+      "width": 1,
+      "height": 1,
+      "health": 40,
+      "build_ticks": 20,
+      "costs": [],
+      "sprite_asset_id": "f3eb1f2d6ab3680fd6685678d22456e8.webp",
+      "storage": [
+        {
+          "resource_id": "bread",
+          "capacity": 12
+        },
+        {
+          "resource_id": "water",
+          "capacity": 12
+        }
+      ]
+    },
+    {
+      "id": "house",
+      "label": "Wohnhaus",
+      "width": 1,
+      "height": 1,
+      "health": 40,
+      "build_ticks": 20,
+      "costs": [],
+      "sprite_asset_id": "12fb9c06d177dd6e6f36aa643ae89e8f.webp",
+      "storage": [
+        {
+          "resource_id": "bread",
+          "capacity": 12
+        },
+        {
+          "resource_id": "water",
+          "capacity": 12
+        }
+      ]
+    }
+  ],
+  "units": [
+    {
+      "id": "guard",
+      "label": "Wache",
+      "health": 18,
+      "move_ticks": 5,
+      "damage": 4,
+      "range": 2,
+      "attack_ticks": 12,
+      "projectile_ticks": 4,
+      "costs": [
+        {
+          "resource_id": "coin",
+          "amount": 3
+        }
+      ],
+      "train_ticks": 30
+    }
+  ],
+  "starting_buildings": [
+    {
+      "id": "oven",
+      "type": "bakery",
+      "side": "player",
+      "x": 1,
+      "y": 2,
+      "stock": [
+        {
+          "resource_id": "bread",
+          "amount": 4
+        }
+      ]
+    },
+    {
+      "id": "market",
+      "type": "market",
+      "side": "player",
+      "x": 3,
+      "y": 2
+    },
+    {
+      "id": "house",
+      "type": "house",
+      "side": "player",
+      "x": 5,
+      "y": 2
+    },
+    {
+      "id": "enemy_oven",
+      "type": "bakery",
+      "side": "enemy",
+      "x": 1,
+      "y": 7,
+      "stock": [
+        {
+          "resource_id": "bread",
+          "amount": 4
+        }
+      ]
+    },
+    {
+      "id": "enemy_market",
+      "type": "market",
+      "side": "enemy",
+      "x": 3,
+      "y": 7
+    },
+    {
+      "id": "enemy_house",
+      "type": "house",
+      "side": "enemy",
+      "x": 5,
+      "y": 7
+    },
+    {
+      "id": "ai2_oven",
+      "type": "bakery",
+      "side": "ai2",
+      "x": 1,
+      "y": 12,
+      "stock": [
+        {
+          "resource_id": "bread",
+          "amount": 4
+        }
+      ]
+    },
+    {
+      "id": "ai2_market",
+      "type": "market",
+      "side": "ai2",
+      "x": 3,
+      "y": 12
+    },
+    {
+      "id": "ai2_house",
+      "type": "house",
+      "side": "ai2",
+      "x": 5,
+      "y": 12
+    },
+    {
+      "id": "ai3_oven",
+      "type": "bakery",
+      "side": "ai3",
+      "x": 1,
+      "y": 17,
+      "stock": [
+        {
+          "resource_id": "bread",
+          "amount": 4
+        }
+      ]
+    },
+    {
+      "id": "ai3_market",
+      "type": "market",
+      "side": "ai3",
+      "x": 3,
+      "y": 17
+    },
+    {
+      "id": "ai3_house",
+      "type": "house",
+      "side": "ai3",
+      "x": 5,
+      "y": 17
+    }
+  ],
+  "starting_units": [],
+  "logistics": {
+    "step_ticks": 6,
+    "max_carriers": 4,
+    "carrier_sprite_asset_id": "085a22a19f62c7c98e5d4c59ea885350.webp",
+    "starting_routes": [
+      {
+        "source": "oven",
+        "target": "market",
+        "resource_id": "bread",
+        "amount": 2
+      },
+      {
+        "source": "oven",
+        "target": "house",
+        "resource_id": "bread",
+        "amount": 2
+      },
+      {
+        "source": "market",
+        "target": "house",
+        "resource_id": "water",
+        "amount": 2
+      }
+    ]
+  },
+  "protect": "house",
+  "goal": {
+    "kind": "population",
+    "amount": 4
+  },
+  "civic": {
+    "cycle_ticks": 200,
+    "housing": [
+      {
+        "building": "house",
+        "capacity": 6,
+        "initial": 3,
+        "needs": [
+          {
+            "resource_id": "bread",
+            "amount": 1
+          },
+          {
+            "resource_id": "water",
+            "amount": 1
+          }
+        ]
+      }
+    ],
+    "currency": "coin",
+    "offers": [
+      {
+        "id": "bread_sale",
+        "market": "market",
+        "direction": "export",
+        "resource_id": "bread",
+        "amount": 2,
+        "price": 4,
+        "lots": 3
+      },
+      {
+        "id": "water_buy",
+        "market": "market",
+        "direction": "import",
+        "resource_id": "water",
+        "amount": 8,
+        "price": 5,
+        "lots": 3
+      }
+    ]
+  },
+  "economy": {
+    "jobs": [
+      {
+        "building": "bakery",
+        "slots": 1,
+        "minimum": 1,
+        "initial": 0,
+        "roles": [
+          "recipe"
+        ]
+      },
+      {
+        "building": "market",
+        "slots": 2,
+        "minimum": 1,
+        "initial": 2,
+        "roles": [
+          "transport",
+          "service"
+        ]
+      }
+    ],
+    "tiers": [
+      {
+        "building": "house",
+        "promotion_cycles": 1,
+        "demotion_cycles": 2,
+        "levels": [
+          {
+            "label": "Dorf",
+            "capacity": 3,
+            "needs": [
+              {
+                "resource_id": "bread",
+                "amount": 1
+              },
+              {
+                "resource_id": "water",
+                "amount": 1
+              }
+            ],
+            "tax": 1
+          },
+          {
+            "label": "Bürger",
+            "capacity": 6,
+            "needs": [
+              {
+                "resource_id": "bread",
+                "amount": 1
+              },
+              {
+                "resource_id": "water",
+                "amount": 1
+              }
+            ],
+            "tax": 2,
+            "services": [
+              "market_service"
+            ]
+          }
+        ]
+      }
+    ],
+    "services": [
+      {
+        "id": "market_service",
+        "building": "market",
+        "radius": 3
+      }
+    ],
+    "maintenance": [
+      {
+        "building": "bakery",
+        "interval_ticks": 180,
+        "costs": [
+          {
+            "resource_id": "coin",
+            "amount": 1
+          }
+        ]
+      }
+    ],
+    "suppliers": [
+      {
+        "id": "bread_buyer",
+        "label": "Kornhandel",
+        "cash": 24,
+        "cash_capacity": 40,
+        "stock": [
+          {
+            "resource_id": "bread",
+            "amount": 0,
+            "capacity": 12
+          }
+        ]
+      },
+      {
+        "id": "water_seller",
+        "label": "Quellhandel",
+        "cash": 0,
+        "cash_capacity": 40,
+        "stock": [
+          {
+            "resource_id": "water",
+            "amount": 12,
+            "capacity": 12
+          }
+        ]
+      }
+    ],
+    "prices": [
+      {
+        "offer": "bread_sale",
+        "supplier": "bread_buyer",
+        "min_price": 4,
+        "max_price": 6
+      },
+      {
+        "offer": "water_buy",
+        "supplier": "water_seller",
+        "min_price": 5,
+        "max_price": 7
+      }
+    ]
+  },
+  "factions": {
+    "parties": [
+      {
+        "side": "player",
+        "label": "Heimat",
+        "team": "1",
+        "color": "#297aaf"
+      },
+      {
+        "side": "enemy",
+        "label": "Siedlung 2",
+        "team": "2",
+        "color": "#b75d1c",
+        "profile": {
+          "initial": [],
+          "reserve": [],
+          "think_ticks": 4,
+          "max_buildings": 3,
+          "max_units": 0,
+          "build_radius": 4,
+          "risk": 20,
+          "aggression": 0,
+          "trade_offers": [
+            "bread_sale",
+            "water_buy"
+          ],
+          "local": {}
+        }
+      },
+      {
+        "side": "ai2",
+        "label": "Siedlung 3",
+        "team": "3",
+        "color": "#8c44af",
+        "profile": {
+          "initial": [],
+          "reserve": [],
+          "think_ticks": 5,
+          "max_buildings": 3,
+          "max_units": 0,
+          "build_radius": 4,
+          "risk": 20,
+          "aggression": 0,
+          "trade_offers": [
+            "bread_sale",
+            "water_buy"
+          ],
+          "local": {}
+        }
+      },
+      {
+        "side": "ai3",
+        "label": "Siedlung 4",
+        "team": "4",
+        "color": "#38a34c",
+        "profile": {
+          "initial": [],
+          "reserve": [],
+          "think_ticks": 6,
+          "max_buildings": 3,
+          "max_units": 0,
+          "build_radius": 4,
+          "risk": 20,
+          "aggression": 0,
+          "trade_offers": [
+            "bread_sale",
+            "water_buy"
+          ],
+          "local": {}
+        }
+      }
+    ]
+  }
+}

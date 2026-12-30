@@ -1,6 +1,6 @@
 import {fireHits,weatherMoveTicks} from './scenario-hazards';
 import {collectDue} from './combat-primitives';
-import {validFactionSide,factionDefeat,isFactionConfig,initialFactions,readFactions,validPact,pact,advanceFactions,partyResource,putPartyResource,type FactionConfig,type FactionState,type PactCommand} from './factions';
+import {validFactionSide,factionDefeat,isFactionConfig,initialFactions,readFactions,validPact,pact,advanceFactions,advanceFactionLocals,partyResource,putPartyResource,type FactionConfig,type FactionState,type PactCommand} from './factions';
 import {advanceTacticalOrder, clearTacticsOnCommand, initialTactics, isTacticalCommand, isTacticsConfig, pruneTactics, readTactics, tacticsCommand, type TacticalCommand, type TacticsConfig, type TacticsState} from './tactics';
 import {validProjectileVisual,shotVisual,validShotVisual,type ProjectileVisual} from './projectile-visuals';
 import {civilianOccupied,constructionCommand,isConstructionConfig,rallyReachable,validConstructionRecord,validStructureConstruction,type ConstructionCommand} from './construction';
@@ -163,7 +163,7 @@ export function initialStrategy(c:StrategyConfig,prior?:StrategyCampaign):Strate
     ...(c.terrain?.operations?.length?{terrainRuntime:initialTerrainRuntime()}:{}),
     structures:c.starting_buildings.map(b=>({...withoutStock(b),hp:c.buildings.find(d=>d.id===b.type)!.health,ready:0,nextProduction:c.buildings.find(d=>d.id===b.type)!.interval_ticks??0,training:null,trainReady:0,...initialTerrainStructure(c,b.type)})),
     troops:c.starting_units.map(u=>({...withoutStock(u),hp:c.units.find(d=>d.id===u.type)!.health,moveReady:0,attackReady:0,targetX:u.x,targetY:u.y,...(c.terrain?{level:0 as const,targetLevel:0 as const}:{}) ,...initialCombatUnit(c,u.type)})),bolts:[],history:[]};
-  if(c.factions)s.factions=initialFactions(c);if(c.tactics)s.tactics=initialTactics();if(c.economy)s.economy=initialEconomy(c,s);if(c.operations)s.operations=initialOperations(c,s);if(c.management)s.management=initialManagement(c);if(c.opponent){Object.assign(s,initialOpponent(c));if(c.opponent.local)s.opponentLocal=initialOpponentLocal(c,s);}return c.development?updateFog(c,s):s;
+  if(c.tactics)s.tactics=initialTactics();if(c.economy)s.economy=initialEconomy(c,s);if(c.factions)s.factions=initialFactions(c,s);if(c.operations)s.operations=initialOperations(c,s);if(c.management)s.management=initialManagement(c);if(c.opponent){Object.assign(s,initialOpponent(c));if(c.opponent.local)s.opponentLocal=initialOpponentLocal(c,s);}return c.development?updateFog(c,s):s;
 }
 const known=(c:StrategyConfig,id:string)=>c.resources.some(r=>r.id===id);
 const busy=(c:StrategyConfig,s:StrategyState,p:Cell,except?:string)=>s.structures.some(b=>b.hp>0&&contains(areaOf(c,b),p))||s.troops.some(u=>u.id!==except&&u.hp>0&&(c.terrain?terrainTroopOccupies(c,u,p):distance(u,p)===0));
@@ -212,9 +212,9 @@ function applyCommand(c:StrategyConfig,s:StrategyState,cmd:Command,actor:Strateg
   if(isTacticalCommand(cmd)){const result=tacticsCommand(c,s,cmd,actor);return result.ok?finish(result.state):result;}
   if(cmd.kind==='opponent_trade'){if(actor!=='enemy')return deny('unavailable');const result=opponentTrade(c,s,cmd);return result.ok?finish(result.state):result;}
   const advanced=advancedCommand(c,s,cmd,actor);if(advanced)return advanced.ok?finish(advanced.state):advanced;
-  if(cmd.kind==='route'||cmd.kind==='cancel_route'||cmd.kind==='itinerary'){if(actor==='enemy'){const local=applyOpponentLocal(c,s,cmd);return local.ok?finish(local.state):local;}const result=logisticsCommand(c,s,cmd);return result.ok?finish({...s,logistics:result.logistics}):result;}
-  if(cmd.kind==='workforce'){if(actor==='enemy'){const local=applyOpponentLocal(c,s,cmd);return local.ok?finish(local.state):local;}const result=assignWorkforce(c,s,cmd);return result.ok?finish({...s,economy:result.economy}):result;}
-  if(cmd.kind==='trade'){if(actor==='enemy'){const local=applyOpponentLocal(c,s,cmd);return local.ok?finish(local.state):local;}const result=tradeCommand(c,s,cmd);return result.ok?finish(result.state):result;}
+  if(cmd.kind==='route'||cmd.kind==='cancel_route'||cmd.kind==='itinerary'){if(actor!=='player'){const local=applyOpponentLocal(c,s,cmd,actor);return local.ok?finish(local.state):local;}const result=logisticsCommand(c,s,cmd);return result.ok?finish({...s,logistics:result.logistics}):result;}
+  if(cmd.kind==='workforce'){if(actor!=='player'){const local=applyOpponentLocal(c,s,cmd,actor);return local.ok?finish(local.state):local;}const result=assignWorkforce(c,s,cmd);return result.ok?finish({...s,economy:result.economy}):result;}
+  if(cmd.kind==='trade'){if(actor!=='player'){const local=applyOpponentLocal(c,s,cmd,actor);return local.ok?finish(local.state):local;}const result=tradeCommand(c,s,cmd);return result.ok?finish(result.state):result;}
   if(cmd.kind==='gate'||cmd.kind==='repair'||cmd.kind==='fortify'||cmd.kind==='formation'||cmd.kind==='terrain_action'||cmd.kind==='embark'||cmd.kind==='disembark'||cmd.kind==='waypoints'){const result=terrainCommand(c,actor==='enemy'?{...s,resources:balances}:s,cmd,actor);return result.ok?finish(actor==='enemy'?{...result.state,resources:s.resources,enemyResources:result.state.resources}:result.state):result;}
   if(cmd.kind==='operations'){if(actor!=='player')return deny('unavailable');const result=operationsCommand(c,s,cmd);return result.ok?finish(result.state):result;}
   if(cmd.kind==='management_offer'||cmd.kind==='management_cancel'||cmd.kind==='management_contract'||cmd.kind==='management_campaign'){if(actor!=='player')return deny('unavailable');const result=managementCommand(c,s,cmd,managementAdapter);return result.ok?finish(result.state):result;}
@@ -302,7 +302,7 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
   if(s.civic){const next=advanceCivic(c,s);s.civic=next.civic;s.logistics=next.logistics;if(s.economy){s.economy=next.economy;s.resources=next.resources;s.economy=reconcileEconomy(c,s);}}
   if(s.management)s=advanceManagement(c,s,managementAdapter);
   if(s.economy)s.economy=reconcileEconomy(c,s);
-  if(s.opponentLocal)s=advanceOpponentLocal(c,s);
+  if(s.opponentLocal)s=advanceOpponentLocal(c,s);if(s.factions)s=advanceFactionLocals(c,s);
   if(s.development)s=advanceDevelopment(c,s);
   else if(s.research?.queue.length){
     const [job,...rest]=s.research.queue;
@@ -317,7 +317,7 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
     if(b.ready>s.tick)continue;
     if((b.side==='player'||!!s.opponent||!!s.factions)&&d.produces&&d.interval_ticks&&b.nextProduction<=s.tick&&canWork(c,s,b,'production')){
       const resource=c.resources.find(r=>r.id===d.produces!.resource_id)!;
-      const balance=partyResource(s,b.side),old=balance[resource.id]??0,next=Math.min(resource.capacity,old+d.produces.amount);if(b.side==='player'){s.resources={...balance,[resource.id]:next};if(s.logistics)s.logistics=recordProduction(s.logistics,b.id,resource.id,next-old);}else{ putPartyResource(s,b.side,{...balance,[resource.id]:next});if(s.opponentLocal)s.opponentLocal={...s.opponentLocal,logistics:recordProduction(s.opponentLocal.logistics,b.id,resource.id,next-old)};}
+      const balance=partyResource(s,b.side),old=balance[resource.id]??0,next=Math.min(resource.capacity,old+d.produces.amount);if(b.side==='player'){s.resources={...balance,[resource.id]:next};if(s.logistics)s.logistics=recordProduction(s.logistics,b.id,resource.id,next-old);}else{ putPartyResource(s,b.side,{...balance,[resource.id]:next});if(s.opponentLocal)s.opponentLocal={...s.opponentLocal,logistics:recordProduction(s.opponentLocal.logistics,b.id,resource.id,next-old)};const runtime=s.factions?.bots[b.side];if(runtime?.local)s.factions={...s.factions!,bots:{...s.factions!.bots,[b.side]:{...runtime,local:{...runtime.local,logistics:recordProduction(runtime.local.logistics,b.id,resource.id,next-old)}}}};}
       b.nextProduction=s.tick+d.interval_ticks;
     }
     if(b.training&&b.trainReady<=s.tick&&canWork(c,s,b,'training')&&troopLimit(c,s)){
@@ -403,7 +403,7 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
   }
   if(c.terrain)syncPassengers(c,s,previous.troops);
   if(s.development)s=updateFog(c,s);
-  pruneTactics(s);if(s.factions)s=advanceFactions(c,s,(state,cmd,actor)=>applyCommand(c,state,cmd,actor));if(s.opponent)s=advanceOpponent(c,s,(state,cmd)=>applyCommand(c,state,cmd,'enemy'));
+  pruneTactics(s);if(s.factions)s=advanceFactions(c,s,(state,cmd,actor)=>applyCommand({...c,opponent:c.factions!.parties.find(p=>p.side===actor)!.profile},state,cmd,actor));if(s.opponent)s=advanceOpponent(c,s,(state,cmd)=>applyCommand(c,state,cmd,'enemy'));
   if(s.scenario){
     s=advanceScenario(c,s,(state,p,type,side)=>{
       if(!c.terrain)return free(c,state,p);

@@ -642,8 +642,8 @@ export class Strategy {
   protected homeTier(b:Structure):string{const s=this.state();return s?tierLabel(this.config(),s,b):'';}
   protected hasServices(b:Structure):boolean{const s=this.state();return !s||housingServicesReady(this.config(),s,b);}
   protected jobsFor(b:Structure){return b.side==='player'?jobFor(this.config(),b):undefined;}
-  protected opponentHousehold(b:Structure){return b.side==='enemy'?this.state()?.opponentLocal?.civic?.homes[b.id]:undefined;}
-  protected visibleOpponentCarriers(){return this.state()?.opponentLocal?.logistics.carriers.filter(p=>this.visiblePoint(p))??[];}
+  protected opponentHousehold(b:Structure){const s=this.state();return b.side==='player'?undefined:s?.factions?.bots[b.side]?.local?.civic?.homes[b.id]??s?.opponentLocal?.civic?.homes[b.id];}
+  protected visibleOpponentCarriers(){const s=this.state();const carriers=s?.factions?Object.entries(s.factions.bots).flatMap(([side,b])=>(b.local?.logistics.carriers??[]).map(p=>({...p,id:side+'-'+p.id}))):s?.opponentLocal?.logistics.carriers??[];return carriers.filter(p=>this.visiblePoint(p));}
   protected workersAt(b:Structure):number{return this.state()?.economy?.jobs[b.id]?.workers??0;}
   protected freeWorkers():number{const s=this.state();return s?workforce(s).free:0;}
   protected maintaining(b:Structure):boolean{return this.state()?.economy?.maintenance[b.id]?.paid!==false;}

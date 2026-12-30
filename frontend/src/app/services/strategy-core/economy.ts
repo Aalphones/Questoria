@@ -43,7 +43,7 @@ export function isEconomyConfig(c:StrategyConfig):boolean{
   if(e.prices!==undefined&&(!list<OfferPricing>(e.prices,1,12,p=>{const o=c.civic!.offers.find(o=>o.id===p.offer),supplier=e.suppliers?.find(v=>v.id===p.supplier);return !!o&&!!supplier?.stock.find(r=>r.resource_id===o.resource_id&&r.capacity>=o.amount)&&int(p.min_price,1,o.price)&&int(p.max_price,o.price,c.resources.find(r=>r.id===c.civic!.currency)!.capacity);})||!unique(e.prices.map(p=>p.offer))))return false;
   return true;
 }
-export function jobFor(c:StrategyConfig,b:Structure):JobDefinition|undefined{return b.side==='player'||c.opponent?.local?c.economy?.jobs?.find(j=>j.building===b.type):undefined;}
+export function jobFor(c:StrategyConfig,b:Structure):JobDefinition|undefined{return b.side==='player'||c.opponent?.local||c.factions?.parties.some(p=>p.side===b.side&&p.profile?.local)?c.economy?.jobs?.find(j=>j.building===b.type):undefined;}
 export function workforce(s:StrategyState):{total:number;assigned:number;free:number}{const total=Object.values(s.civic?.homes??{}).reduce((n,h)=>n+h.residents,0),assigned=Object.values(s.economy?.jobs??{}).reduce((n,j)=>n+j.workers,0);return {total,assigned,free:Math.max(0,total-assigned)};}
 export function initialEconomy(c:StrategyConfig,s:StrategyState):EconomyState{
   let free=workforce(s).total;const jobs:Record<string,JobState>={},tiers:Record<string,TierState>={},maintenance:Record<string,MaintenanceState>={};
@@ -57,7 +57,7 @@ export function assignWorkforce(c:StrategyConfig,s:StrategyState,cmd:WorkforceCo
 }
 export function economyWorkStatus(c:StrategyConfig,s:StrategyState,b:Structure,role:JobRole):'ready'|'workers'|'maintenance'{
   if(role!=='construction'&&outageAt(c,s,b))return 'maintenance';
-  const e=b.side==='player'?s.economy:s.opponentLocal?.economy;if(!e)return 'ready';
+  const e=b.side==='player'?s.economy:s.factions?.bots[b.side]?.local?.economy??s.opponentLocal?.economy;if(!e)return 'ready';
   const j=jobFor(c,b);if(j?.roles.includes(role)&&(e.jobs[b.id]?.workers??0)<j.minimum)return 'workers';
   if(role!=='construction'&&e.maintenance[b.id]?.paid===false)return 'maintenance';return 'ready';
 }

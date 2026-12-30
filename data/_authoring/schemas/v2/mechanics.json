@@ -9182,7 +9182,7 @@
         "Optional construction: freigegebene 90-Grad-Ausrichtungen, Upgrades, Abbruch, Sammelpunkt; Grundfläche, Kosten und Pfadbelegung bleiben Teil desselben Regelkerns. construction_lab ist ein auf Prüffall basierendes Beispiel.",
         "Bedienung: Desktop Mausrahmen, Shift-Auswahl, Rechtsklick und Ctrl+1–9 Gruppen speichern, 1–9 abrufen. Touch Karte ziehen/pinchen, gezielte Pinsel-Auswahl und Gruppen über einziehbare Laschen. Optionales Zahnrad statt permanenten Zusatz-Menüs."
       ,
-        "Optional factions: 2–8 tatsächlich eigenständige Parteien, genau ein menschlicher Spieler. Je KI eigenes Ressourcen-/Entwicklungskonto und Profil, paarweise Diplomatie, Teams und Sicht. Vier-Parteien-Labor als kurzer Bestandsauftrag. Keine Mehrspielerfunktion; binäre Spezialmodule werden derzeit bei Kombination abgelehnt."
+        "Optional factions: 2–8 tatsächlich eigenständige Parteien, genau ein menschlicher Spieler. Je KI eigenes Ressourcen-/Entwicklungskonto und Profil, paarweise Diplomatie, Teams und Sicht. Vier-Parteien-Labor als kurzer Bestandsauftrag. Eigene lokale Lager, Routen, Bedarf und Arbeitskräfte mit gemeinsamem endlichem Händlerkonto; bei Logistik je KI ein profile.local. Keine Mehrspielerfunktion; verbleibende binäre Spezialmodule werden bei Kombination abgelehnt."
       ],
       "examples": {
         "harbour": {
