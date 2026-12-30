@@ -3,6 +3,8 @@ import { readFile, rename, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { join } from 'node:path';
+import { checkedToolData } from './tool-error.mjs';
+export { ToolError } from './tool-error.mjs';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 
@@ -90,18 +92,15 @@ export async function connect() {
     headers.set('Authorization', 'Bearer ' + token.access_token);
     return fetch(url, { ...options, headers, redirect: 'error' });
   }
-  const client = new Client({ name: 'questoria-worker', version: '1.1.2' });
+  const client = new Client({ name: 'questoria-worker', version: '1.1.3' });
   await client.connect(new StreamableHTTPClientTransport(new URL(resource), { fetch: authorizedFetch }));
   console.log('[2/2] MCP verbunden mit ' + issuer);
   return async (name, args) => {
     const response = await client.callTool({ name, arguments: args });
-    const data = response.structuredContent;
-    if (response.isError || !data?.ok) throw new ToolError(data?.code);
-    return data;
+    return checkedToolData(name, response);
   };
 }
 
-export class ToolError extends Error {}
 
 export async function put(url, bytes, mime) {
   const target = new URL(url);

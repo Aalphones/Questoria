@@ -1,10 +1,12 @@
 import { execFile } from 'node:child_process';
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { connect, put, ToolError } from './connection.mjs';
+import { createDeliveryCache } from './delivery-checkpoint.mjs';
+import { deliver, retryDelivery } from './delivery.mjs';
 import { loadProfile, profileFile, RenderError, renderSize, outputSizeArgs } from './profile.mjs';
 import { scene } from './scene.mjs';
 import { audio, audioCapabilities, audioModels } from './audio.mjs';
@@ -14,6 +16,7 @@ import { configure, graphOf, referenceMegapixels, verify, workflows } from './wo
 
 const tmp = join(import.meta.dirname, 'tmp');
 const renderLedger = join(tmp, 'render-ledger');
+const deliveryCache = createDeliveryCache(join(tmp, 'delivery-cache'), process.env.QUESTORIA_ISSUER ?? 'http://localhost:8000');
 const memoryError = /out of memory|OutOfMemoryError|Allocation on device/i;
 const toolkit = resolve(import.meta.dirname, '../../data/_authoring');
 const run = promisify(execFile);
@@ -144,24 +147,6 @@ async function speech(input, dir) {
   return { bytes: await readFile(target), role: 'voice', extension: 'mp3', mime: 'audio/mpeg', model: input.engine };
 }
 
-async function deliver(call, job, { bytes, role, mime, extension, model, result, spriteBase }) {
-  const { job_id } = job;
-  const upload = await call('prepare_asset_upload', {
-    job_id, role, mime, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'),
-  });
-  const metadata = {
-    asset_id: randomUUID().replaceAll('-', '') + '.' + extension, roles: [role], tags: job.input?.tags ?? [],
-    ...(job.input?.label ? {label:job.input.label} : {}),
-    origin: 'generated:' + model, license: 'own', prompt_ref: job_id,
-  };
-  if (spriteBase) metadata.sprite_base = spriteBase;
-  const args = { job_id, upload_id: upload.upload_id, metadata, idempotency_key: randomUUID() };
-  if (bytes.length <= upload.inline_limit) args.content_base64 = bytes.toString('base64');
-  else await put(upload.url, bytes, mime);
-  const asset = await call('finalize_asset_upload', args);
-  await call('complete_job', { job_id, asset_ids: [asset.asset_id], result, idempotency_key: randomUUID() });
-}
-
 async function processNext(call, type, profile, report, capability) {
   const job = await call('claim_job', { types: [type], without_references: ['speech', 'music', 'sfx'].includes(type), ...(type === 'speech' ? {speech_voices: capability.voices} : {}), ...(type === 'image' ? {image_sizes: true} : {}), idempotency_key: randomUUID() });
   if (!job.job_id) return;
@@ -171,30 +156,42 @@ async function processNext(call, type, profile, report, capability) {
   const heartbeat = setInterval(() => { void report({ stage: 'heartbeat' }); }, 30000);
   try {
     await report({ stage: 'busy', job_id: job.job_id });
-    if (type === 'speech' && !capability.voices.includes(job.input.voice)) throw new RenderError('speech_unavailable');
-    if (type === 'speech' || type === 'scene_compile') {
-      await report({ stage: 'render', job_id: job.job_id,
-        model: type === 'scene_compile' ? 'scene' : job.input.engine === 'kokoro' ? 'Kokoro' : 'Orpheus' });
+    job.type = type;
+    let media = await deliveryCache.load(job);
+    if (!media) {
+      if (type === 'speech' && !capability.voices.includes(job.input.voice)) throw new RenderError('speech_unavailable');
+      if (type === 'speech' || type === 'scene_compile') {
+        await report({ stage: 'render', job_id: job.job_id,
+          model: type === 'scene_compile' ? 'scene' : job.input.engine === 'kokoro' ? 'Kokoro' : 'Orpheus' });
+      }
+      console.log('[1/3] ' + type + ' erzeugen für ' + job.job_id);
+      dir = await mkdtemp(join(tmp, 'job-'));
+      const generated = type === 'scene_compile' ? await scene(call, job)
+        : type === 'image' ? await image(call, job, dir, profile, report)
+          : type === 'speech' ? await speech(job.input, dir) : await audio(comfy, run, job, dir, capability, report, renderLedger);
+      step = 'checkpoint';
+      media = await deliveryCache.save(job, generated);
+    } else {
+      console.log('[1/3] Bereits geprüftes Medium erneut zustellen');
     }
-    console.log('[1/3] ' + type + ' erzeugen für ' + job.job_id);
-    dir = await mkdtemp(join(tmp, 'job-'));
-    const media = type === 'scene_compile' ? await scene(call, job)
-      : type === 'image' ? await image(call, job, dir, profile, report)
-        : type === 'speech' ? await speech(job.input, dir) : await audio(comfy, run, { ...job, type }, dir, capability, report, renderLedger);
     step = 'delivery';
     console.log('[2/3] Medium hochladen und Auftrag abschließen');
     await report({ stage: 'upload', job_id: job.job_id });
-    await deliver(call, job, media);
+    await deliver(call, put, job, media);
+    await deliveryCache.remove(job).catch(() => {});
     console.log('[3/3] Fertig ' + job.job_id);
   } catch (error) {
-    const code = error instanceof ToolError ? error.message : error.code;
+    const code = error.code;
     // Speichermangel und Profilverstöße bleiben beim nächsten Versuch gleich, also kein neuer Versuch.
     // An audio render may already exist after a network/upload error. Never automatically regenerate it.
-    const retryable = ['image', 'music', 'sfx'].includes(type)
-      ? ['backend_busy', 'backend_unreachable'].includes(code) || (step === 'delivery' && ['RATE_LIMITED', 'expired_upload', 'incomplete_upload'].includes(code))
-      : !(error instanceof ToolError || error instanceof RenderError)
-        || ['RATE_LIMITED', 'expired_upload', 'incomplete_upload'].includes(code);
+    const retryable = step === 'delivery' ? retryDelivery(error)
+      : step === 'checkpoint' || code === 'delivery_checkpoint_invalid' ? false
+        : ['image', 'music', 'sfx'].includes(type)
+          ? ['backend_busy', 'backend_unreachable'].includes(code)
+          : !(error instanceof ToolError || error instanceof RenderError)
+            || ['RATE_LIMITED', 'expired_upload', 'incomplete_upload'].includes(code);
     let reason = step + '_' + (/^[a-zA-Z0-9_]+$/.test(code ?? '') ? code : 'failed');
+    if (error instanceof ToolError) reason += ': ' + error.describe();
     // Wer den Auftrag stellt, muss lesen können, was am Motiv nicht passt.
     if (code === 'sprite_preflight' || code === 'speech_mismatch') reason = (reason + ': ' + error.message).slice(0, 500);
     console.error('[3/3] ' + job.job_id + ' gescheitert (' + reason + ')');
@@ -251,7 +248,7 @@ async function main() {
     if (Date.now() < retryTelemetryAfter) return;
     try {
       await call('report_worker', {
-        version: '1.1.2',
+        version: '1.1.3',
         platform: ['win32', 'linux', 'darwin'].includes(process.platform) ? process.platform : 'other',
         types: ['scene_compile', ...(availableSpeech.voices.length ? ['speech'] : []), 'image', ...Object.keys(availableAudio)],
         models: ['Krea2', 'Flux2', ...availableSpeech.models, 'scene', ...Object.keys(availableAudio).map(type => audioModels[type])],
@@ -266,6 +263,7 @@ async function main() {
   };
   await mkdir(tmp, { recursive: true });
   for (;;) {
+    await deliveryCache.prune().catch(() => {});
     if (Date.now() - lastSpeechCheck > 300000) {
       availableSpeech = await speechCapabilities(run, join(toolkit, 'voice-tools'));
       lastSpeechCheck = Date.now();

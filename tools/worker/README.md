@@ -131,3 +131,24 @@ der Auftrag mit generation_speech_mismatch samt Gehörtem. Ohne lokales
 Erkennungsmodell meldet der Worker keine Orpheus-Stimme. Die Erkennung irrt auch
 selbst, besonders bei kurzen Befehlen und Eigennamen: dann Text umformulieren
 oder eine andere Stimme wählen.
+
+### Wiederholte Medienzustellung (ab 1.1.3)
+
+Erst nach erfolgreicher lokaler Erzeugung und Nachbearbeitung werden fertige
+Dateien in `tmp/delivery-cache/` atomar hinterlegt. Bei erneut übernommener
+identischer Aufgabe werden dieselben SHA-256-geprüften Bytes ohne neue
+Generierung zugestellt. Der Schlüssel bindet Aussteller, Auftrag, Welt,
+Entwurfsstand, Typ und vollständige Auftragseingabe; keine Eingabetexte,
+Upload-URLs oder OAuth-Token im Manifest. Die Medien selbst bleiben lokal
+und dürfen deshalb nicht versehentlich geteilt werden. Ein geänderter Auftrag
+trifft den alten Eintrag nicht. Beschädigte Einträge werden nicht stillschweigend
+neu gerendert. Erfolgreicher Auftragsabschluss entfernt den Eintrag; sonst
+bleibt er maximal sieben Tage erhalten. Der Cache ist auf 512 MiB/100 Einträge
+begrenzt; bei erschöpftem Speicher wird ein Fehler gemeldet, keine fremde
+laufende Lieferung verdrängt. Ein erneut übernommener Auftrag braucht wegen der
+serverseitigen Leihprüfung eine frische Upload-ID; unsichere Antworten innerhalb
+derselben Leihe werden mit identischen Finalize-/Complete-Idempotenzschlüsseln
+wiederholt. Es werden keine freien Servertexte oder lokalen Pfade protokolliert.
+Der normale GPU-/Verfügbarkeits-Schutz für die Auftragsübernahme bleibt aktiv.
+
+Technischer, lokaler Test ohne Server/GPU: `node delivery-probe.mjs`.
