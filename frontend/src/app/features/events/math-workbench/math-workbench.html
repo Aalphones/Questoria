@@ -1,0 +1,184 @@
+<qst-task-card [tag]="tag()" [question]="questionText()" [questionAudioUrl]="questionAudioUrl()"
+  [solved]="solved()" [notice]="notice()" (next)="finish()">
+  <div class="workbench">
+    @if (quantity(); as q) {
+      @if (reserve() !== null) { <p class="reserve" role="status">Vorrat: {{ quantityText(reserve() ?? 0) }}</p> }
+      <div class="groups">
+        @for (group of q.groups; track $index; let i = $index) {
+          <section class="quantity" [class.selected]="selectedGroup() === i" (dragover)="allowDrop($event)" (drop)="drop($event, i)">
+            <h3>{{ group.label }} @if (q.show_values !== false) { <span>{{ values()[i] }}</span> }</h3>
+            <div class="tokens" [style.grid-template-columns]="'repeat(' + (group.columns ?? 5) + ', minmax(1.7rem, 1fr))'">
+              @for (slot of indexes(group.capacity); track slot) {
+                <button class="token" type="button" [class.filled]="slot < values()[i]"
+                  [disabled]="solved()" [draggable]="slot < values()[i]" (dragstart)="startDrag($event, i)"
+                  [attr.aria-label]="group.label + ': ' + (slot < values()[i] ? 'Stück entfernen' : 'Stück hinzufügen')"
+                  (click)="adjustGroup(i, slot < values()[i] ? -1 : 1)">
+                  @if (slot < values()[i]) {
+                    @if (group.image) { <img [src]="asset(group.image)" alt="" /> }
+                    @else { <span class="dot">●</span> }
+                  }
+                </button>
+              }
+            </div>
+            @if ((group.weight ?? 1) !== (q.weight_scale ?? 1)) { <small>1 Stück = {{ quantityText(group.weight ?? 1) }}</small> }
+            <div class="controls">
+              <button type="button" [disabled]="solved() || values()[i] === 0" (click)="adjustGroup(i, -1)" [attr.aria-label]="group.label + ': eines entfernen'">−</button>
+              <button type="button" [disabled]="solved() || values()[i] >= group.capacity" (click)="adjustGroup(i, 1)" [attr.aria-label]="group.label + ': eines hinzufügen'">+</button>
+              @if (q.groups.length > 1) {
+                <button type="button" [disabled]="solved() || (selectedGroup() === null && values()[i] === 0)"
+                  [attr.aria-pressed]="selectedGroup() === i" (click)="chooseGroup(i)">
+                  {{ selectedGroup() === i ? 'Abbrechen' : selectedGroup() !== null ? 'Hierhin' : 'Verschieben' }}
+                </button>
+              }
+            </div>
+          </section>
+        }
+      </div>
+    }
+    @if (grid(); as g) {
+      <div class="palette" aria-label="Steine auswählen">
+        @for (option of g.palette; track $index) {
+          <button type="button" [class.selected]="selectedOption() === $index" [disabled]="solved()"
+            [attr.aria-pressed]="selectedOption() === $index" (click)="selectedOption.set($index)">
+            @if (option.image) { <img [src]="asset(option.image)" alt="" /> }
+            <span [style.border-color]="option.color">{{ option.label }}</span>
+          </button>
+        }
+        <button type="button" [class.selected]="selectedOption() === -1" [disabled]="solved()" [attr.aria-pressed]="selectedOption() === -1"
+          (click)="selectedOption.set(-1)">Radierer</button>
+      </div>
+      <div class="grid-scroll">
+        <div class="board" [class.wall]="g.topology === 'wall'">
+          @for (row of gridRows(); track $index; let rowIndex = $index) {
+            <div class="row">
+              @for (index of row; track index; let colIndex = $index) {
+                <button type="button" class="cell" [class.locked]="g.cells[index].locked" [disabled]="solved() || g.cells[index].locked"
+                  [attr.aria-label]="'Zeile ' + (rowIndex + 1) + ', Spalte ' + (colIndex + 1) + ': ' + (values()[index] === -1 ? 'leer' : g.palette[values()[index]].label)"
+                  (click)="fillCell(index)">
+                  @if (g.cells[index].label) { <small>{{ g.cells[index].label }}</small> }
+                  @if (values()[index] !== -1) {
+                    @if (g.palette[values()[index]].image; as image) { <img [src]="asset(image)" alt="" /> }
+                    <span [style.background-color]="g.palette[values()[index]].color">{{ g.palette[values()[index]].label }}</span>
+                  } @else { <span>·</span> }
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+      @if (g.chart) {
+        <div class="chart">
+          @for (option of g.palette; track $index) {
+            <div><span>{{ option.label }}: {{ countOption($index) }}</span><i [style.width.%]="100 * countOption($index) / g.cells.length"></i></div>
+          }
+        </div>
+      }
+    }
+    @if (tool(); as t) {
+      @switch (t.instrument) {
+        @case ('clock') {
+          <div class="clock-area">
+            <button type="button" class="clock" aria-label="Uhrzeiger drehen" [disabled]="solved()"
+              (pointerdown)="dialStart($event)" (pointermove)="dialMove($event)" (pointerup)="dialEnd()" (pointercancel)="dialEnd()"
+              (keydown.arrowleft)="clockStep(-1); $event.preventDefault()" (keydown.arrowright)="clockStep(1); $event.preventDefault()">
+              <svg viewBox="0 0 200 200" aria-hidden="true">
+                <circle cx="100" cy="100" r="95" />
+                @for (hour of clockHours; track hour.label) { <text [attr.x]="hour.x" [attr.y]="hour.y">{{ hour.label }}</text> }
+                <line class="hour" x1="100" y1="100" x2="100" y2="53" [attr.transform]="'rotate(' + amount() / 2 + ' 100 100)'" />
+                <line class="minute" x1="100" y1="100" x2="100" y2="33" [attr.transform]="'rotate(' + amount() * 6 + ' 100 100)'" />
+                <circle class="hub" cx="100" cy="100" r="5" />
+              </svg>
+            </button>
+            <div class="controls">
+              <button type="button" [attr.aria-pressed]="hand() === 'hour'" (click)="hand.set('hour')" [disabled]="solved()">Stunde</button>
+              <button type="button" [attr.aria-pressed]="hand() === 'minute'" (click)="hand.set('minute')" [disabled]="solved()">Minute</button>
+              <button type="button" (click)="clockStep(-1)" [disabled]="solved()">−</button>
+              <button type="button" (click)="clockStep(1)" [disabled]="solved()">+</button>
+            </div>
+          </div>
+        }
+        @case ('balance') {
+          <div class="balance">
+            <div class="beam" [style.transform]="'rotate(' + (amount() - (t.reference ?? t.min) > 0 ? -9 : amount() - (t.reference ?? t.min) < 0 ? 9 : 0) + 'deg)'">
+              <div class="pan">{{ format(amount()) }}</div><div class="pan">{{ format(t.reference ?? t.min) }}</div>
+            </div><div class="stand"></div>
+            <p>{{ amount() === (t.reference ?? t.min) ? 'Im Gleichgewicht' : amount() > (t.reference ?? t.min) ? 'Links schwerer' : 'Rechts schwerer' }}</p>
+          </div>
+        }
+        @case ('calendar') {
+          <div class="calendar">
+            @for (day of calendarDays(); track day) {
+              <button type="button" [disabled]="solved()" [attr.aria-pressed]="day === amount()" (click)="setAmount(day)">{{ format(day) }}</button>
+            }
+          </div>
+        }
+        @case ('thermometer') {
+          <div class="vessel-scale">
+            <div class="vessel thermometer"><div [style.height.%]="rulerPercent(amount())"></div></div>
+            <div class="scale-labels">
+              @for (tick of ticks(); track tick) { <span [style.bottom.%]="rulerPercent(tick)">{{ format(tick) }}</span> }
+            </div>
+          </div>
+        }
+        @case ('fill') {
+          <div class="vessel-scale">
+            <div class="vessel"><div [style.height.%]="rulerPercent(amount())"></div></div>
+            <div class="scale-labels">
+              @for (tick of ticks(); track tick) { <span [style.bottom.%]="rulerPercent(tick)">{{ format(tick) }}</span> }
+            </div>
+          </div>
+        }
+        @case ('cash') {
+          <div class="till">
+            <span>Kasse</span><strong>{{ format(amount()) }}</strong>
+            @if (t.reference !== undefined) { <span>Preis: {{ format(t.reference) }} · Differenz: {{ format(amount() - t.reference) }}</span> }
+          </div>
+        }
+        @default {
+          <div class="ruler">
+            @if (t.instrument === 'ruler' && t.measure !== undefined) {
+              <div class="workpiece" [style.width.%]="rulerPercent(t.measure)"></div>
+            }
+            <div class="marker" [style.left.%]="rulerPercent(amount())"></div>
+            @for (tick of ticks(); track tick) {
+              <div class="tick" [style.left.%]="rulerPercent(tick)"><span>{{ format(tick) }}</span></div>
+            }
+          </div>
+        }
+      }
+      @if (t.show_values !== false) { <output class="readout" role="status">{{ format(amount()) }}</output> }
+      @if (t.instrument !== 'clock' && !t.denominations?.length) {
+        <div class="controls instrument-controls">
+          <button type="button" [disabled]="solved() || amount() === t.min" (click)="setAmount(amount() - t.increment)">−</button>
+          <input type="range" [min]="t.min" [max]="t.max" [step]="t.increment" [value]="amount()" [disabled]="solved()" aria-label="Messwert" (input)="slide($event)" />
+          <button type="button" [disabled]="solved() || amount() === t.max" (click)="setAmount(amount() + t.increment)">+</button>
+        </div>
+      }
+      @if (t.denominations?.length) {
+        <div class="palette">
+          @for (piece of t.denominations; track $index) {
+            <div class="piece">
+              @if (piece.image) { <img [src]="asset(piece.image)" alt="" /> }
+              <span>{{ piece.label }} · {{ values()[$index] }} Stück</span>
+              <button type="button" [disabled]="solved() || values()[$index] === 0" (click)="adjustPiece($index, -1)" [attr.aria-label]="piece.label + ' entfernen'">−</button>
+              <button type="button" [disabled]="solved() || amount() + piece.value > t.max || values()[$index] >= 100" (click)="adjustPiece($index, 1)" [attr.aria-label]="piece.label + ' hinzufügen'">+</button>
+              <div class="deposited" aria-hidden="true">
+                @for (placed of indexes(values()[$index]); track placed) {
+                  @if (piece.image) { <img [src]="asset(piece.image)" alt="" /> } @else { <span>●</span> }
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    }
+    @if (!solved()) {
+      <div class="actions">
+        <button type="button" [disabled]="!canUndo()" (click)="undo()">Rückgängig</button>
+        <button type="button" (click)="reset()">Neu beginnen</button>
+        @if (config().hint) { <button type="button" (click)="hint()">Tipp</button> }
+        <button class="confirm" type="button" (click)="confirm()">{{ config().free_play ? 'Fertig' : 'Prüfen' }}</button>
+      </div>
+    }
+  </div>
+</qst-task-card>

@@ -269,3 +269,7 @@ verifiziert (Testwelt spielte alle fünf damaligen Eventtypen durch, seit
 19.08.2026 entfernt) — die Verifikation hält seither auch an echtem Content
 (`pokemon`, bis 23.08.2026 `pokemon_lesen`). Die seither hinzugekommenen Typen `sorting` und
 `number_line` tragen dort je eine Probe-Aufgabe im Vertania-Wald.
+
+### Manipulative Mathematik
+
+`quantity_board`, `cell_grid` und `measuring_tool` (Schema V2) sind eigenständige interaktive Werkzeuge mit gemeinsamer Frage-, Vorlese- und Wertungslogik. Konfigurationen und Beispiele liefert `get_schema`; die Referenz beschreibt Mengenregeln, Zellregeln und Instrumentenskalen. Inline ist `free_play` eine unbewertete Simulation.

@@ -5260,7 +5260,10 @@
             "attention",
             "puzzle",
             "assembly_composer",
-            "arrangement"
+            "arrangement",
+            "quantity_board",
+            "cell_grid",
+            "measuring_tool"
           ]
         },
         "config": {
@@ -5891,6 +5894,111 @@
             "properties": {
               "config": {
                 "$ref": "#/$defs/arrangement_config"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "quantity_board"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "ref": {
+                        "$ref": "#/$defs/id"
+                      }
+                    },
+                    "required": [
+                      "ref"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "$ref": "#/$defs/quantity_board_config"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "cell_grid"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "ref": {
+                        "$ref": "#/$defs/id"
+                      }
+                    },
+                    "required": [
+                      "ref"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "$ref": "#/$defs/cell_grid_config"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "measuring_tool"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "ref": {
+                        "$ref": "#/$defs/id"
+                      }
+                    },
+                    "required": [
+                      "ref"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "$ref": "#/$defs/measuring_tool_config"
+                  }
+                ]
               }
             }
           }
@@ -12526,6 +12634,1759 @@
         "question"
       ],
       "additionalProperties": false
+    },
+    "quantity_board_config": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "question_simple": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "question_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "hint": {
+          "type": "string",
+          "minLength": 1
+        },
+        "show_values": {
+          "type": "boolean"
+        },
+        "free_play": {
+          "type": "boolean"
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "image": {
+                "$ref": "#/$defs/relativeMedia"
+              },
+              "initial": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  {
+                    "$ref": "#/$defs/text_binding"
+                  }
+                ]
+              },
+              "capacity": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  },
+                  {
+                    "$ref": "#/$defs/text_binding"
+                  }
+                ]
+              },
+              "weight": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000
+                  },
+                  {
+                    "$ref": "#/$defs/text_binding"
+                  }
+                ]
+              },
+              "columns": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              }
+            },
+            "required": [
+              "label",
+              "initial",
+              "capacity"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 8
+        },
+        "inventory": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "coefficients": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -1000,
+                      "maximum": 1000
+                    },
+                    {
+                      "$ref": "#/$defs/text_binding"
+                    }
+                  ]
+                },
+                "minItems": 1,
+                "maxItems": 8
+              },
+              "operator": {
+                "enum": [
+                  "equal",
+                  "less",
+                  "greater",
+                  "at_most",
+                  "at_least"
+                ]
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -1000000,
+                    "maximum": 1000000
+                  },
+                  {
+                    "$ref": "#/$defs/text_binding"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "coefficients",
+              "operator",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 20
+        },
+        "solution": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "$ref": "#/$defs/text_binding"
+              }
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 8
+        },
+        "weight_scale": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "question",
+        "groups"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "free_play": {
+                "const": true
+              }
+            },
+            "required": [
+              "free_play"
+            ]
+          },
+          "else": {
+            "required": [
+              "solution"
+            ]
+          }
+        }
+      ]
+    },
+    "quantity_board_variant": {
+      "oneOf": [
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/quantity_board_config"
+            },
+            {
+              "not": {
+                "properties": {
+                  "free_play": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "free_play"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "pool": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  },
+                  "question_simple": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  },
+                  "question_audio_path": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/relativeMedia"
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  },
+                  "hint": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "show_values": {
+                    "type": "boolean"
+                  },
+                  "free_play": {
+                    "type": "boolean"
+                  },
+                  "groups": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "image": {
+                          "$ref": "#/$defs/relativeMedia"
+                        },
+                        "initial": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            {
+                              "$ref": "#/$defs/text_binding"
+                            }
+                          ]
+                        },
+                        "capacity": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 100
+                            },
+                            {
+                              "$ref": "#/$defs/text_binding"
+                            }
+                          ]
+                        },
+                        "weight": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 1000
+                            },
+                            {
+                              "$ref": "#/$defs/text_binding"
+                            }
+                          ]
+                        },
+                        "columns": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "initial",
+                        "capacity"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 8
+                  },
+                  "inventory": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100000
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  },
+                  "rules": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "coefficients": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -1000,
+                                "maximum": 1000
+                              },
+                              {
+                                "$ref": "#/$defs/text_binding"
+                              }
+                            ]
+                          },
+                          "minItems": 1,
+                          "maxItems": 8
+                        },
+                        "operator": {
+                          "enum": [
+                            "equal",
+                            "less",
+                            "greater",
+                            "at_most",
+                            "at_least"
+                          ]
+                        },
+                        "value": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -1000000,
+                              "maximum": 1000000
+                            },
+                            {
+                              "$ref": "#/$defs/text_binding"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "coefficients",
+                        "operator",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 20
+                  },
+                  "solution": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        {
+                          "$ref": "#/$defs/text_binding"
+                        }
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 8
+                  },
+                  "id": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "weight_scale": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000
+                  },
+                  "unit": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "question",
+                  "groups",
+                  "id"
+                ],
+                "additionalProperties": false,
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "free_play": {
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "free_play"
+                      ]
+                    },
+                    "else": {
+                      "required": [
+                        "solution"
+                      ]
+                    }
+                  },
+                  {
+                    "not": {
+                      "properties": {
+                        "free_play": {
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "free_play"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 100
+            }
+          },
+          "required": [
+            "pool"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "quantity_board": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "quantity_board"
+        },
+        "learning_objectives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
+        "variants": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/quantity_board_variant"
+          }
+        }
+      },
+      "required": [
+        "event_id",
+        "type",
+        "variants"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "event_id": "quantity_board",
+          "type": "quantity_board",
+          "variants": {
+            "basis": {
+              "question": "Lege 10 Einer und 1 Zehner ab.",
+              "groups": [
+                {
+                  "label": "Einer",
+                  "initial": 0,
+                  "capacity": 20,
+                  "columns": 5
+                },
+                {
+                  "label": "Zehner",
+                  "initial": 0,
+                  "capacity": 5,
+                  "weight": 10
+                }
+              ],
+              "inventory": 20,
+              "solution": [
+                10,
+                1
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "cell_grid_config": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "question_simple": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "question_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "hint": {
+          "type": "string",
+          "minLength": 1
+        },
+        "show_values": {
+          "type": "boolean"
+        },
+        "free_play": {
+          "type": "boolean"
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "columns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "topology": {
+          "enum": [
+            "rectangle",
+            "wall"
+          ]
+        },
+        "cells": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "initial": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -1,
+                    "maximum": 99
+                  },
+                  {
+                    "$ref": "#/$defs/text_binding"
+                  }
+                ]
+              },
+              "locked": {
+                "type": "boolean"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
+        "palette": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "value": {
+                "type": "integer",
+                "minimum": -10000,
+                "maximum": 10000
+              },
+              "image": {
+                "$ref": "#/$defs/relativeMedia"
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              }
+            },
+            "required": [
+              "label",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "cells": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 99
+                },
+                "minItems": 1,
+                "maxItems": 100
+              },
+              "operator": {
+                "enum": [
+                  "sum",
+                  "same",
+                  "distinct",
+                  "count",
+                  "runs"
+                ]
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -1000000,
+                    "maximum": 1000000
+                  },
+                  {
+                    "$ref": "#/$defs/text_binding"
+                  }
+                ]
+              },
+              "option": {
+                "type": "integer",
+                "minimum": -1,
+                "maximum": 99
+              },
+              "target_cell": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 99
+              },
+              "runs": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                "minItems": 0,
+                "maxItems": 100
+              }
+            },
+            "required": [
+              "cells",
+              "operator"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
+        "solution": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -1,
+                "maximum": 99
+              },
+              {
+                "$ref": "#/$defs/text_binding"
+              }
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
+        "chart": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "question",
+        "rows",
+        "columns",
+        "cells",
+        "palette"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "free_play": {
+                "const": true
+              }
+            },
+            "required": [
+              "free_play"
+            ]
+          },
+          "else": {
+            "required": [
+              "solution"
+            ]
+          }
+        }
+      ]
+    },
+    "cell_grid_variant": {
+      "oneOf": [
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/cell_grid_config"
+            },
+            {
+              "not": {
+                "properties": {
+                  "free_play": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "free_play"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "pool": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  },
+                  "question_simple": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  },
+                  "question_audio_path": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/relativeMedia"
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  },
+                  "hint": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "show_values": {
+                    "type": "boolean"
+                  },
+                  "free_play": {
+                    "type": "boolean"
+                  },
+                  "rows": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10
+                  },
+                  "columns": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10
+                  },
+                  "topology": {
+                    "enum": [
+                      "rectangle",
+                      "wall"
+                    ]
+                  },
+                  "cells": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "initial": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -1,
+                              "maximum": 99
+                            },
+                            {
+                              "$ref": "#/$defs/text_binding"
+                            }
+                          ]
+                        },
+                        "locked": {
+                          "type": "boolean"
+                        },
+                        "label": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  },
+                  "palette": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "value": {
+                          "type": "integer",
+                          "minimum": -10000,
+                          "maximum": 10000
+                        },
+                        "image": {
+                          "$ref": "#/$defs/relativeMedia"
+                        },
+                        "color": {
+                          "type": "string",
+                          "pattern": "^#[0-9a-fA-F]{6}$"
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  },
+                  "rules": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "cells": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 99
+                          },
+                          "minItems": 1,
+                          "maxItems": 100
+                        },
+                        "operator": {
+                          "enum": [
+                            "sum",
+                            "same",
+                            "distinct",
+                            "count",
+                            "runs"
+                          ]
+                        },
+                        "value": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -1000000,
+                              "maximum": 1000000
+                            },
+                            {
+                              "$ref": "#/$defs/text_binding"
+                            }
+                          ]
+                        },
+                        "option": {
+                          "type": "integer",
+                          "minimum": -1,
+                          "maximum": 99
+                        },
+                        "target_cell": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 99
+                        },
+                        "runs": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                          },
+                          "minItems": 0,
+                          "maxItems": 100
+                        }
+                      },
+                      "required": [
+                        "cells",
+                        "operator"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  },
+                  "solution": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -1,
+                          "maximum": 99
+                        },
+                        {
+                          "$ref": "#/$defs/text_binding"
+                        }
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  },
+                  "chart": {
+                    "type": "boolean"
+                  },
+                  "id": {
+                    "$ref": "#/$defs/id"
+                  }
+                },
+                "required": [
+                  "question",
+                  "rows",
+                  "columns",
+                  "cells",
+                  "palette",
+                  "id"
+                ],
+                "additionalProperties": false,
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "free_play": {
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "free_play"
+                      ]
+                    },
+                    "else": {
+                      "required": [
+                        "solution"
+                      ]
+                    }
+                  },
+                  {
+                    "not": {
+                      "properties": {
+                        "free_play": {
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "free_play"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 100
+            }
+          },
+          "required": [
+            "pool"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "cell_grid": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "cell_grid"
+        },
+        "learning_objectives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
+        "variants": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/cell_grid_variant"
+          }
+        }
+      },
+      "required": [
+        "event_id",
+        "type",
+        "variants"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "event_id": "cell_grid",
+          "type": "cell_grid",
+          "variants": {
+            "basis": {
+              "question": "Ergänze die Zahl im oberen Stein.",
+              "rows": 2,
+              "columns": 2,
+              "topology": "wall",
+              "cells": [
+                {
+                  "initial": -1
+                },
+                {
+                  "initial": 0,
+                  "locked": true
+                },
+                {
+                  "initial": 1,
+                  "locked": true
+                }
+              ],
+              "palette": [
+                {
+                  "label": "2",
+                  "value": 2
+                },
+                {
+                  "label": "3",
+                  "value": 3
+                },
+                {
+                  "label": "5",
+                  "value": 5
+                }
+              ],
+              "solution": [
+                2,
+                0,
+                1
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "measuring_tool_config": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "question_simple": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "question_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "hint": {
+          "type": "string",
+          "minLength": 1
+        },
+        "show_values": {
+          "type": "boolean"
+        },
+        "free_play": {
+          "type": "boolean"
+        },
+        "instrument": {
+          "enum": [
+            "clock",
+            "timeline",
+            "calendar",
+            "balance",
+            "ruler",
+            "thermometer",
+            "fill",
+            "cash"
+          ]
+        },
+        "min": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -1000000,
+              "maximum": 1000000
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -1000000,
+              "maximum": 1000000
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "initial": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -1000000,
+              "maximum": 1000000
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "increment": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_value": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -1000000,
+              "maximum": 1000000
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "tolerance": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "scale": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "reference": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -1000000,
+              "maximum": 1000000
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "measure": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -1000000,
+              "maximum": 1000000
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "denominations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "image": {
+                "$ref": "#/$defs/relativeMedia"
+              }
+            },
+            "required": [
+              "value",
+              "label"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 20
+        },
+        "piece_solution": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "minItems": 1,
+          "maxItems": 20
+        },
+        "calendar_start": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        }
+      },
+      "required": [
+        "question",
+        "instrument",
+        "min",
+        "max",
+        "initial",
+        "increment"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "free_play": {
+                "const": true
+              }
+            },
+            "required": [
+              "free_play"
+            ]
+          },
+          "else": {
+            "required": [
+              "target_value"
+            ]
+          }
+        }
+      ]
+    },
+    "measuring_tool_variant": {
+      "oneOf": [
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/measuring_tool_config"
+            },
+            {
+              "not": {
+                "properties": {
+                  "free_play": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "free_play"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "pool": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  },
+                  "question_simple": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  },
+                  "question_audio_path": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/relativeMedia"
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  },
+                  "hint": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "show_values": {
+                    "type": "boolean"
+                  },
+                  "free_play": {
+                    "type": "boolean"
+                  },
+                  "instrument": {
+                    "enum": [
+                      "clock",
+                      "timeline",
+                      "calendar",
+                      "balance",
+                      "ruler",
+                      "thermometer",
+                      "fill",
+                      "cash"
+                    ]
+                  },
+                  "min": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -1000000,
+                        "maximum": 1000000
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  },
+                  "max": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -1000000,
+                        "maximum": 1000000
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  },
+                  "initial": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -1000000,
+                        "maximum": 1000000
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  },
+                  "increment": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000000
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  },
+                  "unit": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "target_value": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -1000000,
+                        "maximum": 1000000
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  },
+                  "tolerance": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  },
+                  "scale": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000
+                  },
+                  "reference": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -1000000,
+                        "maximum": 1000000
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  },
+                  "measure": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -1000000,
+                        "maximum": 1000000
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  },
+                  "denominations": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000000
+                        },
+                        "label": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "image": {
+                          "$ref": "#/$defs/relativeMedia"
+                        }
+                      },
+                      "required": [
+                        "value",
+                        "label"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 20
+                  },
+                  "id": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "piece_solution": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "minItems": 1,
+                    "maxItems": 20
+                  },
+                  "calendar_start": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  }
+                },
+                "required": [
+                  "question",
+                  "instrument",
+                  "min",
+                  "max",
+                  "initial",
+                  "increment",
+                  "id"
+                ],
+                "additionalProperties": false,
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "free_play": {
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "free_play"
+                      ]
+                    },
+                    "else": {
+                      "required": [
+                        "target_value"
+                      ]
+                    }
+                  },
+                  {
+                    "not": {
+                      "properties": {
+                        "free_play": {
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "free_play"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 100
+            }
+          },
+          "required": [
+            "pool"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "measuring_tool": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "measuring_tool"
+        },
+        "learning_objectives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
+        "variants": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/measuring_tool_variant"
+          }
+        }
+      },
+      "required": [
+        "event_id",
+        "type",
+        "variants"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "event_id": "measuring_tool",
+          "type": "measuring_tool",
+          "variants": {
+            "basis": {
+              "question": "Stelle die Uhr auf 3:30 Uhr.",
+              "instrument": "clock",
+              "min": 0,
+              "max": 1435,
+              "initial": 0,
+              "increment": 5,
+              "target_value": 210
+            }
+          }
+        }
+      ]
     }
   }
 }

@@ -1,0 +1,223 @@
+/** Alle Werkzeuge rechnen mit Ganzzahlen. Dezimalstellen werden über die Einheit dargestellt. */
+export interface MathQuestion {
+  question: string;
+  question_simple?: string;
+  question_audio_path?: string;
+  hint?: string;
+  free_play?: boolean;
+  show_values?: boolean;
+}
+export interface QuantityGroup {
+  label: string;
+  image?: string;
+  initial: number;
+  capacity: number;
+  weight?: number;
+  columns?: number;
+}
+export interface QuantityRule {
+  coefficients: readonly number[];
+  operator: 'equal' | 'less' | 'greater' | 'at_most' | 'at_least';
+  value: number;
+}
+export interface QuantityConfig extends MathQuestion {
+  groups: readonly QuantityGroup[];
+  inventory?: number;
+  weight_scale?: number;
+  unit?: string;
+  rules?: readonly QuantityRule[];
+  solution?: readonly number[];
+}
+export interface GridOption {
+  label: string;
+  value: number;
+  image?: string;
+  color?: string;
+}
+export interface GridCell {
+  initial?: number;
+  locked?: boolean;
+  label?: string;
+}
+export interface GridRule {
+  cells: readonly number[];
+  operator: 'sum' | 'same' | 'distinct' | 'count' | 'runs';
+  target_cell?: number;
+  runs?: readonly number[];
+  value?: number;
+  option?: number;
+}
+export interface GridConfig extends MathQuestion {
+  rows: number;
+  columns: number;
+  topology?: 'rectangle' | 'wall';
+  cells: readonly GridCell[];
+  palette: readonly GridOption[];
+  rules?: readonly GridRule[];
+  solution?: readonly number[];
+  chart?: boolean;
+}
+export interface InstrumentConfig extends MathQuestion {
+  instrument: 'clock' | 'timeline' | 'calendar' | 'balance' | 'ruler' | 'thermometer' | 'fill' | 'cash';
+  min: number;
+  max: number;
+  initial: number;
+  increment: number;
+  unit?: string;
+  target_value?: number;
+  tolerance?: number;
+  scale?: number;
+  /** Waage: Gegenwert. Kasse: Preis, der aus dem gezahlten Betrag herausgerechnet wird. */
+  reference?: number;
+  denominations?: readonly { value: number; label: string; image?: string }[];
+  measure?: number;
+  piece_solution?: readonly number[];
+  calendar_start?: string;
+}
+export type MathConfig = QuantityConfig | GridConfig | InstrumentConfig;
+
+export function isQuantity(config: MathConfig): config is QuantityConfig {
+  return 'groups' in config;
+}
+export function isGrid(config: MathConfig): config is GridConfig {
+  return 'cells' in config;
+}
+export function isInstrument(config: MathConfig): config is InstrumentConfig {
+  return 'instrument' in config;
+}
+function object(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+function objectish(value: unknown): boolean { return object(value); }
+function whole(value: unknown, min: number, max: number): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= min && value <= max;
+}
+function hasQuestion(value: unknown): value is MathQuestion & Record<string, unknown> {
+  return object(value) && typeof value['question'] === 'string' && value['question'].length > 0;
+}
+export const weight = (group: QuantityGroup): number => group.weight ?? 1;
+export const total = (config: QuantityConfig, values: readonly number[]): number =>
+  config.groups.reduce((sum, group, index) => sum + weight(group) * values[index], 0);
+export function quantityValid(config: QuantityConfig, values: readonly number[]): boolean {
+  return values.length === config.groups.length &&
+    values.every((value, index) => whole(value, 0, config.groups[index].capacity)) &&
+    (config.inventory === undefined || total(config, values) <= config.inventory);
+}
+export function quantitySolved(config: QuantityConfig, values: readonly number[]): boolean {
+  if (!quantityValid(config, values)) return false;
+  return config.rules?.length ? config.rules.every(rule => {
+    const lhs = rule.coefficients.reduce((sum, coefficient, index) => sum + coefficient * values[index], 0);
+    switch (rule.operator) {
+      case 'equal': return lhs === rule.value;
+      case 'less': return lhs < rule.value;
+      case 'greater': return lhs > rule.value;
+      case 'at_most': return lhs <= rule.value;
+      case 'at_least': return lhs >= rule.value;
+    }
+  }) : config.solution?.every((count, index) => count === values[index]) === true;
+}
+
+export function gridValid(config: GridConfig, values: readonly number[]): boolean {
+  return values.length === config.cells.length && values.every((value, index) =>
+    whole(value, -1, config.palette.length - 1) &&
+    (!config.cells[index].locked || value === (config.cells[index].initial ?? -1)));
+}
+export function gridSolved(config: GridConfig, values: readonly number[]): boolean {
+  if (!gridValid(config, values)) return false;
+  if (!config.rules?.length) return config.solution?.every((option, index) => option === values[index]) === true;
+  return config.rules.every(rule => {
+    const indices = rule.cells.map(cell => values[cell]);
+    if (rule.operator === 'count') return indices.filter(option => option === rule.option).length === rule.value;
+    if (rule.operator === 'runs') {
+      const lengths: number[] = [];
+      let current = 0;
+      for (const index of indices) {
+        if (index === rule.option) current++;
+        else if (current > 0) { lengths.push(current); current = 0; }
+      }
+      if (current > 0) lengths.push(current);
+      return rule.runs?.length === lengths.length && lengths.every((length, i) => rule.runs?.[i] === length);
+    }
+    if (indices.some(option => option === -1)) return false;
+    const numbers = indices.map(option => config.palette[option].value);
+    switch (rule.operator) {
+      case 'sum': {
+        const target = rule.target_cell === undefined ? rule.value : config.palette[values[rule.target_cell]]?.value;
+        return numbers.reduce((a, b) => a + b, 0) === target;
+      }
+      case 'same': return indices.every(option => option === indices[0]);
+      case 'distinct': return new Set(numbers).size === numbers.length;
+    }
+  });
+}
+export function instrumentValid(config: InstrumentConfig, value: number): boolean {
+  return whole(value, config.min, config.max) && (value - config.min) % config.increment === 0;
+}
+export function pieceAmount(config: InstrumentConfig, counts: readonly number[]): number {
+  return config.initial + (config.denominations ?? []).reduce((value, piece, index) => value + piece.value * counts[index], 0);
+}
+export function piecesValid(config: InstrumentConfig, counts: readonly number[]): boolean {
+  return counts.length === config.denominations?.length && counts.every(count => whole(count, 0, 100)) &&
+    instrumentValid(config, pieceAmount(config, counts));
+}
+export function instrumentSolved(config: InstrumentConfig, value: number): boolean {
+  return instrumentValid(config, value) && config.target_value !== undefined &&
+    Math.abs(value - config.target_value) <= (config.tolerance ?? 0);
+}
+export function isQuantityConfig(value: unknown): value is QuantityConfig {
+  if (!hasQuestion(value) || !Array.isArray(value['groups']) || value['groups'].length < 1 || value['groups'].length > 8) return false;
+  const config = value as unknown as QuantityConfig;
+  if (!config.groups.every(group => objectish(group) && typeof group.label === 'string' &&
+    whole(group.capacity, 1, 100) && whole(group.initial, 0, group.capacity) &&
+    whole(group.weight ?? 1, 1, 1000) && whole(group.columns ?? 5, 1, 10))) return false;
+  if (!whole(config.weight_scale ?? 1, 1, 1000)) return false;
+  if (config.inventory !== undefined && !whole(config.inventory, 0, 100000)) return false;
+  if (!quantityValid(config, config.groups.map(group => group.initial))) return false;
+  if (config.rules !== undefined && (!Array.isArray(config.rules) || config.rules.length === 0 ||
+    !config.rules.every(rule => objectish(rule) && Array.isArray(rule.coefficients) &&
+      rule.coefficients.length === config.groups.length && rule.coefficients.every((n: unknown) => whole(n, -1000, 1000)) &&
+      ['equal','less','greater','at_most','at_least'].includes(rule.operator) && whole(rule.value, -1000000, 1000000)))) return false;
+  return config.free_play === true || (Array.isArray(config.solution) && quantitySolved(config, config.solution));
+}
+export function isGridConfig(value: unknown): value is GridConfig {
+  if (!hasQuestion(value) || !whole(value['rows'], 1, 10) || !whole(value['columns'], 1, 10) ||
+    !Array.isArray(value['cells']) || !Array.isArray(value['palette'])) return false;
+  const config = value as unknown as GridConfig;
+  const length = config.topology === 'wall' ? config.rows * (config.rows + 1) / 2 : config.rows * config.columns;
+  if (config.cells.length !== length || config.palette.length < 1 || config.palette.length > 100 ||
+    !config.palette.every(option => objectish(option) && typeof option.label === 'string' && whole(option.value, -10000, 10000)) ||
+    !config.cells.every(cell => objectish(cell) && whole(cell.initial ?? -1, -1, config.palette.length - 1))) return false;
+  if (config.rules !== undefined && (!Array.isArray(config.rules) || config.rules.length === 0 ||
+    !config.rules.every(rule => objectish(rule) && Array.isArray(rule.cells) && rule.cells.length > 0 &&
+      rule.cells.every((n: unknown) => whole(n, 0, length - 1)) && new Set(rule.cells).size === rule.cells.length &&
+      ['same','sum','distinct','count','runs'].includes(rule.operator) &&
+      (rule.operator !== 'sum' || (rule.target_cell !== undefined
+        ? whole(rule.target_cell, 0, length - 1) && !rule.cells.includes(rule.target_cell)
+        : whole(rule.value, -1000000, 1000000))) &&
+      (rule.operator !== 'runs' || (whole(rule.option, 0, config.palette.length - 1) && Array.isArray(rule.runs) &&
+        rule.runs.every((run: unknown) => whole(run, 1, rule.cells.length)))) &&
+      (rule.operator !== 'count' || (whole(rule.option, -1, config.palette.length - 1) && whole(rule.value, 0, length)))))) return false;
+  return config.free_play === true || (Array.isArray(config.solution) && gridSolved(config, config.solution));
+}
+export function isInstrumentConfig(value: unknown): value is InstrumentConfig {
+  if (!hasQuestion(value)) return false;
+  const config = value as unknown as InstrumentConfig;
+  if (!['clock','timeline','calendar','balance','ruler','thermometer','fill','cash'].includes(config.instrument) ||
+    !whole(config.min, -1000000, 1000000) || !whole(config.max, config.min + 1, 1000000) ||
+    !whole(config.increment, 1, config.max - config.min) || !whole(config.scale ?? 1, 1, 1000) ||
+    (config.max - config.min) % config.increment !== 0 || !instrumentValid(config, config.initial)) return false;
+  if (config.instrument === 'calendar' && (typeof config.calendar_start !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(config.calendar_start) || !Number.isFinite(Date.parse(config.calendar_start)) || new Date(config.calendar_start).toISOString().slice(0, 10) !== config.calendar_start || config.min < 0 || config.max > 366 || (config.scale ?? 1) !== 1)) return false;
+  if (config.instrument === 'clock' && (config.min < 0 || config.max > 1439 || (config.scale ?? 1) !== 1)) return false;
+  if (config.denominations !== undefined && (!['balance', 'cash'].includes(config.instrument) || !Array.isArray(config.denominations) || !config.denominations.length ||
+    !config.denominations.every(d => objectish(d) && whole(d.value, 1, config.max - config.min) &&
+      d.value % config.increment === 0 && typeof d.label === 'string'))) return false;
+  if (!whole(config.tolerance ?? 0, 0, config.max - config.min)) return false;
+  if (config.free_play) return true;
+  if (!whole(config.target_value, config.min, config.max)) return false;
+  if (config.denominations?.length) {
+    return Array.isArray(config.piece_solution) && piecesValid(config, config.piece_solution) &&
+      instrumentSolved(config, pieceAmount(config, config.piece_solution));
+  }
+  const nearest = config.min + Math.round((config.target_value - config.min) / config.increment) * config.increment;
+  return instrumentSolved(config, nearest);
+}

@@ -6,6 +6,7 @@ import { isLogicConfig } from '../events/logic-path/logic-path.rules';
 import { AttentionConfig, isAttentionConfig } from '../events/attention/attention.rules';
 import { isInteractionConfig } from '../events/interaction-scene/interaction-scene.types';
 import { validBoardConfig } from '../events/assembly/assembly.rules';
+import { isQuantityConfig, isGridConfig, isInstrumentConfig } from '../events/math-workbench/math-workbench.types';
 import { isGestureConfig } from '../events/gesture/gesture.types';
 import { isDialogConfig } from '../events/dialog/dialog.types';
 import { isImageSearchConfig } from '../events/image-search/image-search.types';
@@ -57,6 +58,9 @@ export const EVENT_COMPONENTS: Readonly<Partial<Record<EventType, () => Promise<
     puzzle: () => import('../events/assembly/assembly').then((module) => module.Assembly),
     assembly_composer: () => import('../events/assembly/assembly').then((module) => module.Assembly),
     arrangement: () => import('../events/assembly/assembly').then((module) => module.Assembly),
+    quantity_board: () => import('../events/math-workbench/math-workbench').then((module) => module.MathWorkbench),
+    cell_grid: () => import('../events/math-workbench/math-workbench').then((module) => module.MathWorkbench),
+    measuring_tool: () => import('../events/math-workbench/math-workbench').then((module) => module.MathWorkbench),
     gesture: () => import('../events/gesture/gesture').then((module) => module.Gesture),
     platformer: () => import('../events/platformer/platformer').then((module) => module.Platformer),
   };
@@ -75,6 +79,10 @@ export function isScored(event: EpisodeEvent, climb: ClimbRule | undefined): boo
   }
 
   if (event.type === 'attention') return !(event.config as AttentionConfig).free;
+  if (['quantity_board', 'cell_grid', 'measuring_tool'].includes(event.type)) {
+    return !(event.config as { free_play?: boolean }).free_play;
+  }
+
   return SCORED_EVENT_TYPES.has(event.type);
 }
 
@@ -115,6 +123,9 @@ const EVENT_CONFIG_GUARDS: Readonly<Partial<Record<EventType, (config: unknown) 
   logic_path: isLogicConfig,
   attention: isAttentionConfig,
   interaction_scene: isInteractionConfig,
+  quantity_board: isQuantityConfig,
+  cell_grid: isGridConfig,
+  measuring_tool: isInstrumentConfig,
 };
 
 function isStepData(config: unknown): boolean {

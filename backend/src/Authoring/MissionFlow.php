@@ -455,7 +455,7 @@ final class MissionFlow
     private static function outcome(string $type, array $config, Closure $choose): array
     {
         $result = ['completed' => true];
-        if ($type === 'attention' && ($config['free'] ?? false)) {
+        if (($type === 'attention' && ($config['free'] ?? false)) || (in_array($type, MathWorkbenchRules::TYPES, true) && ($config['free_play'] ?? false))) {
             return $result;
         }
         if (in_array($type, ['dialog', 'reward', 'gesture', 'interaction_scene'], true) || ($type === ClimbRules::TYPE && empty($config['gates']))) {
@@ -503,10 +503,12 @@ final class MissionFlow
                 'word_match' => array_keys($config['pairs']),
                 'memory' => range(1, count($config['pairs'])),
                 'text_input' => [],
+                'quantity_board', 'cell_grid' => $config['solution'],
+                'measuring_tool' => [$config['min'] + (int) round(($config['target_value'] - $config['min']) / $config['increment']) * $config['increment']],
             };
             $answer = $type === 'text_input'
                 ? ($isCorrect ? $config['accepted_answers'][0] : 'beliebige andere Eingabe')
-                : ($isCorrect ? $rows : array_reverse($rows));
+                : ($isCorrect ? $rows : (in_array($type, MathWorkbenchRules::TYPES, true) ? array_map(static fn (int $n): int => $n + 1, $rows) : array_reverse($rows)));
         }
 
         $attempts = $isCorrect ? 1 : 2;

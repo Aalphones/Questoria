@@ -192,14 +192,6 @@
     },
     "mission": {
       "reference_rules": {
-        "/events/*/config/scenes/*/background": "Asset-ID (background).",
-        "/events/*/config/scenes/*/layers/*/sprite": "Asset-ID (sprite).",
-        "/events/*/config/scenes/*/layers/*/idle/frames/*/sprite": "Asset-ID eines Frames (sprite).",
-        "/events/*/config/tools/*/sprite": "Optionales Werkzeug (sprite).",
-        "/events/*/config/actions/*/feedback_asset_id": "Gesprochene Erfolgsreaktion (voice).",
-        "/events/*/config/actions/*/audio_path": "Vertonung der Aufforderung (voice).",
-        "/events/*/config/actions/*/sound_asset_id": "Effektton (sfx).",
-        "/events/*/config/actions/*/reaction/frames/*/sprite": "Asset-ID eines Frames (sprite).",
         "/events/*/config/effect/sprite": "Asset-ID (sprite), wenn der Zauber ein Objekt enthüllt.",
         "/active_map_id": "ID aus world.maps[].id.",
         "/node_id": "ID eines Knotens dieser Karte mit passendem episode_ref.",
@@ -235,12 +227,29 @@
         "/events/*/config/question": "Wie Dialogtext dynamisch, dann ohne feste Aufnahme. Optionen, richtige Position, Antworten, Kategorien, Gegenstände und Paare dürfen frühere Ausgaben lesen.",
         "/events/*/config/lines/*/text": "Text oder {\"$bind\": \"… ${round.name} …\"}. Nur Ausgaben früherer Schritte lesen. Allein stehend muss der Wert Text sein, eingebettet Text, Zahl oder Wahrheitswert.",
         "/events/*/config/lines/*/text_simple": "Text oder {\"$bind\": \"… ${round.name} …\"}. Nur Ausgaben früherer Schritte lesen. Allein stehend muss der Wert Text sein, eingebettet Text, Zahl oder Wahrheitswert.",
+        "/events/*/config/scenes/*/background": "Asset-ID (background).",
+        "/events/*/config/scenes/*/layers/*/sprite": "Asset-ID (sprite).",
+        "/events/*/config/scenes/*/layers/*/idle/frames/*/sprite": "Asset-ID eines Frames (sprite).",
+        "/events/*/config/tools/*/sprite": "Optionales Werkzeug (sprite).",
+        "/events/*/config/actions/*/feedback_asset_id": "Gesprochene Erfolgsreaktion (voice).",
+        "/events/*/config/actions/*/audio_path": "Vertonung der Aufforderung (voice).",
+        "/events/*/config/actions/*/sound_asset_id": "Effektton (sfx).",
+        "/events/*/config/actions/*/reaction/frames/*/sprite": "Asset-ID eines Frames (sprite).",
         "/events/*/config/board": "logic_path: rechteckig, genau ein S und mindestens ein G. solution muss alle Ziele und Schalter erreichen.",
-        "/events/*/config/cells": "logic_path: vollständiges Rechteck, mindestens eine Quelle und ein Ziel. solution nennt je Kachel eine Drehung (0–3).",
+        "/events/*/config/cells": "logic_path: vollständiges Rechteck, mindestens eine Quelle und ein Ziel. solution nennt je Kachel eine Drehung (0–3). / Zeilenweise, bei wall beginnt die erste Zeile mit einer Zelle, jede weitere hat eine mehr. initial ist 0-basierter Palettenindex (-1 = leer).",
         "/events/*/config/rounds": "attention: 1–20 Runden; eindeutige Reiz-IDs. Filter braucht passende Reize, Go/No-go exakt einen Reiz; sequence referenziert vorhandene IDs.",
         "/events/*/config/rounds/*/items/*/image": "attention: vorhandenes Bild der Rolle answer.",
         "/events/*/config/rounds/*/items/*/audio_path": "attention: vorhandene Aufnahme der Rolle voice.",
-        "/events/*/config/rounds/*/audio_path": "attention: vorhandene Regelaufnahme der Rolle voice."
+        "/events/*/config/rounds/*/audio_path": "attention: vorhandene Regelaufnahme der Rolle voice.",
+        "/events/*/config/groups": "1–8 Gruppen, jede mit capacity 1–100 und optionalem weight. Beispiel Zehner: weight 10. inventory begrenzt die gewichtete Gesamtmenge.",
+        "/events/*/config/rules": "0-basierte Zellindizes, ohne Wiederholungen. sum und distinct verwenden palette.value, same vergleicht Palettenindizes, count zählt option (auch -1). Regeln gemeinsam; ohne Regeln gilt solution exakt.",
+        "/events/*/config/solution": "Eine gültige Beispielbelegung je Zelle. Festgelegte Zellen nicht ändern.",
+        "/events/*/config/groups/*/image": "Asset-ID (answer), wiederholtes Stückbild.",
+        "/events/*/config/palette/*/image": "Asset-ID (answer).",
+        "/events/*/config/min": "Alle Messwerte ganzzahlig; scale 100 zeigt z. B. Cent als Euro. Uhr: Minuten seit Mitternacht.",
+        "/events/*/config/increment": "Positiv, muss das Intervall min..max und den Startwert genau teilen.",
+        "/events/*/config/target_value": "Erreichbares Ziel innerhalb der Skala und tolerance.",
+        "/events/*/config/denominations/*/image": "Asset-ID (answer), Stückwert ist Vielfaches der Schrittweite."
       }
     },
     "cards": {
@@ -394,6 +403,33 @@
         "/entries/*/audio_asset_id": "Tonaufnahme der Rolle voice.",
         "/entries/*/value/$content": "Verweis {\"$content\": {\"kind\", \"id\"}} auf ein spielbares Objekt dieser Welt. Neue Objekte über ihren Alias.",
         "/entries/*/value/$asset": "Verweis {\"$asset\": {\"role\", \"id\"}} auf ein freigegebenes Medium dieser Welt."
+      }
+    },
+    "quantity_board": {
+      "reference_rules": {
+        "/variants": "Lernstufen-IDs der Welt; freie Simulation nur inline.",
+        "/groups": "1–8 Gruppen, jede mit capacity 1–100 und optionalem weight. Beispiel Zehner: weight 10. inventory begrenzt die gewichtete Gesamtmenge.",
+        "/rules": "Koeffizienten je Gruppe. Regeln sind gemeinsam zu erfüllen, andernfalls wird exakt solution verlangt.",
+        "/solution": "Eine gültige, erreichbare Beispiellösung mit einer Anzahl pro Gruppe. Bei free_play weglassen.",
+        "/groups/*/image": "Asset-ID (answer), wiederholtes Stückbild."
+      }
+    },
+    "cell_grid": {
+      "reference_rules": {
+        "/variants": "Lernstufen-IDs der Welt; freie Simulation nur inline.",
+        "/cells": "Zeilenweise, bei wall beginnt die erste Zeile mit einer Zelle, jede weitere hat eine mehr. initial ist 0-basierter Palettenindex (-1 = leer).",
+        "/rules": "0-basierte Zellindizes, ohne Wiederholungen. sum und distinct verwenden palette.value, same vergleicht Palettenindizes, count zählt option (auch -1). Regeln gemeinsam; ohne Regeln gilt solution exakt.",
+        "/solution": "Eine gültige Beispielbelegung je Zelle. Festgelegte Zellen nicht ändern.",
+        "/palette/*/image": "Asset-ID (answer)."
+      }
+    },
+    "measuring_tool": {
+      "reference_rules": {
+        "/variants": "Lernstufen-IDs der Welt; freie Simulation nur inline.",
+        "/min": "Alle Messwerte ganzzahlig; scale 100 zeigt z. B. Cent als Euro. Uhr: Minuten seit Mitternacht.",
+        "/increment": "Positiv, muss das Intervall min..max und den Startwert genau teilen.",
+        "/target_value": "Erreichbares Ziel innerhalb der Skala und tolerance.",
+        "/denominations/*/image": "Asset-ID (answer), Stückwert ist Vielfaches der Schrittweite."
       }
     }
   },

@@ -813,6 +813,9 @@ referenzieren generierte Welten Events, die es nicht gibt.
 | `assembly_composer` | `Assembly` | inline, V2, [Puzzle/Werkbank](../../docs/mechanics/assembly.md) | nein |
 | `arrangement` | `Assembly` | inline, V2, [Puzzle/Werkbank](../../docs/mechanics/assembly.md) | ja |
 | `gesture` | `Gesture` | inline, V2, [Gestenmagie](#gestenmagie-v2) | nein |
+| `quantity_board` | `MathWorkbench` | inline oder Lernstufenvarianten, V2 | mit Ziel |
+| `cell_grid` | `MathWorkbench` | inline oder Lernstufenvarianten, V2 | mit Ziel |
+| `measuring_tool` | `MathWorkbench` | inline oder Lernstufenvarianten, V2 | mit Ziel |
 | `memory` | `Memory` | ausgelagert oder inline, V2, Abschnitt 5.11 | ja |
 | `light_sequence` | `LightSequence` | ausgelagert oder inline, V2, Abschnitt 5.12 | ja |
 | `generate` | `DataStep` | inline, V2, [Auswahl](#datenpools-und-dynamische-felder) | nein |
@@ -1793,3 +1796,51 @@ Ausführbare, versionierte Konfigurationen und Referenzpfade stehen im
 `get_schema(type=interaction_scene, version=2)`-Ergebnis. Beispielwelten
 müssen die Beispielmedien durch existierende Asset-IDs ersetzen; keine
 Vorlagenmedien werden automatisch erzeugt.
+### Mengen-, Raster- und Instrumentenwerkzeuge (V2)
+
+Die gemeinsamen Werkzeuge erscheinen im normalen Eventloader. `get_schema(quantity_board, 2)`,
+`get_schema(cell_grid, 2)` und `get_schema(measuring_tool, 2)` liefern Felder,
+Grenzen, Referenzregeln und direkt einsetzbare Missionsbeispiele. Inline kann
+`free_play: true` gesetzt werden; freie Werkzeuge schließen als Story ab und
+verändern keine Sterne. Aufgaben mit Ziel können zusätzlich als eigene Eventdatei
+mit Lernstufenvarianten und festen Pools angelegt werden. Eine Bestätigung ist
+ein Versuch, nicht jeder Zwischenzug. Rückgängig, Neustart, optionaler Tipp,
+vorlesbare Frage und gespeicherter Zwischenstand gelten für alle drei.
+
+- `quantity_board`: Bis zu acht Gruppen mit Kapazität, Anzahl, optionalem
+  Stückbild und Stückwert. Eine feste Menge lässt sich durch Tippen oder
+  Verschieben verändern. Gleiche Werte wechseln 1:1, gewichtete Bündel werden
+  beim Wechsel automatisch zusammengefasst oder entbündelt. Mit
+  `inventory` wird die gewichtete Gesamtmenge begrenzt. `weight_scale`
+  stellt Teilstücke als Brüche dar, z. B. vier Viertel mit Gewicht 1 und ein
+  Ganzes mit Gewicht 4. `solution` belegt eine erreichbare Anordnung;
+  `rules` akzeptiert alternativ alle Lösungen mit passenden linearen
+  Beziehungen (Koeffizienten pro Gruppe, Vergleichsoperator, Ziel). So
+  lassen sich etwa 10 Einer + 1 Zehner, 20 als beliebige Zerlegung, gleich
+  gefüllte Gruppen oder zwei Reihen mit je vier Stück formulieren.
+- `cell_grid`: Rechteck (max. 10 × 10) oder dreieckige Mauer, editierbare
+  Zellen mit optionaler Vorgabe und Sperre. Palette aus Text-/Zahlsteinen,
+  Bildern und Farben; -1 bedeutet leer. Exakte Beispiele oder Regeln:
+  `sum` (absolute Summe oder Zielzelle), `same` (Spiegelung/Muster),
+  `distinct` (unterschiedliche Zahlen), `count` (Häufigkeit) und
+  `runs` (aufeinanderfolgende Blöcke gleicher Option für Nonogramme).
+  Optionale Häufigkeitsbalken zählen alle Palettenwerte. Große Raster
+  scrollen in beiden Richtungen. Mengen werden nicht durch ein neues
+  numerisches Aufgabenformat dupliziert.
+- `measuring_tool`: Analoge Uhr (Minuten seit Mitternacht bis 1439, gekoppelte
+  Zeiger, Fingerdrehung, Stunden-/Minutenwahl), Zeitachse, Kalender
+  (UTC-Startdatum und Tagesabstände), Waage, Lineal, Thermometer, Füllstand
+  und Kasse. Ganzzahlig quantisiert; `scale` teilt Werte für Dezimalanzeige
+  (z. B. 100 Cent = 1 Euro mit scale 100). Ziel mit optionaler Toleranz.
+  Waage/Kasse können einzelne Stücke mit `denominations` aufnehmen;
+  `piece_solution` belegt eine erreichbare Kombination. Gegenwert bzw.
+  Preis steht in `reference`. Beim Lineal kann der zu messende Gegenstand
+  mit `measure` gezeigt werden. Bei Kalender `calendar_start` angeben.
+
+Die Autorenprüfung prüft jede feste Variante und gebundene Zahlenkonfiguration
+auf Lösbarkeit anhand eines Beispiels. Die Engine wertet in den Regeln
+gleichwertige Lösungen aus; sie benötigt keine Server-Spiellogik. Geeignete
+Datenpools und compose-Schritte können Anfangsmengen, Regeln, Zielwerte und
+Fragetexte über die in Discovery gelisteten Felder einsetzen. Die Grafiken
+werden über reguläre Medien-IDs referenziert; ohne Bild erscheinen verständliche
+Punkte und Instrumentenmarkierungen in den Weltfarben.

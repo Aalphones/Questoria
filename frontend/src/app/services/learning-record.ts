@@ -87,6 +87,18 @@ const RECORDERS: Readonly<Partial<Record<EventType, Recorder>>> = {
   number_line: single(numberLine),
   puzzle: single(),
   arrangement: single(),
+  quantity_board: single((config, outcome) => ({
+    given: Array.isArray(outcome.answer) ? outcome.answer.join(' / ') : null,
+    expected: (config as { solution?: readonly number[] }).solution?.join(' / ') ?? null,
+  })),
+  cell_grid: single((config, outcome) => ({
+    given: Array.isArray(outcome.answer) ? outcome.answer.join(' / ') : null,
+    expected: (config as { solution?: readonly number[] }).solution?.join(' / ') ?? null,
+  })),
+  measuring_tool: single((config, outcome) => ({
+    given: Array.isArray(outcome.answer) ? String(outcome.answer[0] ?? '') : null,
+    expected: String((config as { target_value?: number }).target_value ?? ''),
+  })),
   image_search: single(),
   sorting: single(),
   word_match: single(),

@@ -5536,6 +5536,299 @@
           ]
         }
       }
+    },
+    "quantity_board": {
+      "since": 2,
+      "placement": "inline|ref",
+      "summary": "Zählbare Stücke in Gruppen legen, übertragen, aufteilen und bündeln. Gewichtete Mengen und lineare Zielbeziehungen.",
+      "combines": [
+        "Bestehende Frage-/Vorlesehülle, Aufgabenergebnisse und Lernstufenvarianten; Datenpools und compose können Zahlenwerte binden."
+      ],
+      "notes": [
+        "free_play nur inline: freie Simulation ohne Wertung. Mit Ziel wird erst die ausdrückliche Prüfung gewertet; Hilfe zählt als weiterer Versuch.",
+        "1–8 Gruppen, jede mit capacity 1–100 und optionalem weight. Beispiel Zehner: weight 10. inventory begrenzt die gewichtete Gesamtmenge.",
+        "Koeffizienten je Gruppe. Regeln sind gemeinsam zu erfüllen, andernfalls wird exakt solution verlangt.",
+        "Eine gültige, erreichbare Beispiellösung mit einer Anzahl pro Gruppe. Bei free_play weglassen.",
+        "Asset-ID (answer), wiederholtes Stückbild.",
+        "weight_scale stellt Gewichte als Brüche dar. Verschieben wandelt Stückwerte automatisch um."
+      ],
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "quantity_board",
+                    "config": {
+                      "question": "Lege 10 Einer und 1 Zehner ab.",
+                      "groups": [
+                        {
+                          "label": "Einer",
+                          "initial": 0,
+                          "capacity": 20,
+                          "columns": 5
+                        },
+                        {
+                          "label": "Zehner",
+                          "initial": 0,
+                          "capacity": 5,
+                          "weight": 10
+                        }
+                      ],
+                      "inventory": 20,
+                      "solution": [
+                        10,
+                        1
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "free": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "quantity_board",
+                    "config": {
+                      "question": "Lege 10 Einer und 1 Zehner ab.",
+                      "groups": [
+                        {
+                          "label": "Einer",
+                          "initial": 0,
+                          "capacity": 20,
+                          "columns": 5
+                        },
+                        {
+                          "label": "Zehner",
+                          "initial": 0,
+                          "capacity": 5,
+                          "weight": 10
+                        }
+                      ],
+                      "inventory": 20,
+                      "free_play": true
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "cell_grid": {
+      "since": 2,
+      "placement": "inline|ref",
+      "summary": "Rechteckige oder dreieckige Zellen mit Steinen füllen; Muster, Tabellen, Zahlenmauern und Logikregeln.",
+      "combines": [
+        "Bestehende Frage-/Vorlesehülle, Aufgabenergebnisse und Lernstufenvarianten; Datenpools und compose können Zahlenwerte binden."
+      ],
+      "notes": [
+        "free_play nur inline: freie Simulation ohne Wertung. Mit Ziel wird erst die ausdrückliche Prüfung gewertet; Hilfe zählt als weiterer Versuch.",
+        "Zeilenweise, bei wall beginnt die erste Zeile mit einer Zelle, jede weitere hat eine mehr. initial ist 0-basierter Palettenindex (-1 = leer).",
+        "0-basierte Zellindizes, ohne Wiederholungen. sum und distinct verwenden palette.value, same vergleicht Palettenindizes, count zählt option (auch -1). Regeln gemeinsam; ohne Regeln gilt solution exakt.",
+        "Eine gültige Beispielbelegung je Zelle. Festgelegte Zellen nicht ändern.",
+        "Asset-ID (answer).",
+        "sum kann alternativ target_cell verwenden; runs prüft Blocklängen für Nonogramme. chart zeigt Häufigkeiten."
+      ],
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "cell_grid",
+                    "config": {
+                      "question": "Ergänze die Zahl im oberen Stein.",
+                      "rows": 2,
+                      "columns": 2,
+                      "topology": "wall",
+                      "cells": [
+                        {
+                          "initial": -1
+                        },
+                        {
+                          "initial": 0,
+                          "locked": true
+                        },
+                        {
+                          "initial": 1,
+                          "locked": true
+                        }
+                      ],
+                      "palette": [
+                        {
+                          "label": "2",
+                          "value": 2
+                        },
+                        {
+                          "label": "3",
+                          "value": 3
+                        },
+                        {
+                          "label": "5",
+                          "value": 5
+                        }
+                      ],
+                      "solution": [
+                        2,
+                        0,
+                        1
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "free": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "cell_grid",
+                    "config": {
+                      "question": "Ergänze die Zahl im oberen Stein.",
+                      "rows": 2,
+                      "columns": 2,
+                      "topology": "wall",
+                      "cells": [
+                        {
+                          "initial": -1
+                        },
+                        {
+                          "initial": 0,
+                          "locked": true
+                        },
+                        {
+                          "initial": 1,
+                          "locked": true
+                        }
+                      ],
+                      "palette": [
+                        {
+                          "label": "2",
+                          "value": 2
+                        },
+                        {
+                          "label": "3",
+                          "value": 3
+                        },
+                        {
+                          "label": "5",
+                          "value": 5
+                        }
+                      ],
+                      "free_play": true
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "measuring_tool": {
+      "since": 2,
+      "placement": "inline|ref",
+      "summary": "Analoge Uhr mit zwei Zeigern, Messskala, Waage, Kasse, Füllstand und Zeitachsen bedienen.",
+      "combines": [
+        "Bestehende Frage-/Vorlesehülle, Aufgabenergebnisse und Lernstufenvarianten; Datenpools und compose können Zahlenwerte binden."
+      ],
+      "notes": [
+        "free_play nur inline: freie Simulation ohne Wertung. Mit Ziel wird erst die ausdrückliche Prüfung gewertet; Hilfe zählt als weiterer Versuch.",
+        "Alle Messwerte ganzzahlig; scale 100 zeigt z. B. Cent als Euro. Uhr: Minuten seit Mitternacht.",
+        "Positiv, muss das Intervall min..max und den Startwert genau teilen.",
+        "Erreichbares Ziel innerhalb der Skala und tolerance.",
+        "Asset-ID (answer), Stückwert ist Vielfaches der Schrittweite.",
+        "calendar_start ist YYYY-MM-DD mit Tagesabständen. Bei Stückwerten in Waage/Kasse muss piece_solution die erreichbare Kombination belegen."
+      ],
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "measuring_tool",
+                    "config": {
+                      "question": "Stelle die Uhr auf 3:30 Uhr.",
+                      "instrument": "clock",
+                      "min": 0,
+                      "max": 1435,
+                      "initial": 0,
+                      "increment": 5,
+                      "target_value": 210
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "free": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "measuring_tool",
+                    "config": {
+                      "question": "Stelle die Uhr auf 3:30 Uhr.",
+                      "instrument": "clock",
+                      "min": 0,
+                      "max": 1435,
+                      "initial": 0,
+                      "increment": 5,
+                      "free_play": true
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

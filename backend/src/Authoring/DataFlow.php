@@ -12,7 +12,7 @@ namespace App\Authoring;
 final class DataFlow
 {
     /** Eventtypen, deren Komponente ihre deklarierten Ausgaben wirklich schreibt. */
-    private const PRODUCERS = ['generate', 'compose', 'dialog', 'reward', 'gesture', 'logic_path', 'attention', 'interaction_scene', 'multiple_choice', 'text_input', 'sorting', 'word_match', 'memory', 'light_sequence', ClimbRules::TYPE, 'puzzle', 'arrangement', 'assembly_composer'];
+    private const PRODUCERS = ['generate', 'compose', 'dialog', 'reward', 'gesture', 'logic_path', 'attention', 'interaction_scene', 'multiple_choice', 'text_input', 'sorting', 'word_match', 'memory', 'light_sequence', ...MathWorkbenchRules::TYPES, ClimbRules::TYPE, 'puzzle', 'arrangement', 'assembly_composer'];
     private const QUESTION = ['/question' => 'text', '/question_simple' => 'text', '/question_audio_path' => 'voice'];
     /** Bindbare Felder je Eventtyp mit erlaubtem Datentyp, `*` steht für jeden. */
     public const FIELDS = [
@@ -47,6 +47,18 @@ final class DataFlow
         'puzzle' => self::QUESTION + ['/parts/*/label' => 'text', '/slots/*/label' => 'text', '/metrics/*/label' => 'text'],
         'assembly_composer' => self::QUESTION + ['/restore' => 'text', '/parts/*/label' => 'text', '/slots/*/label' => 'text', '/metrics/*/label' => 'text'],
         'arrangement' => self::QUESTION + ['/parts/*/label' => 'text', '/slots/*/label' => 'text', '/metrics/*/label' => 'text', '/segments/*' => 'text'],
+        'quantity_board' => self::QUESTION + [
+            '/groups/*/initial' => 'number', '/groups/*/capacity' => 'number', '/groups/*/weight' => 'number',
+            '/rules/*/coefficients/*' => 'number', '/rules/*/value' => 'number',
+            '/solution/*' => 'number', '/inventory' => 'number',
+        ],
+        'cell_grid' => self::QUESTION + [
+            '/cells/*/initial' => 'number', '/rules/*/value' => 'number', '/solution/*' => 'number',
+        ],
+        'measuring_tool' => self::QUESTION + [
+            '/min' => 'number', '/max' => 'number', '/initial' => 'number', '/increment' => 'number',
+            '/target_value' => 'number', '/tolerance' => 'number', '/measure' => 'number', '/reference' => 'number',
+        ],
         'number_line' => self::QUESTION + [
             '/min' => 'number', '/max' => 'number', '/target' => 'number', '/step' => 'number', '/label_every' => 'number',
         ],

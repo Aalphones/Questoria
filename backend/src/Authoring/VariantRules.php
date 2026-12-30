@@ -58,6 +58,9 @@ final class VariantRules
         if (in_array($kind, AssemblyRules::TYPES, true)) {
             AssemblyRules::check($kind, $c, $path);
         }
+        if (in_array($kind, MathWorkbenchRules::TYPES, true)) {
+            MathWorkbenchRules::check($kind, $c, $path);
+        }
         if ($kind === 'gesture') {
             GestureRules::shape($c, $path);
         }

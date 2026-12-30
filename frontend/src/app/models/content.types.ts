@@ -495,6 +495,9 @@ export const EVENT_TYPES = [
   'logic_path',
   'attention',
   'interaction_scene',
+  'quantity_board',
+  'cell_grid',
+  'measuring_tool',
   'generate',
   'reveal',
   'compose',
@@ -515,6 +518,9 @@ export const SCORED_EVENT_TYPES: ReadonlySet<EventType> = new Set<EventType>([
   'attention',
   'puzzle',
   'arrangement',
+  'quantity_board',
+  'cell_grid',
+  'measuring_tool',
 ]);
 
 export interface DialogueLine {
