@@ -3,7 +3,7 @@
     <div class="crest" aria-hidden="true">✦</div>
     <div class="objective"><strong>{{config().title}}</strong><span>{{scenarioTitle()??(config().goal.kind==='management'?'Gäste betreuen':config().goal.kind==='operations'?'Betrieb führen':config().goal.kind==='delivery'?'Waren liefern':config().goal.kind==='population'?'Siedlung versorgen':config().goal.kind==='stockpile'?'Vorrat sammeln':'Gegner besiegen')}}</span></div>
     <div class="counters">
-      @for(r of globalHudResources();track r.id){<div class="counter" [attr.aria-label]="r.label+': '+(state()?.resources?.[r.id]??r.initial)" [title]="r.label"><i>◈</i><b>{{state()?.resources?.[r.id]??r.initial}}</b><small>{{r.label}}</small></div>}
+      @for(r of globalHudResources();track r.id){<div class="counter resource-counter" [attr.aria-label]="r.label+': '+(state()?.resources?.[r.id]??r.initial)" [title]="r.label"><i>◈</i><b>{{state()?.resources?.[r.id]??r.initial}}</b><small>{{r.label}}</small></div>}
       @if(turnBased()){<div class="counter" aria-label="Weltrunde"><i>◆</i><b>{{round()}}</b><small>Runde</small></div><div class="counter" aria-label="Verbleibende Aktionen"><i>✦</i><b>{{roundActions()}}</b></div>}@else{<div class="counter"><i>◷</i><b>{{seconds()}}</b><small>s</small></div>}
       @if(protectedEntity();as base){<div class="counter base-health" aria-label="Hauptgebäude Gesundheit"><i>⛨</i><meter [value]="hp(base)" max="100"></meter></div>}
       @if(!config().scenario&&config().goal.kind==='delivery'){<div class="counter delivery-goal" [attr.aria-label]="resourceLabel(config().goal.resource!)+' geliefert '+goalDelivered()+' von '+config().goal.amount"><i>▣</i><b>{{goalDelivered()}}/{{config().goal.amount}}</b></div>}
@@ -13,15 +13,18 @@
       @if(!config().scenario&&config().goal.kind==='defeat'){<div class="counter"><i>◆</i><b>{{opponents()}}</b></div>}
       @if(scenarioProgress();as progress){<div class="counter" [title]="scenarioTitle()"><i>{{progress.complete?'✓':'◎'}}</i><b>{{progress.value}}</b></div>}
     </div>
-    @if(config().management){<button class="research-toggle" [class.active]="managementOpen()" [attr.aria-expanded]="managementOpen()" (click)="toggleManagement()" aria-label="Gäste und Angebote">🎡</button>}
-    @if(config().operations){<button class="research-toggle" [class.active]="operationsOpen()" [attr.aria-expanded]="operationsOpen()" (click)="toggleOperations()" aria-label="Betrieb">▦</button>}
+    @if(shellHasTools()){<button class="shell-tools-toggle" type="button" aria-label="Werkzeuge und Verwaltung" aria-controls="strategy-tools" [attr.aria-expanded]="shellToolsOpen()" (click)="shellToolsOpen.update(v=>!v)">☰</button>}
+    <div id="strategy-tools" class="strategy-tools" [class.tools-open]="shellToolsOpen()" role="group" aria-label="Werkzeuge und Verwaltung">
+    @if(config().management){<button class="research-toggle" [class.active]="managementOpen()" [attr.aria-expanded]="managementOpen()" (click)="shellPanel('management')" aria-label="Gäste und Angebote">🎡<span class="tool-label">Gäste</span></button>}
+    @if(config().operations){<button class="research-toggle" [class.active]="operationsOpen()" [attr.aria-expanded]="operationsOpen()" (click)="shellPanel('operations')" aria-label="Betrieb">▦<span class="tool-label">Betrieb</span></button>}
     @if(eraName();as era){<div class="era-badge" title="Aktuelle Epoche">◈ {{era}}</div>}
-    @if(config().development?.diplomacy){<button class="research-toggle" [class.active]="diplomacyOpen()" aria-label="Diplomatie" (click)="toggleDiplomacy()">☷</button>}
-    @if(config().research?.length){<button class="research-toggle" [class.active]="researchOpen()" [attr.aria-expanded]="researchOpen()" aria-label="Forschung" (click)="toggleResearch()">✧ @if(researchQueue().length){<sup>{{researchQueue().length}}</sup>}</button>}
-    @if(config().logistics){<button class="research-toggle" [class.active]="routesOpen()" [attr.aria-expanded]="routesOpen()" aria-label="Warenrouten" (click)="toggleRoutes()">⇄</button>}
+    @if(config().development?.diplomacy){<button class="research-toggle" [class.active]="diplomacyOpen()" aria-label="Diplomatie" (click)="shellPanel('diplomacy')">☷<span class="tool-label">Diplomatie</span></button>}
+    @if(config().research?.length){<button class="research-toggle" [class.active]="researchOpen()" [attr.aria-expanded]="researchOpen()" aria-label="Forschung" (click)="shellPanel('research')">✧<span class="tool-label">Forschung</span> @if(researchQueue().length){<sup>{{researchQueue().length}}</sup>}</button>}
+    @if(config().logistics){<button class="research-toggle" [class.active]="routesOpen()" [attr.aria-expanded]="routesOpen()" aria-label="Warenrouten" (click)="shellPanel('routes')">⇄<span class="tool-label">Warenrouten</span></button>}
+    </div>
     @if(turnBased()){<button class="round-advance" type="button" aria-label="Runde auflösen" (click)="endRound()" [disabled]="!state()||state()?.phase!=='active'||paused()||writing()||!!fault()">▶ <span>Runde</span></button>}<button class="pause" (click)="menu()" [disabled]="!state()||state()?.phase!=='active'||!!fault()" aria-label="Pause und Menü">Ⅱ</button>
   </header>
-  <div class="strategy-body" [class.operations-workspace]="operationsWorkspace()">
+  <div class="strategy-body" [class.operations-workspace]="operationsWorkspace()" [class.shell-drawer-open]="shellDrawerOpen()">
     <div class="map-area">
       <div #viewport class="map-viewport" [attr.inert]="paused()||stage.isOpen()?'':null"><div #board class="map-board" [style.transform]="'translate('+camera().x+'px,'+camera().y+'px) scale('+camera().zoom+')'" [style.aspect-ratio]="config().columns+'/'+config().rows">
         @for(p of tiles();track p.x+':'+p.y){<button class="tile" [class.blocked]="blocked(p)&&knownPoint(p)" [class.fog-unknown]="!knownPoint(p)" [class.fog-explored]="knownPoint(p)&&!visiblePoint(p)" [class.terrain-water]="config().terrain&&knownPoint(p)&&mapTile(p).surface==='water'" [class.terrain-rock]="config().terrain&&knownPoint(p)&&mapTile(p).surface==='rock'" [class.terrain-owned]="knownPoint(p)&&mapTile(p).owner==='player'" [class.terrain-enemy]="knownPoint(p)&&mapTile(p).owner==='enemy'" [class.terrain-action-target]="visiblePoint(p)&&terrainActionPossible(p)" [class.line-preview]="wallAt(p)" [class.line-invalid]="wallAt(p)&&!!lineIssue()" [class.route-preview]="routeAt(p)" [style.background-image]="knownPoint(p)&&tileSprite(p)?'url('+tileSprite(p)+')':null" [class.building-mode]="!!buildKind()" [style.grid-column]="p.x+1" [style.grid-row]="p.y+1" (click)="pointerTile($event,p)" [attr.aria-label]="'Feld '+(p.x+1)+', '+(p.y+1)"></button>}
@@ -87,16 +90,23 @@
         <div class="veil"><div class="panel"><div class="large-symbol">{{state()?.phase==='won'?'🏆':'◇'}}</div><h2>{{config().sandbox?'Sandbox beendet':state()?.phase==='won'?'Ziel erreicht!':state()?.phase==='draw'?'Unentschieden':'Partie beendet'}}</h2>@if(!direct()){@if(state()?.phase==='won'){<button class="primary" (click)="done()">Weiter ▶</button>}@else{<button class="primary" (click)="retry()">Erneut versuchen ↻</button>}}</div></div>
       }
     </div>
-    <aside class="command-dock" [class.operations-dock]="operationsOpen()" [class.management-dock]="config().management&&managementOpen()" [class.research-dock]="researchOpen()" [class.civic-dock]="config().civic&&selectedBuilding()&&!researchOpen()&&!routesOpen()">
+    @if(!operationsWorkspace()){
+      <nav class="shell-actionbar" aria-label="Bauen und ausgewählte Aktionen">
+        @if(selected()!==null||group().length>0){<button type="button" [class.active]="shellDrawerOpen()" aria-controls="strategy-drawer" [attr.aria-expanded]="shellDrawerOpen()" (click)="shellActionDrawer(false)" [disabled]="paused()||stage.isOpen()">✦ <span>Aktionen</span></button>}
+        <button type="button" [class.active]="!!buildKind()" aria-controls="strategy-drawer" [attr.aria-expanded]="shellDrawerOpen()" (click)="shellActionDrawer(true)" [disabled]="paused()||stage.isOpen()">▰ <span>Bauen</span></button>
+      </nav>
+    }
+    <aside id="strategy-drawer" class="command-dock" [class.operations-dock]="operationsOpen()" [class.management-dock]="config().management&&managementOpen()" [class.research-dock]="researchOpen()" [class.civic-dock]="config().civic&&selectedBuilding()&&!researchOpen()&&!routesOpen()">
+      @if(config().management&&managementOpen()&&!operationsOpen()){<div class="shell-drawer-top"><span>Gäste</span><button type="button" aria-label="Aktionsleiste schließen" (click)="closeShellDrawer()">×</button></div>}
       @if(operationsOpen()&&state()){
-        <qst-operations-panel [config]="config()" [state]="state()!" [context]="context()" [disabled]="paused()||writing()||stage.isOpen()" (action)="operationAction($event)" (dismiss)="toggleOperations()" (focusMap)="operationFocus($event)" (workspace)="operationsWorkspace.set($event)" />
+        <qst-operations-panel [config]="config()" [state]="state()!" [context]="context()" [disabled]="paused()||writing()||stage.isOpen()" (action)="operationAction($event)" (dismiss)="toggleOperations();closeShellDrawer()" (focusMap)="operationFocus($event)" (workspace)="operationsWorkspace.set($event)" />
       }@else if(config().management&&managementOpen()&&state()){
         <qst-management-panel [config]="config()" [state]="state()!" [context]="context()" [paused]="paused()||writing()||stage.isOpen()" [adapter]="managementAdapter" (order)="managementOrder($event)" />
       }@else if(diplomacyOpen()){
-        <div class="dock-title"><strong>☷ {{relationName()}}</strong><button (click)="toggleDiplomacy()" aria-label="Diplomatie schließen">×</button></div>
+        <div class="dock-title"><strong>☷ {{relationName()}}</strong><button (click)="toggleDiplomacy();closeShellDrawer()" aria-label="Diplomatie schließen">×</button></div>
         <div class="choices">@for(r of config().development?.diplomacy?.player_offers??[];track r){<button class="choice" [class.active]="state()?.development?.relation===r" [disabled]="paused()||writing()||state()?.development?.relation===r" (click)="offerRelation(r)"><i>{{r==='allied'?'🤝':r==='neutral'?'◇':'⚔'}}</i><b>{{relationLabel(r)}}</b></button>}</div>
       }@else if(routesOpen()){
-        <div class="dock-title"><strong>⇄ Warenrouten</strong><button (click)="toggleRoutes()" aria-label="Routen schließen">×</button></div>
+        <div class="dock-title"><strong>⇄ Warenrouten</strong><button (click)="toggleRoutes();closeShellDrawer()" aria-label="Routen schließen">×</button></div>
         <div class="route-list">
           @for(p of routePlans();track p.id){<button class="plan-start" [disabled]="paused()" (click)="startPlan(p)">＋ @for(stop of p.stops;track $index){ {{siteName(stop.site)}} ↪ }</button>}
           @for(r of state()?.logistics?.routes??[];track r.id){
@@ -105,7 +115,7 @@
           @empty{<p class="route-empty">⇄ Lager auf der Karte wählen</p>}
         </div>
       }@else if(researchOpen()){
-        <div class="dock-title"><strong>✧ Forschung <small>{{completedTech().length}}/{{config().research?.length}}</small></strong><button (click)="toggleResearch()" aria-label="Forschung schließen">×</button></div>
+        <div class="dock-title"><strong>✧ Forschung <small>{{completedTech().length}}/{{config().research?.length}}</small></strong><button (click)="toggleResearch();closeShellDrawer()" aria-label="Forschung schließen">×</button></div>
         @if(researchQueue().length){
           <div class="tech-queue" aria-label="Forschungswarteschlange">
             @for(job of researchQueue();track job.id;let position=$index){
@@ -152,7 +162,7 @@
           </div>
         }
       }@else if(selectedBuilding();as b){
-        <div class="dock-title"><strong>{{name(b.type)}}</strong><button (click)="selected.set(null);clearShipment()" aria-label="Auswahl aufheben">×</button></div>
+        <div class="dock-title"><strong>{{name(b.type)}}</strong><button (click)="selected.set(null);clearShipment();closeShellDrawer()" aria-label="Auswahl aufheben">×</button></div>
         @if(jobsFor(b);as job){<div class="workforce-card"><button [disabled]="paused()||workersAt(b)===0" (click)="changeWorkers(b,-1)" aria-label="Arbeitskraft abziehen">−</button><span><b>⚒ {{workersAt(b)}}/{{job.slots}}</b><small>{{workersAt(b) < job.minimum ?'Personal fehlt':'✓ Bereitschaft'}}</small></span><button [disabled]="paused()||freeWorkers()===0||workersAt(b)>=job.slots" (click)="changeWorkers(b,1)" aria-label="Arbeitskraft zuweisen">＋</button></div>}
         @if(!maintaining(b)){<small class="economy-warn">◈ Unterhalt fehlt</small>}
         @if(household(b);as home){<div class="household-status"><strong>♟ {{home.residents}}/{{homeCapacity(b)}} @if(homeTier(b)){<small>{{homeTier(b)}}</small>}</strong><span>☺ <progress [value]="home.happiness" max="100" aria-label="Zufriedenheit"></progress></span><small>◷ {{secondsFor(home.nextCycle-(state()?.tick??0))}}s</small><div class="need-row">@if(!hasServices(b)){<span class="missing">✚ Dienst fehlt</span>}@for(n of homeNeeds(b);track n.resource_id){<span [class.missing]="stockAmount(b,n.resource_id)<totalNeed(b,n.amount)">{{stockAmount(b,n.resource_id)}}/{{totalNeed(b,n.amount)}} {{resourceLabel(n.resource_id)}}</span>}</div></div>}
@@ -182,7 +192,7 @@
         <div class="group-dock-tools"><button type="button" (click)="selectSame()">Gleicher Typ</button><button type="button" (click)="toggleQuickGroups()">▦ Gruppen</button></div>
         <details class="group-formation"><summary>Formation</summary><div class="terrain-orders">@for(f of formationPatterns();track f){<button [class.active]="formationPattern()===f" (click)="formationPattern.set(f)">{{formationLabel(f)}}</button>}@for(h of headings();track h){<button [class.active]="formationHeading()===h" [attr.aria-label]="h" (click)="formationHeading.set(h)">{{h==='north'?'↑':h==='east'?'→':h==='south'?'↓':'←'}}</button>}</div></details>
       }@else if(entity();as e){
-        <div class="dock-title"><strong>{{name(e.type)}}</strong><button (click)="clearSelection();selectedAbility.set(null)" aria-label="Auswahl aufheben">×</button></div>
+        <div class="dock-title"><strong>{{name(e.type)}}</strong><button (click)="clearSelection();selectedAbility.set(null);closeShellDrawer()" aria-label="Auswahl aufheben">×</button></div>
         @if(selectedEncounter();as n){<section class="hero-encounter"><b>{{n.label}}</b><button (click)="selectedEncounter.set(null)" aria-label="Schließen">×</button><div class="choices">@for(choice of n.choices;track choice.id){<button class="choice" (click)="encounterChoice(n,choice)" [disabled]="paused()||writing()"><i>✧</i><b>{{choice.label}}</b></button>}</div></section>}
         @if(selectedHeroProgress();as p){<div class="hero-equipment">@for(id of p.inventory??[];track id){<button class="choice" [class.active]="p.equipped===id" (click)="equipmentCommand(id,'hero_equip')" [disabled]="paused()||writing()"><i>{{p.equipped===id?'✦':'◇'}}</i><b>{{equipmentLabel(id)}}</b></button><button class="drop-equipment" (click)="equipmentCommand(id,'hero_drop')" [disabled]="paused()||writing()" [attr.aria-label]="equipmentLabel(id)+' ablegen'">↓</button>}</div>}
         @if(heroDefinition();as h){<div class="hero-rank">✦ Lv. {{selectedHeroLevel()}} <small>{{selectedHeroProgress()?.xp??0}} XP</small><span>◇ {{selectedHeroProgress()?.loot?.length??0}}</span></div><div class="choices">@for(t of h.talents;track t.id){<button class="choice" [disabled]="paused()||writing()||!talentAvailable(t)" (click)="chooseTalent(t)"><i>✧</i><b>{{t.label}}</b><small>Lv. {{t.level}}</small></button>}</div>}
@@ -197,7 +207,7 @@
           @if(transportFor(e);as transport){<div class="terrain-orders"><span>↥ {{transportSeats(e)}}/{{transport.capacity}}</span><button [class.active]="boarding()" (click)="toggleBoarding()">Einsteigen</button>@for(id of aboard(e);track id){<button (click)="disembark(e,[id])">↓ {{passengerName(id)}}</button>}@if(aboard(e).length>1){<button (click)="disembark(e,aboard(e))">Alle aussteigen</button>}</div>}
         }}}@else{<div class="move-hint">◆ {{relationName()}}</div>}
       }@else{
-        <div class="dock-title"><strong>🔨 Bauen</strong>@if(buildKind()){<button (click)="buildKind.set(null);cancelLine()" aria-label="Bauauswahl aufheben">×</button>}</div>
+        <div class="dock-title"><strong>🔨 Bauen</strong>@if(buildKind()){<button (click)="buildKind.set(null);cancelLine();closeShellDrawer()" aria-label="Bauauswahl aufheben">×</button>}@else{<button class="shell-drawer-dismiss" (click)="closeShellDrawer()" aria-label="Baumenü schließen">×</button>}</div>
         @if(buildKind()&&fortification(buildKind()!)?.kind==='wall'){
           <div class="line-controls">
             <span>{{wallEnd()?lineCells().length+' Felder · '+lineCost():wallStart()?'Ende wählen':'Startfeld wählen'}}</span>
@@ -207,7 +217,7 @@
             @if(lineIssue()){<small>Linie nicht möglich: {{lineIssue()==='insufficient'?'Vorrat fehlt':lineIssue()==='terrain'?'Baugrund':lineIssue()==='occupied'?'Belegt':'Regeln oder Limit'}}</small>}
           </div>
         }
-        <div class="choices">@for(d of config().buildings;track d.id){<button class="choice" [class.active]="buildKind()===d.id" [class.tech-locked]="locked(d.id,'building')" [attr.aria-pressed]="buildKind()===d.id" [disabled]="paused()||state()?.phase!=='active'" (click)="build(d.id)">@if(sprite(d.id);as src){<img [src]="src" alt="">}@else{<i>{{d.produces?'🌾':d.trains?.length?'⚒':'🏛'}}</i>}<b>{{d.label}}</b><small>{{locked(d.id,'building')?'🔒 Forschung':costs(d.id,'building')}}</small></button>}</div>
+        <div class="choices">@for(d of config().buildings;track d.id){<button class="choice" [class.active]="buildKind()===d.id" [class.tech-locked]="locked(d.id,'building')" [attr.aria-pressed]="buildKind()===d.id" [disabled]="paused()||state()?.phase!=='active'" (click)="build(d.id); closeDrawerForPlacement()">@if(sprite(d.id);as src){<img [src]="src" alt="">}@else{<i>{{d.produces?'🌾':d.trains?.length?'⚒':'🏛'}}</i>}<b>{{d.label}}</b><small>{{locked(d.id,'building')?'🔒 Forschung':costs(d.id,'building')}}</small></button>}</div>
       }
     </aside>
   </div>

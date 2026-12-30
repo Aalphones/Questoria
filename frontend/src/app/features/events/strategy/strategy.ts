@@ -1,3 +1,4 @@
+import {shellDisclosure} from './strategy-shell-state';
 import {campaignFor,type StrategyCampaign} from '../../../services/strategy-core/campaign';
 import {managementAdapter} from '../../../services/strategy-core/management-adapter';
 import {ManagementPanel} from './management/management-panel';
@@ -22,7 +23,7 @@ import { ContentService } from '../../../services/content.service';
 import { type Cell, contains, footprintAt } from '../../../services/strategy-core/grid';
 import {
   type Command, type StrategyConfig, type StrategyState, type Structure, type Troop, type StrategyResearch,
-  researchUnlocked, researchAvailability, readyResearchFacility,
+  researchAvailability, readyResearchFacility,
   command, initialStrategy, readStrategySnapshot, restoreStrategy, strategyBatch,
 } from '../../../services/strategy-core/simulation';
 import {actionsLeft, nextWorldRound, roundOf} from '../../../services/strategy-core/session';
@@ -115,6 +116,9 @@ export class Strategy {
   protected readonly operationsOpen=signal(false);
   protected readonly operationsWorkspace=signal(false);
   protected readonly managementOpen=signal(true);
+  protected readonly shellDrawerOpen=signal(false);
+  protected readonly shellToolsOpen=signal(false);
+  protected readonly shellHasTools=computed(()=>!!(this.config().management||this.config().operations||this.config().development?.diplomacy||this.config().research?.length||this.config().logistics||this.eraName()));
   protected readonly managementAdapter=managementAdapter;
   protected readonly managementProgress=computed(()=>{const s=this.state();return s?managementMetric(s,this.config().goal.metric??'served'):0;});
   protected readonly researchOpen=signal(false);
@@ -697,6 +701,25 @@ export class Strategy {
     this.orderMarker.set(cell);
     this.markerTimer=setTimeout(()=>{this.orderMarker.set(null);this.markerTimer=null;},850);
   }
+  /** Shell disclosure only: game input, selection and camera stay unchanged. */
+  private compactShell():boolean{return this.doc.defaultView?.matchMedia('(max-width: 760px), (pointer: coarse) and (max-width: 1024px), (pointer: coarse) and (max-height: 650px)').matches??false;}
+  protected shellPanel(panel:'management'|'operations'|'diplomacy'|'research'|'routes'):void{
+    const current={management:this.managementOpen(),operations:this.operationsOpen(),diplomacy:this.diplomacyOpen(),research:this.researchOpen(),routes:this.routesOpen()}[panel];
+    const disclosure=shellDisclosure(this.compactShell(),current,this.shellDrawerOpen());
+    if(disclosure.togglePanel){
+      switch(panel){case 'management':this.toggleManagement();break;case 'operations':this.toggleOperations();break;case 'diplomacy':this.toggleDiplomacy();break;case 'research':this.toggleResearch();break;case 'routes':this.toggleRoutes();break;}
+    }
+    this.shellToolsOpen.set(false);this.shellDrawerOpen.set(disclosure.drawerOpen);
+  }
+  protected closeShellDrawer():void{if(this.operationsWorkspace())return;this.shellDrawerOpen.set(false);this.shellToolsOpen.set(false);}
+  protected shellActionDrawer(build:boolean):void{
+    const auxiliary=this.managementOpen()||this.operationsOpen()||this.diplomacyOpen()||this.researchOpen()||this.routesOpen();
+    const switching=auxiliary||(build&&(this.selected()!==null||this.group().length>0));
+    if(this.shellDrawerOpen()&&!switching){this.closeShellDrawer();return;}
+    this.managementOpen.set(false);this.operationsOpen.set(false);this.operationsWorkspace.set(false);this.diplomacyOpen.set(false);this.researchOpen.set(false);this.routesOpen.set(false);
+    this.shellToolsOpen.set(false);if(build&&(this.selected()!==null||this.group().length>0))this.clearSelection();this.shellDrawerOpen.set(true);
+  }
+  protected closeDrawerForPlacement():void{if(this.compactShell()&&this.buildKind()&&!this.researchOpen())this.closeShellDrawer();}
   protected toggleManagement():void{this.operationsOpen.set(false);this.operationsWorkspace.set(false);this.researchOpen.set(false);this.routesOpen.set(false);this.diplomacyOpen.set(false);this.shipping.set(null);this.managementOpen.update(v=>!v);}
   protected toggleOperations():void{this.managementOpen.set(false);this.researchOpen.set(false);this.routesOpen.set(false);this.diplomacyOpen.set(false);this.shipping.set(null);this.operationsOpen.update(v=>!v);if(!this.operationsOpen())this.operationsWorkspace.set(false);}
   protected managementOrder(order:ManagementOrder):void{const s=this.state();if(!s||this.paused()||this.stage.isOpen())return;if(this.writing()){this.queueInput(()=>this.managementOrder(order));return;}this.apply({...order,seq:s.sequence+1});}

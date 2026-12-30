@@ -35,3 +35,6 @@ button:disabled{opacity:.45;cursor:default;}button:focus-visible{outline:2px sol
 .calendar-track{height:.82rem;position:relative;background:#173c3e;border-radius:.35rem;overflow:hidden;}
 .calendar-track .scheduled-bar{position:absolute;height:55%;top:23%;background:#dfbf69;border-radius:.2rem;min-width:3px;}
 .calendar-track b{position:absolute;height:100%;width:2px;background:#fff2c4;}
+@media(max-width:760px),(pointer:coarse) and (max-width:1024px),(pointer:coarse) and (max-height:650px){
+  :host{flex:1;min-height:0;height:auto}.ops-panel{box-sizing:border-box;gap:3px;padding:3px;min-height:0}.ops-header{font-size:.82rem;gap:3px}.tabs{display:flex;overflow-x:auto;overscroll-behavior:contain;gap:3px;min-height:44px;scrollbar-width:thin;align-items:stretch}.tabs button{flex:1 0 44px;padding:0 4px;min-width:44px;min-height:44px;font-size:1rem}.ops-content{min-height:0}.cards{gap:4px;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));overscroll-behavior:contain}.card,.staff-card{padding:5px;gap:3px}.card small,.card span,.staff-card span{font-size:.72rem;line-height:1.2}.button-row{gap:3px}.button-row button{min-height:44px;padding:3px 6px}
+}
