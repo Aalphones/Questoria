@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { GameSound } from '../../services/game-sound.service';
+import { StagePause } from '../../features/episode/stage-pause';
 import { ReadAloudButton } from '../read-aloud-button/read-aloud-button';
 
 export type RewardPresentation = 'chest' | 'booster' | 'spotlight';
@@ -22,7 +23,9 @@ export interface RewardTile {
 })
 export class RewardStage {
   private readonly sound = inject(GameSound);
-  private readonly destroy = inject(DestroyRef);
+  private readonly pause = inject(StagePause, { optional: true });
+  protected readonly paused = computed(() => this.pause?.isOpen() ?? false);
+  private openingRemaining = 650;
   private tearStart: { id: number; x: number; y: number } | null = null;
   readonly presentation = input.required<RewardPresentation>();
   readonly tiles = input.required<readonly RewardTile[]>();
@@ -45,14 +48,25 @@ export class RewardStage {
   protected readonly summary = computed(() => this.isOpen() && this.canReveal() &&
     (this.presentation() !== 'booster' || this.all() || this.cards().length === 0));
 
+  constructor() {
+    effect(onCleanup => {
+      if (!this.opening() || this.animationDone() || this.paused()) return;
+      const start = performance.now();
+      const timer = setTimeout(() => this.animationDone.set(true), this.openingRemaining);
+      onCleanup(() => {
+        clearTimeout(timer);
+        this.openingRemaining = Math.max(0, this.openingRemaining - (performance.now() - start));
+      });
+    });
+  }
+
   protected open(): void {
-    if (this.opening() || this.loading()) return;
+    if (this.opening() || this.loading() || this.paused()) return;
+    const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.openingRemaining = reduced ? 0 : 650;
     this.opening.set(true);
     this.sound.play('collect');
     this.opened.emit();
-    const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const timer = setTimeout(() => this.animationDone.set(true), reduced ? 0 : 650);
-    this.destroy.onDestroy(() => clearTimeout(timer));
   }
 
   protected startTear(event: PointerEvent): void {
@@ -73,13 +87,13 @@ export class RewardStage {
   }
 
   protected flip(): void {
-    if (!this.ready() || !this.current() || this.revealed()) return;
+    if (!this.ready() || !this.current() || this.revealed() || this.paused()) return;
     this.revealed.set(true);
     this.sound.play('collect');
   }
 
   protected next(): void {
-    if (!this.revealed()) return;
+    if (!this.revealed() || this.paused()) return;
     if (this.index() + 1 >= this.cards().length) {
       this.all.set(true);
     } else {
@@ -89,6 +103,6 @@ export class RewardStage {
   }
 
   protected showAll(): void {
-    if (this.ready()) this.all.set(true);
+    if (this.ready() && !this.paused()) this.all.set(true);
   }
 }

@@ -72,3 +72,5 @@ button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
 @keyframes flip { from { transform: rotateY(180deg); } to { transform: rotateY(0); } }
 @keyframes erupt { from { opacity: 0; transform: translateY(40px) scale(.5); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation: none !important; transition: none !important; } .stage--open .stage__rays { opacity: .12; } }
+
+.stage--paused, .stage--paused * { animation-play-state: paused !important; }

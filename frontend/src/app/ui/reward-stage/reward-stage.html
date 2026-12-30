@@ -1,4 +1,4 @@
-<div class="stage" [class.stage--open]="isOpen()" [class.stage--summary]="summary()">
+<div class="stage" [class.stage--open]="isOpen()" [class.stage--summary]="summary()" [class.stage--paused]="paused()">
   <div class="stage__rays" aria-hidden="true"></div>
   @if (presentation() === 'chest') {
     <button class="stage__object stage__chest" type="button" aria-label="Schatztruhe öffnen"
