@@ -1,6 +1,7 @@
 <qst-task-card tag="Zeichenpfad" [question]="question()" [questionAudioUrl]="audio()"
   [notice]="notice()" [solved]="solved()" [fill]="true" (next)="done()">
   <div class="workspace">
+    <div class="trace-area">
     <svg class="surface" [class.surface--complete]="solved() && !free()" viewBox="0 0 100 100" role="img" aria-label="Zeichenfläche. Pfeile bewegen den Cursor, Umschalt und Pfeile zeichnen." data-board-canvas
       [attr.aria-disabled]="solved() && !free() ? true : null" [attr.tabindex]="solved() && !free() ? -1 : 0"
       (keydown)="keyboard($event)" (keyup)="released($event)" (blur)="finishKeyboard()"
@@ -42,9 +43,10 @@
       }
       @if (keyboardMode()) { <circle [attr.cx]="keyboardPoint()[0]*100" [attr.cy]="keyboardPoint()[1]*100" r="2" fill="none" stroke="#264c58" stroke-width=".8" /> }
     </svg>
+    </div>
     <div class="toolbar">
       @if (!free()) {
-        <div class="trace-progress"><strong>{{ matched().length }} / {{ config().strokes.length }} Striche</strong>
+        <div class="trace-progress"><strong class="sr-only">{{ matched().length }} / {{ config().strokes.length }} Striche</strong>
           <div class="stroke-lamps">@for (path of config().strokes; track $index) {
             <i [class.finished]="matched().includes($index)" [class.active]="$index === active()"></i>
           }</div>
@@ -52,16 +54,16 @@
             <progress [value]="progress.percent" max="100" aria-label="Spurfortschritt"></progress>
           }
         </div>
-        @if (time() !== null) { <p>Übungszeit: {{ time() }} s</p> }
+        @if (time() !== null) { <span class="time" aria-label="Übungszeit">⏱ {{ time() }}s</span> }
       }
       @if (!solved() || free()) {
-        <button type="button" (click)="reset()" aria-label="Strich neu beginnen">Neu</button>
+        <button type="button" (click)="reset()" aria-label="Strich neu beginnen" title="Neu beginnen">↺</button>
         <button type="button" (click)="undo()" aria-label="Rückgängig">↶</button>
       }
       @if (!solved()) {
-        <button type="button" (click)="hint()">Vorführen</button>
+        <button type="button" (click)="hint()" aria-label="Vorführen" title="Vorführen">▶</button>
         @if (config().alternative !== false && config().mode !== 'connect') {
-          <button type="button" [attr.aria-expanded]="alternatePoints()" (click)="alternatePoints.set(!alternatePoints())">Punkte tippen</button>
+          <button type="button" [attr.aria-expanded]="alternatePoints()" (click)="alternatePoints.set(!alternatePoints())" aria-label="Punkte tippen" title="Punkte tippen">☝</button>
           @if (alternatePoints()) {
           <div class="points" role="group" aria-label="Alternative Punkt-Eingabe">
             @for (path of config().strokes; track $index; let index = $index) {

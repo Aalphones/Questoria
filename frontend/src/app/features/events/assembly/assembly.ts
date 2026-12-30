@@ -1,3 +1,4 @@
+import { pulseHaptic } from '../../../services/haptics';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked, viewChild, ElementRef } from '@angular/core';
 import type { AssemblyProjectWrite } from '../../../models/world-progress.types';
 import { EventContext } from '../../../models/event-runtime.types';
@@ -193,8 +194,8 @@ export class Assembly {
       angle: this.angle(), scale: this.scale(), mirror: this.mirrored() }]);
     this.selected.set(null);
     this.lastInserted.set(id);
-    this.notice.set('Eingesetzt!');
-    this.sound.play('collect');
+    this.notice.set(null);
+    this.sound.play('collect');pulseHaptic(12);
     const config=this.config();
     if (['grid','contour','free_mount'].includes(config.mode) &&
       this.requiredSlots().length===this.slotList().length && checkBoard(config,this.placed())) this.check();
@@ -371,7 +372,7 @@ export class Assembly {
     this.notice.set(previous ? 'Dieser Platz lässt sich nicht tauschen.' : 'Zieh das Teil näher ans Ziel oder wähle den Platz direkt.');
   }
   private placedFeedback(message:string):void {
-    this.ghost.set(null);this.selected.set(null);this.sound.play('collect');this.notice.set(message);
+    this.ghost.set(null);this.selected.set(null);this.sound.play('collect');pulseHaptic(12);this.notice.set(message);
   }
   private stopReturn():void {
     clearTimeout(this.returnTimer);this.returning.set(false);this.ghost.set(null);
@@ -404,7 +405,7 @@ export class Assembly {
     if (!this.ensureStorage()) return;
     this.done.set(true); this.notice.set(this.config().success ?? 'Geschafft!');
     this.narration.speak(this.config().success ?? 'Geschafft!',this.audio(this.config().audio_path));
-    this.sound.play('gate_right');
+    this.sound.play('gate_right');pulseHaptic(24);
   }
   protected saveDraft(): void {
     if (this.done() || !this.config().allow_incomplete || !this.mayStore || !this.ensureStorage()) return;

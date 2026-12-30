@@ -1,3 +1,4 @@
+import { pulseHaptic } from '../../../services/haptics';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, signal, effect, untracked } from '@angular/core';
 import type { GesturePoint } from '../../../models/gesture.types';
 import type { EventContext } from '../../../models/event-runtime.types';
@@ -276,8 +277,8 @@ export class TracePath {
     this.matched.update(m => [...m, index]);
     this.trail.set([]);
     this.assistIndex.set(0);
-    this.notice.set(this.solved() ? 'Geschafft!' : 'Weiter mit dem nächsten Strich.');
-    this.sound.play(this.solved() ? 'gate_right' : 'collect');
+    this.notice.set(null);
+    this.sound.play(this.solved() ? 'gate_right' : 'collect');pulseHaptic(16);
     if (this.solved() && this.clock !== null) { clearInterval(this.clock); this.clock = null; }
   }
   private startClock(): void {

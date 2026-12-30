@@ -1,14 +1,18 @@
 <section class="panel">
-  <header>
-    @if (action(); as active) {
-      <p>{{ active.prompt }}</p>
-      <button type="button" (click)="replay()">Vorlesen</button>
-    } @else {
-      <p>{{ complete() ? (config().end_text || 'Alles geschafft!') : 'Wähle einen anderen Ort oder nimm einen Schritt zurück.' }}</p>
-    }
-    <span role="status">{{ completedCount() }} / {{ requiredCount() }} erledigt</span>
-  </header>
-  <div class="stage" #stage [class.active-stage]="cursor() !== null" [style.background-image]="'url(' + url(scene().background) + ')'"
+    <header class="task-hud">
+      @if (action(); as active) {
+        <button type="button" class="task-label" (click)="promptOpen.set(!promptOpen())" [attr.aria-expanded]="promptOpen()" [attr.aria-label]="active.prompt">{{ active.label }} <span aria-hidden="true">ⓘ</span></button>
+        <button type="button" (click)="replay()" aria-label="Aufgabe vorlesen">🔊</button>
+      } @else {
+        <strong>{{ complete() ? 'Geschafft!' : 'Nächster Ort' }}</strong>
+      }
+      <span class="step-lamps" role="status" [attr.aria-label]="completedCount()+' von '+requiredCount()+' erledigt'">
+        @for (step of config().actions; track step.id) { @if (!step.optional) { <i [class.done]="state().completed.includes(step.id)"></i> } }
+      </span>
+    </header>
+
+  <div class="stage-view" #stageView [style.--scene-bg]="'url(' + url(scene().background) + ')'">
+  <div class="stage" #stage [style.width.px]="layout().width" [style.height.px]="layout().height" [style.left.px]="layout().left" [style.top.px]="layout().top" [class.active-stage]="cursor() !== null" [style.background-image]="'url(' + url(scene().background) + ')'"
     (pointerdown)="pointerStart($event)" (pointermove)="pointerMove($event)"
     (pointerup)="pointerEnd($event)" (pointercancel)="pointerCancel($event)" (lostpointercapture)="pointerCancel($event)">
     @for (layer of visibleLayers(); track layer.id) {
@@ -53,19 +57,23 @@
     @if (feedback(); as fx) {
       @for (f of [fx]; track f.stamp) {
         <div class="action-feedback" [style.left.%]="f.x*100" [style.top.%]="f.y*100">
-          <span>✓</span><strong>{{ f.label }}</strong>
-          @for (n of [0,1,2,3,4,5]; track n) { <i [style.--angle]="(n*60)+'deg'"></i> }
+          <span>✓</span><strong class="sr-only">{{ f.label }}</strong>
         </div>
       }
     }
   </div>
+
+    @if (promptOpen() && action(); as active) { <p class="prompt-card">{{ active.prompt }}</p> }
+    @if (notice()) { <p class="scene-notice" role="status">{{ notice() }}</p> }
+  </div>
+  <div class="dock">
   <nav class="tool-list"  aria-label="Werkzeuge">
     @for (tool of tools(); track tool.id) {
-      <button type="button" [attr.aria-pressed]="currentTool().id === tool.id" (click)="select(tool.id)"
+      <button type="button" [class.suggested]="action()?.tool===tool.id" [attr.aria-label]="tool.label" [attr.title]="tool.label" [attr.aria-pressed]="currentTool().id === tool.id" (click)="select(tool.id)"
         (pointerdown)="toolStart($event, tool.id)" (pointermove)="pointerMove($event)"
         (pointerup)="pointerEnd($event)" (pointercancel)="pointerCancel($event)" (lostpointercapture)="pointerCancel($event)">
         @if (tool.sprite; as sprite) { <img [src]="url(sprite)" alt=""> }
-        <span>{{ tool.label }}</span>
+        <span [class.sr-only]="tool.sprite">{{ tool.label }}</span>
       </button>
     }
   </nav>
@@ -87,20 +95,20 @@
   @if (config().variables.length) {
     <div class="values">
       @for (v of config().variables; track v.id; let i = $index) {
-        <span class="value-meter"><strong>{{ v.label }}: {{ state().values[i] }}/{{ v.max }}</strong><i><b [style.width.%]="state().values[i]/v.max*100"></b></i></span>
+        <span class="value-meter"><strong [attr.aria-label]="v.label + ' ' + state().values[i] + ' von ' + v.max">{{ v.label }} <small>{{ state().values[i] }}/{{ v.max }}</small></strong><i><b [style.width.%]="state().values[i]/v.max*100"></b></i></span>
       }
     </div>
   }
   <footer>
-    <p role="status">{{ notice() }}</p>
     @if (action(); as active) {
       <progress [value]="progress(active)" max="100" [attr.aria-label]="active.label"></progress>
-      <button type="button" (click)="alternative(active)" [disabled]="active.tool !== currentTool().id" aria-label="Werkzeug schrittweise per Tippen anwenden">Anwenden</button>
-      <button type="button" (click)="hint.set(!hint())" [attr.aria-pressed]="hint()">Hilfe</button>
+      <button type="button" (click)="alternative(active)" [disabled]="active.tool !== currentTool().id" aria-label="Werkzeug schrittweise per Tippen anwenden" title="Schrittweise antippen">☝</button>
+      <button type="button" (click)="hint.set(!hint())" [attr.aria-pressed]="hint()" aria-label="Ziel zeigen" title="Ziel zeigen">?</button>
     }
     <button type="button" (click)="undo()" [disabled]="!canUndo()" aria-label="Zurücknehmen">↶</button>
     @if (complete() || config().mode === 'free') { <button type="button" (click)="end()">Fertig</button> }
-    @if (!complete() && config().allow_skip) { <button type="button" (click)="end(true)">Überspringen</button> }
+    @if (!complete() && config().allow_skip) { <button type="button" (click)="end(true)" aria-label="Überspringen">⏭</button> }
   </footer>
   </div>
+</div>
 </section>

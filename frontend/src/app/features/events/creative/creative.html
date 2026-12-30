@@ -2,6 +2,7 @@
   [notice]="notice()" [solved]="!scored() || solved()" [fill]="true" (next)="done()">
   <div class="workspace">
     @if (!mixer()) {
+      <div class="art-area">
       <svg class="canvas" viewBox="0 0 100 100" role="img" aria-label="Dein Kunstwerk. Pfeile bewegen den Cursor, Umschalt und Pfeile malen, Enter setzt Werkzeug." data-board-canvas [attr.aria-disabled]="readOnly() ? true : null" [attr.tabindex]="readOnly() ? -1 : 0" (keydown)="keyboard($event)" (keyup)="keyReleased($event)" (blur)="finishKeyboard()"
         (pointerdown)="start($event)" (pointermove)="move($event)" (pointerup)="end($event)" (pointerleave)="leave()"
         (pointercancel)="cancel($event)" (lostpointercapture)="cancel($event)">
@@ -62,6 +63,7 @@
         }
         @if (keyboardMode()) { <circle [attr.cx]="keyboardPoint()[0]*100" [attr.cy]="keyboardPoint()[1]*100" r="2" fill="none" stroke="#264c58" stroke-width=".8" /> }
       </svg>
+      </div>
     } @else {
       <div class="mix-workbench">
         <div class="ingredients" aria-label="Farben im Topf">
@@ -84,7 +86,7 @@
         @if (ingredients().length === 2) {
           <progress [value]="mixProgress()" max="100" aria-label="Mischfortschritt"></progress>
           <div class="toolbar mix-controls">
-            <button type="button" (click)="finishMix()">Mischen</button><button type="button" (click)="resetMix()">Neu</button>
+            <button type="button" (click)="finishMix()" aria-label="Mischen" title="Mischen">↻</button><button type="button" (click)="resetMix()">Neu</button>
           </div>
         }
         @if (mixed() && config().mode !== 'mix') { <button type="button" (click)="useMixedColor()">Mit {{ label(mixed()) }} malen</button> }
@@ -96,28 +98,28 @@
           @for (entry of config().palette; track entry.id) {
             <button type="button" [disabled]="readOnly()" [class.selected]="color() === entry.id" [attr.aria-pressed]="color() === entry.id"
               (click)="chooseColor(entry.id)" [attr.aria-label]="entry.label">
-              <span class="swatch" [style.background]="entry.hex"></span><span class="color-label">{{ entry.label }}</span>
+              <span class="swatch" [style.background]="entry.hex"></span><span class="sr-only">{{ entry.label }}</span>
             </button>
           }
         </div>
         @if (config().mode !== 'mix') {
           <div class="toolbar" aria-label="Werkzeuge" role="group">
-            <button type="button" (click)="setTool('brush')" [class.selected]="tool() === 'brush'" [disabled]="readOnly()">Pinsel</button>
-            <button type="button" (click)="setTool('erase')" [class.selected]="tool() === 'erase'" [disabled]="readOnly()">Radierer</button>
+            <button type="button" (click)="setTool('brush')" [class.selected]="tool() === 'brush'" [disabled]="readOnly()" aria-label="Pinsel" title="Pinsel">🖌</button>
+            <button type="button" (click)="setTool('erase')" [class.selected]="tool() === 'erase'" [disabled]="readOnly()" aria-label="Radierer" title="Radierer">▱</button>
             @if (config().regions?.length) {
-              <button type="button" (click)="setTool('fill')" [class.selected]="tool() === 'fill'" [disabled]="readOnly()">Füllen</button>
+              <button type="button" (click)="setTool('fill')" [class.selected]="tool() === 'fill'" [disabled]="readOnly()" aria-label="Füllen" title="Füllen">◩</button>
             }
             @if (stickers().length) {
-              <button type="button" (click)="setTool('sticker')" [class.selected]="tool() === 'sticker'" [disabled]="readOnly()">Sticker</button>
-              <button type="button" (click)="setTool('move')" [class.selected]="tool() === 'move'" [disabled]="readOnly()">Bewegen</button>
+              <button type="button" (click)="setTool('sticker')" [class.selected]="tool() === 'sticker'" [disabled]="readOnly()" aria-label="Sticker" title="Sticker">★</button>
+              <button type="button" (click)="setTool('move')" [class.selected]="tool() === 'move'" [disabled]="readOnly()" aria-label="Bewegen" title="Bewegen">✥</button>
             }
             @if (!scored()) {
-              <button type="button" (click)="setTool('mix')" [class.selected]="tool() === 'mix'" [disabled]="readOnly()">Mischen</button>
+              <button type="button" (click)="setTool('mix')" [class.selected]="tool() === 'mix'" [disabled]="readOnly()" aria-label="Mischen" title="Mischen">↻</button>
               @if (mixed()) { <button type="button" (click)="useMixedColor()" [disabled]="readOnly()"><span class="swatch" [style.background-color]="hex(mixed())"></span>Farbe</button> }
             }
             <button type="button" (click)="undo()" [disabled]="readOnly() || !history().length" aria-label="Rückgängig">↶</button>
             <button type="button" (click)="redo()" [disabled]="readOnly() || !redoHistory().length" aria-label="Wiederholen">↷</button>
-            <button type="button" [attr.aria-expanded]="moreTools()" (click)="moreTools.set(!moreTools())" aria-label="Einfache Tipp-Alternativen und weitere Werkzeuge">Mehr</button>
+            <button type="button" [attr.aria-expanded]="moreTools()" (click)="moreTools.set(!moreTools())" aria-label="Einfache Tipp-Alternativen und weitere Werkzeuge" title="Weitere Werkzeuge">⋯</button>
           </div>
           @if (stickers().length && tool()==='sticker') {
             <div class="toolbar" role="group" aria-label="Sticker wählen">
@@ -132,6 +134,7 @@
             </div>
           }
           @if (moreTools()) {
+          <div class="advanced-dock">
           <div class="toolbar">
             <label>Breite <input type="range" min="1" max="10" [value]="width()" (input)="setWidth($event)" [disabled]="readOnly()" /></label>
             @for (n of layerNumbers(); track n) {
@@ -170,6 +173,7 @@
               </div>
             }
           }
+          </div>
           }
         }
         @if (scored()) {

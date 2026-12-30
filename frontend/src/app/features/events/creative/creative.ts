@@ -1,3 +1,4 @@
+import { pulseHaptic } from '../../../services/haptics';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, input, OnInit, signal, computed, effect, untracked } from '@angular/core';
 import type { GesturePoint } from '../../../models/gesture.types';
 import type { EventContext } from '../../../models/event-runtime.types';
@@ -137,8 +138,8 @@ export class Creative implements OnInit {
     const next = [...this.ingredients().slice(0,1), id];
     this.ingredients.set(next);
     this.stirring.set(0); this.stirAngle.set(0);
-    this.notice.set(next.length < 2 ? 'Jetzt noch eine Farbe wählen.' : 'Rühre im Farbtopf oder tippe auf Mischen.');
-    this.sound.play('collect');
+    this.notice.set(null);
+    this.sound.play('collect');pulseHaptic(12);
   }
   protected resetMix(): void {
     this.ingredients.set([]); this.stirring.set(0); this.stirAngle.set(0);
@@ -187,8 +188,8 @@ export class Creative implements OnInit {
     this.mixed.set(result);
     this.color.set(result);
     this.value.set(result);
-    this.notice.set('Gemischt: ' + this.label(result));
-    this.sound.play('collect');
+    this.notice.set(null);
+    this.sound.play('collect');pulseHaptic(12);
     if (this.scored() && this.config().mode === 'mix' && result !== this.config().mix_target) this.retries.update(n => n + 1);
     // Keep the result visible. Return to the picture explicitly with the new pigment.
   }
@@ -362,7 +363,7 @@ export class Creative implements OnInit {
     const stickers = [...this.art().stickers, { id: this.selectedSticker(), point, layer: this.layer(), rotation: 0, size: 20 }];
     this.change({ ...this.art(), stickers });
     this.stickerIndex.set(stickers.length - 1);
-    this.sound.play('collect');
+    this.sound.play('collect');pulseHaptic(12);
   }
   protected moveSticker(dx: number, dy: number): void {
     const active = this.art().stickers[this.stickerIndex()];

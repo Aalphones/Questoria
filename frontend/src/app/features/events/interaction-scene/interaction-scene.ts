@@ -1,3 +1,4 @@
+import { pulseHaptic } from '../../../services/haptics';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef,
   inject, input, signal, viewChild } from '@angular/core';
 import type { DataValue } from '../../../models/dynamic-data.types';
@@ -7,6 +8,7 @@ import { GameSound } from '../../../services/game-sound.service';
 import { NarrationService } from '../../../services/narration.service';
 import { EpisodeRun } from '../../episode/episode-run';
 import { PointerInput, swipeAxis, touchSlop } from '../assembly/pointer-input';
+import { fitInteractionScene, taskFocus } from './scene-layout';
 import { StagePause } from '../../episode/stage-pause';
 import type { Action, Frame, InteractionConfig, InteractionState, SceneLayer } from './interaction-scene.types';
 import { addProgress, available, inZone, percent, requirement, restoreState, solved, strokeCells, sweptStrokeCells } from './interaction-rules';
@@ -71,7 +73,7 @@ export class InteractionScene {
   protected readonly canUndo = signal(false);
   private readonly history: InteractionState[] = [];
   private readonly pointer = new PointerInput();
-  private toolOrigin: {x:number;y:number;id:string} | null = null;
+  private toolOrigin: {x:number;y:number;id:string;axis:'horizontal'|'vertical'} | null = null;
   private gestureTouch=false;
   private touchStart = 0;
   private holdTimer: ReturnType<typeof setInterval> | undefined;
@@ -80,6 +82,20 @@ export class InteractionScene {
   private readonly feedbackActive = signal(false);
   private finished = false;
   private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
+  private readonly stageView = viewChild.required<ElementRef<HTMLElement>>('stageView');
+  private readonly size=signal({width:1,height:1});
+  protected readonly promptOpen=signal(false);
+  protected readonly layout=computed(()=>{
+    const {width,height}=this.size(), scene=this.scene();
+    const zones=this.config().actions.filter(a=>a.scene===scene.id).map(a=>a.zone);
+    // Keep every authored task accessible, and camera steady between consecutive steps.
+    const union=zones.length ? {x:Math.min(...zones.map(z=>z.x)),y:Math.min(...zones.map(z=>z.y)),
+      width:0,height:0} : undefined;
+    if(union){union.width=Math.max(...zones.map(z=>z.x+z.width))-union.x;union.height=Math.max(...zones.map(z=>z.y+z.height))-union.y;}
+    const focus=this.config().mode==='guided' && union && !this.config().scene_choice
+      ? taskFocus(union,scene.layers) : undefined;
+    return fitInteractionScene(width,height,focus);
+  });
   private reduceMotion = false;
   private gamepadDirection = 0;
   private gamepadPressed = false;
@@ -98,10 +114,15 @@ export class InteractionScene {
       }
       if (!action || action.id === this.lastPrompt || this.finished) return;
       this.lastPrompt = action.id;
+      this.promptOpen.set(false);
       if (this.narration.mode() === 'listen') this.narration.speak(action.prompt, this.audio(action.audio_path));
     });
     afterNextRender(() => {
       this.reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const view=this.stageView().nativeElement;
+      const measure=()=>this.size.set({width:view.clientWidth,height:view.clientHeight});
+      const observer=new ResizeObserver(measure);observer.observe(view);measure();
+      this.destroy.onDestroy(()=>observer.disconnect());
       let frame = 0, last = 0, lastPoll = 0;
       const tick = (now:number) => {
         if (!this.pause.isOpen() && !document.hidden) {
@@ -197,7 +218,7 @@ export class InteractionScene {
     if (this.pause.isOpen() || !this.choices().some(action=>action.tool===id) ||
         !this.pointer.start(event)) return;
     this.gestureTouch=event.pointerType==='touch';
-    this.toolOrigin={x:event.clientX,y:event.clientY,id};
+    this.toolOrigin={x:event.clientX,y:event.clientY,id,axis:matchMedia("(orientation:landscape) and (max-height:540px)").matches?"horizontal":"vertical"};
     this.dragTool=false;
   }
   protected pointerStart(event: PointerEvent): void {
@@ -229,7 +250,7 @@ export class InteractionScene {
     if (!this.pointer.owns(event) || this.pause.isOpen()) return;
     if(this.toolOrigin && !this.dragTool) {
       const dx=event.clientX-this.toolOrigin.x,dy=event.clientY-this.toolOrigin.y;
-      if(Math.hypot(dx,dy)<8 || (this.gestureTouch&&swipeAxis(dx,dy)!=='vertical'))return;
+      if(Math.hypot(dx,dy)<8 || (this.gestureTouch&&swipeAxis(dx,dy)!==this.toolOrigin.axis))return;
       this.chooseTool(this.toolOrigin.id);this.dragTool=true;
     }
     const samples=event.getCoalescedEvents?.()??[];
@@ -369,8 +390,8 @@ export class InteractionScene {
     this.reactionTimeout = now + Math.max(850, (clip?.frame_ms ?? 140)*(clip?.frames.length ?? 1));
     this.feedback.set({x:point.x,y:point.y,label:action.label,stamp:now});
     clearTimeout(this.feedbackTimer);
-    this.feedbackTimer = setTimeout(() => this.feedback.set(null), 1050);
-    this.notice.set(action.success ?? 'Gut gemacht!');
+    this.feedbackTimer = setTimeout(() => {this.feedback.set(null);this.notice.set('');}, 1400);
+    this.notice.set(action.success ?? '');
     this.stopSound?.();
     if (action.success && this.narration.mode() === 'listen' && this.narration.soundOn()) {
       this.feedbackActive.set(true);
@@ -378,6 +399,7 @@ export class InteractionScene {
     }
     this.stopSound = action.sound_asset_id ? this.sound.playFile(this.url(action.sound_asset_id)) : null;
     if (!action.sound_asset_id) this.sound.play('gate_right');
+    pulseHaptic(18);
     // Do not immediately complete a second repeatable action with the same held pointer.
     this.stopTouch();
   }
