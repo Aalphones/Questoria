@@ -932,9 +932,9 @@ Sprechblase hängt fest an ihrem Platz — es gibt **keine** x/y-Koordinaten,
   "type": "dialog",
   "config": {
     "background": "string (optional, nur schema_version 2) — Hintergrundbild statt dem der Mission, solange dieser Dialog läuft",
-    "presentation": "classic | cinematic (V2, Standard classic)",
+    "presentation": "classic | cinematic (V2, Standard cinematic)",
     "auto_advance": "boolean (V2, Altdaten-Kompatibilität; wird nicht zur Steuerung verwendet)",
-    "subtitles": "full | brief | hidden (V2, Standard full)",
+    "subtitles": "full | brief | hidden (V2, Altdaten-Kompatibilität; UI zeigt immer vollständigen Text)",
     "lines": [
       {
         "position": "enum: left | right",
