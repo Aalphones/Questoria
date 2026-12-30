@@ -419,6 +419,12 @@ final readonly class Access
         $this->visibleRelease($world, $release, allowOperator: true);
     }
 
+    /** Konto aus dem geprüften Profil. Auch beim Betreiber zählt das Spielrecht dieses Kontos. */
+    public static function learningRelease(int $account, string $world, ?string $release = null): array
+    {
+        return (new self(Connection::pdo(), $account, [], true))->visibleRelease($world, $release, allowOperator: true);
+    }
+
     public function play(string $world, string $release): void
     {
         $this->requirePlayer();

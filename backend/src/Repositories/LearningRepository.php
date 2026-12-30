@@ -65,6 +65,7 @@ final class LearningRepository
             . ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         );
         foreach ($run['results'] as $result) {
+            $personal = $result['set_id'] === null ? null : $this->personalPool($profileId, $run['world_id'], $result['set_id']);
             $statement->execute([
                 $profileId,
                 $run['run_id'],
@@ -72,9 +73,9 @@ final class LearningRepository
                 $result['round'],
                 $result['item'],
                 $result['event_type'],
-                $result['set_id'],
+                $personal === null ? null : $result['set_id'],
                 json_encode($result['entries'], JSON_THROW_ON_ERROR),
-                json_encode($this->objectives($run, $result), JSON_THROW_ON_ERROR),
+                json_encode($this->objectives($run, $result, $personal), JSON_THROW_ON_ERROR),
                 $result['question'],
                 $result['given'],
                 $result['expected'],
@@ -88,21 +89,39 @@ final class LearningRepository
         }
     }
 
+    private function personalPool(int $profile, string $world, string $set): ?array
+    {
+        $key = "personal/$profile/$world/$set";
+        if (!array_key_exists($key, $this->definitions)) {
+            $query = Connection::pdo()->prepare(
+                "SELECT pool_id, entries FROM task_sets WHERE profile_id = ? AND world_id = ? AND set_id = ? AND status = 'ready'",
+            );
+            $query->execute([$profile, $world, $set]);
+            $row = $query->fetch();
+            $this->definitions[$key] = $row ? [
+                'pool_id' => $row['pool_id'],
+                'entries' => json_decode($row['entries'], true, flags: JSON_THROW_ON_ERROR),
+            ] : null;
+        }
+        return $this->definitions[$key];
+    }
+
     /**
-     * Lernziele bestimmt der Server aus dem Release: aus den gezogenen Pool-Einträgen und aus der
-     * ausgelagerten Aufgabe, auf die der Schritt der Mission mit `config.ref` zeigt.
+     * Die gemeldete Version bleibt auch nach einer Umschaltung maßgeblich. Alle anderen Pools kommen aus dem Release.
      *
      * @param array<string, mixed> $run
      * @param array<string, mixed> $result
      * @return list<string>
      */
-    private function objectives(array $run, array $result): array
+    private function objectives(array $run, array $result, ?array $personal): array
     {
         $releaseId = $run['release_id'];
         $objectives = [];
         foreach ($result['entries'] as $origin) {
-            $pool = $this->definition($releaseId, $origin['pool_id'], DataPools::KIND);
-            foreach ($pool['entries'] ?? [] as $entry) {
+            $entries = $personal && $personal['pool_id'] === $origin['pool_id']
+                ? $personal['entries']
+                : ($this->definition($releaseId, $origin['pool_id'], DataPools::KIND)['entries'] ?? []);
+            foreach ($entries as $entry) {
                 if ($entry['id'] === $origin['entry_id'] && isset($entry['learning_objective'])) {
                     $objectives[] = $entry['learning_objective'];
                 }

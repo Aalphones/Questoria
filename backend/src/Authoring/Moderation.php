@@ -70,6 +70,11 @@ final readonly class Moderation
             if (!$update->rowCount()) {
                 throw new DomainException('not_found');
             }
+            $this->query(
+                'DELETE c FROM task_set_checks c JOIN task_sets s ON s.set_id = c.set_id
+                 JOIN world_assets a ON a.world_id = s.world_id WHERE a.asset_id = ?',
+                [$asset],
+            );
             (new Audit($this->db))->record($this->access->actorId, 'remove_shared_asset', $asset, $reason);
             return ['asset_id' => $asset, 'status' => 'blocked'];
         });

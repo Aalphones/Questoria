@@ -8,6 +8,7 @@ use App\Auth\Scopes;
 use App\Authoring\Access;
 use App\Authoring\DraftError;
 use App\Authoring\DraftReader;
+use App\Authoring\TaskSets;
 use App\Database\Connection;
 use App\Repositories\LearningReader;
 
@@ -26,8 +27,45 @@ final readonly class LearningTools
         $text = ['type' => 'string'];
         $objective = $text + ['pattern' => self::OBJECTIVE_PATTERN];
         $grade = ['type' => 'integer', 'minimum' => 0, 'maximum' => 255];
+        $profile = ['type' => 'integer', 'minimum' => 1, 'maximum' => 4294967295];
+        $id = $text + ['minLength' => 1, 'maxLength' => 100];
+        $target = ['world_id' => $id, 'pool_id' => $id];
 
         return [
+            Tool::define(
+                'get_task_sets',
+                'Aufgabensätze lesen',
+                'Zeigt anpassbare Missionspools, mit pool_id auch Standardaufgaben, Ziehungen, aktive Aufgaben und Versionen.' . self::GUIDE,
+                ['profile_id' => $profile] + $target,
+                ['profile_id', 'world_id'],
+                Scopes::LEARNING_READ,
+                'R',
+                fn (array $args): array => (new TaskSets())->describe(Access::mcp($this->grant), $args['profile_id'], $args['world_id'], $args['pool_id'] ?? null),
+            ),
+            Tool::define(
+                'save_task_set',
+                'Aufgabensatz prüfen und speichern',
+                'Prüft gegen das aktive Release. dry_run prüft nur. Sonst wird je Profil eine Version aktiv, bei job:<job_id> nach Abschluss der Weltaufträge.' . self::GUIDE,
+                $target + [
+                    'profile_ids' => ['type' => 'array', 'minItems' => 1, 'maxItems' => 50, 'uniqueItems' => true, 'items' => $profile],
+                    'entries' => ['type' => 'array', 'minItems' => 1, 'maxItems' => 500, 'items' => ['type' => 'object']],
+                    'note' => $text, 'dry_run' => ['type' => 'boolean'], 'idempotency_key' => $text,
+                ],
+                ['profile_ids', 'world_id', 'pool_id', 'entries', 'note', 'idempotency_key'],
+                Scopes::LEARNING_WRITE,
+                'W',
+                fn (array $args): array => (new TaskSets())->save(Access::mcp($this->grant), $this->grant['family'], $args),
+            ),
+            Tool::define(
+                'activate_task_set',
+                'Aufgabensatz auswählen',
+                'Aktiviert eine fertige, passende Version. set_id null stellt die Standardaufgaben wieder her.' . self::GUIDE,
+                ['profile_id' => $profile, 'set_id' => ['oneOf' => [$text, ['type' => 'null']]]] + $target,
+                ['profile_id', 'world_id', 'pool_id', 'set_id'],
+                Scopes::LEARNING_WRITE,
+                'W',
+                fn (array $args): array => (new TaskSets())->activate(Access::mcp($this->grant), $args['profile_id'], $args['world_id'], $args['pool_id'], $args['set_id']),
+            ),
             Tool::define(
                 'list_learners',
                 'Lernprofile auflisten',

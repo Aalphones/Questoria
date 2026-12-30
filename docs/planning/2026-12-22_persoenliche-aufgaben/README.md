@@ -15,7 +15,7 @@ Ziel: Eine Welt bringt Standardaufgaben mit. Claude oder ChatGPT liest per MCP d
 | 5 | [Aufnahmen und alle Aufgabentypen dynamisch](phase-5-aufgabentypen.md) | standard | complete |
 | 6 | [Medien zu einer Welt für alle Nutzer](phase-6-medien.md) | heikel | complete |
 | 6a | [Betreiber bearbeitet fremde Welten](phase-6a-fremde-welten.md) | heikel | complete |
-| 7 | [Aufgabensätze prüfen und aktivieren](phase-7-aufgabensaetze.md) | heikel | pending |
+| 7 | [Aufgabensätze prüfen und aktivieren](phase-7-aufgabensaetze.md) | heikel | complete |
 | 8 | [Mit persönlichen Aufgaben spielen](phase-8-spielen.md) | heikel | pending |
 | 9 | [Beispiel, Toolkit und lokale Abnahme](phase-9-abnahme.md) | standard | pending |
 | 10 | [Auslieferung und Lauf aus Claude und ChatGPT](phase-10-betrieb.md) | standard | pending |

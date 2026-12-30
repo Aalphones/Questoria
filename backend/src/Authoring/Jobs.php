@@ -99,6 +99,13 @@ final readonly class Jobs
             }
             $result = $this->dispatch($tool, $args);
             $this->db->commit();
+            if (in_array($tool, ['complete_job', 'fail_job'], true) && in_array($result['status'], ['ready', 'failed'], true)) {
+                try {
+                    (new TaskSets())->settle($result['world_id'], job: $result['job_id']);
+                } catch (\Throwable $error) {
+                    error_log('Aufgabensätze werden beim Lesen erneut geprüft: ' . $error::class);
+                }
+            }
             return $result;
         } finally {
             if ($this->db->inTransaction()) {

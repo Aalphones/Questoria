@@ -112,7 +112,7 @@ final readonly class Registry
                         && count($args[$name]) >= ($property['minItems'] ?? 1)
                         && count($args[$name]) <= $property['maxItems']
                     : self::valid($property, $args[$name] ?? null);
-                if (!$valid) {
+                if (!$valid || !array_key_exists($name, $args)) {
                     return ToolResult::error(
                         'INVALID_ARGUMENT',
                         'Fehlender oder ungültiger Parameter.',
@@ -240,6 +240,7 @@ final readonly class Registry
             return true;
         }
         return match ($rule['type']) {
+            'null' => $value === null,
             'array' => is_array($value) && array_is_list($value) && count($value) >= ($rule['minItems'] ?? 0)
                 && array_all($value, static fn ($item) => self::valid($rule['items'], $item)),
             'object' => is_array($value) && !array_is_list($value),

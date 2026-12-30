@@ -84,6 +84,9 @@ final readonly class DraftValidator
                 StoryCanon::deprecatedReferences($objects);
                 $steps['references'] = 'passed';
                 if ($full) {
+                    foreach ($definitions[DataPools::KIND] ?? [] as $id => $pool) {
+                        array_push($warnings, ...TaskChecks::check($pool, "/data_pool/$id", false));
+                    }
                     try {
                         ProgressionValidator::release($objects, $world);
                     } catch (DraftError $error) {

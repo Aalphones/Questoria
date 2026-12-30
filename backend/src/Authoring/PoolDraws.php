@@ -49,7 +49,7 @@ final class PoolDraws
     }
 
     /** @return list<array> Zulässige Elemente in Poolreihenfolge */
-    private static function eligible(array $pool, array $source): array
+    public static function eligible(array $pool, array $source): array
     {
         return array_values(array_filter($pool['entries'], static function (array $entry) use ($source): bool {
             $tags = $entry['tags'] ?? [];

@@ -517,6 +517,7 @@
         "/entries/*/image_asset_id": "Bild der Rolle answer. Andere Rollen als {\"$asset\": {\"role\", \"id\"}} in value oder metadata.",
         "/entries/*/audio_asset_id": "Tonaufnahme der Rolle voice.",
         "/entries/*/value/$content": "Verweis {\"$content\": {\"kind\", \"id\"}} auf ein spielbares Objekt dieser Welt. Neue Objekte über ihren Alias.",
+        "/entries/*/check": "Ganzzahliger Ausdruck mit answer_field oder dem Paar options_field und index_field. Punktpfade am Eintrag verwenden. Eine Mehrfachwahl mit correct_indices hat keinen einzelnen Lösungsindex.",
         "/entries/*/value/$asset": "Verweis {\"$asset\": {\"role\", \"id\"}} auf ein freigegebenes Medium dieser Welt."
       }
     },

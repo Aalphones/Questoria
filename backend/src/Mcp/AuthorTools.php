@@ -59,6 +59,9 @@ final readonly class AuthorTools
             'compile_scene', 'get_scene_build' => 'build_id job_id world_id draft_id draft_revision preset_id generator_id '
                 . 'generator_version input_hash output_hash status output_asset_id manifest created_at stale cache_hit',
             'get_identity' => 'account_id roles scopes quotas',
+            'get_task_sets' => 'profile_id world_id release_id pools pool_id standard usage active versions',
+            'save_task_set' => 'release_id status warnings sets',
+            'activate_task_set' => 'profile_id pool_id set_id',
             'get_schema' => 'type version schema examples reference_rules mechanic',
             'get_capabilities' => 'engine_version authoring_write_tools limits schema_types schema_versions schema_hashes event_types world_types media_job_types '
                 . 'in_development animation_recipes',
@@ -142,6 +145,10 @@ final readonly class AuthorTools
                 'version', 'schema_version', 'revision', 'max_bytes', 'inline_limit', 'expires_in', 'policy_revision', 'share_count',
                 'minimum_engine_version', 'width', 'height' => 'integer',
                 'asset_hashes' => 'object',
+                'profile_id' => 'integer',
+                'pools', 'usage', 'sets' => 'array',
+                'standard', 'active' => ['object', 'null'],
+                'set_id' => ['string', 'null'],
                 'preview_ref', 'city' => ['object', 'null'],
                 'steps' => 'array',
                 'authoring_write_tools', 'expired', 'enabled', 'requires_owner_review' => 'boolean',
