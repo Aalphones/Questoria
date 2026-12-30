@@ -1,0 +1,288 @@
+{
+  "resources": [
+    {
+      "id": "supply",
+      "label": "Vorräte",
+      "initial": 0,
+      "capacity": 500
+    }
+  ],
+  "units": [
+    {
+      "id": "guard",
+      "label": "Wache",
+      "health": 120,
+      "move_ticks": 5,
+      "damage": 4,
+      "range": 2,
+      "attack_ticks": 8,
+      "projectile_ticks": 2,
+      "costs": [
+        {
+          "resource_id": "supply",
+          "amount": 5
+        }
+      ],
+      "train_ticks": 10,
+      "sprite_asset_id": "085a22a19f62c7c98e5d4c59ea885350.webp"
+    },
+    {
+      "id": "scout",
+      "label": "Kundschafter",
+      "health": 25,
+      "move_ticks": 8,
+      "damage": 2,
+      "range": 1,
+      "attack_ticks": 12,
+      "projectile_ticks": 3,
+      "costs": [
+        {
+          "resource_id": "supply",
+          "amount": 3
+        }
+      ],
+      "train_ticks": 20,
+      "sprite_asset_id": "085a22a19f62c7c98e5d4c59ea885350.webp"
+    }
+  ],
+  "buildings": [
+    {
+      "id": "home",
+      "label": "Lager",
+      "width": 1,
+      "height": 1,
+      "health": 300,
+      "build_ticks": 10,
+      "costs": [
+        {
+          "resource_id": "supply",
+          "amount": 6
+        }
+      ],
+      "sprite_asset_id": "12fb9c06d177dd6e6f36aa643ae89e8f.webp",
+      "produces": {
+        "resource_id": "supply",
+        "amount": 1
+      },
+      "interval_ticks": 10,
+      "trains": [
+        "guard"
+      ]
+    }
+  ],
+  "id": "labor_vier_parteien",
+  "title": "Vier Farben",
+  "instruction": "Schütze dein Lager. Drei unabhängige Siedlungen bilden ihre eigenen Wachen aus.",
+  "columns": 20,
+  "rows": 20,
+  "duration_ticks": 600,
+  "blocked": [],
+  "protect": "base0",
+  "goal": {
+    "kind": "stockpile",
+    "resource": "supply",
+    "amount": 40
+  },
+  "starting_buildings": [
+    {
+      "id": "base0",
+      "type": "home",
+      "side": "player",
+      "x": 1,
+      "y": 1
+    },
+    {
+      "id": "base1",
+      "type": "home",
+      "side": "enemy",
+      "x": 3,
+      "y": 4
+    },
+    {
+      "id": "base2",
+      "type": "home",
+      "side": "ai2",
+      "x": 7,
+      "y": 4
+    },
+    {
+      "id": "base3",
+      "type": "home",
+      "side": "ai3",
+      "x": 11,
+      "y": 4
+    }
+  ],
+  "starting_units": [
+    {
+      "id": "guard0",
+      "type": "guard",
+      "side": "player",
+      "x": 2,
+      "y": 1
+    },
+    {
+      "id": "guard1",
+      "type": "guard",
+      "side": "enemy",
+      "x": 4,
+      "y": 4
+    },
+    {
+      "id": "guard2",
+      "type": "guard",
+      "side": "ai2",
+      "x": 8,
+      "y": 4
+    },
+    {
+      "id": "guard3",
+      "type": "guard",
+      "side": "ai3",
+      "x": 12,
+      "y": 4
+    }
+  ],
+  "factions": {
+    "parties": [
+      {
+        "side": "player",
+        "label": "Siedlung 1",
+        "team": "mine",
+        "color": "#2d8eaa"
+      },
+      {
+        "side": "enemy",
+        "label": "Siedlung 2",
+        "team": "team1",
+        "color": "#f2ae3b",
+        "profile": {
+          "initial": [
+            {
+              "resource_id": "supply",
+              "amount": 8
+            }
+          ],
+          "reserve": [],
+          "think_ticks": 13,
+          "max_buildings": 2,
+          "max_units": 3,
+          "build_radius": 4,
+          "aggression": 50,
+          "risk": 80,
+          "building_targets": [
+            {
+              "type": "home",
+              "count": 2,
+              "priority": 100
+            }
+          ],
+          "unit_targets": [
+            {
+              "type": "guard",
+              "count": 3,
+              "priority": 95
+            }
+          ]
+        },
+        "accepts": [
+          "neutral",
+          "allied",
+          "hostile"
+        ]
+      },
+      {
+        "side": "ai2",
+        "label": "Siedlung 3",
+        "team": "team2",
+        "color": "#9339a8",
+        "profile": {
+          "initial": [
+            {
+              "resource_id": "supply",
+              "amount": 9
+            }
+          ],
+          "reserve": [],
+          "think_ticks": 14,
+          "max_buildings": 2,
+          "max_units": 3,
+          "build_radius": 4,
+          "aggression": 50,
+          "risk": 80,
+          "building_targets": [
+            {
+              "type": "home",
+              "count": 2,
+              "priority": 100
+            }
+          ],
+          "unit_targets": [
+            {
+              "type": "guard",
+              "count": 3,
+              "priority": 95
+            }
+          ]
+        },
+        "accepts": [
+          "neutral",
+          "allied",
+          "hostile"
+        ]
+      },
+      {
+        "side": "ai3",
+        "label": "Siedlung 4",
+        "team": "mine",
+        "color": "#d84958",
+        "profile": {
+          "initial": [
+            {
+              "resource_id": "supply",
+              "amount": 10
+            }
+          ],
+          "reserve": [],
+          "think_ticks": 15,
+          "max_buildings": 2,
+          "max_units": 3,
+          "build_radius": 4,
+          "aggression": 50,
+          "risk": 80,
+          "building_targets": [
+            {
+              "type": "home",
+              "count": 2,
+              "priority": 100
+            }
+          ],
+          "unit_targets": [
+            {
+              "type": "guard",
+              "count": 3,
+              "priority": 95
+            }
+          ]
+        },
+        "accepts": [
+          "neutral",
+          "allied",
+          "hostile"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "a": "enemy",
+        "b": "ai2",
+        "relation": "neutral"
+      }
+    ],
+    "vision": {
+      "unit_range": 5,
+      "building_range": 5,
+      "share_team": true
+    }
+  }
+}

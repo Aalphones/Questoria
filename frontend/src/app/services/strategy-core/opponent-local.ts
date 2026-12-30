@@ -8,7 +8,7 @@ import {aggregate} from '../material.rules';
 import {factionUnlocked,factionTypeAllowed,researchForSide} from './development';
 export interface OpponentLocalConfig {starting_routes?:RouteDefinition[];plans?:RoutePlan[];max_carriers?:number}
 export type OpponentLocalState=DataObject & {logistics:LogisticsState;civic?:CivicState;economy?:EconomyState};
-const switchSide=(side:'player'|'enemy'):'player'|'enemy'=>side==='player'?'enemy':'player';
+const switchSide=(side:import('./development').StrategySide):'player'|'enemy'=>side==='player'?'enemy':'player';
 const obj=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 /** Same catalogs and same simulation functions, viewed from the opponent's ownership.
  * External supplier stocks stay in the one shared economy, never cloned into a second treasury. */

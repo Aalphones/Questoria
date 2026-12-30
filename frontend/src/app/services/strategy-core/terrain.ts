@@ -91,7 +91,7 @@ const structureAt=(c:StrategyConfig,s:Pick<StrategyState,'structures'>,p:Cell)=>
 const readyFort=(c:StrategyConfig,s:Pick<StrategyState,'structures'|'tick'>,p:Cell)=>{
   const b=structureAt(c,s,p);return b&&b.ready<=s.tick?fortFor(c,b.type):undefined;
 };
-export function buildGround(c:StrategyConfig,type:string,p:Cell,s?:StrategyState,side:'player'|'enemy'='player'):boolean{
+export function buildGround(c:StrategyConfig,type:string,p:Cell,s?:StrategyState,side:import('./development').StrategySide='player'):boolean{
   if(groundBlocked(c,p)||s&&scenarioCellBlocked(s,p))return false;
   if(!c.terrain)return true;
   const fort=fortFor(c,type);
@@ -410,7 +410,7 @@ function formationOffset(index:number,pattern:FormationPattern,heading:Heading):
   const rotated=heading==='east'?{x:-y,y:x}:heading==='south'?{x:-x,y:-y}:heading==='west'?{x:y,y:-x}:{x,y};
   return rotated;
 }
-export function terrainOperationReason(c:StrategyConfig,s:StrategyState,u:Troop,action:TerrainOperation,p:Cell,actor:'player'|'enemy'='player'):string|null{
+export function terrainOperationReason(c:StrategyConfig,s:StrategyState,u:Troop,action:TerrainOperation,p:Cell,actor:import('./development').StrategySide='player'):string|null{
   if(!inside(c,p)||c.blocked.some(b=>same(b,p))||scenarioCellBlocked(s,p)||isEmbarked(u)||u.side!==actor||!action.units.includes(u.type)||!s.terrainRuntime)return 'terrain';
   const w=troopWidth(c,u.type),distance=Math.max(0,u.x-p.x,p.x-(u.x+w-1))+Math.max(0,u.y-p.y,p.y-(u.y+w-1));
   if(distance>action.range)return 'route';
@@ -431,7 +431,7 @@ export function readTerrainRuntime(value:unknown,tick:number,c?:StrategyConfig):
   }
   return !c||!!c.terrain?.operations?.length;
 }
-export function terrainCommand(c:StrategyConfig,s:StrategyState,cmd:TerrainCommand,actor:'player'|'enemy'='player'):Decision {
+export function terrainCommand(c:StrategyConfig,s:StrategyState,cmd:TerrainCommand,actor:import('./development').StrategySide='player'):Decision {
   const deny=(reason:string):Decision=>({ok:false,reason});
   if(cmd.kind==='formation'){
     const allowed=c.terrain?.formations??patterns;

@@ -1,6 +1,7 @@
 import {transportPose} from '../../../services/strategy-core/operations-curve';
 import type {OpsVehicleRun} from '../../../services/strategy-core/operations.types';
 import {activeHazards} from '../../../services/strategy-core/scenario-hazards';
+import {partyRelation,type FactionSide} from '../../../services/strategy-core/factions';
 import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import {StrategyPullTab} from './strategy-pull-tab';
 import {anchoredOffset} from '../../../services/strategy-core/viewport-geometry';
@@ -51,7 +52,7 @@ import { StagePause } from '../../episode/stage-pause';
 @Component({
   selector: 'qst-strategy',imports:[SolvedTransition,StrategyPullTab,OperationsPanel,ManagementPanel,ManagementMap],
   templateUrl: './strategy.html',
-  styleUrls: ['./strategy.scss','./strategy-board.scss','./strategy-mobile.scss','./strategy-research.scss','./strategy-logistics.scss','./strategy-civic.scss','./strategy-economy.scss','./strategy-development.scss','./strategy-terrain.scss','./strategy-controls.scss','./strategy-projectile.scss','./strategy-construction.scss','./strategy-large.scss','./strategy-tactics.scss'],
+  styleUrls: ['./strategy.scss','./strategy-board.scss','./strategy-mobile.scss','./strategy-research.scss','./strategy-logistics.scss','./strategy-civic.scss','./strategy-economy.scss','./strategy-development.scss','./strategy-terrain.scss','./strategy-controls.scss','./strategy-projectile.scss','./strategy-construction.scss','./strategy-large.scss','./strategy-tactics.scss','./strategy-factions.scss'],
   host: { class: 'episode-stage-fill' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -139,7 +140,7 @@ export class Strategy {
   protected readonly managementOpen=signal(true);
   protected readonly shellDrawerOpen=signal(false);
   protected readonly shellToolsOpen=signal(false);
-  protected readonly shellHasTools=computed(()=>!!(this.config().management||this.config().operations||this.config().development?.diplomacy||this.config().research?.length||this.config().logistics||this.eraName()));
+  protected readonly shellHasTools=computed(()=>!!(this.config().management||this.config().operations||this.config().development?.diplomacy||this.config().factions||this.config().research?.length||this.config().logistics||this.eraName()));
   protected readonly managementAdapter=managementAdapter;
   protected readonly managementProgress=computed(()=>{const s=this.state();return s?managementMetric(s,this.config().goal.metric??'served'):0;});
   protected readonly researchOpen=signal(false);
@@ -225,7 +226,7 @@ export class Strategy {
   });
   protected readonly seconds = computed(() => Math.ceil(Math.max(0,this.config().duration_ticks-(this.state()?.tick??0))/20));
   protected readonly protectedEntity = computed(() => this.state()?.structures.find(b=>b.id===this.config().protect));
-  protected readonly opponents = computed(() => this.state() ? [...this.state()!.structures,...this.state()!.troops].filter(e=>e.side==='enemy'&&this.entityVisible(e)).length : 0);
+  protected readonly opponents = computed(() => this.state() ? [...this.state()!.structures,...this.state()!.troops].filter(e=>hostile(this.state()!,'player',e.side)&&this.entityVisible(e)).length : 0);
   private pending: StrategyState | null = null;
   private lastExternal:string|null=null;
   private destroyed = false;
@@ -326,8 +327,8 @@ export class Strategy {
     const s=this.state(),asset=s&&modernSprite(this.config(),s,e.side,'ready' in e?'building':'unit',e.type);
     return asset?this.content.assetUrl(this.context(),asset):this.sprite(e.type);
   }
-  protected visiblePoint(p:Cell):boolean{return !this.config().development?.fog||this.visible().has(p.y*this.config().columns+p.x);}
-  protected knownPoint(p:Cell):boolean{const s=this.state();return !!s&&explored(this.config(),s,'player',p);}
+  protected visiblePoint(p:Cell):boolean{return !(this.config().development?.fog||this.config().factions?.vision)||this.visible().has(p.y*this.config().columns+p.x);}
+  protected knownPoint(p:Cell):boolean{const s=this.state();return !!s&&(this.config().factions?.vision?this.visiblePoint(p):explored(this.config(),s,'player',p));}
   protected entityVisible(e:Structure|Troop):boolean{const s=this.state();return !!s&&canSee(this.config(),s,'player',e);}
   protected relationLabel(r:Relation):string{return ({hostile:'Feindlich',neutral:'Neutral',allied:'Verbündet'})[r];}
   protected width(b:Structure):number{return structureDimensions(this.config(),b).width;}
@@ -603,6 +604,10 @@ export class Strategy {
   protected openEncounter(e:Encounter):void{const u=this.selectedTroop();if(u&&u.side==='player'&&Math.abs(u.x-e.x)+Math.abs(u.y-e.y)<=1)this.selectedEncounter.set(e);else this.notice.set('Held zur Figur bewegen');}
   protected encounterChoice(e:Encounter,choice:EncounterChoice):void{const s=this.state(),u=this.selectedTroop();if(s&&u&&!this.paused()&&!this.writing()){this.apply({kind:'encounter',seq:s.sequence+1,troop:u.id,type:e.id,choice:choice.id});this.selectedEncounter.set(null);}}
   protected toggleDiplomacy():void{this.managementOpen.set(false);this.operationsOpen.set(false);this.operationsWorkspace.set(false);this.researchOpen.set(false);this.routesOpen.set(false);this.shipping.set(null);this.selectedAbility.set(null);this.diplomacyOpen.update(x=>!x);}
+  protected partyColor(side:FactionSide):string|null{return this.config().factions?.parties.find(p=>p.side===side)?.color??null;}
+  protected partyName(side:FactionSide):string{return this.config().factions?.parties.find(p=>p.side===side)?.label??(side==='player'?'Eigen':'Gegner');}
+  protected factionRelation(side:FactionSide):Relation{return this.state()?partyRelation(this.state()!,'player',side):'hostile';}
+  protected offerFaction(side:FactionSide,relation:Relation):void{const s=this.state();if(s&&!this.paused()&&!this.writing())this.apply({kind:'faction_pact',seq:s.sequence+1,target:side,relation});}
   protected offerRelation(relation:Relation):void{const s=this.state();if(s&&!this.paused()&&!this.writing())this.apply({kind:'diplomacy',seq:s.sequence+1,relation});}
   protected modernize(m:Modernization):void{const s=this.state(),e=this.entity();if(s&&e&&!this.paused()&&!this.writing())this.apply({kind:'modernize',seq:s.sequence+1,entity:e.id,type:m.id});}
   protected selectAbility(a:AbilityDef):void{

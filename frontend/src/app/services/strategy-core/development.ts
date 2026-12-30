@@ -1,4 +1,5 @@
 import {shieldAbsorption,stackTimedEffect,activeUntil} from './combat-primitives';
+import {partyRelation,factionVision,factionCells,type FactionSide} from './factions';
 import {troopFootprint} from './terrain';
 import {validAbilityAreaVisual,type AbilityAreaVisual} from './projectile-visuals';
 import {structureFootprint,rotationAllowed} from './structure-geometry';
@@ -10,7 +11,7 @@ import type {Command,Decision,ResearchJob,ResearchState,StrategyConfig,StrategyR
 import {debit,type Balances} from './ledger';
 import {contains} from './grid';
 
-export type StrategySide='player'|'enemy';
+export type StrategySide=FactionSide;
 export type Relation='hostile'|'neutral'|'allied';
 export type AdvancedCommand =
  | {kind:'research_cancel'|'research_pause';seq:number;type:string;side?:StrategySide}
@@ -128,7 +129,7 @@ export function initialDevelopment(c:StrategyConfig,prior?:StrategyCampaign):Dev
 export function researchForSide(s:StrategyState,side:StrategySide):ResearchState|undefined{return side==='player'?s.research:s.development?.enemyResearch;}
 function withResearch(s:StrategyState,side:StrategySide,r:ResearchState):StrategyState{return side==='player'?{...s,research:r}:{...s,development:{...s.development!,enemyResearch:r}};}
 export function factionUnlocked(c:StrategyConfig,s:StrategyState,side:StrategySide,requires?:readonly string[],era?:string):boolean{
- return (requires??[]).every(k=>researchForSide(s,side)?.completed.includes(k)===true)&&(!era||eraIndex(c,s.development?.eras[side])>=eraIndex(c,era));
+ return (requires??[]).every(k=>researchForSide(s,side)?.completed.includes(k)===true)&&(!era||eraIndex(c,s.development?.eras[side==='player'?'player':'enemy'])>=eraIndex(c,era));
 }
 export function factionTypeAllowed(c:StrategyConfig,side:StrategySide,kind:'building'|'unit',type:string):boolean{
  const allow=faction(c,side)?.[kind==='building'?'buildings':'units'];return !allow||allow.includes(type);
@@ -161,7 +162,7 @@ export function advancedResearchAvailability(c:StrategyConfig,s:StrategyState,si
  if(r.queue.length>=(f?.queue??4))return 'queue';
  const keys=[...r.completed,...r.queue.map(j=>j.id)];
  if(keys.some(k=>t.excludes?.includes(k)||technologies(c).find(x=>x.id===k)?.excludes?.includes(t.id)))return 'excluded';
- if(t.grants_era&&(eraIndex(c,t.grants_era)<=eraIndex(c,s.development?.eras[side])||f?.end_era&&eraIndex(c,t.grants_era)>eraIndex(c,f.end_era)))return 'era';
+ if(t.grants_era&&(eraIndex(c,t.grants_era)<=eraIndex(c,s.development?.eras[side==='player'?'player':'enemy'])||f?.end_era&&eraIndex(c,t.grants_era)>eraIndex(c,f.end_era)))return 'era';
  if(!eligible(c,s,side,t,true))return 'research_locked';
  if(!facilities(c,s,side,t).length)return 'facility';
  const paid=debit(availableResources(s,side),t.costs,k=>isKnown(c,k));return paid.ok?null:paid.error;
@@ -179,7 +180,7 @@ function updateResearch(c:StrategyConfig,s:StrategyState,side:StrategySide):Stra
    parallel++;used.add(ready.id);
    if(job.remaining>1){queue.push({...job,remaining:job.remaining-1});continue;}
    completed.push(job.id);
-   if(t.grants_era&&working.development&&eraIndex(c,t.grants_era)>eraIndex(c,working.development.eras[side]))
+   if(t.grants_era&&working.development&&eraIndex(c,t.grants_era)>eraIndex(c,working.development.eras[side==='player'?'player':'enemy']))
      working={...working,development:{...working.development,eras:{...working.development.eras,[side]:t.grants_era}}};
  }
  return withResearch(working,side,{completed,queue});
@@ -215,7 +216,7 @@ function transform(c:StrategyConfig,s:StrategyState,e:Structure|Troop,m:Moderniz
  }
  return {...s,troops:s.troops.map(x=>x.id===e.id?{...e,type:next.id,hp}:x)};
 }
-export function hostile(s:StrategyState,a:StrategySide,b:StrategySide):boolean{return a!==b&&(!s.development||s.development.relation==='hostile');}
+export function hostile(s:StrategyState,a:StrategySide,b:StrategySide):boolean{return a!==b&&(s.factions?partyRelation(s,a,b)==='hostile':!s.development||s.development.relation==='hostile');}
 function lineVisible(c:StrategyConfig,a:{x:number;y:number},b:{x:number;y:number}):boolean{
  if(!c.development?.fog?.line_of_sight)return true;
  const count=Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
@@ -223,7 +224,7 @@ function lineVisible(c:StrategyConfig,a:{x:number;y:number},b:{x:number;y:number
  return true;
 }
 export function visibleCells(c:StrategyConfig,s:StrategyState,side:StrategySide):Set<number>{
- const fog=c.development?.fog;if(!fog)return new Set(Array.from({length:c.columns*c.rows},(_,i)=>i));
+ if(c.factions)return factionCells(c,s,side);const fog=c.development?.fog;if(!fog)return new Set(Array.from({length:c.columns*c.rows},(_,i)=>i));
  const shared=s.development?.relation==='allied'&&c.development?.diplomacy?.share_vision;
  const result=new Set<number>();
  for(const e of [...s.structures,...s.troops].filter(e=>!embarked(e)&&(e.side===side||shared))){
@@ -235,12 +236,12 @@ export function visibleCells(c:StrategyConfig,s:StrategyState,side:StrategySide)
  return result;
 }
 export function canSee(c:StrategyConfig,s:StrategyState,side:StrategySide,e:{x:number;y:number;side?:StrategySide;type?:string;embarkedOn?:unknown}):boolean{
- if(typeof e.embarkedOn==='string')return false;if(e.side===side)return true;
+ if(typeof e.embarkedOn==='string')return false;if(e.side===side)return true;if(c.factions)return factionVision(c,s,side,e);
  if(c.development?.fog&&!visibleCells(c,s,side).has(e.y*c.columns+e.x))return false;
  const stealth=e.side&&c.development?.stealth?.find(x=>x.unit===e.type);
  return !stealth||[...s.structures,...s.troops].some(a=>a.side===side&&!embarked(a)&&dist(a,e)<=stealth.detection_range&&lineVisible(c,a,e));
 }
-export function explored(c:StrategyConfig,s:StrategyState,side:StrategySide,p:{x:number;y:number}):boolean{return !c.development?.fog||s.development?.fog?.[side].seen.includes(p.y*c.columns+p.x)===true;}
+export function explored(c:StrategyConfig,s:StrategyState,side:StrategySide,p:{x:number;y:number}):boolean{return !c.development?.fog||s.development?.fog?.[side==='player'?'player':'enemy'].seen.includes(p.y*c.columns+p.x)===true;}
 export function updateFog(c:StrategyConfig,s:StrategyState):StrategyState{
  const d=s.development;if(!d?.fog)return s;
  const fog={...d.fog};
@@ -364,7 +365,7 @@ export function advancedCommand(c:StrategyConfig,s:StrategyState,cmd:Command,act
    if(!r||!job||!t)return deny('unknown');
    if(cmd.kind==='research_pause')return ok(withResearch(s,actor,{...r,queue:r.queue.map(j=>j===job?{...j,paused:!j.paused}:j)}));
    // Remove dependent queued jobs as well; each reservation is refunded exactly once.
-   let next=s,queue=[...r.queue];const removed=new Set([job.id]),preceding=new Set(r.completed);let era=eraIndex(c,s.development.eras[actor]);
+   let next=s,queue=[...r.queue];const removed=new Set([job.id]),preceding=new Set(r.completed);let era=eraIndex(c,s.development.eras[actor==='player'?'player':'enemy']);
    for(const q of queue){const a=technologies(c).find(x=>x.id===q.id)!;if(removed.has(q.id)||a.requires?.some(k=>!preceding.has(k))||a.requires_any?.length&&!a.requires_any.some(k=>preceding.has(k))||a.requires_era&&eraIndex(c,a.requires_era)>era){removed.add(q.id);continue;}preceding.add(q.id);if(a.grants_era)era=Math.max(era,eraIndex(c,a.grants_era));}
    for(const q of queue.filter(j=>removed.has(j.id))){const a=technologies(c).find(x=>x.id===q.id)!;next=refund(c,next,actor,a.costs,a.cancel_refund_percent??100);}
    queue=queue.filter(j=>!removed.has(j.id));return ok(withResearch(next,actor,{completed:r.completed,queue}));

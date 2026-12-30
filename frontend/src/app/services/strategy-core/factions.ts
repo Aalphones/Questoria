@@ -1,0 +1,68 @@
+import type {Balances} from './ledger';
+import type {StrategyConfig,StrategyState,Command,Decision} from './simulation';
+import type {OpponentConfig,OpponentState} from './opponent';
+import {initialOpponent,isOpponentConfig,readOpponent,advanceOpponent} from './opponent';
+import type {Relation} from './development';
+export type FactionSide='player'|'enemy'|'ai2'|'ai3'|'ai4'|'ai5'|'ai6'|'ai7';
+export interface Party {side:FactionSide; label:string;team:string;color:string;profile?:OpponentConfig;accepts?:Relation[]}
+export interface FactionConfig {parties:Party[];vision?:{unit_range:number;building_range:number;share_team:boolean};relations?:{a:FactionSide;b:FactionSide;relation:Relation}[]}
+export interface FactionRuntime {resources:Balances;brain:OpponentState}
+export interface FactionState {bots:Partial<Record<FactionSide,FactionRuntime>>;relations:Record<string,Relation>}
+export interface PactCommand {kind:'faction_pact';seq:number;target:FactionSide;relation:Relation}
+const ids=['player','enemy','ai2','ai3','ai4','ai5','ai6','ai7'];
+export const validFactionSide=(v:unknown):v is FactionSide=>typeof v==='string'&&ids.includes(v);
+const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
+const relation=(v:unknown):v is Relation=>v==='neutral'||v==='hostile'||v==='allied';
+const pair=(a:FactionSide,b:FactionSide)=>[a,b].sort().join(':');
+const initialRelation=(f:FactionConfig,a:Party,b:Party):Relation=>f.relations?.find(r=>pair(r.a,r.b)===pair(a.side,b.side))?.relation??(a.team===b.team?'allied':'hostile');
+const int=(v:unknown,a:number,b:number)=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=a&&v<=b;
+export function isFactionConfig(c:StrategyConfig):boolean{
+ const f=c.factions;if(!f)return true;
+ // The multi-party basic combat/economy profile deliberately excludes binary-specific extensions.
+ if(c.opponent||c.development||c.research?.length||c.terrain||c.logistics||c.civic||c.economy||c.scenario||c.management||c.operations||c.tactics||c.flow)return false;
+ if(!object(f)||!Array.isArray(f.parties)||f.parties.length<2||f.parties.length>8||new Set(f.parties.map(p=>p.side)).size!==f.parties.length||!f.parties.some(p=>p.side==='player'))return false;
+ if(!f.parties.every(p=>object(p)&&validFactionSide(p.side)&&typeof p.label==='string'&&p.label.length>0&&p.label.length<=48&&typeof p.team==='string'&&/^[a-zA-Z0-9_-]{1,24}$/.test(p.team)&&typeof p.color==='string'&&/^#[a-fA-F0-9]{6}$/.test(p.color)&&
+  (p.side==='player'?p.profile===undefined&&p.accepts===undefined:!!p.profile&&!p.profile.local&&!p.profile.research_priority?.length&&!p.profile.trade_offers?.length&&c.starting_buildings.some(b=>b.side===p.side)&&isOpponentConfig({...c,opponent:p.profile,starting_buildings:c.starting_buildings.map(b=>b.side===p.side?{...b,side:'enemy'}:b)}))&&
+  (p.accepts===undefined||Array.isArray(p.accepts)&&p.accepts.length<=3&&new Set(p.accepts).size===p.accepts.length&&p.accepts.every(relation))))return false;
+ if(![...c.starting_buildings,...c.starting_units].every(e=>f.parties.some(p=>p.side===e.side)))return false;
+ if(f.vision!==undefined&&(!object(f.vision)||!int(f.vision.unit_range,1,16)||!int(f.vision.building_range,1,16)||typeof f.vision.share_team!=='boolean'))return false;
+ if(f.relations!==undefined&&(!Array.isArray(f.relations)||f.relations.length>28||!f.relations.every(r=>object(r)&&r.a!==r.b&&relation(r.relation)&&f.parties.some(p=>p.side===r.a)&&f.parties.some(p=>p.side===r.b))||new Set(f.relations.map(r=>pair(r.a,r.b))).size!==f.relations.length))return false;
+ return c.sandbox===true||c.goal.kind!=='defeat'||f.parties.some(p=>p.side!=='player'&&(f.relations?.find(r=>pair(r.a,r.b)===pair(p.side,'player'))?.relation??(p.team===f.parties.find(q=>q.side==='player')!.team?'allied':'hostile'))==='hostile');
+}
+export function initialFactions(c:StrategyConfig):FactionState{
+ const f=c.factions!,bots:FactionState['bots']={},relations:Record<string,Relation>={};
+ for(const [i,p] of f.parties.entries()){if(p.profile){const init=initialOpponent({...c,opponent:p.profile});bots[p.side]={resources:init.enemyResources,brain:{...init.opponent,nextThink:init.opponent.nextThink+i}};}for(const q of f.parties.slice(i+1)){relations[pair(p.side,q.side)]=initialRelation(f,p,q);}}
+ return {bots,relations};
+}
+export function factionDefeat(c:StrategyConfig,s:StrategyState):boolean{const f=c.factions!,player=f.parties.find(p=>p.side==='player')!;const goals=new Set(f.parties.filter(p=>initialRelation(f,player,p)==='hostile'&&p.side!=='player').map(p=>p.side));return ![...s.structures,...s.troops].some(e=>goals.has(e.side));}
+export function partyRelation(s:StrategyState,a:FactionSide,b:FactionSide):Relation{return a===b?'allied':s.factions?.relations[pair(a,b)]??'hostile';}
+export function factionVision(c:StrategyConfig,s:StrategyState,side:FactionSide,e:{x:number;y:number;side?:FactionSide}):boolean{
+ const v=c.factions?.vision;if(!v||e.side===side)return true;
+ return [...s.structures,...s.troops].some(a=>(a.side===side||v.share_team&&partyRelation(s,side,a.side)==='allied')&&Math.abs(a.x-e.x)+Math.abs(a.y-e.y)<=('ready' in a?v.building_range:v.unit_range));
+}
+export function factionCells(c:StrategyConfig,s:StrategyState,side:FactionSide):Set<number>{const v=c.factions?.vision;const cells=new Set<number>();if(!v)return new Set(Array.from({length:c.columns*c.rows},(_,i)=>i));for(const a of [...s.structures,...s.troops])if(a.side===side||v.share_team&&partyRelation(s,side,a.side)==='allied'){const r='ready' in a?v.building_range:v.unit_range;for(let y=Math.max(0,a.y-r);y<=Math.min(c.rows-1,a.y+r);y++)for(let x=Math.max(0,a.x-r);x<=Math.min(c.columns-1,a.x+r);x++)if(Math.abs(a.x-x)+Math.abs(a.y-y)<=r)cells.add(y*c.columns+x);}return cells;}
+export function readFactions(v:unknown,c?:StrategyConfig):v is FactionState{
+ if(!object(v)||Object.keys(v).some(k=>!['bots','relations'].includes(k))||!object(v['bots'])||!object(v['relations']))return false;
+ const sides=['player',...Object.keys(v['bots'])];
+ if(sides.length<2||sides.length>8||sides.slice(1).some(k=>!validFactionSide(k)||k==='player')||c&&(!c.factions||sides.length!==c.factions.parties.length||!c.factions.parties.every(p=>sides.includes(p.side))))return false;
+ if(!Object.entries(v['bots']).every(([key,b])=>object(b)&&Object.keys(b).length===2&&readOpponent(b['brain'],b['resources'],c?{...c,opponent:c.factions!.parties.find(p=>p.side===key)!.profile}:undefined)))return false;
+ return Object.keys(v['relations']).length===sides.length*(sides.length-1)/2&&sides.every((a,i)=>sides.slice(i+1).every(b=>relation((v['relations'] as Record<string,unknown>)[pair(a as FactionSide,b as FactionSide)])));
+}
+export function validPact(v:unknown):v is PactCommand{return object(v)&&v['kind']==='faction_pact'&&validFactionSide(v['target'])&&v['target']!=='player'&&relation(v['relation'])&&Object.keys(v).every(k=>['kind','seq','tick','target','relation'].includes(k));}
+export function pact(c:StrategyConfig,s:StrategyState,cmd:PactCommand):Decision{
+ const p=c.factions?.parties.find(p=>p.side===cmd.target);if(!s.factions||!p?.accepts?.includes(cmd.relation))return {ok:false,reason:'unavailable'};
+ const bolts=cmd.relation==='hostile'?s.bolts:s.bolts.filter(b=>{const target=[...s.structures,...s.troops].find(e=>e.id===b.target);return !target||pair(target.side,b.side)!==pair('player',p.side);});
+ return {ok:true,state:{...s,bolts,factions:{...s.factions,relations:{...s.factions.relations,[pair('player',p.side)]:cmd.relation}}}};
+}
+export function advanceFactions(c:StrategyConfig,s:StrategyState,apply:(s:StrategyState,cmd:Command,side:FactionSide)=>Decision):StrategyState{
+ for(const p of c.factions!.parties){const runtime=s.factions?.bots[p.side];if(!runtime||!p.profile)continue;
+ // Planner gets its own ledger/brain; entities retain real party IDs. Commands execute in the true shared world.
+ const cfg={...c,opponent:p.profile},view={...s,opponent:runtime.brain,enemyResources:runtime.resources};
+ const next=advanceOpponent(cfg,view,(state,cmd)=>apply(state,cmd,p.side),p.side);
+ const {opponent,enemyResources,...base}=next;
+ s={...base,factions:{...base.factions!,bots:{...base.factions!.bots,[p.side]:{brain:opponent!,resources:enemyResources!}}}};
+ }
+ return s;
+}
+export function partyResource(s:StrategyState,side:FactionSide):Balances{return side==='player'?s.resources:s.factions?.bots[side]?.resources??s.enemyResources??{};}
+export function putPartyResource(s:StrategyState,side:FactionSide,resources:Balances):void{if(side==='player')s.resources=resources;else if(s.factions){const r=s.factions.bots[side];if(r)s.factions={...s.factions,bots:{...s.factions.bots,[side]:{...r,resources}}};}else s.enemyResources=resources;}
