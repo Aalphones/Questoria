@@ -1,3 +1,4 @@
+import { InputModeService } from '../../../services/input-mode.service';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -147,7 +148,8 @@ export class Platformer {
     return this.skills().hasUmbrella ? `${help} In der Luft gehalten gleitest du.` : help;
   });
 
-  protected readonly hasPads = signal(matchMedia('(any-pointer: coarse)').matches);
+  protected readonly inputMode = inject(InputModeService);
+  protected readonly hasPads = computed(() => this.inputMode.showTouchControls());
   protected readonly assistedRun = signal<AssistedRun>(CLASSIC_RUN);
   protected readonly assistAvailable = computed(() => this.game() !== null);
   /** Ohne Bilder geht es sofort los, dann blitzte der Hinweis nur auf. */
@@ -296,11 +298,6 @@ export class Platformer {
     this.returnFocus();
   }
 
-  /** Auch mit der Maus lässt es sich über die Tasten auf dem Bildschirm spielen. */
-  protected showPads(): void {
-    this.hasPads.set(true);
-  }
-
   /** Nach dem Tippen auf den Hinweis soll die Leertaste wieder springen. */
   protected returnFocus(): void {
     this.host.nativeElement.focus({ preventScroll: true });
@@ -381,8 +378,10 @@ export class Platformer {
         finished: () => this.finish(),
         pauseRequested: () => this.pause.isOpen.set(true),
         sounded: (event: SoundEvent) => this.sound.play(event),
-        touchDetected: () => this.hasPads.set(true),
-        keyboardDetected: () => { if(!matchMedia('(any-pointer: coarse)').matches) this.hasPads.set(false); },
+        touchDetected: () => undefined,
+        keyboardDetected: () => undefined,
+        gamepad: () => this.inputMode.gamepad(),
+        gamepadActive: () => this.inputMode.mode() === 'gamepad',
         positionChanged: (column: number) => this.column.set(column),
         assistChanged: (state: AssistedRun) => this.assistedRun.set(state),
       },

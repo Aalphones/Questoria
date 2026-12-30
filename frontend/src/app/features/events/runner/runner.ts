@@ -1,3 +1,4 @@
+import { InputModeService, pulseHaptic } from '../../../services/input-mode.service';
 import { activeModule } from './runner.rules';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, NgZone, signal, untracked, viewChild } from '@angular/core';
 import type { DataObject } from '../../../models/dynamic-data.types';
@@ -20,6 +21,7 @@ import { RunnerRenderer } from './runner-render';
 })
 export class Runner {
   private readonly content = inject(ContentService);
+  protected readonly inputMode = inject(InputModeService);
   private readonly zone = inject(NgZone);
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly motion = new RunnerMotion();
@@ -98,6 +100,7 @@ export class Runner {
     // Touch commands are immediate. Preserve focus by not cancelling mouse presses.
     if(event.pointerType==='touch')event.preventDefault();
     this.move(command);
+    if(event.pointerType!=='mouse')pulseHaptic();
   }
   protected activateControl(event:MouseEvent,command:Command):void{
     // Keyboard/assistive clicks have no pointer press; pointer clicks must not double-fire.
@@ -116,6 +119,7 @@ export class Runner {
     if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;
     pointer.used=true;
     this.move(Math.abs(dx)>=Math.abs(dy)?(dx>0?'right':'left'):(dy<0?'up':'down'));
+    if(event.pointerType!=='mouse')pulseHaptic();
   }
   protected pointerUp(event: PointerEvent): void {
     const pointer=this.pointers.get(event.pointerId);
@@ -146,15 +150,15 @@ export class Runner {
     if (state) this.saved.set({ ...state });
   }
   private controller(): void {
-    let pad:Gamepad|undefined;
-    try{pad=Array.from(navigator.getGamepads?.()??[]).find((p):p is Gamepad=>!!p&&p.connected)}catch{return}
+    const pad=this.inputMode.gamepad();
     if (!pad) { this.previousGamepad = []; return; }
     const pressed = (i: number): boolean => pad.buttons[i]?.pressed ?? false;
     const values = [(pad.axes[0] ?? 0) < -0.5 || pressed(14), (pad.axes[0] ?? 0) > 0.5 || pressed(15),
       (pad.axes[1] ?? 0) < -0.5 || pressed(12), (pad.axes[1] ?? 0) > 0.5 || pressed(13), pressed(0), pressed(1), pressed(9)];
     const commands: Command[] = ['left','right','up','down','action','boost'];
     values.forEach((value,i) => {
-      if (value && !this.previousGamepad[i]) {
+      if (value && !this.previousGamepad[i] && this.inputMode.mode()==='gamepad') {
+        pulseHaptic(12,pad);
         if(this.active()){
           if(i===6)this.zone.run(()=>this.freeze());else this.move(commands[i]);
         }else if((i===4||i===6)&&!this.stagePause.isOpen())this.zone.run(()=>{

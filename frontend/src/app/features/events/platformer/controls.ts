@@ -1,3 +1,4 @@
+import { pulseHaptic } from '../../../services/haptics';
 import { Direction, PlatformerInput } from './physics';
 
 type Action = 'left' | 'right' | 'jump';
@@ -54,6 +55,8 @@ export class PlatformerControls {
   private readonly pointers = new Map<number, HTMLElement>();
   private surfaces: ControlSurfaces | null = null;
   private assisted: AssistedRun = CLASSIC_RUN;
+  private padReady = false;
+  private padHeld: readonly boolean[] = [];
   private stagePointer: {id:number; x:number; y:number; time:number; height:number; jumped:boolean} | null = null;
 
   constructor(private readonly handlers: ControlHandlers) {}
@@ -92,6 +95,7 @@ export class PlatformerControls {
           // Window-Pointerup bleibt in diesem Fall der sichere Rückweg.
           try { surface.setPointerCapture(event.pointerId); } catch { /* release via window */ }
           this.press(pointerSource(event), actionAt(event));
+          if (event.pointerType !== 'mouse') pulseHaptic();
         },
         options,
       );
@@ -138,7 +142,46 @@ export class PlatformerControls {
     return { run: this.assisted.enabled ? this.assisted.direction : runDirection(actions), isJumpHeld };
   }
 
+  /** Standard controller: stick/D-pad, A jump, down stops assisted run, Start pauses. */
+  updateGamepad(pad: Gamepad | null, active = true): void {
+    const names = ['left', 'right', 'jump', 'stop', 'pause'] as const;
+    if (!pad) {
+      if (this.padHeld.some(Boolean)) this.stopAssistedRun();
+      this.padHeld = [];
+      this.padReady = false;
+      for (const name of names) if (this.held.has('pad-' + name)) this.release('pad-' + name);
+      return;
+    }
+    const pressed = (i: number): boolean => pad.buttons[i]?.pressed ?? false;
+    const axis = pad.axes[0] ?? 0;
+    const keys = [axis < -0.5 || pressed(14), axis > 0.5 || pressed(15), pressed(0),
+      (pad.axes[1] ?? 0) > 0.5 || pressed(13), pressed(9)];
+    if (!active) {
+      for (const name of names) if (this.held.has('pad-' + name)) this.release('pad-' + name);
+      this.padReady = !keys.some(Boolean);
+      return;
+    }
+    if (!this.padReady) {
+      // A held button after a pause or mode switch must not launch a new jump.
+      this.padReady = !keys.some(Boolean);
+      return;
+    }
+    const previous = this.padHeld;
+    this.padHeld = keys;
+    for (let i = 0; i < names.length; i++) {
+      const source = 'pad-' + names[i];
+      if (!keys[i]) { if (this.held.has(source)) this.release(source); continue; }
+      if (previous[i]) continue;
+      if (i === 4) { this.interrupt(); return; }
+      if (i === 3) { this.stopAssistedRun(); continue; }
+      this.press(source, names[i] as Action);
+      pulseHaptic(12, pad);
+    }
+  }
+
   releaseAll(): void {
+    this.padReady = false;
+    this.padHeld = [];
     this.releaseStage(true);
     const pointers = [...this.pointers];
     this.pointers.clear();

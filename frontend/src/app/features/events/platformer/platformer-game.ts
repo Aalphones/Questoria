@@ -71,6 +71,8 @@ export interface PlatformerHandlers {
   readonly sounded: (event: SoundEvent) => void;
   readonly touchDetected: () => void;
   readonly keyboardDetected: () => void;
+  readonly gamepad?: () => Gamepad | null;
+  readonly gamepadActive?: () => boolean;
   readonly positionChanged?: (column: number) => void;
   readonly assistChanged?: (state: AssistedRun) => void;
 }
@@ -264,6 +266,7 @@ export class PlatformerGame {
 
     this.lastFrameTime = time;
 
+    this.controls.updateGamepad(this.handlers.gamepad?.() ?? null, this.handlers.gamepadActive?.() ?? false);
     const blend = this.clock.advance(frameSeconds, this.runStep);
 
     this.playedSeconds += frameSeconds;

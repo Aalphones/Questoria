@@ -33,3 +33,8 @@ button:active {transform:translateY(2px);box-shadow:none;}button:focus-visible {
   .control-group{gap:.16rem;}
   .actions button{font-size:.73rem;padding:.32rem .15rem;overflow-wrap:anywhere;}
 }
+
+.touch-toggle{position:absolute;inset:auto auto max(.5rem,env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);min-width:44px;min-height:44px;padding:.2rem;z-index:2;background:#16323def;color:#fff4d4;box-shadow:none;}
+.touch-toggle[aria-pressed=true]{background:#f4bd69;color:#17363d;}
+.touch-toggle:active{transform:translate(-50%,2px);}
+@media(max-width:650px){.touch-toggle{inset:auto max(.35rem,env(safe-area-inset-right)) max(7.5rem,calc(env(safe-area-inset-bottom) + 7rem)) auto;transform:none;}.touch-toggle:active{transform:translateY(2px);}}

@@ -1,4 +1,4 @@
-<canvas #canvas class="platformer__canvas" aria-hidden="true" (pointerdown)="showPads()"></canvas>
+<canvas #canvas class="platformer__canvas" aria-hidden="true"></canvas>
 
 <p class="visually-hidden" role="status">{{ announcement() }}</p>
 
@@ -12,6 +12,9 @@
     />
   }
   <div class="platformer__stock">
+    <button type="button" class="platformer__auto-toggle" [class.on]="inputMode.touchOverride()"
+      [attr.aria-pressed]="inputMode.touchOverride()" aria-label="Bildschirmtasten immer anzeigen"
+      title="Bildschirmtasten immer anzeigen" (click)="inputMode.toggleTouchControls(); returnFocus()">⌨</button>
     <qst-stock-bar #stockBar [items]="stock()" />
     @if (assistAvailable()) {
       <button type="button" class="platformer__auto-toggle" [class.on]="assistedRun().enabled"
@@ -59,7 +62,7 @@
   <span class="platformer__key platformer__key--left"><qst-icon name="previous" /></span>
   <span class="platformer__key platformer__key--right"><qst-icon name="next" /></span>
 </div>
-@if (assistedRun().enabled) {
+@if (assistedRun().enabled && hasPads()) {
   <div class="platformer__assist-pad" role="group" aria-label="Auto-Lauf Steuerung">
     <button type="button" class="platformer__assist-key"
       [attr.aria-label]="assistedRun().lastDirection === 1 ? 'Umkehren und nach links laufen' : 'Umkehren und nach rechts laufen'"
@@ -78,7 +81,7 @@
 <div
   #jumpPad
   class="platformer__jump-pad"
-  [class.platformer__jump-pad--visible]="hasPads() || assistedRun().enabled"
+  [class.platformer__jump-pad--visible]="hasPads()"
   aria-hidden="true"
 >
   <span class="platformer__key platformer__key--jump">

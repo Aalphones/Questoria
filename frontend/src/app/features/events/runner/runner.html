@@ -22,7 +22,9 @@
     }
     @if(feedback()){<output class="feedback" aria-live="polite">{{feedback()}}</output>}
     @if(player.result==='running'&&active()){
-      <div class="controls">
+      <button type="button" class="touch-toggle" title="Bildschirmtasten immer anzeigen" aria-label="Bildschirmtasten immer anzeigen"
+        [attr.aria-pressed]="inputMode.touchOverride()" (click)="inputMode.toggleTouchControls()">⌨</button>
+      @if(inputMode.showTouchControls()) {<div class="controls">
         <div class="control-group"><button type="button" class="arrow" (pointerdown)="pressControl($event,'left')" (click)="activateControl($event,'left')" aria-label="Spur links">←</button><button type="button" class="arrow" (pointerdown)="pressControl($event,'right')" (click)="activateControl($event,'right')" aria-label="Spur rechts">→</button></div>
         @if(config().profile!=='troop'){
           <div class="control-group actions">
@@ -31,7 +33,7 @@
             @if(config().profile==='flight'){<button type="button" (pointerdown)="pressControl($event,'action')" (click)="activateControl($event,'action')">Impuls</button><button type="button" (pointerdown)="pressControl($event,'boost')" (click)="activateControl($event,'boost')">Boost</button>}
           </div>
         }
-      </div>
+      </div>}
     }@else{
       <div class="overlay">
         @if(player.result==='running'){

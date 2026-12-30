@@ -1,3 +1,4 @@
+import { pulseHaptic } from '../../../services/haptics';
 import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -526,6 +527,7 @@ export class PokemonCatch implements OnInit {
       this.quality.set(hit);
       this.narration.stop();
       this.sound.play('collect');
+      pulseHaptic(22);
       this.throwState.set('gefangen');
 
       return;

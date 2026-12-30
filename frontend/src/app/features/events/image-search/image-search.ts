@@ -1,3 +1,4 @@
+import { pulseHaptic } from '../../../services/haptics';
 import { bindGamepadFocus } from '../scene-media/gamepad-focus';
 import {
   ChangeDetectionStrategy,
@@ -408,6 +409,7 @@ export class ImageSearch {
     if(!this.foundIndexes().includes(index) && target.required !== false) this.markFound(index);
     const count=(this.activations()[index]??0)+1;
     this.activations.update(a=>({...a,[index]:count}));
+    pulseHaptic();
     this.pulse.set({index,count});
     if (!this.activated().includes(index)) this.activated.update(items=>[...items,index]);
     this.info.set(target.description ?? target.label);

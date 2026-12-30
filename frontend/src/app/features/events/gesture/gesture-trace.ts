@@ -1,3 +1,4 @@
+import { pulseHaptic } from '../../../services/haptics';
 import { ChangeDetectionStrategy, Component, DestroyRef, NgZone, computed, inject, input, output, signal } from '@angular/core';
 import { GesturePoint, GestureSpell } from '../../../models/gesture.types';
 import { matchesGesture } from './path-match';
@@ -124,6 +125,7 @@ export class GestureTrace {
     this.endTracking();
     this.isDone.set(true);
     this.attempted.emit(true);
+    pulseHaptic(18);
     const strokes = this.completed();
     // Bei Hilfe wird nur der fehlende Pfad ergänzt, eigene gültige Striche bleiben erhalten.
     this.casted.emit([...strokes, ...this.paths().slice(strokes.length)]);
