@@ -12,6 +12,6 @@ const invalid=structuredClone(interaction);invalid.scenes[0].layers[0].motion_id
 assert(!isRewardConfig({...reward,motion_id:'javascript:alert()'}));
 assert.notEqual(sampleMotion(resolveMotion(interaction.scenes[0].layers[1].motion_id),700).y,0);
 const recipe=resolveMotion(reward.motion_id);assert.notEqual(sampleMotion(recipe,400).rotation,0);
-assert.deepEqual(sampleMotion(recipe,400,true),{x:0,y:0,rotation:0,scale:1,opacity:1,brightness:1});
-assert.deepEqual(sampleMotion(recipe,10000),{x:0,y:0,rotation:0,scale:1,opacity:1,brightness:1});
+assert.deepEqual(sampleMotion(recipe,400,true),{x:0,y:0,rotation:0,tiltX:0,tiltY:0,scale:1,opacity:1,brightness:1,foilX:48,foilY:40});
+assert.deepEqual(sampleMotion(recipe,10000),{x:0,y:0,rotation:0,tiltX:0,tiltY:0,scale:1,opacity:1,brightness:1,foilX:48,foilY:40});
 console.log('PASS: shared motion recipe examples, actual guard checks, reduced motion and finite recipe completion.');
