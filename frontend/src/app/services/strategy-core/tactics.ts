@@ -138,7 +138,7 @@ export function advanceTacticalOrder(c:StrategyConfig,s:StrategyState,u:Troop):{
   if(retreating&&same(u,previous.anchor)&&safeTiles(c,s,u).some(p=>same(p,u))){setDestination(c,u,u);saveOrder(s,u,{kind:'hold',anchor:point(u),nextPlan:s.tick,status:'holding'});return {controlled:true,retreating:false};}
   if(target&&terrainDistance(c,u,target)<=cfg.escort_radius){setDestination(c,u,u);if(previous.status!=='holding')saveOrder(s,u,{...previous,status:'holding',nextPlan:s.tick+cfg.replan_ticks});return {controlled:true,retreating:false};}
   if(previous.nextPlan>s.tick)return {controlled:true,retreating};
-  let p:NavCell|null=null;
+  let p:NavCell|null;
   if(retreating)p=safeGoal(c,s,u);
   else if(target)p=followGoal(c,s,u,target);
   else{
