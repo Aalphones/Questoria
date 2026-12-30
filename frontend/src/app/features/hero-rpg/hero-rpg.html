@@ -10,6 +10,11 @@
   <nav class="tabs" aria-label="Heldenmenü">
    @for(tab of tabs;track tab.id){<button [class.current]="selected()===tab.id" [attr.aria-pressed]="selected()===tab.id" (click)="select(tab.id)">{{tab.name}}</button>}
   </nav>
+  <div class="rpg-summary">
+   <div><small>Kampagne</small><progress [max]="total()||1" [value]="cleared()" aria-label="Kampagnenfortschritt"></progress><b>{{cleared()}} / {{total()}} Missionen</b></div>
+   <div><small>Sammlung</small><progress [max]="c.heroes.length" [value]="ownedCount()" aria-label="Gesammelte Helden"></progress><b>{{ownedCount()}} / {{c.heroes.length}} Helden</b></div>
+   <div><small>Dein Trupp</small><b>{{teamAttack()}} Angriff · {{teamHealth()}} LP</b></div>
+  </div>
   @if (!ready()) {<p class="notice">Der Spielstand ist noch nicht an diese Weltversion gebunden. Speichern ist deshalb nicht möglich.</p>}
   @if (activeRun() && selected()!=='campaign') {<p class="notice">Eine Mission läuft noch. Wenn du das Team veränderst, startet eine begonnene Heldenbegegnung beim Fortsetzen neu.</p>}
   @if (selected()==='campaign') {
@@ -19,6 +24,7 @@
     @if (activeRun(); as run) {
      <a class="resume action" [routerLink]="['/theme',themeId(),'episode',run.episodeId]">Begonnene Mission fortsetzen →</a>
     }
+    @if (!activeRun() && nextMission();as mission){<a class="next-mission action" [routerLink]="['/theme',themeId(),'episode',mission.id]"><span><small>Nächste Begegnung</small><b>{{mission.name}}</b></span> ▶</a>}
     <div class="chapters">
     @for(chapter of campaign();track chapter.id) {
      <article class="chapter" [class.locked]="chapter.state==='locked'">
@@ -72,10 +78,11 @@
          <button [disabled]="!ready()||busy()||rankFunds(h)<h.rank_cost" (click)="upgrade(h)">Rang erhöhen ({{h.rank_cost}} {{label(h.rank_item_id?'items':'resources',h.rank_item_id??h.rank_resource_id)}})</button>
         }
        } @else if (h.recruit_cost){
+        <progress class="fragment-progress" [max]="h.recruit_cost" [value]="amount('items',h.fragment_item_id)" aria-label="Fortschritt zur Rekrutierung"></progress>
         <button [disabled]="!ready()||busy()||amount('items',h.fragment_item_id)<h.recruit_cost" (click)="recruit(h)">Rekrutieren {{amount('items',h.fragment_item_id)}} / {{h.recruit_cost}} {{label('items',h.fragment_item_id)}}</button>
        } @else {<p>Noch gesperrt</p>}
        <small>{{h.tags?.join(' · ')}}</small>
-       <ul class="abilities">@for(a of h.abilities;track a.id){<li>{{a.label}} · {{a.cooldown}} Züge Abklingzeit</li>}</ul>
+       <ul class="abilities">@for(a of h.abilities;track a.id){<li><b>{{a.label}}</b><small>{{description(a)}} · {{a.cooldown}} Züge Abklingzeit</small></li>}</ul>
       </article>
     }
     </div>

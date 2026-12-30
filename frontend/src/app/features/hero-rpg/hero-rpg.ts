@@ -8,7 +8,7 @@ import { SavegameService } from '../../services/savegame.service';
 import { WorldActions } from '../../services/world-actions';
 import { ContentError } from '../../ui/content-error/content-error';
 import { BoardNavigation } from '../events/assembly/board-navigation';
-import { Gear, Hero, heroStats, prepare, Purchase } from '../events/squad-battle/squad.rules';
+import { Ability, abilityDescription, Gear, Hero, heroStats, prepare, Purchase } from '../events/squad-battle/squad.rules';
 import { rpgCampaign } from './hero-rpg.rules';
 import { isHeroRpgConfig } from './hero-rpg.types';
 
@@ -69,7 +69,9 @@ export class HeroRpg {
   protected readonly heroList=computed(()=>this.config()?.heroes.filter(h=>
     (this.heroFilter()==='all'||(this.heroFilter()==='owned'?this.level(h)>0:this.level(h)===0))&&
     (this.roleFilter()==='all'||this.roleFilter()===h.role))??[]);
+  protected readonly ownedCount=computed(()=>this.config()?.heroes.filter(h=>this.level(h)>0).length??0);
   protected readonly teamAttack=computed(()=>this.team().reduce((sum,h)=>sum+this.stats(h).attack,0));
+  protected readonly nextMission=computed(()=>this.campaign().flatMap(c=>c.missions).find(m=>m.state==='current'&&!m.requirement));
   protected readonly teamHealth=computed(()=>this.team().reduce((sum,h)=>sum+this.stats(h).hp,0));
   protected encounter(id:string){
     const w=this.world(),mission=w?.economy?.mission[id];
@@ -92,6 +94,7 @@ export class HeroRpg {
   }
   protected select(tab:Tab){this.selected.set(tab);this.notice.set('');}
   protected picture(id?:string){const w=this.world();return w&&id?this.content.assetUrl(w,id):null;}
+  protected description(a:Ability){return abilityDescription(a);}
   protected role(h:Hero){return ({tank:'Schutz',attacker:'Angriff',healer:'Heilung',support:'Unterstützung',controller:'Störung'})[h.role];}
   protected level(h:Hero){return this.owned()?.roster.levels[h.id]??0;}
   protected rank(h:Hero){return this.owned()?.roster.ranks?.[h.id]??1;}

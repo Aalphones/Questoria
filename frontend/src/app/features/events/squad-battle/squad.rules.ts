@@ -1,8 +1,21 @@
 export type Role = 'tank'|'attacker'|'healer'|'support'|'controller';
-export type Effect = 'damage'|'heal'|'shield'|'poison'|'weakness';
+export type Effect = 'damage'|'heal'|'shield'|'poison'|'weakness'|'cleanse'|'drain'|'taunt'|'expose'|'regenerate';
 export interface Ability {
   id:string; label:string; effect:Effect; target:'enemy'|'ally'|'self'|'all_enemies'|'all_allies';
-  power:number; cooldown:number; duration?:number; requires_tag?:string; bonus_below_half?:number;
+  power:number; cooldown:number; duration?:number; requires_tag?:string; bonus_below_half?:number; ignore_front?:boolean;
+}
+export function abilityDescription(a:Ability):string {
+ const duration=a.duration??2;
+ const effect:Record<Effect,string>={
+  damage:a.power+' % Angriffskraft',heal:a.power+' % Angriffskraft als Heilung',shield:a.power+' Schildpunkte',
+  poison:duration+' Züge Gift (8 % maximale LP je eigenem Zug)',
+  weakness:duration+' Züge 30 % weniger Angriffsschaden',cleanse:'Entfernt Gift, Schwäche und Entblößung',
+  drain:a.power+' % Angriffskraft; heilt um die Hälfte des LP-Schadens',
+  taunt:duration+' Züge erzwingt gegnerische Einzelangriffe auf dieses Ziel',
+  expose:duration+' Züge 30 % mehr erlittener Angriffsschaden',
+  regenerate:duration+' Züge 8 % maximale LP Heilung je eigenem Zug',
+ };
+ return effect[a.effect]+(a.ignore_front?' · umgeht Vorderreihe':'')+(a.requires_tag?' · benötigt Team-Tag '+a.requires_tag:'')+(a.bonus_below_half?' · unter halben LP +'+a.bonus_below_half+' % Stärke':'');
 }
 export interface Gear { slot:string; item_id:string; label:string; hp?:number; attack?:number; speed?:number; shield?:number; }
 export interface Hero {
@@ -14,14 +27,18 @@ export interface Hero {
 }
 export interface SquadConfig {
   title:string; roster_id:string; team_size:number; heroes:Hero[]; waves:Hero[][];
-  reinforcements?:number; synergy?:{tag:string; count:number; shield:number};
+  background?:string; reinforcements?:number; synergy?:{tag:string; count:number; shield:number};
 }
 export interface Roster { levels:Record<string,number>; team:string[]; revision:number; ranks?:Record<string,number>; equipment?:Record<string,Record<string,string>>; }
 export interface RosterWrite { expectedRevision:number; team:string[]; purchases:Purchase[]; session:string }
 export type Purchase = { hero:string; kind:'recruit'|'train'|'rank' } | { hero:string; kind:'equip'; slot:string; item:string } | { hero:string; kind:'unequip'; slot:string };
 export interface Preparation { roster:Roster; resources:Record<string,number>; items:Record<string,number> }
-export interface Unit { rank:number; gear:string[]; key:string; hero:Hero; hp:number; max:number; shield:number; poison:number; weakness:number; cooldowns:Record<string,number>; front:boolean; side:'hero'|'enemy'; }
-export interface Battle { units:Unit[]; wave:number; round:number; cursor:number; order:string[]; status:'playing'|'won'|'lost'; log:string; }
+export interface Unit { rank:number; gear:string[]; key:string; hero:Hero; hp:number; max:number; shield:number; poison:number; weakness:number; taunt:number; expose:number; regeneration:number; cooldowns:Record<string,number>; front:boolean; side:'hero'|'enemy'; }
+export interface CombatImpact {
+ key:string; health:number; shield:number; status?:string;
+}
+export interface CombatAction { actor:string; name:string; effect:Effect; impacts:CombatImpact[]; }
+export interface Battle { units:Unit[]; wave:number; round:number; cursor:number; order:string[]; status:'playing'|'won'|'lost'; log:string; action?:CombatAction; }
 export interface Move { ability:string; target:string }
 export const validId=(x:unknown):x is string=>typeof x==='string' && /^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/.test(x) && !['__proto__','constructor','prototype'].includes(x);
 // Vom Server erzeugte Katalog-IDs können mit einer Ziffer beginnen.
@@ -39,7 +56,7 @@ export function isRoster(x:unknown):x is Roster {
 }
 export function isSquadConfig(x:unknown):x is SquadConfig {
  const c=x as SquadConfig;
- const ability=(a:Ability)=>!!a&&validId(a.id)&&label(a.label)&&['damage','heal','shield','poison','weakness'].includes(a.effect)&&['enemy','ally','self','all_enemies','all_allies'].includes(a.target)&&int(a.power,1,100)&&int(a.cooldown,0,9)&&(a.duration===undefined||int(a.duration,1,6))&&(a.requires_tag===undefined||validId(a.requires_tag))&&(a.bonus_below_half===undefined||int(a.bonus_below_half,1,100));
+ const ability=(a:Ability)=>!!a&&validId(a.id)&&label(a.label)&&['damage','heal','shield','poison','weakness','cleanse','drain','taunt','expose','regenerate'].includes(a.effect)&&['enemy','ally','self','all_enemies','all_allies'].includes(a.target)&&int(a.power,1,100)&&int(a.cooldown,0,9)&&(a.duration===undefined||int(a.duration,1,6))&&(a.requires_tag===undefined||validId(a.requires_tag))&&(a.bonus_below_half===undefined||int(a.bonus_below_half,1,100))&&(a.ignore_front===undefined||typeof a.ignore_front==='boolean');
  const gear=(g:Gear)=>!!g&&validId(g.slot)&&catalogId(g.item_id)&&label(g.label)&&(g.hp===undefined||int(g.hp,0,500))&&(g.attack===undefined||int(g.attack,0,100))&&(g.speed===undefined||int(g.speed,0,25))&&(g.shield===undefined||int(g.shield,0,100))&&!!((g.hp??0)+(g.attack??0)+(g.speed??0)+(g.shield??0));
  const hero=(h:Hero)=>!!h&&validId(h.id)&&label(h.name)&&['tank','attacker','healer','support','controller'].includes(h.role)&&int(h.hp,1,2000)&&int(h.attack,1,200)&&int(h.speed,1,100)&&Array.isArray(h.abilities)&&h.abilities.length>=1&&h.abilities.length<=4&&h.abilities.every(ability)&&unique(h.abilities.map(a=>a.id))&&h.abilities.some(a=>a.cooldown===0&&!a.requires_tag&&a.effect==='damage'&&a.target==='enemy')&&(!h.tags||(Array.isArray(h.tags)&&h.tags.length<=10&&h.tags.every(validId)))&&(h.max_level===undefined||int(h.max_level,1,60))&&(h.recruit_cost===undefined||(int(h.recruit_cost,1,10000)&&catalogId(h.fragment_item_id)))&&(h.train_cost===undefined||(int(h.train_cost,1,10000)&&catalogId(h.train_resource_id)))
  &&(h.max_rank===undefined?h.rank_cost===undefined&&h.rank_item_id===undefined&&h.rank_resource_id===undefined:int(h.max_rank,2,5)&&int(h.rank_cost,1,10000)&&((catalogId(h.rank_item_id)&&h.rank_resource_id===undefined)||(catalogId(h.rank_resource_id)&&h.rank_item_id===undefined)))
@@ -92,7 +109,7 @@ export function heroStats(h:Hero,level:number,rank:number,slots:Record<string,st
 }
 function unit(h:Hero,level:number,side:Unit['side'],i:number,rank=1,slots:Record<string,string>={}):Unit {
  const stats=heroStats(h,level,rank,slots), max=stats.hp;
- return {rank,gear:stats.gear,key:side+'_'+h.id,hero:{...h,attack:stats.attack,speed:stats.speed},hp:max,max,shield:stats.shield,poison:0,weakness:0,cooldowns:{},front:i<2,side};
+ return {rank,gear:stats.gear,key:side+'_'+h.id,hero:{...h,attack:stats.attack,speed:stats.speed},hp:max,max,shield:stats.shield,poison:0,weakness:0,taunt:0,expose:0,regeneration:0,cooldowns:{},front:i<2,side};
 }
 function order(units:Unit[]){return units.filter(u=>u.hp>0).sort((a,b)=>b.hero.speed-a.hero.speed||(a.key<b.key?-1:a.key>b.key?1:0)).map(u=>u.key);}
 export function startBattle(c:SquadConfig,r:Roster):Battle {
@@ -110,14 +127,42 @@ export function targets(b:Battle,u:Unit,a:Ability):Unit[]{
  if(a.target==='self')return [u];
  if(a.target==='ally'||a.target==='all_allies')return alive.filter(v=>v.side===u.side);
  const enemies=alive.filter(v=>v.side!==u.side);
- return a.target==='all_enemies'?enemies:enemies.some(v=>v.front)?enemies.filter(v=>v.front):enemies;
+ if(a.target==='all_enemies')return enemies;
+ const provokers=enemies.filter(v=>v.taunt>0);
+ if(provokers.length)return provokers;
+ return !a.ignore_front&&enemies.some(v=>v.front)?enemies.filter(v=>v.front):enemies;
+}
+/** Actual target-specific preview, used by the ability UI and deterministic AI.
+ * Legacy actions retain their exact prior calculations; new effects are explicit authored options. */
+export function impactPower(u:Unit,v:Unit,a:Ability):number {
+ const power=Math.round(a.power*(v.hp<v.max/2?1+(a.bonus_below_half??0)/100:1));
+ if(a.effect==='damage'||a.effect==='drain')return Math.max(1,Math.round(u.hero.attack*power/100*(u.weakness ? .7 : 1)*(v.expose?1.3:1)));
+ if(a.effect==='heal')return Math.min(v.max-v.hp,Math.max(1,Math.round(u.hero.attack*power/100)));
+ if(a.effect==='shield')return Math.min(Math.max(0,v.max-v.shield),power);
+ return a.duration??2;
 }
 export function autoMove(b:Battle):Move|null {
  const u=actor(b);if(!u)return null;
- const abilities=u.hero.abilities.filter(a=>available(b,u,a));
- const heal=abilities.find(a=>a.effect==='heal'&&targets(b,u,a).some(v=>v.hp<v.max/2));
- const a=heal??abilities.find(a=>a.cooldown>0&&a.effect!=='heal')??abilities.find(a=>a.effect==='damage')??abilities[0];
- if(!a)return null;const t=targets(b,u,a).sort((x,y)=>x.hp/x.max-y.hp/y.max)[0];return t?{ability:a.id,target:t.key}:null;
+ const score=(a:Ability,v:Unit)=>{
+   const power=impactPower(u,v,a);
+   switch(a.effect){
+    case 'damage':case 'drain':return Math.min(power,v.hp+v.shield)+(power>=v.hp+v.shield?40:0)+(a.effect==='drain'&&u.hp<u.max?8:0);
+    case 'heal':return power*(v.hp<v.max*.35?3:v.hp<v.max*.7?1.7:.6);
+    case 'shield':return power*(v.hp<v.max*.5?1.8:1);
+    case 'cleanse':return (v.poison+v.weakness+v.expose)*14;
+    case 'poison':return v.poison>0?1:Math.ceil(v.max*.08)*power*.8;
+    case 'weakness':return v.weakness>0?1:v.hero.attack*.3*power;
+    case 'expose':return v.expose>0?1:Math.ceil(v.max*.15);
+    case 'regenerate':return v.regeneration>0?1:Math.min(v.max-v.hp,Math.ceil(v.max*.08)*power)*1.3;
+    case 'taunt':return v.taunt>0||v.hp<v.max*.5?0:Math.ceil(v.shield*.6+v.hp*.12);
+   }
+ };
+ const candidates=u.hero.abilities.filter(a=>available(b,u,a)).flatMap(a=>{
+   const ts=targets(b,u,a);
+   return ts.map(t=>({ability:a.id,target:t.key,value:a.target.startsWith('all_')?ts.reduce((n,v)=>n+score(a,v),0):score(a,t)}));
+ });
+ candidates.sort((a,b)=>b.value-a.value||(a.ability<b.ability?-1:a.ability>b.ability?1:0)||(a.target<b.target?-1:a.target>b.target?1:0));
+ return candidates[0]?{ability:candidates[0].ability,target:candidates[0].target}:null;
 }
 export function play(c:SquadConfig,b:Battle,m:Move):Battle|null{
  const active=actor(b),a=active?.hero.abilities.find(v=>v.id===m.ability);
@@ -127,17 +172,29 @@ export function play(c:SquadConfig,b:Battle,m:Move):Battle|null{
  const keys=a.target.startsWith('all_')?selected.map(v=>v.key):[m.target];
  for(const v of units.filter(v=>keys.includes(v.key))){
   const power=Math.round(a.power*(v.hp<v.max/2?1+(a.bonus_below_half??0)/100:1));
-  if(a.effect==='damage'){let damage=Math.max(1,Math.round(u.hero.attack*power/100*(u.weakness ? .7 : 1)));const block=Math.min(v.shield,damage);v.shield-=block;damage-=block;v.hp=Math.max(0,v.hp-damage);}
+  if(a.effect==='damage'||a.effect==='drain'){const before=v.hp;let damage=impactPower(u,v,a);const block=Math.min(v.shield,damage);v.shield-=block;damage-=block;v.hp=Math.max(0,v.hp-damage);if(a.effect==='drain')u.hp=Math.min(u.max,u.hp+Math.floor((before-v.hp)/2));}
   if(a.effect==='heal')v.hp=Math.min(v.max,v.hp+Math.max(1,Math.round(u.hero.attack*power/100)));
   if(a.effect==='shield')v.shield=Math.min(v.max,v.shield+power);
   if(a.effect==='poison')v.poison=Math.max(v.poison,a.duration??2);
   if(a.effect==='weakness')v.weakness=Math.max(v.weakness,a.duration??2);
+  if(a.effect==='cleanse'){v.poison=0;v.weakness=0;v.expose=0;}
+  if(a.effect==='taunt')v.taunt=Math.max(v.taunt,(a.duration??2)+(v.key===u.key?1:0));
+  if(a.effect==='expose')v.expose=Math.max(v.expose,a.duration??2);
+  if(a.effect==='regenerate')v.regeneration=Math.max(v.regeneration,a.duration??2);
  }
  for(const id of Object.keys(u.cooldowns))u.cooldowns[id]=Math.max(0,u.cooldowns[id]-1);
  u.cooldowns[a.id]=a.cooldown;
  if(u.poison){u.hp=Math.max(0,u.hp-Math.max(1,Math.ceil(u.max*.08)));u.poison--;}
  u.weakness=Math.max(0,u.weakness-1);
- const next:Battle={...b,units,log:u.hero.name+': '+a.label+' → '+keys.map(k=>units.find(v=>v.key===k)!.hero.name).join(', ')};
+ if(u.regeneration&&u.hp>0){u.hp=Math.min(u.max,u.hp+Math.ceil(u.max*.08));u.regeneration--;}
+ u.taunt=Math.max(0,u.taunt-1);u.expose=Math.max(0,u.expose-1);
+ const impacts:CombatImpact[]=units.flatMap(v=>{
+   const previous=b.units.find(x=>x.key===v.key)!;
+   const status=v.poison>previous.poison?'Gift':v.weakness>previous.weakness?'Schwäche':v.expose>previous.expose?'Entblößt':v.taunt>previous.taunt?'Schutzruf':v.regeneration>previous.regeneration?'Regeneration':a.effect==='cleanse'&&keys.includes(v.key)?'Gereinigt':undefined;
+   const health=v.hp-previous.hp,shield=v.shield-previous.shield;
+   return health||shield||status?[{key:v.key,health,shield,...(status?{status}:{})}]:[];
+ });
+ const next:Battle={...b,units,action:{actor:u.key,name:a.label,effect:a.effect,impacts},log:u.hero.name+': '+a.label+' → '+keys.map(k=>units.find(v=>v.key===k)!.hero.name).join(', ')};
  if(!units.some(v=>v.hp>0&&v.side==='hero'))return {...next,status:'lost'};
  if(!units.some(v=>v.hp>0&&v.side==='enemy')){
   if(b.wave===c.waves.length-1)return {...next,status:'won'};

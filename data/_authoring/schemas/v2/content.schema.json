@@ -17251,7 +17251,12 @@
             "heal",
             "shield",
             "poison",
-            "weakness"
+            "weakness",
+            "cleanse",
+            "drain",
+            "taunt",
+            "expose",
+            "regenerate"
           ]
         },
         "target": {
@@ -17293,6 +17298,9 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 100
+        },
+        "ignore_front": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -17644,6 +17652,9 @@
             "shield"
           ],
           "additionalProperties": false
+        },
+        "background": {
+          "$ref": "#/$defs/relativeMedia"
         }
       },
       "required": [

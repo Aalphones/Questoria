@@ -10,6 +10,8 @@ import { StagePause } from '../../episode/stage-pause';
 import { BoardNavigation } from '../assembly/board-navigation';
 import { LaneTowerConfig, TowerState, advance, collect, initialState, place, placementProblem, remove, restoreState, schedule, terrain, waveNumber } from './lane-tower.rules';
 
+interface TowerFlash { id:string; lane:number; position:number; label:string; kind:'hit'|'burst'|'guard'|'income'|'attack'; }
+
 @Component({
   selector:'qst-lane-tower',
   templateUrl:'./lane-tower.html',
@@ -33,12 +35,14 @@ export class LaneTower {
   protected readonly paused=signal(false);
   protected readonly slow=signal(false);
   protected readonly notice=signal('');
+  protected readonly flashes=signal<readonly TowerFlash[]>([]);
   protected readonly spawns=computed(()=>schedule(this.config()));
   protected readonly lanes=computed(()=>Array.from({length:this.config().lanes},(_,i)=>i));
   protected readonly depths=computed(()=>Array.from({length:this.config().depth},(_,i)=>i));
   protected readonly wave=computed(()=>this.state()?waveNumber(this.config(),this.state()!):1);
   protected readonly remaining=computed(()=>this.spawns().length-(this.state()?.spawned??0)+(this.state()?.enemies.length??0));
   protected readonly nextWave=computed(()=>this.config().waves.find(w=>w.at>(this.state()?.tick??0)));
+  protected readonly warnedLanes=computed(()=>new Set(this.nextWave()?.groups.map(g=>g.lane)??[]));
   protected readonly secondsToWave=computed(()=>Math.max(0,Math.ceil(((this.nextWave()?.at??0)-(this.state()?.tick??0))/10)));
   protected readonly defenders=computed(()=>this.config().defenders.map((d,i)=>({...d,index:i})));
   protected readonly active=computed(()=>['running','planning'].includes(this.state()?.phase??''));
@@ -56,6 +60,7 @@ export class LaneTower {
       if(elapsed<(this.slow()?200:100))return;
       last=now;
       const next=advance(this.config(),s,this.spawns());
+      this.flashes.set(this.feedback(s,next));
       this.state.set(next);
       if(next.tick%10===0||next.phase!==s.phase)this.saved.set(next);
       if(next.phase!==s.phase)this.sound.play(next.phase==='won'?'gate_right':'gate_wrong');
@@ -72,6 +77,23 @@ export class LaneTower {
   protected ground(lane:number,depth:number){return terrain(this.config(),lane,depth);}
   protected units(lane:number,depth:number){return this.state()?.placed.filter(p=>p.lane===lane&&p.depth===depth)??[];}
   protected laneEnemies(lane:number){return this.state()?.enemies.filter(e=>e.lane===lane)??[];}
+  protected shots(lane:number){return this.state()?.projectiles?.filter(p=>p.lane===lane)??[];}
+  protected laneFlashes(lane:number){return this.flashes().filter(f=>f.lane===lane);}
+  protected canPlace(lane:number,depth:number){const s=this.state(),type=this.selected();return !!s&&type!==null&&!placementProblem(this.config(),s,type,lane,depth);}
+  protected warning(lane:number){return this.warnedLanes().has(lane)&&(this.state()?.phase==='planning'||this.secondsToWave()<=5);}
+  private feedback(old:TowerState,next:TowerState):TowerFlash[]{
+    const c=this.config(),fx:TowerFlash[]=[],tick=next.tick;
+    for(const enemy of old.enemies){const after=next.enemies.find(e=>e.index===enemy.index);const hp=after?.health??0;
+      if(hp<enemy.health && (after||enemy.position>c.enemies[enemy.type].speed+5))fx.push({id:'enemy'+enemy.index+':'+tick,lane:enemy.lane,position:enemy.position,label:hp===0?'Besiegt!':'−'+(enemy.health-hp),kind:'hit'});
+    }
+    for(const p of old.placed){const after=next.placed.find(q=>q.lane===p.lane&&q.depth===p.depth&&q.type===p.type),d=c.defenders[p.type];
+      if(!after&&d.role==='burst'&&p.ready<=next.tick)fx.push({id:'burst'+p.lane+':'+p.depth+':'+tick,lane:p.lane,position:p.depth*100+50,label:'Impuls!',kind:'burst'});
+      else if(after&&after.health<p.health)fx.push({id:'attack'+p.lane+':'+p.depth+':'+tick,lane:p.lane,position:p.depth*100+50,label:'−'+(p.health-after.health),kind:'attack'});
+      if(d.role==='generator'&&after&&after.ready>p.ready)fx.push({id:'supply'+p.lane+':'+p.depth+':'+tick,lane:p.lane,position:p.depth*100+50,label:'+'+d.power,kind:'income'});
+    }
+    old.guards.forEach((v,lane)=>{if(v&&!next.guards[lane])fx.push({id:'guard'+lane+':'+tick,lane,position:40,label:'Letzte Abwehr!',kind:'guard'});});
+    return [...this.flashes().filter(f=>Number(f.id.split(':').at(-1))>=tick-5),...fx].slice(-60);
+  }
   protected visitors(lane:number,depth:number){return this.state()?.enemies.filter(e=>e.lane===lane&&Math.floor((e.position-1)/100)===depth)??[];}
   protected choose(index:number):void{this.selected.set(index);this.shovel.set(false);this.notice.set('Feld auswählen.');}
   protected chooseShovel():void{this.shovel.set(true);this.selected.set(null);this.notice.set('Figur antippen, um sie zu entfernen.');}
@@ -89,7 +111,7 @@ export class LaneTower {
   }
   protected tap(lane:number,depth:number):void{
     const s=this.state(), type=this.selected();
-    if(!s||!this.active())return;
+    if(!s||!this.active()||this.stage.isOpen())return;
     if(this.shovel()){
       const next=remove(this.config(),s,lane,depth);
       this.update(next);this.notice.set(next===s?'Hier steht keine Figur.':'Figur entfernt.');return;
@@ -101,7 +123,7 @@ export class LaneTower {
   }
   protected start():void{const s=this.state();if(s?.phase==='planning'){this.update({...s,phase:'running'});this.notice.set('Die Verteidigung beginnt.');}}
   protected gather():void{const s=this.state();if(s&&this.active()){this.update(collect(s));this.sound.play('collect');}}
-  protected retry():void{this.paused.set(false);this.selected.set(null);this.shovel.set(false);this.notice.set('Plane deine Verteidigung.');this.update(initialState(this.config()));}
+  protected retry():void{this.flashes.set([]);this.paused.set(false);this.selected.set(null);this.shovel.set(false);this.notice.set('Plane deine Verteidigung.');this.update(initialState(this.config()));}
   protected roleText(index:number):string {
     const d=this.config().defenders[index];
     switch(d.role){

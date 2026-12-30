@@ -22,31 +22,38 @@
     @if(s.phase==='won'){<p class="result" role="status">Geschafft! Das Ziel ist sicher.</p><button type="button" (click)="done()">Weiter</button>}
     <div class="board" [style.background-image]="config().background?'url('+url(config().background!)+')':null">
       @for(lane of lanes();track lane){
+        <div class="lane-strip" [class.warning]="warning(lane)" [style.--lane]="lane+1" aria-hidden="true"></div>
         <div class="guard" [class.spent]="!s.guards[lane]" [style.--lane]="lane+1" [attr.aria-label]="'Bahn '+(lane+1)+': '+(s.guards[lane]?'Letzte Abwehr bereit':'Keine letzte Abwehr')">{{s.guards[lane]?'◆':'◇'}}</div>
         @for(depth of depths();track depth){
-          <button type="button" class="tile" [class.water]="ground(lane,depth)==='water'" [class.blocked]="ground(lane,depth)==='blocked'"
+          <button type="button" class="tile" [class.water]="ground(lane,depth)==='water'" [class.blocked]="ground(lane,depth)==='blocked'" [class.placeable]="canPlace(lane,depth)"
             [style.--lane]="lane+1" [style.--column]="depth+2" [style.--portrait-row]="config().depth-depth"
             [disabled]="!active()" [attr.aria-label]="cellLabel(lane,depth)" (click)="tap(lane,depth)">
             @for(p of units(lane,depth);track p.type){
               @let d=config().defenders[p.type];
-              <span class="unit" [class.support]="d.role==='support'" [title]="d.label">
-                @if(d.sprite_asset_id){<img [src]="url(d.sprite_asset_id)" alt=""/>}@else{<b>{{d.label.slice(0,2)}}</b>}
-                <small>{{p.health}}/{{d.health}}</small>
+              <span class="unit" [attr.data-role]="d.role" [class.support]="d.role==='support'" [title]="d.label">
+                @if(d.sprite_asset_id){<img [src]="url(d.sprite_asset_id)" alt=""/>}@else{<b class="unit-glyph">{{d.role==='shooter'?'↗':d.role==='blocker'?'⬟':d.role==='generator'?'☀':d.role==='burst'?'✷':'◇'}}</b>}
+                <progress [max]="d.health" [value]="p.health"></progress>
               </span>
             }
           </button>
         }
         <div class="attackers" aria-hidden="true" [style.--lane]="lane+1">
+          @if(warning(lane)){<span class="warning-marker">! Angriff</span>}
+          @for(shot of shots(lane);track shot.id){<span class="projectile" [style.--position]="shot.position/config().depth+'%'" [style.--pace]="slow()?'200ms':'100ms'"></span>}
+          @for(fx of laneFlashes(lane);track fx.id){<span class="battle-fx" [attr.data-kind]="fx.kind" [style.--position]="fx.position/config().depth+'%'">{{fx.label}}</span>}
           @for(e of laneEnemies(lane);track e.index){
             @let enemy=config().enemies[e.type];
             <span class="enemy" [title]="enemy.label" [style.--position]="e.position/config().depth+'%'" [style.--stagger]="e.index%3-1" [style.--pace]="slow()?'200ms':'100ms'">
-              @if(enemy.sprite_asset_id){<img [src]="url(enemy.sprite_asset_id)" alt=""/>}@else{<b>{{enemy.label.slice(0,2)}}</b>}
-              <small>{{e.health}}/{{enemy.health}}</small>
+              @if(enemy.sprite_asset_id){<img [src]="url(enemy.sprite_asset_id)" alt=""/>}@else{<b class="enemy-glyph">◆</b>}
+              <progress [max]="enemy.health" [value]="e.health"></progress>
             </span>
           }
         </div>
       }
     </div>
+    @if(config().collect_supply && s.pending && active()){
+      <button class="supply-token" (click)="gather()"><span aria-hidden="true">✦</span> +{{s.pending}} {{config().resource_label}} einsammeln</button>
+    }
     @if(active()){
       <div class="palette" aria-label="Figuren">
         @for(d of defenders();track d.id){
@@ -55,6 +62,7 @@
             @if(d.sprite_asset_id){<img [src]="url(d.sprite_asset_id)" alt=""/>}
             <strong>{{d.label}}</strong><span>{{d.cost}} · {{d.health}} LP</span>
             <small>{{unavailable(d.index,s) || roleText(d.index)}}</small>
+            @if(s.cooldowns[d.index]>s.tick){<progress [max]="d.cooldown||1" [value]="d.cooldown-(s.cooldowns[d.index]-s.tick)"></progress>}
           </button>
         }
         <button type="button" [class.selected]="shovel()" [attr.aria-pressed]="shovel()" (click)="chooseShovel()">{{s.phase==='planning'?'Rückgängig (mit Erstattung)':'Entfernen'}}</button>

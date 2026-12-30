@@ -7300,6 +7300,7 @@
         "Mit reward und first_clear_reward_ids Materialien oder Fragmente vergeben. Runner team_power optional als reinforcements-Input binden (0 bis 200; Schild maximal 20)."
       ],
       "notes": [
+        "Optional cleanse, drain, taunt, expose und regenerate erweitern Spezialaktionen. ignore_front erlaubt Fernangriffe hinter die Vorderreihe; background kann eine eigene Kampfszene zeigen. Der Zugverlauf bleibt deterministisch.",
         "Heldenkatalog bei gleicher roster_id identisch halten. Vorbereitungen werden erst beim Sieg atomar verbucht. Kein Zufall, keine Echtgeldmechaniken.",
         "Beispiel setzt vorhandene Ressourcen holz und Item scout_fragment voraus. Ohne Material-Referenzen bleiben Startfiguren vollständig spielbar. Für das Ausrüstungsbeispiel zusätzlich scout_staff anlegen.",
         "Rangaufstieg setzt eigene Kosten und max_rank voraus. Ausrüstungen werden an bis zu vier Slots aus dem Inventar zugeteilt; Ablegen gibt das Item zurück."
@@ -8169,6 +8170,7 @@
         "reward"
       ],
       "notes": [
+        "Schüsse fliegen als echte Projektilobjekte entlang der Bahnen und treffen den ersten erreichbaren Gegner. Wellen werden pro Bahn angetelegrafiert; Vorrat, Treffer und Abklingzeiten sind auf dem Spielfeld sichtbar.",
         "Alle Zeiten in 100-ms-Takten; Zeilen und Tiefen sind nullbasiert. Gegner kommen von der größten Tiefe zum Ziel bei 0. speed = Einheiten (1/100 Feld) pro Takt.",
         "Vorrat kommt automatisch oder wird über Sammeln abgeholt. Planung vor Beginn mit Rückerstattung. Platzierung, Nachladung und Wirkung hängen vom Figurentyp ab; Schützen treffen den nächsten Gegner Richtung Ziel, Impuls trifft den Umkreis einmal.",
         "Unterlagen ermöglichen Wasserfelder; blockierte Felder sind nie bebaubar. Letzte Abwehr je Bahn ist einmalig. Niederlage: kostenloser Retry, keine Belohnung oder Stadtverluste. Pause, halbes Tempo und Hochformat sind unabhängig vom Zustand.",

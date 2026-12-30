@@ -28,9 +28,12 @@ export interface Placed extends DataObject {
 export interface Attacker extends DataObject {
   index: number; type: number; lane: number; position: number; health: number; ready: number;
 }
+export interface Projectile extends DataObject { id:number; lane:number; position:number; until:number; power:number; }
 export interface TowerState extends DataObject {
   tick: number; supply: number; pending: number; lives: number; phase: Phase;
   placed: Placed[]; enemies: Attacker[]; spawned: number; guards: boolean[]; cooldowns: number[];
+  /** Alte Stände dürfen das Feld auslassen; restoreState normalisiert es. */
+  projectiles: Projectile[];
 }
 export interface Spawn { at: number; type: number; lane: number }
 // Practical simulation budget is years, not a game timer. The authoring wave cap is separate.
@@ -94,10 +97,10 @@ export function schedule(c: LaneTowerConfig): Spawn[] {
 }
 export function initialState(c: LaneTowerConfig): TowerState {
   return { tick:0, supply:c.initial_supply, pending:0, lives:c.lives, phase:'planning', placed:[], enemies:[], spawned:0,
-    guards:Array.from({length:c.lanes},()=>c.last_defense), cooldowns:c.defenders.map(()=>0) };
+    guards:Array.from({length:c.lanes},()=>c.last_defense), cooldowns:c.defenders.map(()=>0), projectiles:[] };
 }
 export function isTowerState(v: unknown): v is TowerState {
-  if (!row(v) || !keys(v,['tick','supply','pending','lives','phase','placed','enemies','spawned','guards','cooldowns'])) return false;
+  if (!row(v) || !keys(v,['tick','supply','pending','lives','phase','placed','enemies','spawned','guards','cooldowns','projectiles'])) return false;
   const s=v as unknown as TowerState;
   return int(s.tick,0,maxTick) && int(s.supply,0,100000) && int(s.pending,0,100000) && int(s.lives,0,20) &&
     ['planning','running','won','lost'].includes(s.phase) && int(s.spawned,0,240) &&
@@ -106,6 +109,8 @@ export function isTowerState(v: unknown): v is TowerState {
     Array.isArray(s.placed) && s.placed.length<=120 && s.placed.every(p=>row(p) &&
       keys(p,['lane','depth','type','health','ready']) && int(p.lane,0,5) && int(p.depth,0,9) &&
       int(p.type,0,9) && int(p.health,1,10000) && int(p.ready,0,maxReady)) &&
+    (s.projectiles===undefined || Array.isArray(s.projectiles)&&s.projectiles.length<=240&&s.projectiles.every(p=>row(p)&&
+      keys(p,['id','lane','position','until','power'])&&int(p.id,0,maxTick*100+100)&&int(p.lane,0,5)&&int(p.position,1,1000)&&int(p.until,p.position,1000)&&int(p.power,1,10000))&&new Set(s.projectiles.map(p=>p.id)).size===s.projectiles.length) &&
     Array.isArray(s.enemies) && s.enemies.length<=240 && s.enemies.every(e=>row(e) &&
       keys(e,['index','type','lane','position','health','ready']) && int(e.index,0,239) && int(e.type,0,9) &&
       int(e.lane,0,5) && int(e.position,1,1000) && int(e.health,1,10000) && int(e.ready,0,maxReady)) &&
@@ -119,7 +124,7 @@ export function restoreState(c: LaneTowerConfig, v: unknown): TowerState {
   const spawns=schedule(c);
   const occupied=new Set<string>();
   if (v.lives>c.lives || v.guards.length!==c.lanes || v.cooldowns.length!==c.defenders.length ||
-      v.spawned>spawns.length || v.placed.some(p=>{
+      v.spawned>spawns.length || (v.projectiles??[]).some(p=>p.lane>=c.lanes||p.until>c.depth*100) || v.placed.some(p=>{
         const type=c.defenders[p.type];
         if (!type || p.lane>=c.lanes || p.depth>=c.depth || p.health>type.health || terrain(c,p.lane,p.depth)==='blocked' ||
           (type.role==='support' && terrain(c,p.lane,p.depth)!=='water')) return true;
@@ -131,7 +136,7 @@ export function restoreState(c: LaneTowerConfig, v: unknown): TowerState {
         spawns[e.index]?.type!==e.type || spawns[e.index]?.lane!==e.lane) ||
       v.placed.some(p=>terrain(c,p.lane,p.depth)==='water' && c.defenders[p.type].role!=='support' && !occupied.has(p.lane+':'+p.depth+':true')) ||
       (v.phase==='won'&&v.spawned!==spawns.length)) return initialState(c);
-  return v;
+  return {...v,projectiles:v.projectiles??[]};
 }
 const limited = (n: number) => Math.min(100000,n);
 export function waveNumber(c: LaneTowerConfig, s: TowerState): number {
@@ -169,7 +174,7 @@ export function collect(s: TowerState): TowerState {
 }
 export function advance(c: LaneTowerConfig, old: TowerState, spawns: Spawn[]): TowerState {
   if (old.phase!=='running') return old;
-  const s: TowerState={...old,tick:old.tick+1,placed:old.placed.map(p=>({...p})),enemies:old.enemies.map(e=>({...e})),guards:[...old.guards]};
+  const s: TowerState={...old,tick:old.tick+1,placed:old.placed.map(p=>({...p})),enemies:old.enemies.map(e=>({...e})),guards:[...old.guards],projectiles:(old.projectiles??[]).map(p=>({...p}))};
   const income=(n:number)=>{ if(c.collect_supply) s.pending=limited(s.pending+n); else s.supply=limited(s.supply+n); };
   if(s.tick%c.supply_interval===0) income(c.supply_amount);
   while(s.spawned<spawns.length && spawns[s.spawned].at<=s.tick) {
@@ -186,10 +191,29 @@ export function advance(c: LaneTowerConfig, old: TowerState, spawns: Spawn[]): T
       Math.abs(e.position-center)<=d.range*100:e.position>=center&&e.position-center<=d.range*100))
       .sort((a,b)=>a.position-b.position||a.index-b.index);
     if(!targets.length) continue;
-    for(const e of d.role==='burst'?targets:[targets[0]]) e.health-=Math.max(1,d.power-c.enemies[e.type].armor);
-    if(d.role==='burst') p.health=0;
+    if(d.role==='burst') {
+      for(const e of targets)e.health-=Math.max(1,d.power-c.enemies[e.type].armor);
+      p.health=0;
+    } else {
+      // Lane projectiles are simulation objects, not a cosmetic hit animation.
+      // An advancing enemy or earlier impact can change which enemy catches the shot.
+      if(s.projectiles!.length>=240)continue;
+      s.projectiles!.push({id:s.tick*100+p.lane*10+p.depth,lane:p.lane,position:center,until:Math.min(c.depth*100,center+d.range*100),power:d.power});
+    }
     p.ready=s.tick+d.interval;
   }
+  // Resolve the swept projectile path against enemies' previous positions before their movement.
+  // Include their maximum travel this step to avoid tunnelling at high configured speed.
+  const surviving:Projectile[]=[];
+  for(const shot of s.projectiles!) {
+    if(Math.floor(shot.id/100)===s.tick){surviving.push(shot);continue;}
+    const next=Math.min(shot.until,shot.position+65);
+    const target=s.enemies.filter(e=>e.health>0&&e.lane===shot.lane&&e.position>=shot.position-12&&
+      e.position-c.enemies[e.type].speed<=next+12).sort((a,b)=>a.position-b.position||a.index-b.index)[0];
+    if(target) target.health-=Math.max(1,shot.power-c.enemies[target.type].armor);
+    else if(next<shot.until)surviving.push({...shot,position:next});
+  }
+  s.projectiles=surviving;
   s.enemies=s.enemies.filter(e=>e.health>0);
   for(const e of s.enemies) {
     if(e.health<=0) continue;
@@ -215,5 +239,6 @@ export function advance(c: LaneTowerConfig, old: TowerState, spawns: Spawn[]): T
   s.enemies=s.enemies.filter(e=>e.health>0);
   if(!s.lives || s.tick>=maxTick) s.phase='lost';
   else if(s.spawned===spawns.length&&!s.enemies.length) s.phase='won';
+  if(s.phase!=='running')s.projectiles=[];
   return s;
 }

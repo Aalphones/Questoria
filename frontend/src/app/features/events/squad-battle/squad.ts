@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, signal, untracked } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { GameSound } from '../../../services/game-sound.service';
 import { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { EpisodeRun } from '../../episode/episode-run';
 import { StagePause } from '../../episode/stage-pause';
 import { BoardNavigation } from '../assembly/board-navigation';
-import { Ability, actor, autoMove, available, Battle, Gear, Hero, heroStats, Move, play, prepare, Purchase, readSession, replay, Session, SquadConfig, targets, Unit } from './squad.rules';
+import { Ability, abilityDescription, actor, autoMove, available, Battle, CombatAction, CombatImpact, Gear, Hero, heroStats, impactPower, Move, play, prepare, Purchase, readSession, replay, Session, SquadConfig, targets, Unit } from './squad.rules';
 
 @Component({
  selector:'qst-squad-battle', changeDetection:ChangeDetectionStrategy.OnPush,
@@ -13,6 +15,8 @@ import { Ability, actor, autoMove, available, Battle, Gear, Hero, heroStats, Mov
 export class SquadBattle {
  readonly config=input.required<SquadConfig>(); readonly context=input.required<EventContext>();
  private readonly pause=inject(StagePause);
+ private readonly sound=inject(GameSound);
+ private readonly document=inject(DOCUMENT);
  private readonly content=inject(ContentService); private readonly run=inject(EpisodeRun);
  private readonly finish=this.run.bindFinish(()=>this.context().output);
  private readonly stored=signal('');
@@ -20,6 +24,9 @@ export class SquadBattle {
  protected readonly selection=signal<string|null>(null);
  protected readonly message=signal('');
  protected readonly submitting=signal(false);
+ protected readonly fast=signal(false);
+ private readonly hidden=signal(false);
+ protected readonly motion=signal<{before:Battle;action:CombatAction}|null>(null);
  protected readonly prep=computed(()=>{
    const c=this.config(), world=this.run.rosterProgress(), s=this.session();
    const prior=world?.heroRosters?.[c.roster_id];
@@ -30,10 +37,18 @@ export class SquadBattle {
   const p=this.prep(),s=this.session();
   return p&&s?.started?replay(this.config(),p.roster,s.moves):null;
  });
+ protected readonly displayBattle=computed(()=>this.motion()?.before??this.battle());
+ protected readonly displayUnits=computed(()=>{
+   const motion=this.motion(),b=this.displayBattle();
+   return (b?.units??[]).map(u=>{
+    const impact=motion?.action.impacts.find(i=>i.key===u.key);
+    return impact?{...u,hp:Math.max(0,u.hp+impact.health),shield:Math.max(0,u.shield+impact.shield)}:u;
+   });
+ });
  protected readonly current=computed(()=>{const b=this.battle();return b?actor(b):undefined;});
  protected readonly abilities=computed(()=>{const b=this.battle(),u=this.current();return b&&u?u.hero.abilities.map(a=>({a,ready:available(b,u,a)})):[];});
- protected readonly allies=computed(()=>this.battle()?.units.filter(u=>u.side==='hero')??[]);
- protected readonly enemies=computed(()=>this.battle()?.units.filter(u=>u.side==='enemy')??[]);
+ protected readonly allies=computed(()=>this.displayUnits().filter(u=>u.side==='hero'));
+ protected readonly enemies=computed(()=>this.displayUnits().filter(u=>u.side==='enemy'));
  constructor(){
   this.run.trackInteraction({ squadSession:this.stored });
   const detach=new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement).attach();
@@ -48,10 +63,20 @@ export class SquadBattle {
   });});
   effect(onCleanup=>{
    const b=this.battle(),s=this.session(),u=this.current();
-   if(this.pause.isOpen()||b?.status!=='playing'||!s||!u||(!s.auto&&u.side==='hero'))return;
-   const timer=setTimeout(()=>{if(!this.pause.isOpen()&&this.battle()===b){const m=autoMove(b);if(m)this.move(m);}},420);
+   if(this.pause.isOpen()||this.hidden()||this.motion()||b?.status!=='playing'||!s||!u||(!s.auto&&u.side==='hero'))return;
+   const timer=setTimeout(()=>{if(!this.pause.isOpen()&&!this.document.hidden&&this.battle()===b){const m=autoMove(b);if(m)this.move(m);}},this.fast()?120:250);
    onCleanup(()=>clearTimeout(timer));
   });
+  effect(onCleanup=>{
+   if(!this.motion()||this.pause.isOpen())return;
+   const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+   const timer=setTimeout(()=>this.motion.set(null),reduced?50:this.fast()?270:600);
+   onCleanup(()=>clearTimeout(timer));
+  });
+  // When returning to a hidden/restored document the next deterministic move resumes, not a second move.
+  const wake=()=>this.hidden.set(this.document.hidden);wake();
+  this.document.addEventListener('visibilitychange',wake);
+  inject(DestroyRef).onDestroy(()=>this.document.removeEventListener('visibilitychange',wake));
  }
  private save(s:Session){this.stored.set(JSON.stringify(s));}
  protected picture(hero:Hero){return hero.sprite?this.content.assetUrl(this.context(),hero.sprite):null;}
@@ -69,17 +94,37 @@ export class SquadBattle {
   else this.message.set('Die Voraussetzungen oder Materialien fehlen.');
  }
  protected begin(){const s=this.session();if(s&&this.prep()){this.selection.set(null);this.message.set('');this.save({...s,started:true,moves:[]});}}
- protected retry(){const s=this.session();if(s){this.selection.set(null);this.save({...s,started:false,moves:[],auto:false});}}
+ protected retry(){const s=this.session();if(s){this.motion.set(null);this.selection.set(null);this.save({...s,started:false,moves:[],auto:false});}}
  protected toggleAuto(){const s=this.session();if(s)this.save({...s,auto:!s.auto});}
+ protected description(a:Ability){return abilityDescription(a);}
  protected role(h:Hero){return ({tank:'Schutz',attacker:'Angriff',healer:'Heilung',support:'Unterstützung',controller:'Störung'})[h.role];}
- protected effectLabel(a:Ability){return ({damage:'Schaden',heal:'Heilung',shield:'Schild',poison:'Gift',weakness:'Schwäche'})[a.effect];}
- protected choose(a:Ability){this.selection.set(a.id);}
- protected canTarget(v:Unit){const b=this.battle(),u=this.current(),a=u?.hero.abilities.find(a=>a.id===this.selection());return !!(b&&u&&u.side==='hero'&&a&&available(b,u,a)&&targets(b,u,a).some(t=>t.key===v.key));}
+ protected effectLabel(a:Ability){return ({damage:'Schaden',heal:'Heilung',shield:'Schild',poison:'Gift',weakness:'Schwäche',cleanse:'Reinigen',drain:'Energie stehlen',taunt:'Schutzruf',expose:'Entblößen',regenerate:'Regeneration'})[a.effect];}
+ protected actionLabel(a:CombatAction){return ({damage:'Angriff',heal:'Heilung',shield:'Schild',poison:'Gift',weakness:'Schwäche',cleanse:'Reinigung',drain:'Energie entzogen',taunt:'Schutzruf',expose:'Entblößt',regenerate:'Regeneration'})[a.effect];}
+ protected pauseOpen(){return this.pause.isOpen();}
+ protected heroName(id:string){return this.config().heroes.find(h=>h.id===id)?.name??id;}
+ protected background(){const id=this.config().background;return id?'url("'+this.content.assetUrl(this.context(),id)+'")':null;}
+ protected actionSource(u:Unit){return this.motion()?.action.actor===u.key;}
+ protected impact(u:Unit):CombatImpact|undefined{return this.motion()?.action.impacts.find(v=>v.key===u.key);}
+ protected preview(u:Unit){const b=this.battle(),who=this.current(),a=who?.hero.abilities.find(x=>x.id===this.selection());return b&&who&&a&&this.canTarget(u)?impactPower(who,u,a):null;}
+ protected readyReason(a:Ability){const u=this.current(),remaining=u?.cooldowns[a.id]??0;return remaining>0?'Noch '+remaining+' Züge':a.requires_tag?'Team-Tag '+a.requires_tag+' benötigt':'Bereit';}
+ protected orderFrom(b:Battle){return b.order.slice(b.cursor).concat(b.order.slice(0,b.cursor));}
+ protected toggleFast(){this.fast.update(v=>!v);}
+ protected movePreview(a:Ability){return a.target==='all_allies'||a.target==='all_enemies'?'Alle Ziele':a.target==='self'?'Selbst':a.target==='ally'?'Verbündeter':'Gegner';}
+ protected choose(a:Ability){
+  const b=this.battle(),u=this.current();
+  if(!b||!u||this.motion()||this.pause.isOpen()||this.session()?.auto||!available(b,u,a))return;
+  this.selection.set(a.id);
+  if(a.target==='self'||a.target.startsWith('all_')){const t=targets(b,u,a)[0];if(t)this.move({ability:a.id,target:t.key});}
+ }
+ protected canTarget(v:Unit){const b=this.battle(),u=this.current(),a=u?.hero.abilities.find(a=>a.id===this.selection());return !!(!this.motion()&&!this.session()?.auto&&!this.pause.isOpen()&&b&&u&&u.side==='hero'&&a&&available(b,u,a)&&targets(b,u,a).some(t=>t.key===v.key));}
  protected chooseTarget(v:Unit){if(this.canTarget(v)&&this.selection())this.move({ability:this.selection()!,target:v.key});}
- private move(m:Move){const b=this.battle(),s=this.session();if(this.pause.isOpen()||!b||!s||!play(this.config(),b,m))return;
+ private move(m:Move){const b=this.battle(),s=this.session();if(this.pause.isOpen()||this.motion()||!b||!s)return;
+  const next=play(this.config(),b,m);if(!next)return;
+  if(next.action)this.motion.set({before:b,action:next.action});
+  this.sound.play(next.action?.effect==='heal'||next.action?.effect==='shield'?'collect':'tap');
   this.selection.set(null);this.save({...s,moves:[...s.moves,m]});
  }
- protected complete(){const s=this.session(),b=this.battle(),p=this.prep();if(!s||!p||b?.status!=='won'||this.submitting())return;
+ protected complete(){const s=this.session(),b=this.battle(),p=this.prep();if(!s||!p||b?.status!=='won'||this.motion()||this.submitting())return;
   this.submitting.set(true);
   const alive=b.units.filter(u=>u.side==='hero'&&u.hp>0);
   this.finish({kind:'story',details:{victory:true,survivors:alive.length,rounds:b.round,team_power:Math.min(200,alive.reduce((sum,u)=>sum+p.roster.levels[u.hero.id],0))},heroRoster:{expectedRevision:s.revision,team:s.team,purchases:s.purchases,session:this.stored()}});

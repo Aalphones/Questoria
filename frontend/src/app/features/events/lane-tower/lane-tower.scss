@@ -35,3 +35,40 @@ small {font-size:.6rem;line-height:1.2;}
   .tower {padding:.35rem}
   .palette button {min-width:4rem;padding:.3rem}
 }
+/* Lane composition: all targeting and projectile travel are on the same board coordinates. */
+.board {position:relative;isolation:isolate;border:2px solid #6e8973;box-shadow:inset 0 0 1.6rem #132b26,0 .4rem 1rem #071918aa;gap:3px;background-color:#314a36;}
+.lane-strip {grid-row:var(--lane);grid-column:2/-1;z-index:-1;background:linear-gradient(90deg,#c7a46d33,#41573a55,#d6c49222);border-block:1px solid #f4e3b844;pointer-events:none}
+.lane-strip.warning {box-shadow:inset -12px 0 16px #f7a543}
+.tile {background:#7c9a697f;border:1px solid #b1c59c80;box-shadow:inset 0 -3px 4px #214a2d44;overflow:visible}
+.tile:nth-of-type(even){background-color:#698758aa}.tile.placeable{box-shadow:inset 0 0 0 2px #f9d879,0 0 .45rem #f7cf4a55}
+.tile:hover:not(:disabled){filter:brightness(1.12)}
+.unit,.enemy {border:0;background:transparent;max-width:90%;filter:drop-shadow(0 3px 2px #0e20198a)}
+.unit img,.enemy img{max-height:62px;min-height:20px;max-width:100%;object-fit:contain}
+.unit progress,.enemy progress{height:5px;width:86%;accent-color:#7ee280;background:#233a30;margin-top:3px}
+.enemy progress{accent-color:#ef8c63}
+.unit-glyph,.enemy-glyph{display:grid;place-items:center;min-width:30px;min-height:30px;font-size:clamp(1.3rem,3vw,2.4rem);text-shadow:0 2px 2px #102e1d;color:#ddf0a2;background:radial-gradient(ellipse,#476747,#203b2c);border:1px solid #aeb772;border-radius:55% 40% 42% 52%}
+.enemy-glyph{color:#ffd2af;background:radial-gradient(ellipse,#9a5444,#522f39);border-color:#eaa77b}
+.unit[data-role='generator'] .unit-glyph{color:#ffe49b;background:radial-gradient(ellipse,#987523,#5a481e)}
+.unit[data-role='burst'] .unit-glyph{color:#f5baa2;background:radial-gradient(ellipse,#90695b,#4f3027)}
+.unit[data-role='support']{position:absolute;bottom:2px;max-width:95%;z-index:0;opacity:.8}.unit:not(.support){z-index:1}
+.enemy{top:calc(50% + var(--stagger)*6px);width:clamp(28px,calc(85% / var(--depth)),76px)}
+.enemy img,.enemy-glyph{animation:walk-bob .6s ease-in-out infinite alternate}
+.projectile,.battle-fx{position:absolute;left:var(--position);top:50%;transform:translate(-50%,-50%);pointer-events:none}
+.projectile{width:clamp(8px,1.3vw,17px);height:clamp(6px,1vw,12px);background:#e8f99d;border-radius:50%;box-shadow:-7px 0 7px #c8ed70,0 0 10px #efffd3;transition:left var(--pace) linear;z-index:5}
+.battle-fx{font-weight:bold;white-space:nowrap;color:#ffe1a0;text-shadow:1px 2px 3px #241d15;z-index:6;animation:impact-rise .6s ease-out both}
+.battle-fx[data-kind='income']{color:#b4ff9b}.battle-fx[data-kind='attack']{color:#ffb1a1}
+.battle-fx[data-kind='burst'],.battle-fx[data-kind='guard']{border:2px solid #ffdc7f;border-radius:50%;padding:.4rem;background:#efb53745}
+.warning-marker{position:absolute;right:4px;top:3px;color:#ffe0a2;background:#6c402e;padding:2px 6px;border-radius:9px;font-size:.7rem;z-index:4}
+.supply-token{background:radial-gradient(ellipse,#ffe79b,#d48b27);margin:.45rem auto;color:#362714;font-weight:700;box-shadow:0 0 12px #fbd67577}
+.supply-token span{font-size:1.6rem;vertical-align:middle}
+.palette button{position:relative;min-width:5.5rem;min-height:70px}.palette button small{font-size:.75rem}
+@keyframes impact-rise{from{opacity:1;transform:translate(-50%,-30%) scale(.8)}to{opacity:.15;transform:translate(-50%,-140%) scale(1.15)}}
+@keyframes walk-bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+@media (orientation:portrait) and (max-width:800px){
+ .lane-strip{grid-column:var(--lane);grid-row:1/span var(--depth)}
+ .enemy{left:calc(50% + var(--stagger)*5px);top:auto;bottom:clamp(0%,calc(var(--position) - 2%),calc(100% - 24px))}
+ .projectile,.battle-fx{left:50%;top:auto;bottom:var(--position)}
+ .projectile{transition:bottom var(--pace) linear;box-shadow:0 6px 6px #c8ed70,0 0 10px #efffd3}
+ .warning-marker{top:0;right:0;font-size:.58rem}
+}
+@media(prefers-reduced-motion:reduce){.projectile,.enemy{transition:none!important}.enemy img,.enemy-glyph,.battle-fx{animation:none!important}}
