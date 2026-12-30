@@ -22,7 +22,7 @@
       }
       @case('tasks'){
         <div class="cards">@for(t of op().tasks;track t.id){@if(taskDef(t.id);as d){@if(filtered(d.site)){
-          <article class="card" [class.alert]="t.phase==='blocked'"><button class="main-card" (click)="focusMap.emit(d.site)"><i>{{phaseIcon(t.phase)}}</i><strong>{{d.label}}</strong><span>♟ {{t.workers.length}} · {{seconds(t.remaining)}}s</span></button>
+          <article class="card" [class.alert]="t.phase==='blocked'"><button class="main-card" (click)="focusMap.emit(d.site)"><i>{{phaseIcon(t.phase)}}</i><strong>{{d.label}}</strong><span>@if(t.escalated){↑ }♟ {{t.workers.length}} · {{seconds(t.remaining)}}s</span></button>
             <progress [value]="d.duration_ticks-t.remaining" [max]="d.duration_ticks"></progress>@if(t.reason){<small>{{reasonLabel(t.reason)}}</small>}
             <div class="button-row"><button [disabled]="disabled()||!(t.phase==='open'||t.phase==='pending'||t.phase==='blocked')||t.workers.length>0" (click)="send({type:'dispatch',task:t.id})" aria-label="Einsatz zuteilen">▶</button><button [disabled]="disabled()||!(t.phase==='open'||t.phase==='pending'||t.phase==='blocked')||t.workers.length>0" (click)="showCrew(t.id)" aria-label="Besatzung manuell wählen">♟</button><button [disabled]="disabled()||t.phase==='done'||t.phase==='cancelled'" (click)="send({type:'cancel_task',task:t.id})" aria-label="Einsatz abbrechen">×</button></div>
             @if(manualTask()===t.id){<div class="manual-crew"><strong>♟ {{crew().length}}/{{crewNeed(t.id)}}</strong>
@@ -37,7 +37,7 @@
             <div class="calendar-track" [attr.aria-label]="'Geplant ab '+seconds(e.planned)+' Sekunden, Dauer '+seconds(eventLength(e.id))+' Sekunden'">
               <i class="scheduled-bar" [style.left.%]="timePercent(e.planned)" [style.width.%]="timePercent(eventLength(e.id))"></i><b [style.left.%]="timePercent(state().tick)"></b>
             </div>
-            <div class="segments" aria-hidden="true">@for(phase of ['setup','open','teardown','followup','done'];track phase){<i [class.active]="e.phase===phase"></i>}</div>
+            <div class="button-row"><small>♟ @for(n of d.staff??[];track $index){ {{n.count}} {{n.role}} }</small><small>◈ {{d.budget??0}}</small><small>▣ @for(m of d.materials??[];track $index){ {{m.amount}} {{m.resource_id}} }</small></div><div class="segments" aria-hidden="true">@for(phase of ['setup','open','teardown','followup','done'];track phase){<i [class.active]="e.phase===phase"></i>}</div>
             @if(e.reason){<small>{{reasonLabel(e.reason)}}</small>}<div class="button-row"><button [disabled]="disabled()||e.actualStart!==null" (click)="send({type:'calendar_delay',event:e.id,tick:state().tick+100})" aria-label="Termin fünf Sekunden verschieben">+5s</button><button [disabled]="disabled()||e.phase==='done'||e.phase==='cancelled'" (click)="send({type:'calendar_cancel',event:e.id})" aria-label="Termin absagen">×</button></div>
           </article>}}</div>
       }
@@ -54,8 +54,8 @@
       @case('transport'){
         <div class="cards">@for(v of op().vehicles;track v.id){@if(vehicleDef(v.id);as d){
           <article class="card"><button class="main-card" (click)="focusMap.emit(v.station)">@if(sprite(d.sprite_asset_id);as src){<img [src]="src" alt="">}@else{<i>⇄</i>}<strong>{{d.label}}</strong><span>{{phaseIcon(v.phase)}} {{label(v.station)}}</span></button>
-            <meter [value]="cargoCount(v.id)" [max]="d.capacity" aria-label="Ladung"></meter>
-            @if(v.reason){<small>{{reasonLabel(v.reason)}}</small>}@if(d.route){<button [disabled]="disabled()||v.path.length>0||v.cargo.length>0||v.rides.length>0" (click)="send({type:'vehicle_hold',vehicle:v.id,held:v.phase!=='idle'})">{{v.phase==='idle'?'▶':'Ⅱ'}}</button>}
+            <meter [value]="cargoCount(v.id)" [max]="capacity(d)" aria-label="Ladung"></meter>
+            @if(d.carriages?.length){<small>⇄ {{d.carriages?.length}} · ◷ {{seconds(v.due)}}s</small>}@if(v.reason){<small>{{reasonLabel(v.reason)}}</small>}@if(d.route){<button [disabled]="disabled()||v.path.length>0||v.cargo.length>0||v.rides.length>0" (click)="send({type:'vehicle_hold',vehicle:v.id,held:v.phase!=='idle'})">{{v.phase==='idle'?'▶':'Ⅱ'}}</button>}
           </article>}}</div>
       }
       @case('sites'){

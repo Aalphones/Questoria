@@ -26870,6 +26870,153 @@
     "strategy_operations_config": {
       "type": "object",
       "properties": {
+        "calendar_plan": {"type": "boolean"},
+        "handover_ticks": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 600
+        },
+        "branches": {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$"
+              },
+              "site": {
+                "type": "string",
+                "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "every_ticks": {
+                "type": "integer",
+                "minimum": 20,
+                "maximum": 6000
+              },
+              "budget": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000000
+              },
+              "staff": {
+                "type": "array",
+                "maxItems": 12,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "building": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$"
+                    },
+                    "role": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 16
+                    },
+                    "priority": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "cost": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000
+                    },
+                    "qualification": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$"
+                    }
+                  },
+                  "required": [
+                    "building",
+                    "role",
+                    "count",
+                    "priority",
+                    "cost"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "inventory": {
+                "type": "array",
+                "maxItems": 12,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$"
+                    },
+                    "target": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$"
+                    },
+                    "resource_id": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$"
+                    },
+                    "minimum": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000
+                    },
+                    "reserve": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100000
+                    },
+                    "batch": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000
+                    },
+                    "priority": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "cost": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "target",
+                    "resource_id",
+                    "minimum",
+                    "reserve",
+                    "batch",
+                    "priority",
+                    "cost"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "id",
+              "site",
+              "label",
+              "every_ticks",
+              "budget"
+            ],
+            "additionalProperties": false
+          }
+        },
         "day_ticks": {
           "type": "integer",
           "minimum": 100,
@@ -27075,6 +27222,16 @@
           "items": {
             "type": "object",
             "properties": {
+              "escalate_after_ticks": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 6000
+              },
+              "escalated_priority": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
               "id": {
                 "type": "string",
                 "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$"
@@ -27206,6 +27363,7 @@
           "items": {
             "type": "object",
             "properties": {
+              "lead_ticks": {"type":"integer","minimum":0,"maximum":6000},
               "id": {
                 "type": "string",
                 "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$"
@@ -27511,6 +27669,38 @@
           "items": {
             "type": "object",
             "properties": {
+              "scheduled": {
+                "type": "boolean"
+              },
+              "segments": {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "speed_ticks": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 200
+                    },
+                    "clearance_ticks": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 600
+                    },
+                    "max_grade": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9
+                    },
+                    "rail": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                }
+              },
               "id": {
                 "type": "string",
                 "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$"
@@ -27624,6 +27814,33 @@
           "items": {
             "type": "object",
             "properties": {
+              "departure_offset_ticks": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 6000
+              },
+              "carriages": {
+                "type": "array",
+                "maxItems": 6,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "capacity": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000
+                    },
+                    "sprite_asset_id": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\\.(png|webp|svg|jpe?g|avif)$"
+                    }
+                  },
+                  "required": [
+                    "capacity"
+                  ],
+                  "additionalProperties": false
+                }
+              },
               "id": {
                 "type": "string",
                 "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$"

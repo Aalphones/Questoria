@@ -1,3 +1,4 @@
+import {initialBranches,validBranches,advanceBranches,readBranches} from './operations.branch';
 import type {Material} from '../../models/economy.types';
 import {aggregate} from '../material.rules';
 import { validBoardConfig } from '../../features/events/assembly/assembly.rules';
@@ -6,7 +7,7 @@ import type { OperationsState,OperationsCommand,OpsAction,OpsNeed,OpsPlacement,O
 import {cloneStrategyForOps,opAsset,opConfig,opId,opInteger,opObject,opRefs,opRows,opState,opText,opUnique} from './operations.shared';
 import {advanceCalendar,advanceStaff,advanceTasks,initializeCalendar,initializeStaff,initializeTasks,staffAction} from './operations.staff';
 import {advanceUtility,initUtility,utilityAction} from './operations.utility';
-import {advanceTransport,initializeVehicles,transportAction} from './operations.transport';
+import {advanceTransport,initializeVehicles,transportAction,vehicleCapacity} from './operations.transport';
 import {advanceProduction,initialInteriors,initialProducts,interiorAction,validateInteriorLayout} from './operations.interior';
 export type {OperationsConfig,OperationsState,OperationsCommand,OpsAction} from './operations.types';
 export {availableStaffForService,reserveStaffForService,releaseStaffForService,staffReservationReady,onShift,workerReady} from './operations.staff';
@@ -30,7 +31,7 @@ export function isOperationsConfig(c:StrategyConfig):boolean{
   const o=opConfig(c);if(o===undefined)return true;if(!opObject(o as unknown))return false;
   const houses=new Set(c.starting_buildings.filter(b=>b.side==='player'&&opId(b.id)).map(b=>b.id));
   const resource=new Set(c.resources.map(r=>r.id)),day=o.day_ticks??1200;
-  if(!opInteger(day,100,100000)||o.currency!==undefined&&!resource.has(o.currency))return false;
+  if(!optionalBool(o.calendar_plan)||!optionalInt(o.handover_ticks,0,600)||!opInteger(day,100,100000)||o.currency!==undefined&&!resource.has(o.currency))return false;
   const materials=(v:unknown,site?:string):v is Material[]=>opRows<Material>(v,12,m=>{
     if(!resource.has(m.resource_id)||!opInteger(m.amount,1,100000))return false;
     if(!site)return true;const spawn=c.starting_buildings.find(b=>b.id===site);
@@ -51,10 +52,10 @@ export function isOperationsConfig(c:StrategyConfig):boolean{
   if(o.tasks!==undefined&&(!opRows<OpsTask>(o.tasks,48,t=>opId(t.id)&&opText(t.label)&&houses.has(t.site)&&(t.source===undefined||houses.has(t.source))&&
       opInteger(t.release_tick,0,c.duration_ticks)&&optionalInt(t.deadline_tick,t.release_tick+1,c.duration_ticks)&&opInteger(t.priority,0,100)&&opInteger(t.duration_ticks,1,100000)&&
       (t.requires===undefined||opRefs(t.requires,taskKeys,32))&&need(t.staff)&&(t.materials===undefined||materials(t.materials,t.source??t.site))&&
-      (t.vehicle===undefined||vehicleKeys.has(t.vehicle))&&optionalBool(t.auto)&&optionalBool(t.utility)&&optionalBool(t.replace_staff))||!opUnique(o.tasks)||!acyclic(o.tasks)))return false;
+      (t.vehicle===undefined||vehicleKeys.has(t.vehicle))&&optionalBool(t.auto)&&optionalBool(t.utility)&&optionalBool(t.replace_staff)&&optionalInt(t.escalate_after_ticks,1,6000)&&optionalInt(t.escalated_priority,t.priority,100)&&(t.escalated_priority===undefined||t.escalate_after_ticks!==undefined))||!opUnique(o.tasks)||!acyclic(o.tasks)))return false;
   if(o.calendar!==undefined&&(!opRows<OpsCalendar>(o.calendar,32,e=>opId(e.id)&&opText(e.label)&&houses.has(e.site)&&opInteger(e.start_tick,0,c.duration_ticks)&&
       optionalInt(e.repeat_ticks,1,c.duration_ticks)&&optionalInt(e.occurrences,1,32)&&(e.occurrences===undefined||e.occurrences===1||!!e.repeat_ticks)&&
-      opInteger(e.setup_ticks,0,100000)&&opInteger(e.open_ticks,1,100000)&&opInteger(e.teardown_ticks,0,100000)&&optionalInt(e.followup_ticks,0,100000)&&
+      opInteger(e.setup_ticks,0,100000)&&opInteger(e.open_ticks,1,100000)&&opInteger(e.teardown_ticks,0,100000)&&optionalInt(e.followup_ticks,0,100000)&&optionalInt(e.lead_ticks,0,6000)&&(e.lead_ticks===undefined||!!o.calendar_plan)&&
       (e.requires===undefined||opRefs(e.requires,calKeys,32))&&optionalInt(e.buffer_ticks,0,100000)&&optionalBool(e.fixed)&&optionalBool(e.replace_staff)&&(e.staff===undefined||need(e.staff))&&
       (e.materials===undefined||materials(e.materials,e.site))&&optionalInt(e.budget,0,100000))||!opUnique(o.calendar)||!acyclic(o.calendar)))return false;
   if((o.calendar??[]).some(e=>(e.budget??0)>0)&&!o.currency)return false;
@@ -69,10 +70,10 @@ export function isOperationsConfig(c:StrategyConfig):boolean{
     optionalInt(r.rent,0,100000)&&optionalInt(r.rent_ticks,1,100000)&&(!r.rent||!!r.rent_ticks&&!!o.currency)&&optionalInt(r.demand,0,1000)&&optionalInt(r.budget,0,100000))||!opUnique(o.sites)||
     new Set(o.sites.flatMap(x=>x.buildings)).size!==o.sites.flatMap(x=>x.buildings).length))return false;
   const routeKeys=ids(o.routes);
-  if(o.routes!==undefined&&(!opRows<OpsRoute>(o.routes,24,r=>opId(r.id)&&opText(r.label)&&opRefs(r.stations,houses,20)&&r.stations.length>=2&&optionalBool(r.circular)&&opInteger(r.dwell_ticks,1,100000)&&opInteger(r.departure_ticks,1,100000)&&
+  if(o.routes!==undefined&&(!opRows<OpsRoute>(o.routes,24,r=>opId(r.id)&&opText(r.label)&&opRefs(r.stations,houses,20)&&r.stations.length>=2&&optionalBool(r.circular)&&optionalBool(r.scheduled)&&(r.segments===undefined||Array.isArray(r.segments)&&r.segments.length===(r.circular?r.stations.length:r.stations.length-1)&&r.segments.every((p,i)=>opObject(p)&&optionalInt(p['speed_ticks'],1,200)&&optionalInt(p['clearance_ticks'],0,600)&&optionalInt(p['max_grade'],0,9)&&optionalBool(p['rail'])&&(!p['rail']||!!r.waypoints?.[i]?.length&&r.waypoints[i].every((q,j)=>!j||Math.abs(q.x-r.waypoints![i][j-1].x)+Math.abs(q.y-r.waypoints![i][j-1].y)===1))))&&opInteger(r.dwell_ticks,1,100000)&&opInteger(r.departure_ticks,1,100000)&&
     (r.waypoints===undefined||Array.isArray(r.waypoints)&&r.waypoints.length===(r.circular?r.stations.length:r.stations.length-1)&&r.waypoints.every(x=>opRows<{x:number;y:number}>(x,64,p=>opInteger(p.x,0,c.columns-1)&&opInteger(p.y,0,c.rows-1))))&&
     (r.cargo===undefined||opRows<NonNullable<OpsRoute['cargo']>[number]>(r.cargo,16,x=>x.source!==x.target&&r.stations.includes(x.source)&&r.stations.includes(x.target)&&materials([{resource_id:x.resource_id,amount:x.amount}],x.source)&&materials([{resource_id:x.resource_id,amount:x.amount}],x.target))))||!opUnique(o.routes)))return false;
-  if(o.vehicles!==undefined&&(!opRows<OpsVehicle>(o.vehicles,24,v=>opId(v.id)&&opText(v.label)&&houses.has(v.home)&&(v.route===undefined||routeKeys.has(v.route)&&o.routes!.find(r=>r.id===v.route)!.stations.includes(v.home))&&opInteger(v.capacity,1,100000)&&opInteger(v.move_ticks,1,200)&&optionalInt(v.maintenance_after,1,100000)&&optionalInt(v.maintenance_ticks,1,100000)&&opAsset(v.sprite_asset_id))||!opUnique(o.vehicles)))return false;
+  if(o.vehicles!==undefined&&(!opRows<OpsVehicle>(o.vehicles,24,v=>opId(v.id)&&opText(v.label)&&houses.has(v.home)&&(v.route===undefined||routeKeys.has(v.route)&&o.routes!.find(r=>r.id===v.route)!.stations.includes(v.home))&&opInteger(v.capacity,1,100000)&&opInteger(v.move_ticks,1,200)&&optionalInt(v.maintenance_after,1,100000)&&optionalInt(v.maintenance_ticks,1,100000)&&optionalInt(v.departure_offset_ticks,0,6000)&&(v.departure_offset_ticks===undefined||!!o.routes?.find(r=>r.id===v.route)?.scheduled)&&(v.carriages===undefined||opRows<NonNullable<OpsVehicle['carriages']>[number]>(v.carriages,6,r=>opInteger(r.capacity,1,100000)&&opAsset(r.sprite_asset_id))&&vehicleCapacity(v)<=100000&&!!v.route)&&opAsset(v.sprite_asset_id))||!opUnique(o.vehicles)))return false;
   if((o.tasks??[]).some(t=>t.vehicle&&(o.vehicles?.find(v=>v.id===t.vehicle)?.route||((o.vehicles?.find(v=>v.id===t.vehicle)?.capacity??0)<t.staff.reduce((n,x)=>n+x.count,0)))))return false;
   const point=(p:{x:number;y:number},f:OpsFloor)=>opInteger(p.x,0,f.columns-1)&&opInteger(p.y,0,f.rows-1);
   if(o.interiors!==undefined){
@@ -91,10 +92,10 @@ export function isOperationsConfig(c:StrategyConfig):boolean{
     opRows<OpsProduct['ingredients'][number]>(p.ingredients,96,x=>p.board.parts!.some(part=>part.id===x.part)&&materials([{resource_id:x.resource_id,amount:x.amount}],p.site)&&opInteger(x.cost,0,100000))&&
     p.board.parts.every(part=>p.ingredients.some(i=>i.part===part.id))&&opObject(p.output as unknown)&&materials([p.output],p.site)&&opInteger(p.duration_ticks,1,100000)&&
     (p.staff===undefined||need(p.staff))&&optionalBool(p.replace_staff)&&opInteger(p.price,0,100000)&&optionalInt(p.price_limit,p.price,100000)&&!!(p.currency??o.currency)&&resource.has(p.currency??o.currency!))||!opUnique(o.products)))return false;
-  return true;
+  return validBranches(c);
 }
 export function initialOperations(c:StrategyConfig,s:StrategyState):OperationsState{
-  return {workers:initializeStaff(c,s),tasks:initializeTasks(c),calendar:initializeCalendar(c),utility:initUtility(c),vehicles:initializeVehicles(c,s),rides:[],
+  return {...(opConfig(c)?.handover_ticks?{handovers:[]}:{}),...(opConfig(c)?.branches?{branches:initialBranches(c)!}:{}),workers:initializeStaff(c,s),tasks:initializeTasks(c),calendar:initializeCalendar(c),utility:initUtility(c),vehicles:initializeVehicles(c,s),rides:[],
     furniture:initialInteriors(c),revision:initialProducts(),production:[],expenses:{},sales:{},receipts:[],drafts:{},nextId:1};
 }
 function addReservation(out:Record<string,Record<string,number>>,site:string,m:Material):void{
@@ -122,7 +123,7 @@ export function opsReservedInbound(s:StrategyState,site:string,key:string):numbe
 }
 export function advanceOperations(c:StrategyConfig,s:StrategyState):{state:StrategyState}{
   if(!opConfig(c)||!opState(s))return {state:s};
-  const next=cloneStrategyForOps(s);advanceUtility(c,next);advanceStaff(c,next);advanceTasks(c,next);advanceCalendar(c,next);
+  const next=cloneStrategyForOps(s);advanceUtility(c,next);advanceStaff(c,next);advanceTasks(c,next);advanceCalendar(c,next);advanceBranches(c,next);
   syncOperationReservations(c,next);advanceTransport(c,next);advanceProduction(c,next);syncOperationReservations(c,next);
   return {state:next};
 }
@@ -167,6 +168,14 @@ export function readOperations(raw:unknown,c?:StrategyConfig):raw is OperationsS
     !opObject(o.utility)||!opObject(o.furniture)||Object.keys(o.furniture).length>12||!Object.values(o.furniture).every(x=>opRows(x,48,y=>opObject(y)))||
     !opObject(o.expenses)||!opObject(o.sales)||!opObject(o.drafts)||Object.keys(o.drafts).length>12||!Object.values(o.drafts).every(x=>typeof x==='string'&&x.length<=16000)||
     !Array.isArray(o.receipts)||o.receipts.length>128||!opInteger(o.nextId,1,100000))return false;
+  if(o.branches!==undefined?!readBranches(o.branches,c):!!c&&!!opConfig(c)?.branches)return false;
+  if(o.handovers!==undefined){
+    if(!opRows<NonNullable<OperationsState['handovers']>[number]>(o.handovers,64,h=>typeof h.owner==='string'&&h.owner.length<=128&&opId(h.site)&&opInteger(h.remaining,1,600)&&Array.isArray(h.outgoing)&&Array.isArray(h.incoming)&&h.outgoing.length<=64&&h.incoming.length<=64&&new Set(h.outgoing).size===h.outgoing.length&&new Set(h.incoming).size===h.incoming.length&&[...h.outgoing,...h.incoming].every(id=>o.workers.some(w=>w.id===id&&w.reservedBy===h.owner)))||new Set(o.handovers.map(h=>h.owner)).size!==o.handovers.length||c&&!opConfig(c)?.handover_ticks)return false;
+  }else if(c&&opConfig(c)?.handover_ticks)return false;
+  const point=(p:{x:number;y:number})=>opInteger(p.x,0,c?c.columns-1:127)&&opInteger(p.y,0,c?c.rows-1:127);
+  if(o.vehicles.some(v=>!optionalInt(v.segment,0,19)||!optionalInt(v.clearanceUntil,0,1000000)||(v.track!==undefined&&!opRows(v.track,16384,point))||(v.trail!==undefined&&!opRows(v.trail,6,point))||v.segment!==undefined&&!v.track?.length))return false;
+  if(o.tasks.some(t=>!optionalInt(t.waitSince,0,100000)||!optionalBool(t.escalated)))return false;
+  if(o.calendar.some(e=>!optionalBool(e.prepared)||e.completedRuns!==undefined&&(!opRows(e.completedRuns,32,(r:{occurrence:number;end:number})=>opInteger(r.occurrence,0,31)&&opInteger(r.end,0,100000))||new Set(e.completedRuns.map(r=>r.occurrence)).size!==e.completedRuns.length)))return false;
   return !c||!!opConfig(c);
 }
 export function isOperationsGoal(c:StrategyConfig):boolean{

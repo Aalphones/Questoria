@@ -1,3 +1,4 @@
+import {vehicleCapacity} from '../../../services/strategy-core/operations.transport';
 import {ChangeDetectionStrategy,Component,computed,inject,input,output,signal} from '@angular/core';
 import type {EventContext} from '../../../models/event-runtime.types';
 import type {StrategyConfig,StrategyState} from '../../../services/strategy-core/simulation';
@@ -18,6 +19,7 @@ export class OperationsPanel{
   readonly disabled=input(false);
   readonly action=output<OpsAction>();readonly dismiss=output<void>();readonly focusMap=output<string>();readonly workspace=output<boolean>();
   private readonly content=inject(ContentService);
+  protected readonly capacity=vehicleCapacity;
   protected readonly tab=signal<Tab>('tasks');
   protected readonly tabs=computed(()=>{const o=this.config().operations!;return [
     {id:'tasks' as const,icon:'⚑',label:'Einsatz',active:!!o.tasks?.length},{id:'staff' as const,icon:'♟',label:'Personal',active:!!o.staff?.length},

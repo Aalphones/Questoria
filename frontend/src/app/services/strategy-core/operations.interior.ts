@@ -1,3 +1,4 @@
+import {handoverCrew} from './operations.staff';
 import {aggregate} from '../material.rules';
 import {debit} from './ledger';
 import {contains,footprintAt,placementProblem,cellKey,type Cell} from './grid';
@@ -154,8 +155,10 @@ export function advanceProduction(c:StrategyConfig,s:StrategyState):void{
   for(const p of o.production.filter(x=>x.state==='running')){
     const d=productDef(c,p.product)!;
     const expected=(d.staff??[]).reduce((n,r)=>n+r.count,0);
-    if(!staffReservationReady(c,s,p.id,expected)&&d.replace_staff)replaceCrew(c,s,d.site,d.staff??[],p.id,false);
-    if(!ownBuilding(s,d.site)||!opsUtilityReady(s,d.site)||!staffReservationReady(c,s,p.id,expected)){p.reason='staff_or_utility';continue;}
+    let ready=staffReservationReady(c,s,p.id,expected);
+    if(d.replace_staff&&opConfig(c)?.handover_ticks)ready=handoverCrew(c,s,d.site,d.staff??[],p.id,true).ready;
+    else if(!ready&&d.replace_staff){replaceCrew(c,s,d.site,d.staff??[],p.id,false);ready=staffReservationReady(c,s,p.id,expected);}
+    if(!ownBuilding(s,d.site)||!opsUtilityReady(s,d.site)||!ready){p.reason='staff_or_utility';continue;}
     p.reason=null;if(p.remaining>0)p.remaining--;
     if(p.remaining>0)continue;
     const stock=s.logistics?.sites[d.site]?.stock;

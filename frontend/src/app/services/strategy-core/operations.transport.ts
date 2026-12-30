@@ -1,3 +1,4 @@
+import {effectiveTerrain} from './terrain';
 import {freeSpace} from './logistics';
 import type {StrategyConfig,StrategyState} from './simulation';
 import type {OpsAction,OpsRide,OpsRoute,OpsVehicleRun} from './operations.types';
@@ -5,11 +6,16 @@ import {opConfig,opPassable,opPath,opState,ownBuilding,pay,siteFor,startPoint,st
 import {pathBetween,type Cell} from './grid';
 import {cloneStrategyForOps} from './operations.shared';
 
+export function vehicleCapacity(d:{capacity:number;carriages?:{capacity:number}[]}):number{return d.capacity+(d.carriages??[]).reduce((n,r)=>n+r.capacity,0);}
+function departureAt(tick:number,route:OpsRoute,offset=0):number{return route.scheduled?Math.max(offset,offset+Math.ceil((tick-offset)/route.departure_ticks)*route.departure_ticks):tick;}
+function legIndex(route:OpsRoute,a:number,b:number):number{return route.circular&&Math.abs(a-b)===route.stations.length-1?route.stations.length-1:Math.min(a,b);}
+function grade(c:StrategyConfig,s:StrategyState,a:Cell,b:Cell):number{return Math.abs(effectiveTerrain(c,s,a).height-effectiveTerrain(c,s,b).height);}
+const same=(a:Cell,b:Cell)=>a.x===b.x&&a.y===b.y;
 export function initializeVehicles(c:StrategyConfig,s:StrategyState):OpsVehicleRun[]{
   return (opConfig(c)?.vehicles??[]).map(d=>{
     const route=opConfig(c)?.routes?.find(r=>r.id===d.route),index=route?.stations.indexOf(d.home)??0;
     return {id:d.id,...startPoint(c,s,d.home),station:d.home,stationIndex:Math.max(0,index),direction:1,
-      phase:route?'dwell':'idle',reservedBy:null,path:[],nextMove:0,due:route?.departure_ticks??0,distance:0,cargo:[],rides:[],reason:null};
+      phase:route?'dwell':'idle',reservedBy:null,path:[],nextMove:0,due:route?.scheduled?departureAt(1,route,d.departure_offset_ticks):route?.departure_ticks??0,distance:0,cargo:[],rides:[],reason:null,...(route?.segments||d.carriages?.length?{clearanceUntil:0,track:[],trail:[]}: {})};
   });
 }
 function nextStation(route:OpsRoute,run:OpsVehicleRun):{index:number;direction:1|-1}{
@@ -24,9 +30,12 @@ function authoredPath(c:StrategyConfig,s:StrategyState,route:OpsRoute,run:OpsVeh
   const segment=reverse?route.waypoints[index]:route.waypoints[run.stationIndex];
   if(!segment?.length)return opPath(c,s,run,target);
   const ordered=reverse?[...segment].reverse():segment;
+  const rail=route.segments?.[legIndex(route,run.stationIndex,index)]?.rail;
+  if(rail&&ordered.some((p,i)=>!opPassable(c,s,p)||i>0&&Math.abs(p.x-ordered[i-1].x)+Math.abs(p.y-ordered[i-1].y)!==1))return null;
   // Include connectors from the actual vehicle position and to the station.
   let p:Cell=run;const path:Cell[]=[];
-  for(const point of ordered){
+  for(const [i,point] of ordered.entries()){
+    if(rail&&i>0){path.push(point);p=point;continue;}
     const leg=pathBetween([p],[point],q=>opPassable(c,s,q),c.columns*c.rows);
     if(!leg)return null;
     path.push(...leg.slice(1));p=point;
@@ -40,7 +49,7 @@ export function reserveRideForService(c:StrategyConfig,s:StrategyState,route:str
   const o=opState(s),d=opConfig(c)?.routes?.find(x=>x.id===route);
   if(!o||!d||!d.stations.includes(from)||!d.stations.includes(to)||from===to||!passengers.length||passengers.length>40||
     new Set(passengers).size!==passengers.length||o.rides.length>=128||o.rides.some(r=>r.owner===owner||r.state!=='arrived'&&r.state!=='cancelled'&&r.passengers.some(p=>passengers.includes(p))))return null;
-  if(!(opConfig(c)?.vehicles??[]).some(v=>v.route===route&&v.capacity>=passengers.length))return null;
+  if(!(opConfig(c)?.vehicles??[]).some(v=>v.route===route&&vehicleCapacity(v)>=passengers.length))return null;
   const next=cloneStrategyForOps(s),state=opState(next)!;
   state.rides.push({id:'ride-'+state.nextId++,owner,route,from,to,passengers:[...passengers],vehicle:null,state:'waiting'});return next;
 }
@@ -65,12 +74,13 @@ function unload(c:StrategyConfig,s:StrategyState,v:OpsVehicleRun):void{
     const delivered=s.logistics!.delivered[v.station]??{};
     s.logistics!.delivered[v.station]={...delivered,[cargo.resource_id]:Math.min(100000,(delivered[cargo.resource_id]??0)+cargo.amount)};
     v.cargo=v.cargo.filter(x=>x!==cargo);
+    const reserved=(s.logistics as typeof s.logistics&{operationsReserved?:Record<string,Record<string,number>>}).operationsReserved?.[cargo.target];if(reserved)reserved[cargo.resource_id]=Math.max(0,(reserved[cargo.resource_id]??0)-cargo.amount);
   }
 }
 function load(c:StrategyConfig,s:StrategyState,v:OpsVehicleRun,r:OpsRoute):void{
   const o=opState(s)!,vehicle=opConfig(c)?.vehicles?.find(d=>d.id===v.id);if(!vehicle)return;
   for(const ride of o.rides.filter(x=>x.route===r.id&&x.state==='waiting'&&x.from===v.station).sort((a,b)=>a.id.localeCompare(b.id))){
-    if(occupancy(o,v)+ride.passengers.length>vehicle.capacity)continue;
+    if(occupancy(o,v)+ride.passengers.length>vehicleCapacity(vehicle))continue;
     ride.state='onboard';ride.vehicle=v.id;v.rides.push(ride.id);
   }
   for(const offer of r.cargo??[]){
@@ -78,7 +88,7 @@ function load(c:StrategyConfig,s:StrategyState,v:OpsVehicleRun,r:OpsRoute):void{
     const target=ownBuilding(s,offer.target),source=ownBuilding(s,offer.source);
     if(!target||!source||!s.logistics)continue;
     const room=freeSpace(c,s.logistics,target,offer.resource_id);
-    const amount=Math.min(offer.amount,room,vehicle.capacity-occupancy(o,v),s.logistics.sites[source.id]?.stock[offer.resource_id]??0);
+    const amount=Math.min(offer.amount,room,vehicleCapacity(vehicle)-occupancy(o,v),s.logistics.sites[source.id]?.stock[offer.resource_id]??0);
     if(amount<=0||!takeStock(s,source.id,[{resource_id:offer.resource_id,amount}]))continue;
     v.cargo.push({source:source.id,target:target.id,resource_id:offer.resource_id,amount});
     // Reserve capacity immediately, including another vehicle loading in this same tick.
@@ -103,28 +113,34 @@ export function advanceTransport(c:StrategyConfig,s:StrategyState):void{
       continue;
     }
     if(!route)continue;
-    if(v.phase==='maintenance'){if(s.tick>=v.due){v.phase='dwell';v.distance=0;v.due=s.tick+route.dwell_ticks;}continue;}
+    if(v.clearanceUntil!==undefined&&v.clearanceUntil>0&&s.tick>=v.clearanceUntil){v.clearanceUntil=0;delete v.segment;v.track=[];v.trail=[];}
+    if(v.phase==='maintenance'){if(s.tick>=v.due){v.phase='dwell';v.distance=0;v.due=departureAt(s.tick+route.dwell_ticks,route,d.departure_offset_ticks);}continue;}
     if(v.phase==='moving'||v.phase==='blocked'&&v.path.length){
       if(v.nextMove>s.tick)continue;
       const following=v.path[0];
-      if(following&&!opPassable(c,s,following)){v.phase='blocked';v.reason='route';v.nextMove=s.tick+d.move_ticks;continue;}
+      const profile=v.segment!==undefined?route.segments?.[v.segment]:undefined;
+      if(following&&(!opPassable(c,s,following)||profile?.max_grade!==undefined&&grade(c,s,v,following)>profile.max_grade)){v.phase='blocked';v.reason='route';v.nextMove=s.tick+d.move_ticks;continue;}
       v.phase='moving';v.reason=null;
-      if(following){v.x=following.x;v.y=following.y;v.path.shift();v.distance++;v.nextMove=s.tick+d.move_ticks;continue;}
-      v.phase='dwell';v.due=s.tick+route.dwell_ticks;unload(c,s,v);continue;
+      if(following){if(d.carriages?.length)v.trail=[{x:v.x,y:v.y},...(v.trail??[])].slice(0,d.carriages.length);v.x=following.x;v.y=following.y;v.path.shift();v.distance++;v.nextMove=s.tick+(profile?.speed_ticks??d.move_ticks);continue;}
+      v.phase='dwell';
+      if(v.segment!==undefined){v.clearanceUntil=s.tick+Math.max(profile?.clearance_ticks??0,(d.carriages?.length??0)*(profile?.speed_ticks??d.move_ticks));if(v.clearanceUntil===s.tick){v.clearanceUntil=0;delete v.segment;v.track=[];v.trail=[];}}
+      v.due=departureAt(Math.max(s.tick+route.dwell_ticks,v.clearanceUntil??0),route,d.departure_offset_ticks);unload(c,s,v);continue;
     }
     if(v.phase==='idle'||v.due>s.tick)continue;
     unload(c,s,v);
     if(v.cargo.some(cargo=>cargo.target===v.station)){v.phase='blocked';v.reason='full';continue;}
     if(d.maintenance_after&&v.distance>=d.maintenance_after){v.phase='maintenance';v.due=s.tick+(d.maintenance_ticks??route.dwell_ticks);continue;}
     const target=nextStation(route,v);
-    const station=route.stations[target.index],path=authoredPath(c,s,route,v,station,target.index);
-    if(!path){v.phase='blocked';v.reason='route';continue;}
+    const station=route.stations[target.index],index=legIndex(route,v.stationIndex,target.index),profile=route.segments?.[index],path=authoredPath(c,s,route,v,station,target.index);
+    if(!path||profile?.max_grade!==undefined&&path.some((p,i)=>grade(c,s,i?path[i-1]:v,p)>profile.max_grade!)){v.phase='blocked';v.reason='route';continue;}
+    if(v.clearanceUntil&&v.clearanceUntil>s.tick)continue;
     // One section at a time: do not depart onto a path occupied by another
     // vehicle travelling the same section in either direction.
-    const occupied=o.vehicles.some(other=>other!==v&&other.path.length&&other.path.some(p=>path.some(q=>p.x===q.x&&p.y===q.y)));
+    const extended=!!route.segments||!!d.carriages?.length;
+    const occupied=o.vehicles.some(other=>other!==v&&((other.path.length&&other.path.some(p=>path.some(q=>same(p,q))))||(extended||other.segment!==undefined)&&other.segment!==undefined&&((opConfig(c)?.vehicles?.find(x=>x.id===other.id)?.route===d.route&&other.segment===index)||(other.track??[]).some(p=>path.some(q=>same(p,q)))||(other.trail??[]).some(p=>path.some(q=>same(p,q))))));
     if(occupied){v.phase='blocked';v.reason='occupied';continue;}
     load(c,s,v,route);
-    v.station=station;v.stationIndex=target.index;v.direction=target.direction;v.path=path;v.phase='moving';v.reason=null;v.nextMove=s.tick+d.move_ticks;v.due=s.tick+route.departure_ticks;
+    v.station=station;v.stationIndex=target.index;v.direction=target.direction;v.path=path;v.phase='moving';v.reason=null;v.nextMove=s.tick+(profile?.speed_ticks??d.move_ticks);v.due=s.tick+route.departure_ticks;if(extended){v.segment=index;v.track=[{x:v.x,y:v.y},...path];v.trail=[];v.clearanceUntil=0;}
   }
   // Rent is an actual once-per-period payment from the same world balance.
   for(const site of opConfig(c)?.sites??[]){
@@ -137,8 +153,8 @@ export function advanceTransport(c:StrategyConfig,s:StrategyState):void{
 export function transportAction(c:StrategyConfig,s:StrategyState,a:OpsAction):string|null|undefined{
   if(a.type!=='vehicle_hold')return undefined;
   const v=opState(s)?.vehicles.find(x=>x.id===a.vehicle),d=opConfig(c)?.vehicles?.find(x=>x.id===a.vehicle);
-  if(!v||!d?.route||v.reservedBy||v.path.length||v.cargo.length||v.rides.length)return 'vehicle';
-  v.phase=a.held?'idle':'dwell';v.due=s.tick+(opConfig(c)?.routes?.find(x=>x.id===d.route)?.dwell_ticks??1);return null;
+  if(!v||!d?.route||v.reservedBy||v.path.length||v.cargo.length||v.rides.length||v.segment!==undefined)return 'vehicle';
+  v.phase=a.held?'idle':'dwell';const r=opConfig(c)?.routes?.find(x=>x.id===d.route);v.due=r?departureAt(s.tick+r.dwell_ticks,r,d.departure_offset_ticks):s.tick+1;return null;
 }
 export function recordSale(c:StrategyConfig,s:StrategyState,building:string,amount:number):void{
   const o=opState(s);if(!o)return;const site=siteFor(c,building);o.sales[site]=(o.sales[site]??0)+amount;
