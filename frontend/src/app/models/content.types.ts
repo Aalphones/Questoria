@@ -517,6 +517,7 @@ export const EVENT_TYPES = [
   'storybook',
   'squad_battle',
   'lane_tower',
+  'strategy_simulation',
   'generate',
   'reveal',
   'compose',

@@ -1,5 +1,7 @@
 import type { CityArea, CityRule, DistrictRule, ExpansionRule, Material, Requirement } from '../models/economy.types';
 import type { Neighbour, WorldRules } from '../models/world-actions.types';
+import { cellKey, parseCell, contains, translate, intersection, overlaps, touches, type Cell } from './strategy-core/grid';
+export { cellKey, parseCell, contains, cellsOf, translate, intersection, overlaps, touches, type Cell } from './strategy-core/grid';
 import type { CityEffectArea, CityShare, WorldProgress } from '../models/world-progress.types';
 
 /** Bauland: Kaufviertel und wiederholbare Randstücke jenseits des Rasters (ADR-059). Rein und ohne Speicher. */
@@ -14,14 +16,6 @@ const CONNECTION_TEMPLATE = 999;
 /** Die früher freigehaltenen Spalten und Zeilen können als kleine Grundstücke erschlossen werden. */
 const CONNECTION_GAP = 2;
 const CONNECTION_LENGTH = 8;
-
-/** Auf dem Land einer anderen Welt liegen Felder auch links oder über dem eigenen Ursprung. */
-const CELL_PATTERN = /^(0|-?[1-9]\d{0,5}),(0|-?[1-9]\d{0,5})$/;
-
-export interface Cell {
-  readonly x: number;
-  readonly y: number;
-}
 
 export interface District extends DistrictRule {
   readonly isOpen: boolean;
@@ -39,39 +33,6 @@ interface Lot extends CityArea {
 interface Grid {
   readonly width: number;
   readonly height: number;
-}
-
-export function cellKey(x: number, y: number): string {
-  return `${x},${y}`;
-}
-
-export function parseCell(cell: string): Cell | null {
-  const match = CELL_PATTERN.exec(cell);
-  return match === null ? null : { x: Number(match[1]), y: Number(match[2]) };
-}
-
-export function contains(area: CityArea, { x, y }: Cell): boolean {
-  return x >= area.x && x < area.x + area.columns && y >= area.y && y < area.y + area.rows;
-}
-
-export function cellsOf(area: CityArea): Cell[] {
-  const cells: Cell[] = [];
-  for (let y = area.y; y < area.y + area.rows; y++) {
-    for (let x = area.x; x < area.x + area.columns; x++) cells.push({ x, y });
-  }
-  return cells;
-}
-
-export function translate<Item extends Cell>(item: Item, by: Cell): Item {
-  return { ...item, x: item.x + by.x, y: item.y + by.y };
-}
-
-export function intersection(one: CityArea, other: CityArea): CityArea | null {
-  const x = Math.max(one.x, other.x);
-  const y = Math.max(one.y, other.y);
-  const columns = Math.min(one.x + one.columns, other.x + other.columns) - x;
-  const rows = Math.min(one.y + one.rows, other.y + other.rows) - y;
-  return columns > 0 && rows > 0 ? { x, y, columns, rows } : null;
 }
 
 /** Zerlegt `area` in Rechtecke, die `hole` frei lassen. */
@@ -162,25 +123,6 @@ export function parseLot(id: string): Lot | null {
 /** Eine Verbindung bleibt gekauft, auch wenn ein späteres Release keine gewöhnliche Expansion kennt. */
 export function isConnectionLot(id: string): boolean {
   return parseLot(id)?.template === CONNECTION_TEMPLATE;
-}
-
-export function overlaps(one: CityArea, other: CityArea): boolean {
-  return (
-    one.x < other.x + other.columns &&
-    other.x < one.x + one.columns &&
-    one.y < other.y + other.rows &&
-    other.y < one.y + one.rows
-  );
-}
-
-/** Gemeinsame Kante, eine Ecke genügt nicht. */
-export function touches(one: CityArea, other: CityArea): boolean {
-  const sharesColumns = one.x < other.x + other.columns && other.x < one.x + one.columns;
-  const sharesRows = one.y < other.y + other.rows && other.y < one.y + one.rows;
-  return (
-    (sharesColumns && (one.y + one.rows === other.y || other.y + other.rows === one.y)) ||
-    (sharesRows && (one.x + one.columns === other.x || other.x + other.columns === one.x))
-  );
 }
 
 /** Der Preis steigt mit jedem gekauften Randstück, aber nur bis `max_steps`: So bleibt Land bezahlbar. */

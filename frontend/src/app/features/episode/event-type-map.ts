@@ -1,3 +1,4 @@
+import { isStrategyConfig } from '../../services/strategy-core/simulation';
 import { isRallyConfig } from '../events/micro-rally/rally.rules';
 import { isSquadConfig } from '../events/squad-battle/squad.rules';
 import { isLaneTowerConfig } from '../events/lane-tower/lane-tower.rules';
@@ -75,6 +76,7 @@ export const EVENT_COMPONENTS: Readonly<Partial<Record<EventType, () => Promise<
     creative: () => import('../events/creative/creative').then(module => module.Creative),
     trace_path: () => import('../events/trace-path/trace-path').then(module => module.TracePath),
     squad_battle: () => import('../events/squad-battle/squad').then(m=>m.SquadBattle),
+    strategy_simulation: () => import('../events/strategy/strategy').then(module => module.Strategy),
     lane_tower: () => import('../events/lane-tower/lane-tower').then(module => module.LaneTower),
     storybook: () => import('../events/storybook/storybook').then((module) => module.Storybook),
     gesture: () => import('../events/gesture/gesture').then((module) => module.Gesture),
@@ -87,7 +89,7 @@ export const EVENT_COMPONENTS: Readonly<Partial<Record<EventType, () => Promise<
  * verwenden, rein interne Schritte wechseln ohne eigenes sichtbares HUD weiter.
  */
 const PRESENTATION_EVENTS: ReadonlySet<EventType> = new Set([
-  'dialog', 'storybook', 'reward', 'reveal', 'generate', 'compose',
+  'dialog', 'storybook', 'reward', 'reveal', 'generate', 'compose', 'strategy_simulation',
 ]);
 
 export function isPresentationEvent(type: EventType | undefined): boolean {
@@ -171,6 +173,7 @@ const EVENT_CONFIG_GUARDS: Readonly<Partial<Record<EventType, (config: unknown) 
   storybook: isStorybookConfig,
   squad_battle: isSquadConfig,
   lane_tower: isLaneTowerConfig,
+  strategy_simulation: isStrategyConfig,
 };
 
 function isStepData(config: unknown): boolean {

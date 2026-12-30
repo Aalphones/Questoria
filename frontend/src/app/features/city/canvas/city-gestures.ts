@@ -42,7 +42,7 @@ export class CityGestures {
   constructor(private readonly handlers: CityGestureHandlers) {}
 
   /** Hängt die Eingabe an die Zeichenfläche. Der Rückgabewert löst sie wieder. */
-  attach(canvas: HTMLCanvasElement): () => void {
+  attach(canvas: HTMLElement): () => void {
     const locate = (event: MouseEvent): Point => {
       const rect = canvas.getBoundingClientRect();
       return { x: event.clientX - rect.left, y: event.clientY - rect.top };

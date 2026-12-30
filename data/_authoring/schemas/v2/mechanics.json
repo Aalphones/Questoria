@@ -8470,6 +8470,201 @@
         }
       }
     },
+    "strategy_simulation": {
+      "since": 2,
+      "placement": "inline",
+      "summary": "Isolierte Echtzeitstrategie: Gebäude, Ressourcen, Einheiten, Befehle und animierter Kampf mit gemeinsamem Stadt-Kern.",
+      "combines": [
+        "dialog",
+        "storybook"
+      ],
+      "notes": [
+        "Alle Zeiten in 50-ms-Takten; Koordinaten nullbasiert. Bau und Ausbildung reservieren Kosten sofort; die Karte bestimmt Platzierung und freie Wege.",
+        "Spieler steuert Bau und freie Bewegung, Gegner navigieren automatisch. Projektile haben Flugzeit; gleichzeitige Treffer werden gemeinsam berechnet.",
+        "Keine Übertragung des Partieinventars in die Spieler-Stadt. Runde pausiert beim Verbergen und wird aus dem gesicherten Stand fortgesetzt. Weitere Strategie-Module und autoritative Ergebnisvergabe sind spätere Ausbaustufen.",
+        "Sprite-Verweise sind optional eigene Weltmedien der Rolle sprite. Für erste Tests können die prozeduralen Symbole verwendet werden."
+      ],
+      "examples": {
+        "harbour": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "strategy_simulation",
+                    "config": {
+                      "id": "harbour_defense",
+                      "title": "Wacht am Hafen",
+                      "instruction": "Baue einen Vorratshof, bilde Hüter aus und schütze die Laterne.",
+                      "columns": 10,
+                      "rows": 7,
+                      "duration_ticks": 1600,
+                      "blocked": [
+                        {
+                          "x": 4,
+                          "y": 0
+                        },
+                        {
+                          "x": 4,
+                          "y": 1
+                        },
+                        {
+                          "x": 4,
+                          "y": 5
+                        },
+                        {
+                          "x": 4,
+                          "y": 6
+                        }
+                      ],
+                      "resources": [
+                        {
+                          "id": "supply",
+                          "label": "Vorrat",
+                          "initial": 8,
+                          "capacity": 40
+                        }
+                      ],
+                      "buildings": [
+                        {
+                          "id": "lantern",
+                          "label": "Leuchtfeuer",
+                          "width": 2,
+                          "height": 2,
+                          "health": 40,
+                          "build_ticks": 100,
+                          "costs": [
+                            {
+                              "resource_id": "supply",
+                              "amount": 30
+                            }
+                          ]
+                        },
+                        {
+                          "id": "farm",
+                          "label": "Vorratshof",
+                          "width": 1,
+                          "height": 1,
+                          "health": 14,
+                          "build_ticks": 20,
+                          "costs": [
+                            {
+                              "resource_id": "supply",
+                              "amount": 3
+                            }
+                          ],
+                          "produces": {
+                            "resource_id": "supply",
+                            "amount": 2
+                          },
+                          "interval_ticks": 40
+                        },
+                        {
+                          "id": "workshop",
+                          "label": "Wachhaus",
+                          "width": 1,
+                          "height": 1,
+                          "health": 18,
+                          "build_ticks": 30,
+                          "costs": [
+                            {
+                              "resource_id": "supply",
+                              "amount": 4
+                            }
+                          ],
+                          "trains": [
+                            "guard"
+                          ]
+                        }
+                      ],
+                      "units": [
+                        {
+                          "id": "guard",
+                          "label": "Hüter",
+                          "health": 18,
+                          "move_ticks": 5,
+                          "damage": 4,
+                          "range": 3,
+                          "attack_ticks": 12,
+                          "projectile_ticks": 6,
+                          "costs": [
+                            {
+                              "resource_id": "supply",
+                              "amount": 4
+                            }
+                          ],
+                          "train_ticks": 25
+                        },
+                        {
+                          "id": "drifter",
+                          "label": "Schatten",
+                          "health": 10,
+                          "move_ticks": 8,
+                          "damage": 2,
+                          "range": 1,
+                          "attack_ticks": 20,
+                          "projectile_ticks": 4,
+                          "costs": [],
+                          "train_ticks": 25
+                        }
+                      ],
+                      "starting_buildings": [
+                        {
+                          "id": "home",
+                          "type": "lantern",
+                          "side": "player",
+                          "x": 0,
+                          "y": 2
+                        },
+                        {
+                          "id": "barracks",
+                          "type": "workshop",
+                          "side": "player",
+                          "x": 1,
+                          "y": 5
+                        }
+                      ],
+                      "starting_units": [
+                        {
+                          "id": "hero",
+                          "type": "guard",
+                          "side": "player",
+                          "x": 2,
+                          "y": 3
+                        },
+                        {
+                          "id": "foe-a",
+                          "type": "drifter",
+                          "side": "enemy",
+                          "x": 9,
+                          "y": 1
+                        },
+                        {
+                          "id": "foe-b",
+                          "type": "drifter",
+                          "side": "enemy",
+                          "x": 9,
+                          "y": 5
+                        }
+                      ],
+                      "protect": "home",
+                      "goal": {
+                        "kind": "defeat"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
     "lane_tower": {
       "since": 2,
       "placement": "inline",

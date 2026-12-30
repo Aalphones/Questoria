@@ -1,3 +1,4 @@
+import { isStrategyConfig, restoreStrategy } from './strategy-core/simulation';
 import { Service, inject, untracked } from '@angular/core';
 
 import {
@@ -325,6 +326,13 @@ function applyAction(
       // Welten im Altformat kennen keine Regeln je Mission.
       if (state.run && rules?.missions && !followsContent(state.run, run, rules, worldProgress)) {
         return reject('invalid', 'run.pendingRewards');
+      }
+      if (state.run && run.eventIndex > state.run.eventIndex) {
+        const strategy = rules?.missions?.[run.episodeId]?.strategies?.[state.run.eventIndex];
+        if (strategy && (!isStrategyConfig(strategy) ||
+            restoreStrategy(strategy, state.run.cursor?.interaction?.['strategyState'])?.phase !== 'won')) {
+          return reject('invalid', 'run.strategyState');
+        }
       }
       let nextWorld = worldProgress;
       if (input.assemblyProject) {
@@ -744,7 +752,16 @@ export class WorldActions {
     return untracked(() => this.write(world, inputs));
   }
 
-  private async write(world: string, inputs: readonly WorldActionInput[]): Promise<DispatchResult> {
+  /** Häufige isolierte Simulations-Checkpoints lokal sichern, Versand in Batches. */
+  dispatchLocal(world: string, ...inputs: readonly WorldActionInput[]): Promise<DispatchResult> {
+    return untracked(() => this.write(world, inputs, false));
+  }
+
+  notifyPending(world: string): void {
+    this.journal.queued$.next(world);
+  }
+
+  private async write(world: string, inputs: readonly WorldActionInput[], notify = true): Promise<DispatchResult> {
     const scope = this.journal.scope();
     if (scope === null || !this.journal.isOpen() || this.journal.blockOf(world) !== null) {
       return { ok: false, error: 'closed', path: world };
@@ -768,7 +785,7 @@ export class WorldActions {
 
     if (hasChanged) {
       this.journal.failure.set(null);
-      this.journal.queued$.next(world);
+      if (notify) this.journal.queued$.next(world);
     }
     return result;
   }

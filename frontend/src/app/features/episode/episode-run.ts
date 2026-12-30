@@ -203,6 +203,37 @@ export class EpisodeRun {
     this.write(step.themeId, () => this.runStore.save({ ...step, cursor }, tokenOf(step), null), true);
   }
 
+  /** Ein Simulationsbild wird erst nach atomarer lokaler Journalbuchung sichtbar.
+   * Im Gegensatz zu trackInteraction werden hier keine neueren Bilder zusammengeworfen. */
+  async commitInteraction(interaction: DataObject, notify = true): Promise<boolean> {
+    const step = this.current();
+    if (!step || this.saving || this.retry || this.isDisplaced()) return false;
+    const generation = this.generation;
+    const slot = this.slot();
+    this.saving = true;
+    try {
+      const cursor = { ...playing(step.cursor?.section, this.round()), interaction };
+      const result = await this.runStore.save({ ...step, cursor }, tokenOf(step), null, undefined, undefined, notify);
+      if (generation !== this.generation || slot !== this.slot()) return false;
+      if (!result.ok || !result.save.state.run) {
+        if (!result.ok && (result.error === 'run' || result.error === 'release')) this.isDisplaced.set(true);
+        return false;
+      }
+      const saved = result.save.state.run;
+      this.current.set({ ...step, step: saved.step, stepRevision: saved.stepRevision, cursor: saved.cursor });
+      return true;
+    } catch {
+      return false;
+    } finally {
+      if (generation === this.generation) this.saving = false;
+    }
+  }
+
+  flushInteraction(): void {
+    const current = this.current();
+    if (current) this.runStore.notifyPending(current.themeId);
+  }
+
   /**
    * Wählt die Vergabe einer Auswahl und sichert sie, bevor der Schritt sie zeigt. Gleicher Lauf, gleicher Schritt
    * und gleicher Bestand ergeben dieselbe Wahl. Nach dem Neuladen gilt die gesicherte.

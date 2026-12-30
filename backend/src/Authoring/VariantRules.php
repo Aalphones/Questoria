@@ -120,6 +120,9 @@ final class VariantRules
         if ($kind === 'squad_battle') {
             SquadRules::config($c, $path);
         }
+        if ($kind === 'strategy_simulation') {
+            StrategyRules::check($c, $path);
+        }
         if ($kind === 'lane_tower') {
             LaneTowerRules::check($c, $path);
         }

@@ -38,6 +38,7 @@ export const EVENT_ICONS: Readonly<Record<EventType, EventIcon>> = {
   creative: { name: 'Atelier', path: 'M12 2a10 10 0 1 0 0 20h2a2 2 0 0 0 0-4h-1a2 2 0 0 1 0-4h5a4 4 0 0 0 4-4c0-4-5-8-10-8zm-5 7h3v3H7zm6-4h3v3h-3z' },
   trace_path: { name: 'Nachzeichnen', path: 'M3 19 16 6l3 3L6 22H3zm15-15 2-2 3 3-2 2z' },
   squad_battle: { name: 'Heldenteam', path: 'M12 2l8 3v7c0 5-8 10-8 10S4 17 4 12V5zM11 6v10h2V6z' },
+  strategy_simulation: { name: 'Strategie', path: 'M3 4h18v16H3zm2 2v12h14V6zm2 2h3v3H7zm7 4h3v4h-3zm-7 2h4v2H7z' },
   lane_tower: { name: 'Verteidigung', path: 'M12 2l9 4v6c0 5-5 9-9 10-4-1-9-5-9-10V6zm-5 8v5h10v-5l-3 2-2-4-2 4z' },
   storybook: { name: 'Bilderbuch', path: 'M2 4h9v16H2zm11 0h9v16h-9z' },
   gesture: { name: 'Zaubern', path: 'M12 2l2 7 7 3-7 2-2 8-2-8-7-2 7-3z' },
@@ -55,7 +56,7 @@ export function specialTitle(eventTypes: readonly EventType[] = []): string {
 
 /** Nicht gewertete interaktive Ereignisse bekommen ebenfalls ein Spielsymbol. */
 const INTERACTIVE_TYPES: ReadonlySet<EventType> = new Set<EventType>([
-  'micro_rally', 'runner', 'gesture', 'assembly_composer', 'interaction_scene', 'storybook', 'squad_battle', 'card_duel', 'lane_tower', 'creative', 'trace_path',
+  'micro_rally', 'runner', 'gesture', 'assembly_composer', 'interaction_scene', 'storybook', 'squad_battle', 'card_duel', 'lane_tower', 'strategy_simulation', 'creative', 'trace_path',
 ]);
 
 function hasGameIcon(type: EventType): boolean {

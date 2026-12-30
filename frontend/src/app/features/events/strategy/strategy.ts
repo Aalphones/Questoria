@@ -1,0 +1,205 @@
+import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
+import type { EventContext } from '../../../models/event-runtime.types';
+import { ContentService } from '../../../services/content.service';
+import { type Cell, contains, footprintAt } from '../../../services/strategy-core/grid';
+import {
+  type Command, type StrategyConfig, type StrategyState, type Structure, type Troop,
+  command, initialStrategy, readStrategySnapshot, restoreStrategy, strategyBatch,
+} from '../../../services/strategy-core/simulation';
+import { EpisodeRun } from '../../episode/episode-run';
+import { CityGestures } from '../../city/canvas/city-gestures';
+import { BoardNavigation } from '../assembly/board-navigation';
+import { StagePause } from '../../episode/stage-pause';
+
+@Component({
+  selector: 'qst-strategy',
+  templateUrl: './strategy.html',
+  styleUrl: './strategy.scss',
+  host: { class: 'episode-stage-fill' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Strategy {
+  readonly config = input.required<StrategyConfig>();
+  readonly context = input.required<EventContext>();
+  private readonly content = inject(ContentService);
+  private readonly run = inject(EpisodeRun);
+  private readonly doc = inject(DOCUMENT);
+  protected readonly stage = inject(StagePause);
+  private readonly finish = this.run.bindFinish();
+  protected readonly state = signal<StrategyState | null>(null);
+  protected readonly paused = signal(true);
+  protected readonly writing = signal(false);
+  protected readonly fault = signal('');
+  protected readonly notice = signal('');
+  protected readonly buildKind = signal<string | null>(null);
+  protected readonly selected = signal<string | null>(null);
+  protected readonly camera = signal({zoom:1,x:0,y:0});
+  private readonly viewport = viewChild.required<ElementRef<HTMLElement>>('viewport');
+  private readonly board = viewChild.required<ElementRef<HTMLElement>>('board');
+  protected readonly canRetry = signal(false);
+  protected readonly tiles = computed(() => {
+    const { rows, columns } = this.config();
+    return Array.from({ length: rows * columns }, (_, index) => ({x:index%columns,y:Math.floor(index/columns)}));
+  });
+  protected readonly entity = computed(() => {
+    const s = this.state();
+    return s && [...s.structures,...s.troops].find(e=>e.id===this.selected()) || null;
+  });
+  protected readonly selectedBuilding = computed(() => {
+    const entity=this.entity();
+    return entity && 'ready' in entity ? entity as Structure : null;
+  });
+  protected readonly training = computed(() => {
+    const b=this.selectedBuilding();
+    return b ? this.config().buildings.find(d=>d.id===b.type)?.trains ?? [] : [];
+  });
+  protected readonly seconds = computed(() => Math.ceil(Math.max(0,this.config().duration_ticks-(this.state()?.tick??0))/20));
+  protected readonly protectedEntity = computed(() => this.state()?.structures.find(b=>b.id===this.config().protect));
+  protected readonly opponents = computed(() => this.state() ? [...this.state()!.structures,...this.state()!.troops].filter(e=>e.side==='enemy').length : 0);
+  private pending: StrategyState | null = null;
+  private destroyed = false;
+  private completed = false;
+  private lastSync = 0;
+
+  constructor(){
+    const destroy=inject(DestroyRef);
+    const host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    destroy.onDestroy(new BoardNavigation(host).attach());
+    const hide=()=>{if(this.doc.hidden){this.paused.set(true);this.run.flushInteraction();}};
+    this.doc.addEventListener('visibilitychange',hide);
+    const timer=setInterval(()=>{
+      const s=this.state();
+      if(!s||s.phase!=='active'||this.paused()||this.writing()||this.fault()||this.doc.hidden||this.stage.isOpen())return;
+      void this.save(strategyBatch(this.config(),s));
+    },250);
+    destroy.onDestroy(()=>{this.destroyed=true;this.run.flushInteraction();clearInterval(timer);this.doc.removeEventListener('visibilitychange',hide);});
+    afterNextRender(()=>{
+      const view=this.viewport().nativeElement;
+      const gestures=new CityGestures({
+        begin:()=>false, dragTo:()=>{}, finish:()=>{}, abort:()=>{}, coast:()=>{},
+        tap:point=>{
+          const rect=view.getBoundingClientRect(),map=this.board().nativeElement.getBoundingClientRect();
+          const x=Math.floor((rect.left+point.x-map.left)/map.width*this.config().columns);
+          const y=Math.floor((rect.top+point.y-map.top)/map.height*this.config().rows);
+          if(x>=0&&y>=0&&x<this.config().columns&&y<this.config().rows)this.tap({x,y});
+        },
+        pan:(x,y)=>this.shiftCamera(x,y),
+        zoom:(factor,anchor)=>this.zoomCamera(factor,anchor),
+        isHot:()=>true,cursorChanged:()=>{},
+      });
+      const dispose=gestures.attach(view);
+      destroy.onDestroy(dispose);
+      const prior=this.run.cursor()?.interaction?.['strategyState'];
+      if(prior!==undefined){
+        const restored=restoreStrategy(this.config(),prior);
+        if(!restored){this.fault.set('Der gespeicherte Partiestand passt nicht zur Regelversion. Er bleibt unverändert.');return;}
+        this.state.set(restored);
+        this.selected.set(restored.view?.selected??null);
+        this.buildKind.set(restored.view?.build??null);
+        if(restored.view)this.camera.set({zoom:restored.view.zoom,x:restored.view.x,y:restored.view.y});
+        this.notice.set('Partie fortsetzen');
+      }else{
+        this.notice.set('Bereit zum Start');
+        void this.save(initialStrategy(this.config()));
+      }
+    });
+  }
+  protected name(type:string):string{return this.config().buildings.find(b=>b.id===type)?.label??this.config().units.find(u=>u.id===type)?.label??type;}
+  protected symbol(entity:Structure|Troop):string{
+    if('ready' in entity){const d=this.config().buildings.find(b=>b.id===entity.type)!;return d.produces?'🌾':d.trains?.length?'⚒':'🏛';}
+    return entity.side==='player'?'✦':'◆';
+  }
+  protected sprite(type:string):string|null{
+    const d=this.config().buildings.find(b=>b.id===type)??this.config().units.find(u=>u.id===type);
+    return d?.sprite_asset_id?this.content.assetUrl(this.context(),d.sprite_asset_id):null;
+  }
+  protected width(b:Structure):number{return this.config().buildings.find(d=>d.id===b.type)!.width;}
+  protected height(b:Structure):number{return this.config().buildings.find(d=>d.id===b.type)!.height;}
+  protected hp(e:Structure|Troop):number{
+    const max=('ready' in e?this.config().buildings:this.config().units).find(d=>d.id===e.type)?.health??1;
+    return Math.max(0,e.hp/max*100);
+  }
+  protected blocked(p:Cell):boolean{return this.config().blocked.some(b=>b.x===p.x&&b.y===p.y);}
+  protected build(type:string):void{this.buildKind.set(this.buildKind()===type?null:type);this.selected.set(null);this.notice.set('Freies Feld antippen');}
+  protected select(id:string):void{this.selected.set(id);this.buildKind.set(null);this.notice.set('');}
+  protected tap(p:Cell):void{
+    const s=this.state();if(!s||s.phase!=='active'||this.paused()||this.stage.isOpen()||this.writing())return;
+    if(this.buildKind()){
+      this.apply({kind:'build',seq:s.sequence+1,type:this.buildKind()!,...p});return;
+    }
+    const hit=[...s.structures,...s.troops].find(e=>('ready' in e?contains(footprintAt(e,this.width(e as Structure),this.height(e as Structure)),p):e.x===p.x&&e.y===p.y));
+    if(hit){this.select(hit.id);return;}
+    const entity=this.entity();
+    if(entity&&'targetX' in entity&&entity.side==='player'){
+      this.apply({kind:'move',seq:s.sequence+1,troop:entity.id,...p});return;
+    }
+    this.selected.set(null);
+  }
+  protected train(type:string):void{
+    const s=this.state(),b=this.selectedBuilding();
+    if(s&&b)this.apply({kind:'train',seq:s.sequence+1,structure:b.id,type});
+  }
+  protected costs(type:string):string{
+    const d=this.config().buildings.find(b=>b.id===type)??this.config().units.find(u=>u.id===type);
+    return (d?.costs??[]).map(m=>m.amount+' '+(this.config().resources.find(r=>r.id===m.resource_id)?.label??'')).join(' · ')||'Gratis';
+  }
+  protected pointerTile(event:MouseEvent,p:Cell):void{if(event.detail===0)this.tap(p);}
+  protected pointerEntity(event:MouseEvent,id:string):void{if(event.detail===0)this.select(id);}
+  protected zoomBy(factor:number):void{
+    const rect=this.viewport().nativeElement.getBoundingClientRect();
+    this.zoomCamera(factor,{x:rect.width/2,y:rect.height/2});
+  }
+  private constrain(zoom:number,x:number,y:number):{zoom:number;x:number;y:number}{
+    const view=this.viewport().nativeElement.getBoundingClientRect(),map=this.board().nativeElement;
+    const maxX=Math.max(0,(map.offsetWidth*zoom-view.width)/2),maxY=Math.max(0,(map.offsetHeight*zoom-view.height)/2);
+    return {zoom,x:Math.round(Math.max(-maxX,Math.min(maxX,x))),y:Math.round(Math.max(-maxY,Math.min(maxY,y)))};
+  }
+  private shiftCamera(dx:number,dy:number):void{
+    const c=this.camera();this.camera.set(this.constrain(c.zoom,c.x+dx,c.y+dy));
+  }
+  private zoomCamera(factor:number,anchor:Cell):void{
+    const c=this.camera(),view=this.viewport().nativeElement.getBoundingClientRect(),zoom=Math.max(1,Math.min(3,c.zoom*factor)),d=zoom/c.zoom;
+    this.camera.set(this.constrain(zoom,(c.x-(anchor.x-view.width/2))*d+(anchor.x-view.width/2),(c.y-(anchor.y-view.height/2))*d+(anchor.y-view.height/2)));
+  }
+  protected menu():void{this.paused.set(true);this.run.flushInteraction();this.stage.isOpen.set(true);}
+  protected toggle():void{if(this.state()?.phase==='active'&&!this.fault()){this.paused.update(v=>!v);if(this.paused())this.run.flushInteraction();this.notice.set('');}}
+  protected retrySave():void{if(this.pending&&!this.writing())void this.save(this.pending);}
+  protected retry():void{
+    if(this.writing()||this.state()?.phase!=='lost')return;
+    this.paused.set(true);this.selected.set(null);this.buildKind.set(null);
+    void this.save(initialStrategy(this.config()));
+  }
+  protected done():void{if(this.state()?.phase==='won'&&!this.writing()&&!this.completed){this.completed=true;this.finish({kind:'story'});}}
+  protected boltX(p:{fromX:number;toX:number;launched:number;arrives:number}):number{
+    const t=Math.max(0,Math.min(1,((this.state()?.tick??0)-p.launched)/(p.arrives-p.launched)));
+    return p.fromX+.5+(p.toX-p.fromX)*t;
+  }
+  protected boltY(p:{fromY:number;toY:number;launched:number;arrives:number}):number{
+    const t=Math.max(0,Math.min(1,((this.state()?.tick??0)-p.launched)/(p.arrives-p.launched)));
+    return p.fromY+.5+(p.toY-p.fromY)*t;
+  }
+  private apply(cmd:Command):void{
+    const s=this.state();if(!s||this.writing()||this.paused()||this.stage.isOpen()||this.fault())return;
+    const result=command(this.config(),s,cmd);
+    if(!result.ok){this.notice.set(({terrain:'Hier ist kein Baugrund.',occupied:'Feld belegt.',insufficient:'Vorrat fehlt.',route:'Kein freier Weg.',unavailable:'Gebäude noch nicht bereit.',limit:'Einheitenlimit erreicht.'} as Record<string,string>)[result.reason]??'Befehl nicht möglich.');return;}
+    this.notice.set('');if(cmd.kind==='build')this.buildKind.set(null);
+    void this.save(result.state);
+  }
+  private async save(next:StrategyState):Promise<void>{
+    if(this.writing()||this.destroyed)return;
+    next={...next,view:{...this.camera(),selected:this.selected(),build:this.buildKind()}};
+    const encoded=JSON.stringify(next);
+    if(!readStrategySnapshot(encoded,this.config())){this.paused.set(true);this.fault.set('Dieser Stand konnte nicht sicher gelesen werden.');return;}
+    this.writing.set(true);this.pending=next;this.canRetry.set(true);
+    // Strict local journal every displayed batch; server sync at most every two seconds plus commands and final state.
+    const notify=next.phase!=='active'||next.tick===0||next.sequence!==this.state()?.sequence||performance.now()-this.lastSync>=2000;
+    const saved=await this.run.commitInteraction({strategyState:encoded},notify);
+    if(saved&&notify)this.lastSync=performance.now();
+    if(saved&&this.doc.hidden)this.run.flushInteraction();
+    if(this.destroyed)return;
+    this.writing.set(false);
+    if(saved){this.state.set(next);this.pending=null;this.canRetry.set(false);this.fault.set('');}
+    else{this.paused.set(true);this.fault.set('Speichern fehlgeschlagen. Letzter sicherer Stand bleibt erhalten.');}
+  }
+}

@@ -125,6 +125,10 @@ final readonly class ContentReader
                 if ($battles) {
                     $result[$kind][$id]['heroBattles'] = (object) array_map(static fn (array $event): array => $event['config'], $battles);
                 }
+                $strategies = array_filter($row['events'], static fn (array $event): bool => $event['type'] === 'strategy_simulation');
+                if ($strategies) {
+                    $result[$kind][$id]['strategies'] = (object) array_map(static fn (array $event): array => $event['config'], $strategies);
+                }
                 $workshops = array_filter($row['events'], static fn (array $event): bool => $event['type'] === 'assembly_composer'
                     && isset($event['config']['store_slot']));
                 if ($workshops) {

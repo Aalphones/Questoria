@@ -19,7 +19,7 @@ function plain(value) {
 /** Kompassstation aus dem Schema plus die Operationen des Stadtbeispiels, gleich aufgebaut wie in check-cases.php. */
 function townObjects(example) {
   const kinds = { upsert_area: 'area', upsert_mission: 'mission', upgrade_world: 'world' };
-  const objects = { world: { [WORLD]: readJson(path.join(schemas, 'content.schema.json')).$defs.world.examples[1] } };
+  const objects = { world: { [WORLD]: readJson(path.join(schemas, 'content.schema.json')).$defs.world.examples.find(example => example.title === 'Kompassstation' && example.base_id) } };
   const { operations } = readJson(path.join(schemas, 'mechanics.json')).mechanics.base.examples[example];
   for (const operation of operations) {
     const definition = plain(operation.definition);

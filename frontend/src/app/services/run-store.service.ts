@@ -40,13 +40,17 @@ export class RunStoreService {
     variant: { eventId: string; poolItemId: string } | null,
     assemblyProject?: AssemblyProjectWrite,
     heroRoster?: RosterWrite,
+    notify = true,
   ): Promise<DispatchResult> {
     const { themeId, ...progress } = run;
 
     const save = { type: 'run_saved', run: progress, expected, ...(assemblyProject ? { assemblyProject } : {}), ...(heroRoster ? { heroRoster } : {}) } as const;
-    return variant
-      ? this.actions.dispatch(themeId, save, { type: 'variant_used', ...variant })
-      : this.actions.dispatch(themeId, save);
+    if (variant) return this.actions.dispatch(themeId, save, { type: 'variant_used', ...variant });
+    return notify ? this.actions.dispatch(themeId, save) : this.actions.dispatchLocal(themeId, save);
+  }
+
+  notifyPending(themeId: string): void {
+    this.actions.notifyPending(themeId);
   }
 
   /** Der Reducer zieht den Seed zusammen mit Lauf und Versuch in einem Journalzug. */

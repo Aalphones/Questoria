@@ -1,3 +1,4 @@
+import { readStrategySnapshot } from './strategy-core/simulation';
 import { readTroopCombat } from '../features/events/runner/runner.rules';
 import { readRallySave } from '../features/events/micro-rally/rally.rules';
 import type { SingleGameProgress } from '../features/single-game/single-game.types';
@@ -142,6 +143,9 @@ function readInteraction(value: unknown) {
     switch (key) {
       case 'cardDuelReplay':
         check(isDuelReplay(field));
+        return [key, field] as const;
+      case 'strategyState':
+        check(typeof field === 'string' && readStrategySnapshot(field) !== null);
         return [key, field] as const;
       case 'towerState':
         check(field === null || isTowerState(field));

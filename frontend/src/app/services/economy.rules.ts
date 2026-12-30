@@ -10,7 +10,9 @@ import type {
 import type { BuildingInstance, WorldProgress } from '../models/world-progress.types';
 import { canPlace, finishedLandmarks, landmarkOf, MAX_STORED, relocateLandmarks, staffReason } from './city.rules';
 import { grantLegendary } from './world-bonus.rules';
-import { aggregate, natural } from './material.rules';
+import { footprintAt, overlaps } from './strategy-core/grid';
+import { debit } from './strategy-core/ledger';
+import { natural } from './material.rules';
 import { changeRecipes, settle, type Settlement } from './production.rules';
 import { meets, ownsItem } from './requirement.rules';
 
@@ -43,7 +45,7 @@ export function layout(
       : natural(x) && natural(y) && x <= base.width - width && y <= base.height - height;
   const counts = new Map<string, number>();
   for (const { buildingId } of stored) counts.set(buildingId, (counts.get(buildingId) ?? 0) + 1);
-  const placed = new Map<string, { x: number; y: number; right: number; bottom: number }>();
+  const placed = new Map<string, ReturnType<typeof footprintAt>>();
   for (const { id, buildingId, x, y } of buildings) {
     const rule = rules.buildings[buildingId];
     const path = 'base.buildings.' + id;
@@ -57,14 +59,11 @@ export function layout(
     if (!natural(width) || !width || !natural(height) || !height || !isInside(x, y, width, height)) {
       return { error: 'bounds', path };
     }
-    const right = x + width;
-    const bottom = y + height;
+    const area = footprintAt({ x, y }, width, height);
     for (const other of placed.values()) {
-      if (x < other.right && other.x < right && y < other.bottom && other.y < bottom) {
-        return { error: 'occupied', path };
-      }
+      if (overlaps(area, other)) return { error: 'occupied', path };
     }
-    placed.set(id, { x, y, right, bottom });
+    placed.set(id, area);
   }
   return counts.get(base.hq.building_id) === 1 ? null : { error: 'invalid', path: 'base.hq' };
 }
@@ -180,16 +179,10 @@ export function pay(
   lack: RejectReason,
   path: string,
 ): { readonly resources: WorldProgress['resources'] } | Rejection {
-  const costs = aggregate(rows);
-  if (!costs) return { error: 'invalid', path: path + '.costs' };
-  const resources = { ...world.resources };
-  for (const [id, amount] of costs) {
-    if (!free.has(id)) return { error: 'unknown', path: 'resources.' + id };
-    const have = resources[id] ?? 0;
-    if (have < amount) return { error: lack, path: 'resources.' + id };
-    resources[id] = have - amount;
-  }
-  return { resources };
+  const result = debit(world.resources, rows, (id) => free.has(id));
+  if (result.ok) return { resources: result.resources };
+  if (result.error === 'invalid') return { error: 'invalid', path: path + '.costs' };
+  return { error: result.error === 'insufficient' ? lack : 'unknown', path: 'resources.' + result.id };
 }
 
 export function applyBaseCommand(

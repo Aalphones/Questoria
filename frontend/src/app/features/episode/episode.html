@@ -8,7 +8,7 @@
   [(isOpen)]="pause.isOpen"
 />
 
-@if (immersiveStage()) {
+@if (immersiveStage() && currentEvent()?.type !== 'strategy_simulation') {
   <button type="button" class="episode__presentation-pause" aria-label="Pause" title="Pause"
     aria-haspopup="dialog" (click)="pause.isOpen.set(true)">
     <qst-icon name="pause" />

@@ -24,6 +24,7 @@ import {
   type Cell,
   type District,
 } from './city-land.rules';
+import { footprintAt, placementProblem } from './strategy-core/grid';
 import { meets } from './requirement.rules';
 import { storageCapacity } from './world-bonus.rules';
 
@@ -75,7 +76,7 @@ export interface CityLayout {
 
 export function footprint(rules: WorldRules, buildingId: string, { x, y }: Cell): CityArea {
   const rule = rules.buildings[buildingId];
-  return { x, y, columns: rule?.width ?? 0, rows: rule?.height ?? 0 };
+  return footprintAt({ x, y }, rule?.width ?? 0, rule?.height ?? 0);
 }
 
 function levelOf(rules: WorldRules, { buildingId, level }: BuildingInstance): BuildingLevel | undefined {
@@ -269,16 +270,11 @@ function placeReason(
   rules: WorldRules,
   building: BuildingInstance,
 ): CityReason | null {
-  const cells = cellsOf(footprint(rules, building.buildingId, building));
-  for (const cell of cells) {
-    const error = groundReason(layout, cell);
-    if (error) return error;
-  }
-  const isTaken = cells.some(({ x, y }) => {
+  const problem = placementProblem(footprint(rules, building.buildingId, building), (cell) => groundReason(layout, cell), ({ x, y }) => {
     const key = cellKey(x, y);
     return layout.buildings.has(key) || layout.ruins.has(key) || layout.roads.has(key);
   });
-  if (isTaken) return 'occupied';
+  if (problem !== null) return problem;
   if (needsWater(layout, rules, building)) return 'needs_water';
   return rules.base?.city === undefined || hasAccess(layout, rules, building) ? null : 'needs_road';
 }

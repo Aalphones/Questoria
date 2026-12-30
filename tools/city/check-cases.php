@@ -36,7 +36,7 @@ function plain(mixed $value): mixed
 function townObjects(string $example): array
 {
     $schemas = __DIR__ . '/../../data/_authoring/schemas/v2';
-    $objects = ['world' => [WORLD => readJson("$schemas/content.schema.json")['$defs']['world']['examples'][1]]];
+    $objects = ['world' => [WORLD => array_find(readJson("$schemas/content.schema.json")['$defs']['world']['examples'], static fn (array $example): bool => $example['title'] === 'Kompassstation' && isset($example['base_id']))]];
     foreach (readJson("$schemas/mechanics.json")['mechanics']['base']['examples'][$example]['operations'] as $operation) {
         $definition = plain($operation['definition']);
         $kind = match ($operation['op']) {

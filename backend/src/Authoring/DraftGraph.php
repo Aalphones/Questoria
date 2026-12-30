@@ -172,7 +172,7 @@ final class DraftGraph
             DataPools::unique($mission['data_pool_ids'] ?? [], "/mission/$id/data_pool_ids", 'Jeden Pool nur einmal nennen.');
             $steps = [];
             foreach ($mission['events'] as $index => $event) {
-                if (!isset($event['config']['ref']) && in_array($event['type'], [...RoundRules::SCORABLE, 'gesture', 'interaction_scene', 'assembly_composer', 'storybook', 'squad_battle', 'card_duel', 'lane_tower', 'runner', 'micro_rally'], true)) {
+                if (!isset($event['config']['ref']) && in_array($event['type'], [...RoundRules::SCORABLE, 'gesture', 'interaction_scene', 'assembly_composer', 'storybook', 'squad_battle', 'card_duel', 'lane_tower', 'strategy_simulation', 'runner', 'micro_rally'], true)) {
                     VariantRules::check($event['type'], $event['config'], "/mission/$id/events/$index/config", 2);
                 }
                 $steps["/mission/$id/events/$index"] = $event;

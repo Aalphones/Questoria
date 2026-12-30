@@ -11,6 +11,7 @@ import type {
 import type { EventType } from './content.types';
 import type { HeroRpgConfig } from '../features/hero-rpg/hero-rpg.types';
 import type { SquadConfig, RosterWrite, Purchase } from '../features/events/squad-battle/squad.rules';
+import type { StrategyConfig } from '../services/strategy-core/simulation';
 import type { BoardConfig } from '../features/events/assembly/assembly.rules';
 import { SavegameRun, WorldSave } from './savegame.types';
 import type { AssemblyProjectWrite, CityShare, WorldProgress } from './world-progress.types';
@@ -178,6 +179,7 @@ export interface MissionRule {
   /** Nur autorisierte Projekt-Speicherstellen, mit den Regeln für Replay. */
   readonly heroBattles?: Readonly<Record<string, SquadConfig>>;
   readonly assemblyProjects?: Readonly<Record<string, BoardConfig>>;
+  readonly strategies?: Readonly<Record<string, StrategyConfig>>;
   /** Typen der Schritte in Reihenfolge. Ältere Projektionen nennen sie nicht. */
   readonly eventTypes?: readonly EventType[];
   readonly objectives?: readonly Objective[];
