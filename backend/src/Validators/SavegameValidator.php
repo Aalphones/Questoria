@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Validators;
 
 use App\Exceptions\ApiException;
+use App\Repositories\StrategySavePayloads;
 use Respect\Validation\Exceptions\ValidationException;
 use Respect\Validation\Validator;
 use stdClass;
@@ -24,19 +25,15 @@ final class SavegameValidator
     private const CELL_PATTERN = '/^(0|-?[1-9]\d{0,5}),(0|-?[1-9]\d{0,5})$/D';
 
     /**
-     * 256 KB. Deckel gegen einen kaputten Client, der die Tabelle sonst mit
-     * einem einzigen Aufruf sprengt — ein echter Spielstand liegt bei wenigen
-     * Kilobyte.
-     */
-    private const MAXIMUM_STATE_BYTES = 262144;
-
-    /**
      * @param array<string, mixed> $requestBody Assoziativ dekodierter Koerper — fuer die Formpruefung.
      * @param string $rawBody Derselbe Koerper im Original — daraus kommt der Zustand wortgetreu.
      * @return array{expected_revision: int, episode_id: ?string, node_id: ?string, state_json: string, version: int, release_id: ?string}
      */
     public function validateUpsert(array $requestBody, string $rawBody): array
     {
+        if (strlen($rawBody) > StrategySavePayloads::MAXIMUM_WIRE_STATE_BYTES + 4096) {
+            throw new ApiException(413, 'Der Spielstand ist zu groß.');
+        }
         $positionRule = Validator::optional(Validator::stringType()->length(1, self::MAXIMUM_POSITION_LENGTH));
 
         $rules = Validator::key('episode_id', $positionRule, false)
@@ -1320,9 +1317,12 @@ final class SavegameValidator
             throw new ApiException(422, 'Der Spielstand laesst sich nicht speichern');
         }
 
-        if (strlen($stateJson) > self::MAXIMUM_STATE_BYTES) {
-            throw new ApiException(422, 'Der Spielstand ist zu groß (höchstens 256 KiB).');
+        if (strlen($stateJson) > StrategySavePayloads::MAXIMUM_WIRE_STATE_BYTES) {
+            throw new ApiException(422, 'Der Spielstand ist zu groß.');
         }
+        // Validate the compact size before the repository transaction. A real
+        // save may have two independently validated bounded strategy payloads.
+        StrategySavePayloads::split($stateJson, 4294967295);
 
         return $stateJson;
     }

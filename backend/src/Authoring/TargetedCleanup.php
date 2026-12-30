@@ -248,6 +248,7 @@ final readonly class TargetedCleanup
             'Leitfaden-Vorschläge' => ['SELECT 1 FROM guide_proposals WHERE LOCATE(?, body) > 0 OR LOCATE(?, body) > 0', [$world, $draft]],
             'Konzeptdateien' => ["SELECT 1 FROM document_files WHERE LOCATE(?, CONCAT_WS(' ', name, origin)) > 0 OR LOCATE(?, CONCAT_WS(' ', name, origin)) > 0", [$world, $draft]],
             'Spielstände' => ['SELECT 1 FROM savegames_v2 WHERE world_id = ? OR LOCATE(?, game_state_json) > 0', [$world, $world]],
+            'Strategie-Spielstände' => ['SELECT 1 FROM strategy_save_payloads WHERE world_id=? OR LOCATE(?, payload)>0', [$world,$world]],
             'Ältere Spielstände' => ['SELECT 1 FROM savegames WHERE theme_id = ? OR LOCATE(?, game_state_json) > 0', [$world, $world]],
             'Statistik' => ['SELECT 1 FROM statistics WHERE theme_id = ?', [$world]],
             'Errungenschaften' => ['SELECT 1 FROM player_achievements WHERE theme_id = ?', [$world]],
@@ -370,6 +371,7 @@ final readonly class TargetedCleanup
             'Medienbibliothek einschließlich Quellbezug' => ["SELECT 1 FROM world_assets WHERE asset_id <> ? AND LOCATE(?, CONCAT_WS(' ', metadata, origin)) > 0", [$asset, $asset]],
             'Moderation' => ['SELECT 1 FROM moderation_actions WHERE asset_id = ?', [$asset]],
             'Spielstände' => ['SELECT 1 FROM savegames_v2 WHERE LOCATE(?, game_state_json) > 0', [$asset]],
+            'Strategie-Spielstände' => ['SELECT 1 FROM strategy_save_payloads WHERE LOCATE(?, payload)>0', [$asset]],
             'Ältere Spielstände' => ['SELECT 1 FROM savegames WHERE LOCATE(?, game_state_json) > 0', [$asset]],
         ];
         $blockers = [...$blockers, ...$this->checks($checks)];

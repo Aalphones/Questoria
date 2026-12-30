@@ -31,6 +31,8 @@ import { MAX_ORDERS, MAX_ROADS, MAX_STORED, parseCell } from './city.rules';
 import { readValues } from './data-context';
 
 const MAX_BYTES = 262144;
+const MAX_STRATEGY_BYTES = 220000;
+const MAX_LARGE_STRATEGY_BYTES = 180000;
 /** Rechtecke je Liste in der Zusammenfassung für andere Welten, auch in `SavegameValidator.php`. */
 const MAX_AREAS = 4096;
 /** Ungefährer Platz eines Belegs. Zu wenig gekürzt heißt nur eine weitere Runde. */
@@ -720,7 +722,7 @@ export function encodeState(state: SavegameState): SavegameState {
     const { packages } = normalized.sync;
     // Der jüngste Beleg gehört zum Paket selbst und muss bleiben.
     const dropped = Math.min(Math.ceil(excess / PACKAGE_BYTES), packages.length - 1);
-    if (dropped < 1) throw new SaveSizeError('Der Spielstand ist zu groß (höchstens 256 KiB).');
+    if (dropped < 1) throw new SaveSizeError('Der Spielstand ist zu groß (höchstens 256 KiB ohne Strategie-Partiestände).');
     normalized = {
       ...normalized,
       sync: { ...normalized.sync, packages: packages.slice(dropped) },
@@ -743,10 +745,21 @@ export function sealState(
   });
 }
 
+/** The server stores each bounded strategy payload separately from the 256 KiB
+ * main row. Estimate its compact JSON exactly, without changing client/wire data. */
 function encodedBytes(state: SavegameState): number {
+  const encoder=new TextEncoder();
+  const ref=(slot:'run'|'match',raw:string)=>{
+    const parsed=readStrategySnapshot(raw);
+    if(!parsed||encoder.encode(raw).length>(parsed.scale==='large'?MAX_LARGE_STRATEGY_BYTES:MAX_STRATEGY_BYTES))throw new SaveSizeError('Der Strategie-Partiestand ist zu groß.');
+    return {$strategy_ref:{slot,revision:4294967295,sha256:'0'.repeat(64)}};
+  };
+  const run=state.run, interaction=run?.cursor?.interaction;
+  const match=state.worldProgress.singleGame?.match;
+  const compact={...state,
+    ...(run&&typeof interaction?.['strategyState']==='string'?{run:{...run,cursor:{...run.cursor,interaction:{...interaction,strategyState:ref('run',interaction['strategyState'])}}}}:{}),
+    ...(match?.kind==='strategy_simulation'?{worldProgress:{...state.worldProgress,singleGame:{...state.worldProgress.singleGame,match:{...match,replay:ref('match',match.replay)}}}}:{})};
   // PHP maskiert diese beiden Zeichen auch mit JSON_UNESCAPED_UNICODE.
-  const json = JSON.stringify(state)
-    .replace(/\u2028/g, '\\u2028')
-    .replace(/\u2029/g, '\\u2029');
-  return new TextEncoder().encode(json).length;
+  const json=JSON.stringify(compact).replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
+  return encoder.encode(json).length;
 }
