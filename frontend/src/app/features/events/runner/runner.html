@@ -33,7 +33,7 @@
       </div>
     }
     @if(feedback()){<output class="feedback" aria-live="polite">{{feedback()}}</output>}
-    @if(player.result==='running'&&active()){
+    @if(player.result==='running'&&(active()||awaitingFirstInput())&&!optionsOpen()){
       @if(inputMode.showTouchControls()) {<div class="controls">
         <div class="control-group"><button type="button" class="arrow" (pointerdown)="pressControl($event,'left')" (click)="activateControl($event,'left')" aria-label="Spur links">←</button><button type="button" class="arrow" (pointerdown)="pressControl($event,'right')" (click)="activateControl($event,'right')" aria-label="Spur rechts">→</button></div>
         @if(config().profile!=='troop'){
@@ -47,12 +47,8 @@
     }@else if(!optionsOpen()){
       <div class="overlay">
         @if(player.result==='running'){
-          <h3>{{player.distance?'Pausiert':config().profile==='flight'?'Bereit zum Abheben?':config().profile==='troop'?'Führe deinen Trupp!':'Auf die Plätze!'}}</h3>
-
-          @if(config().profile==='flight'){<p>Durch Ringe fliegen, Hindernissen ausweichen.</p>}
-          @else if(config().profile==='ground'){<p>Über Hürden springen, unter Balken rutschen.</p>}
-          @else{<p>Zahlentore vergrößern den Trupp. Gegner direkt anvisieren.</p>}
-          <button type="button" (click)="start()">{{player.distance?'Fortsetzen':config().profile==='flight'?'Abheben':'Loslaufen'}}</button>
+          <h3>Pause</h3>
+          <button type="button" (click)="start()" aria-label="Fortsetzen">▶</button>
           @if(player.distance){<button class="secondary" type="button" (click)="retry()">Neustart</button>}
         }@else if(player.result==='success'){
           <h3>Ziel erreicht!</h3><p>{{player.pickups}} Fundstücke, {{player.score}} Punkte.</p>

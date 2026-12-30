@@ -42,6 +42,7 @@ export class Runner {
   private readonly saved = signal<DataObject | null>(null);
   protected readonly active = signal(false);
   protected readonly optionsOpen=signal(false);
+  protected readonly awaitingFirstInput=computed(()=>this.state()?.result==='running' && this.state()?.distance===0 && !this.active());
   private resumeAfterOptions=false;
   protected readonly state = signal<RunnerState | null>(null);
   protected readonly feedback = signal('');
@@ -87,6 +88,7 @@ export class Runner {
     });
   }
   protected move(command: Command): void {
+    if(this.awaitingFirstInput())this.start();
     if (!this.active() || this.stagePause.isOpen() || this.state()?.result !== 'running') return;
     if (this.commands.length < 4) this.commands.push(command);
   }
@@ -97,7 +99,7 @@ export class Runner {
       event.preventDefault();if(this.active())this.freeze();else this.start();return;
     }
     const cmd = keys[event.key];
-    if (!cmd || !this.active() || this.stagePause.isOpen() || event.altKey || event.ctrlKey || event.metaKey ||
+    if (!cmd || (!this.active()&&!this.awaitingFirstInput()) || this.stagePause.isOpen() || event.altKey || event.ctrlKey || event.metaKey ||
         (event.target instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName))) return;
     if (event.key === ' ' && event.target instanceof HTMLButtonElement) return;
     event.preventDefault();
@@ -115,6 +117,7 @@ export class Runner {
     if(event.detail===0)this.move(command);
   }
   protected pointerDown(event: PointerEvent): void {
+    if(event.isPrimary&&event.button===0&&this.awaitingFirstInput())this.start();
     if (!this.active() || this.stagePause.isOpen()) return;
     if(this.pointers.begin(event,event.currentTarget as HTMLElement) && event.pointerType!=='mouse')event.preventDefault();
   }
@@ -174,7 +177,8 @@ export class Runner {
         pulseHaptic(12,pad);
         if(this.active()){
           if(i===6)this.zone.run(()=>this.freeze());else this.move(commands[i]);
-        }else if((i===4||i===6)&&!this.stagePause.isOpen())this.zone.run(()=>{
+        }else if(this.awaitingFirstInput()&&i<6&&!this.stagePause.isOpen())this.zone.run(()=>this.move(commands[i]));
+        else if((i===4||i===6)&&!this.stagePause.isOpen())this.zone.run(()=>{
           if(this.state()?.result==='running')this.start();
           else if(this.state()?.result!=='success')this.retry();
         });
