@@ -1,7 +1,7 @@
 import type {Material} from '../../models/economy.types';
 import {aggregate} from '../material.rules';
 import {contains,footprintAt,placementProblem,pathTo,type Cell} from './grid';
-import {debit} from './ledger';
+import {credit,debit,investmentRefund} from './ledger';
 import {buildingDimensions,combinedInvestment,isBuildingRotation,rotationAllowed,structureFootprint,type BuildingConstruction,type BuildingRotation,type BuildingUpgrade} from './structure-geometry';
 import {buildGround,canOccupy,initialTerrainStructure,movementRoute,terrainTroopOccupies,type Level} from './terrain';
 import {factionTypeAllowed,factionUnlocked,researchForSide} from './development';
@@ -111,7 +111,7 @@ function cleanedState(s:StrategyState,b:Structure):StrategyState{
 }
 export function refundMaterials(c:StrategyConfig,s:StrategyState,b:Structure):Material[]{
   const rule=c.buildings.find(d=>d.id===b.type)?.construction?.demolish_refund_percent??0;
-  return (b.invested??[]).flatMap(m=>{const cap=c.resources.find(r=>r.id===m.resource_id)?.capacity??0,amount=Math.min(Math.floor(m.amount*rule/100),cap-(s.resources[m.resource_id]??0));return amount>0?[{resource_id:m.resource_id,amount}]:[];});
+  return investmentRefund(b.invested??[],rule,id=>(c.resources.find(r=>r.id===id)?.capacity??0)-(s.resources[id]??0))??[];
 }
 function borders(c:StrategyConfig,b:Structure):Cell[]{
   const a=structureFootprint(c,b),points:Cell[]=[];
@@ -151,8 +151,8 @@ export function constructionCommand(c:StrategyConfig,s:StrategyState,cmd:Constru
   }
   if(cmd.kind==='building_demolish'){
     if(rules.demolish_refund_percent===undefined)return deny('unavailable');
-    const resources={...s.resources};for(const m of refundMaterials(c,s,b))resources[m.resource_id]=(resources[m.resource_id]??0)+m.amount;
-    return {ok:true,state:{...cleanedState(s,b),resources,structures:s.structures.filter(x=>x!==b)}};
+    const refund=credit(s.resources,refundMaterials(c,s,b),id=>c.resources.some(r=>r.id===id));if(!refund.ok)return deny(refund.error);
+    return {ok:true,state:{...cleanedState(s,b),resources:refund.resources,structures:s.structures.filter(x=>x!==b)}};
   }
   const upgrade=rules.upgrades?.find(u=>u.to===cmd.to),target=c.buildings.find(d=>d.id===cmd.to);
   if(!upgrade||!target||!factionTypeAllowed(c,b.side,'building',target.id)||!factionUnlocked(c,s,b.side,target.requires_research,target.requires_era))return deny('research_locked');

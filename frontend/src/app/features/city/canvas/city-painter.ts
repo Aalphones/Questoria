@@ -1,3 +1,4 @@
+import {BUILTIN_MOTIONS,sampleMotion} from '../../../services/motion/motion';
 import type { CityArea } from '../../../models/economy.types';
 import type { CityEffectArea } from '../../../models/world-progress.types';
 import { areaPercent, reachOf } from '../../../services/city-work.rules';
@@ -583,7 +584,7 @@ export class CityPainter {
     }
 
     const startedAt = this.sites.get(thing.id);
-    const grown = startedAt === undefined ? 1 : clamp((now - startedAt) / SITE_MS, 0, 1);
+    const grown = startedAt === undefined ? 1 : sampleMotion(BUILTIN_MOTIONS['builtin_fade_in'],(now-startedAt)*650/SITE_MS,this.isMotionReduced).opacity;
     context.save();
     if (grown < 1) {
       context.beginPath();
@@ -831,7 +832,8 @@ export class CityPainter {
       const age = this.isMotionReduced ? 1 : clamp((now - since) / POP_MS, 0, 1);
       if (age < 1) this.isPopping = true;
       const { x, y } = toScreen(camera, this.view, bubbleCenter(drawn));
-      const radius = BUBBLE_RADIUS * Math.sqrt(camera.zoom) * (0.4 + 0.6 * age);
+      const pop=sampleMotion(BUILTIN_MOTIONS['builtin_impact'],age*350,this.isMotionReduced).scale;
+      const radius = BUBBLE_RADIUS * Math.sqrt(camera.zoom) * pop;
       context.fillStyle = palette.bubble;
       context.strokeStyle = palette.bubbleEdge;
       context.lineWidth = 2;
@@ -867,7 +869,7 @@ export class CityPainter {
     for (const { world, text, startedAt } of this.gains) {
       const share = clamp((now - startedAt) / GAIN_MS, 0, 1);
       const { x, y } = toScreen(camera, this.view, world);
-      context.globalAlpha = 1 - share * share;
+      context.globalAlpha = sampleMotion(BUILTIN_MOTIONS['builtin_impact'],share*350,this.isMotionReduced).opacity;
       context.strokeStyle = palette.labelGround;
       context.strokeText(text, x, y - share * 36);
       context.fillStyle = palette.labelText;

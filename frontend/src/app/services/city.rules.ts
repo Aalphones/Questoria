@@ -1,3 +1,5 @@
+import {investmentRefund} from './strategy-core/ledger';
+import {buildingDimensions} from './strategy-core/structure-geometry';
 import type {
   BaseRule,
   BuildingLevel,
@@ -76,7 +78,8 @@ export interface CityLayout {
 
 export function footprint(rules: WorldRules, buildingId: string, { x, y }: Cell): CityArea {
   const rule = rules.buildings[buildingId];
-  return footprintAt({ x, y }, rule?.width ?? 0, rule?.height ?? 0);
+  const dimensions=buildingDimensions({width:rule?.width??0,height:rule?.height??0});
+  return footprintAt({ x, y }, dimensions.width, dimensions.height);
 }
 
 function levelOf(rules: WorldRules, { buildingId, level }: BuildingInstance): BuildingLevel | undefined {
@@ -548,7 +551,7 @@ export function staffReason(
 /** Bau- und Ausbaukosten bis zur jetzigen Stufe. */
 export function refundOf(rules: WorldRules, building: BuildingInstance): Material[] {
   const levels = rules.buildings[building.buildingId]?.levels.slice(0, building.level) ?? [];
-  return levels.flatMap(({ costs }) => [...costs]);
+  return investmentRefund(levels.flatMap(({ costs }) => [...costs]),100)??[];
 }
 
 /** Was im Gebäude liegt: sein Lager und ein alter Einzelauftrag. */

@@ -1,3 +1,4 @@
+import {credit} from './strategy-core/ledger';
 import type { BuildingSpot, CityCommand } from '../models/economy.types';
 import type { WorldSave } from '../models/savegame.types';
 import type { Reduction, WorldRules } from '../models/world-actions.types';
@@ -373,8 +374,9 @@ function removeBuilding(
   delete orders[instanceId];
   const returned = aggregate([...refundOf(rules, building), ...contentsOf(world, instanceId)]);
   if (!returned) return { error: 'invalid', path };
-  const resources = { ...world.resources };
-  for (const [id, amount] of returned) resources[id] = (resources[id] ?? 0) + amount;
+  const credited=credit(world.resources,[...returned].map(([resource_id,amount])=>({resource_id,amount})),id=>free.has(id));
+  if(!credited.ok)return {error:'invalid',path};
+  const resources=credited.resources;
   const buildings = world.base.buildings.filter((entry) => entry !== building);
   const next = settle({ ...world, base: { buildings }, resources, production, orders }, rules, nowMs);
   if ('error' in next) return next;
