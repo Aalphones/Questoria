@@ -14,4 +14,7 @@ foreach(['handover','branch','purchase','rail','calendar'] as $name){
     $bad=$s['operations'];if($name==='handover')$bad['handovers'][0]['incoming']=['other'];elseif($name==='branch'||$name==='purchase')$bad['branches']['autonorth']['spent']=-1;elseif($name==='rail')$bad['vehicles'][0]['segment']=999;else$bad['calendar'][0]['completedRuns'][0]['end']=-1;
     if(App\Validators\StrategyOperationsSave::valid($bad))throw new RuntimeException("Forged checkpoint $name");
 }
-echo "Handover/branch/rail schema validation and bounded snapshots passed\n";
+$validator=(new ReflectionClass(App\Validators\SavegameValidator::class))->newInstanceWithoutConstructor();
+$method=new ReflectionMethod($validator,'strategyCheckpoint');
+foreach(['handover','branch-inflight','rail-inflight','calendar','purchase'] as $name)$method->invoke($validator,file_get_contents("/tmp/questoria-ops-$name-save.json"));
+echo "Handover/branch/rail/calendar/purchase schema and full active/final checkpoints passed\n";
