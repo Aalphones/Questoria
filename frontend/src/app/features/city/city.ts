@@ -1,3 +1,6 @@
+import { RouterLink } from '@angular/router';
+import { PullTab,pullDirectionFor } from '../../ui/pull-tab/pull-tab';
+import { toggleDisclosure } from '../../ui/pull-tab/disclosure';
 import { entryStep } from '../../services/world-type.rules';
 import { DOCUMENT } from '@angular/common';
 import {
@@ -91,6 +94,8 @@ import { StoreSheet } from './store-sheet/store-sheet';
     Icon,
     LegendWindow,
     Price,
+    PullTab,
+    RouterLink,
     RoundButton,
     StoreSheet,
   ],
@@ -102,6 +107,7 @@ import { StoreSheet } from './store-sheet/store-sheet';
     'data-game-surface': '',
     '(window:offline)': 'feedback.showOffline()',
     '(document:keydown.escape)': 'onEscape($event)',
+    '(window:resize)': 'refreshShellLayout()',
   },
 })
 export class City {
@@ -133,6 +139,19 @@ export class City {
 
   protected readonly isMenuOpen = signal(false);
   protected readonly isGameMenuOpen = signal(false);
+  protected readonly toolsOpen = signal(false);
+  protected readonly detailsOpen = signal(true);
+  private readonly landscape = signal(this.document.defaultView?.matchMedia('(orientation: landscape)').matches ?? false);
+  private readonly shellWidth=signal(this.document.defaultView?.innerWidth??1000);
+  protected readonly stockPreviewCount=computed(()=>this.shellWidth()<570?1:this.shellWidth()<760?2:4);
+  protected readonly pullDirectionFor=pullDirectionFor;
+  protected readonly buildEdge=computed(()=>this.landscape()?'right' as const:'bottom' as const);
+  protected readonly detailEdge=computed(()=>this.landscape()?'left' as const:'bottom' as const);
+  private readonly detailSelection = effect(() => {
+    this.hand.selection();
+    untracked(()=>this.detailsOpen.set(true));
+  });
+
   protected readonly isPlan = signal(false);
   private readonly candidateIds=signal<readonly string[]>([]);
   protected readonly candidates=computed(()=>this.candidateIds().flatMap(id=>this.scene.things().filter(thing=>thing.id===id)));
@@ -434,6 +453,7 @@ export class City {
   }
 
   protected press({ cell, thingId, alternatives }: CityHit): void {
+    this.closeTools();
     this.cursor.set(null);
     this.feedback.clear();
     this.candidateIds.set([]);
@@ -478,7 +498,18 @@ export class City {
     this.canvas()?.focus();
   }
 
+  protected refreshShellLayout():void {
+    this.landscape.set(this.document.defaultView?.matchMedia('(orientation: landscape)').matches ?? false);
+    this.shellWidth.set(this.document.defaultView?.innerWidth??1000);
+  }
+  protected toggleTools():void {this.toolsOpen.update(toggleDisclosure);}
+  protected closeTools():void {this.toolsOpen.set(false);}
+  protected toggleDetails():void {
+    this.detailsOpen.update(toggleDisclosure);
+    if(this.detailsOpen())this.focusSelected();
+  }
   protected openList(): void {
+    this.closeTools();
     this.candidateIds.set([]);this.buildingList()?.open();
   }
   protected candidateWorld(id:string):string{return this.scene.worldOf(cityOwner(id))?.world.title??''}
@@ -512,6 +543,7 @@ export class City {
   }
 
   protected openMenu(): void {
+    this.closeTools();
     this.closeCandidates();
     this.feedback.clear();
     this.hand.put();
@@ -525,6 +557,7 @@ export class City {
   }
 
   protected closeMenu(): void {
+    this.closeTools();
     this.feedback.clear();
     this.hand.put();
     this.isMenuOpen.set(false);
@@ -532,6 +565,7 @@ export class City {
   }
 
   protected place(buildingId: string): void {
+    this.closeTools();
     this.isMenuOpen.set(false);
     this.hand.take(buildingId, this.canvas()?.middleCell() ?? { x: 0, y: 0 });
     this.canvas()?.focus();
@@ -642,6 +676,7 @@ export class City {
 
   /** Legt weg, was in der Hand ist, sonst das Fenster und zuletzt das Baumenü. */
   protected cancel(): void {
+    this.closeTools();
     if(this.candidateIds().length){this.closeCandidates();return;}
     if (this.isBrowsingIdeas()) {
       this.closeIdeas();
@@ -669,6 +704,8 @@ export class City {
   /** Ein offener Dialog behält den Vorrang. */
   protected onEscape(event: Event): void {
     if (event.defaultPrevented || this.document.querySelector('dialog[open]') !== null) return;
+    if (this.toolsOpen()) {this.closeTools();event.preventDefault();return;}
+    if (!this.isBrowsingIdeas() && this.detailsOpen() && (this.info()||this.legend()||this.note())) {this.detailsOpen.set(false);event.preventDefault();return;}
     if (this.hand.selection().kind === 'none' && !this.isMenuOpen()) this.cursor.set(null);
     this.cancel();
   }
@@ -712,6 +749,7 @@ export class City {
   }
 
   protected startMode(mode: 'rebuild' | 'demolish'): void {
+    this.closeTools();
     this.closeCandidates();
     this.feedback.clear();
     this.road.drop();

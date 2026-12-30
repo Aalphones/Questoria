@@ -4,12 +4,12 @@ import type {OpsVehicleRun} from '../../../services/strategy-core/operations.typ
 import {activeHazards} from '../../../services/strategy-core/scenario-hazards';
 import {partyRelation,factionGoalHostile,type FactionSide} from '../../../services/strategy-core/factions';
 import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
-import {StrategyPullTab} from './strategy-pull-tab';
+import {PullTab, pullDirectionFor} from '../../../ui/pull-tab/pull-tab';
 import {anchoredOffset} from '../../../services/strategy-core/viewport-geometry';
 
 import {tacticalOrder,type Stance} from '../../../services/strategy-core/tactics';
 import {isLarge,largeVisibleTiles,largeOverviewSvg,LARGE_ZOOM} from '../../../services/strategy-core/large-battlefield';
-import {shellDisclosure} from './strategy-shell-state';
+import {shellDisclosure,toggleDisclosure} from '../../../ui/pull-tab/disclosure';
 import {ProjectilePresentation,collectProjectileBatch,type ProjectileBatch} from './projectile-presentation';
 import type {AbilityAreaVisual} from '../../../services/strategy-core/projectile-visuals';
 import {GameSound} from '../../../services/game-sound.service';
@@ -51,7 +51,7 @@ import { BoardNavigation } from '../assembly/board-navigation';
 import { StagePause } from '../../episode/stage-pause';
 
 @Component({
-  selector: 'qst-strategy',imports:[SolvedTransition,StrategyPullTab,OperationsPanel,ManagementPanel,ManagementMap],
+  selector: 'qst-strategy',imports:[SolvedTransition,PullTab,OperationsPanel,ManagementPanel,ManagementMap],
   templateUrl: './strategy.html',
   styleUrls: ['./strategy.scss','./strategy-board.scss','./strategy-mobile.scss','./strategy-research.scss','./strategy-logistics.scss','./strategy-civic.scss','./strategy-economy.scss','./strategy-development.scss','./strategy-terrain.scss','./strategy-controls.scss','./strategy-projectile.scss','./strategy-construction.scss','./strategy-large.scss','./strategy-tactics.scss','./strategy-factions.scss','./strategy-paint.scss'],
   host: { class: 'episode-stage-fill' },
@@ -100,6 +100,8 @@ export class Strategy {
   protected readonly band=signal<Marquee|null>(null);
   protected readonly brushMode=signal(false);
   private readonly brushPreview=signal<readonly string[]>([]);
+  protected readonly pullDirectionFor=pullDirectionFor;
+  protected readonly toggleDisclosure=toggleDisclosure;
   protected readonly quickGroupsOpen=signal(false);
   protected readonly assigningGroup=signal(false);
   protected readonly controlGroups=signal<Record<string,string[]>>({});
@@ -482,7 +484,7 @@ export class Strategy {
     this.brushPreview.set([]);const next=!this.brushMode();this.brushMode.set(next);if(next){const ids=this.currentSelection();this.selection(ids,true);this.grouping.set(true);this.notice.set('Über eigene Einheiten streichen.');}
   }
   protected selectSame():void{const s=this.state(),u=this.selectedTroop();if(!s||!u||u.side!=='player')return;this.selection(this.ownUnits(s).filter(x=>x.type===u.type).map(x=>x.id),true);}
-  protected toggleQuickGroups():void{this.quickGroupsOpen.update(x=>!x);this.assigningGroup.set(false);}
+  protected toggleQuickGroups():void{this.quickGroupsOpen.update(toggleDisclosure);this.assigningGroup.set(false);}
   protected assignMode():void{this.assigningGroup.update(x=>!x);}
   protected groupSlot(slot:string):void{if(this.assigningGroup()){this.assignSlot(slot);this.assigningGroup.set(false);}else this.recallSlot(slot,false);}
   private assignSlot(slot:string):void{

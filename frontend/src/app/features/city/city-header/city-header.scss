@@ -55,3 +55,14 @@
     font-family: var(--font-body);
   }
 }
+
+:host {display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:start;gap:.3rem;min-width:0;
+  padding:max(.3rem,env(safe-area-inset-top)) max(.3rem,env(safe-area-inset-right)) 0 max(.3rem,env(safe-area-inset-left));}
+.city-header__galaxy,.city-header__people {min-width:44px;min-height:44px;max-height:48px;padding:.3rem .4rem;}
+.city-header__galaxy{grid-column:1;}.city-header__people{grid-column:2;}
+.city-header__galaxy qst-icon,.city-header__value qst-icon {width:20px;height:20px;}
+.city-header__people {gap:.4rem;font-size:.85rem;}
+.city-header__stock {grid-column:3;display:flex;align-items:center;min-width:0;max-width:100%;margin:0;max-height:48px;overflow:hidden;}
+.city-header__extra {padding:.25rem;font-size:.75rem;font-weight:700;background:var(--look-ground);border-radius:.5rem;}
+.city-header__actions {grid-column:4;display:flex;align-items:start;gap:.25rem;justify-content:end;pointer-events:none;}
+@media(max-width:540px){.city-header__mood {display:none;}}

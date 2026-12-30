@@ -43,27 +43,40 @@
           <h2 class="city__title">Ideen</h2>
         </header>
       } @else {
-        <qst-city-header
-          [people]="scene.people()"
-          [stock]="stock()"
-          [isEditing]="rebuild.mode() !== 'look'"
-          (storeOpened)="storeSheet.open()"
-          (rebuildStarted)="startMode('rebuild')"
-          (demolishStarted)="startMode('demolish')"
-        />
-      }
-
-      @if (!isBrowsingIdeas() && !isMenuOpen() && !isGameMenuOpen()) {
-        <div class="city__view-controls" aria-label="Stadtansicht">
-          <button type="button" class="view-control" [attr.aria-pressed]="isPlan()" [attr.aria-label]="isPlan()?'Gebäudeansicht zeigen':'Flachen Grundflächenplan zeigen'" (click)="togglePlan()"><qst-icon [name]="isPlan()?'eye':'city'" /><span>{{isPlan()?'3D':'Plan'}}</span></button>
-          @if(tool()==='look' && rebuild.mode()==='look'){
-            <button type="button" class="view-control" aria-label="Viertel und Gebäude finden" aria-haspopup="dialog" (click)="openList()"><qst-icon name="search" /><span>Finden</span></button>
+        <div class="city__head-shell">
+          <qst-city-header [people]="scene.people()" [stock]="stock()" [previewCount]="stockPreviewCount()" (storeOpened)="closeTools();storeSheet.open()">
+            <div city-header-actions class="city__head-actions">
+              @if(!isMenuOpen() && tool()==='look' && rebuild.mode()==='look'){
+                <button type="button" class="view-control city__collect-all" [disabled]="feedback.isSaving() || collectableCount() === 0" aria-label="Alle fertigen Ressourcen einsammeln" (click)="collectAll()"><qst-icon name="check" /><span>{{collectableCount()}}</span></button>
+              }
+              @if(!isMenuOpen()){
+                <button type="button" class="view-control city__gear" [attr.aria-expanded]="toolsOpen()" aria-controls="city-tools" aria-label="Stadtoptionen: antippen oder Lasche ziehen" [qstPullTab]="pullDirectionFor('top',toolsOpen())" (pulled)="toggleTools()">⚙</button>
+              }
+            </div>
+          </qst-city-header>
+          @if(toolsOpen() && !isMenuOpen() && !isGameMenuOpen()){
+            <nav id="city-tools" class="city__tools-panel" aria-label="Stadtoptionen">
+              <button type="button" class="view-control" [attr.aria-pressed]="isPlan()" [attr.aria-label]="isPlan()?'Gebäudeansicht zeigen':'Flachen Grundflächenplan zeigen'" (click)="togglePlan()"><qst-icon [name]="isPlan()?'eye':'city'" /><span>{{isPlan()?'3D':'Plan'}}</span></button>
+              <button type="button" class="view-control" [attr.aria-pressed]="isInfluence()" (click)="isInfluence.set(!isInfluence())"><qst-icon name="joy" /><span>Einfluss</span></button>
+              @if(tool()==='look' && rebuild.mode()==='look'){
+                <button type="button" class="view-control" aria-label="Viertel und Gebäude finden" aria-haspopup="dialog" (click)="openList()"><qst-icon name="search" /><span>Finden</span></button>
+                <button type="button" class="view-control" (click)="startMode('rebuild')"><qst-icon name="move" /><span>Umbauen</span></button>
+                <button type="button" class="view-control" (click)="startMode('demolish')"><qst-icon name="erase" /><span>Abreißen</span></button>
+              }
+              <button type="button" class="view-control zoom-control" aria-label="Ansicht verkleinern" (click)="zoomOut()">−</button>
+              <button type="button" class="view-control zoom-control" aria-label="Ansicht vergrößern" (click)="zoomIn()">+</button>
+              @if(selectedId()!==null){<button type="button" class="view-control" aria-label="Gewähltes Gebäude in den sichtbaren Bereich holen" (click)="focusSelected()"><qst-icon name="move" /><span>Fokus</span></button>}
+              @if(footerMode()==='idle'||footerMode()==='rebuild'){
+                <button type="button" class="view-control" aria-haspopup="dialog" (click)="closeTools();inventorySheet.open()"><qst-icon name="box" /><span>Inventar {{storedCount()||''}}</span></button>
+              }
+              <a class="view-control" [routerLink]="mapLink()"><qst-icon name="map" /><span>Karte</span></a>
+              @if(atelierLink();as link){<a class="view-control" [routerLink]="link"><qst-icon name="door" /><span>Atelier</span></a>}
+              <button type="button" class="view-control" (click)="closeTools();isGameMenuOpen.set(true)"><qst-icon name="menu" /><span>Menü</span></button>
+            </nav>
           }
-          <button type="button" class="view-control zoom-control" aria-label="Ansicht verkleinern" (click)="zoomOut()">−</button>
-          <button type="button" class="view-control zoom-control" aria-label="Ansicht vergrößern" (click)="zoomIn()">+</button>
-          @if(selectedId()!==null){<button type="button" class="view-control" aria-label="Gewähltes Gebäude in den sichtbaren Bereich holen" (click)="focusSelected()"><qst-icon name="move" /><span>Fokus</span></button>}
         </div>
       }
+
       @if(candidates().length>0){
         <section class="city__candidates" aria-label="Überlappende Gebäude">
           <header><strong>Welches Gebäude?</strong><button type="button" class="view-control" aria-label="Auswahl schließen" (click)="closeCandidates()"><qst-icon name="close"/></button></header>
@@ -83,15 +96,12 @@
           @if (held.option; as option) {
             <qst-price [release]="option.world" [costs]="option.costs" />
           }
-          <span>Tippe auf einen Platz oder ziehe das Gebäude. Bestätige erst danach.</span>
-          @if (isPlacingLegendary()) {
-            <span>Seine Boni gelten allen Gebäuden dieser Welt, egal wo es steht.</span>
-          }
+          <span class="visually-hidden">Platziere das Gebäude und bestätige.</span>
         </div>
       } @else if (modeTip(); as tip) {
         <div class="city__tip">
           <strong>{{ tip.title }}</strong>
-          <span>{{ tip.text }}</span>
+          <span class="visually-hidden">{{ tip.text }}</span>
         </div>
       }
       <p
@@ -115,6 +125,11 @@
         />
       } @else {
         <div class="city__lower">
+          @if(info()||legend()||note()){
+            <section class="city__detail-shell" [class.collapsed]="!detailsOpen()">
+              <button type="button" class="view-control city__detail-tab" aria-controls="city-detail-panel" [attr.aria-expanded]="detailsOpen()" [attr.aria-label]="detailsOpen()?'Details einklappen':'Details herausziehen'" [qstPullTab]="pullDirectionFor(detailEdge(),detailsOpen())" (pulled)="toggleDetails()"><qst-icon name="info" /><span>Details</span><span aria-hidden="true">{{detailsOpen()?'−':'+'}}</span></button>
+              @if(detailsOpen()){
+                <div id="city-detail-panel" class="city__detail-panel">
           @if (info(); as details) {
             <qst-build-info
               #window
@@ -161,28 +176,23 @@
               />
             </div>
           }
+                </div>
+              }
+            </section>
+          }
           @if (!isMenuOpen() && placing() === null) {
             <qst-city-footer
               [mode]="footerMode()"
+              [buildPull]="pullDirectionFor(buildEdge(),false)"
               [again]="hand.again()?.name ?? null"
-              [mapLink]="mapLink()"
-              [atelierLink]="atelierLink()"
               [isBusy]="feedback.isSaving()"
               (buildOpened)="openMenu()"
               (againChosen)="place(hand.again()?.id ?? '')"
-              [storedCount]="storedCount()"
-              [isPlan]="isPlan()"
-              (inventoryOpened)="inventorySheet.open()"
-              (planToggled)="togglePlan()"
-              [isInfluence]="isInfluence()"
-              (influenceToggled)="isInfluence.set(!isInfluence())"
               (undone)="leaveMode()"
               (saved)="saveRebuild()"
               (finished)="finish()"
               (proposalBuilt)="road.buildProposal()"
               (cancelled)="cancel()"
-              (listOpened)="openList()"
-              (menuOpened)="isGameMenuOpen.set(true)"
             />
           }
         </div>
@@ -190,7 +200,9 @@
     </div>
 
     @if (isMenuOpen() && !isBrowsingIdeas()) {
-      <qst-build-menu
+      <section class="city__build-shell" [class.city__build-shell--searching]="catalogSearch()">
+        <button type="button" class="view-control city__build-tab" aria-controls="city-build-menu" aria-expanded="true" aria-label="Baukatalog einschieben" [qstPullTab]="pullDirectionFor(buildEdge(),true)" (pulled)="closeMenu()"><qst-icon name="hammer" /><span aria-hidden="true">−</span></button>
+      <qst-build-menu id="city-build-menu"
         class="city__menu"
         [class.city__menu--searching]="catalogSearch()"
         [(filters)]="catalogFilters"
@@ -206,6 +218,7 @@
         (ideasOpened)="openIdeas()"
         (closed)="closeMenu()"
       />
+      </section>
     }
 
     <p class="visually-hidden" aria-live="polite">{{ feedback.announcement() }}</p>

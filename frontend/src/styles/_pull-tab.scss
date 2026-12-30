@@ -1,0 +1,8 @@
+// Minimum accessible touch target and focus treatment for both city and strategy handles.
+@mixin handle {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  touch-action: none;
+  cursor: pointer;
+  &:focus-visible { outline: 3px solid var(--look-focus-inner, #fff4ad); outline-offset: 2px; }
+}

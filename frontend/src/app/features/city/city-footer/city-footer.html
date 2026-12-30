@@ -1,40 +1,4 @@
-<div class="city-footer__view">
-  @if (isViewOpen()) {
-    <button type="button" class="city-footer__cap" (click)="choose('list')"><qst-icon name="list" />Viertel und Gebäude</button>
-    <a class="city-footer__cap" [routerLink]="mapLink()"><qst-icon name="map" />Karte</a>
-    @if (atelierLink(); as link) {
-      <a class="city-footer__cap" [routerLink]="link"><qst-icon name="door" />Atelier</a>
-    }
-    <button type="button" class="city-footer__cap" (click)="choose('menu')"><qst-icon name="menu" />Menü</button>
-  }
-  @if (isViewOpen() || mode() === 'rebuild') {
-    <button type="button" class="city-footer__cap" [attr.aria-pressed]="isPlan()" (click)="planToggled.emit()">
-      <qst-icon name="city" />
-      Plan
-    </button>
-    <button type="button" class="city-footer__cap" [attr.aria-pressed]="isInfluence()" (click)="influenceToggled.emit()">
-      <qst-icon name="joy" />
-      Einfluss
-    </button>
-  }
-  @if (mode() !== 'rebuild' && mode() !== 'demolish') {
-    <button type="button" class="city-footer__cap" [attr.aria-expanded]="isViewOpen()" (click)="toggleView()">
-      <qst-icon name="eye" />
-      Ansicht
-    </button>
-  }
-</div>
-
 <div class="city-footer__actions">
-  @if (mode() === 'idle' || mode() === 'rebuild') {
-    <button type="button" class="city-footer__pill" aria-haspopup="dialog" (click)="inventoryOpened.emit()">
-      <qst-icon name="box" />
-      Inventar
-      @if (storedCount() > 0) {
-        <span class="city-footer__count">{{ storedCount() }}</span>
-      }
-    </button>
-  }
   @switch (mode()) {
     @case ('road') {
       <button type="button" class="city-footer__go" (click)="finished.emit()"><qst-icon name="check" />Fertig</button>
@@ -66,7 +30,7 @@
           Noch eins
         </button>
       }
-      <button type="button" class="city-footer__go" (click)="buildOpened.emit()"><qst-icon name="hammer" />Bauen</button>
+      <button type="button" class="city-footer__go" [qstPullTab]="buildPull()" (pulled)="buildOpened.emit()" aria-label="Bauen: antippen oder Lasche ziehen" aria-controls="city-build-menu" aria-expanded="false"><qst-icon name="hammer" />Bauen</button>
     }
   }
 </div>

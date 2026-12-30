@@ -1,3 +1,4 @@
+@use '../../../../styles/pull-tab';
 @use '../../../../styles/breakpoints' as bp;
 @use '../../../../styles/city';
 
@@ -76,3 +77,8 @@
     block-size: var(--size-city-go-low);
   }
 }
+
+:host {justify-content:flex-end; padding:0 max(.35rem,env(safe-area-inset-right)) max(.35rem,env(safe-area-inset-bottom)) max(.35rem,env(safe-area-inset-left));}
+.city-footer__go {inline-size:auto;block-size:auto;min-width:58px;min-height:48px;border-radius:12px;padding:.3rem .7rem;}
+.city-footer__go[qstPullTab] {@include pull-tab.handle;}
+.city-footer__pill {min-height:44px;}

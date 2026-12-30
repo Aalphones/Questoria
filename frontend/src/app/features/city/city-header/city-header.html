@@ -1,6 +1,5 @@
-<a class="city-header__galaxy" routerLink="/">
+<a class="city-header__galaxy" routerLink="/" aria-label="Galaxie">
   <qst-icon name="galaxy" />
-  Galaxie
 </a>
 @if (people(); as count) {
   <button
@@ -10,16 +9,11 @@
     [attr.aria-label]="count.sentence + ' Lager und Freude öffnen'"
     (click)="storeOpened.emit()"
   >
-    <span class="city-header__value"><qst-icon name="people" />{{ count.free }} frei</span>
-    <span class="city-header__value"><qst-icon [name]="count.mood" />{{ count.percent }} %</span>
+    <span class="city-header__value"><qst-icon name="people" />{{ count.free }}</span>
+    <span class="city-header__value city-header__mood"><qst-icon [name]="count.mood" />{{ count.percent }} %</span>
   </button>
 }
 <button type="button" class="city-header__stock" aria-haspopup="dialog" aria-label="Lager und Freude" (click)="storeOpened.emit()">
-  <qst-stock-bar [items]="stock()" />
+  <qst-stock-bar [items]="stock().slice(0,previewCount())" /> @if(stock().length>previewCount()){<span class="city-header__extra">+{{stock().length-previewCount()}}</span>}
 </button>
-@if (!isEditing()) {
-  <div class="city-header__tools">
-    <button type="button" class="city-header__tool" (click)="rebuildStarted.emit()"><qst-icon name="move" />Umbauen</button>
-    <button type="button" class="city-header__tool" (click)="demolishStarted.emit()"><qst-icon name="erase" />Abreißen</button>
-  </div>
-}
+<div class="city-header__actions"><ng-content select="[city-header-actions]" /></div>

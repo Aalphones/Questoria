@@ -16,10 +16,7 @@ import { StockBar, type StockItem } from '../../../ui/stock-bar/stock-bar';
 export class CityHeader {
   readonly people = input<PeopleView | null>(null);
   readonly stock = input.required<readonly StockItem[]>();
-  /** Während Umbau und Abriss gibt es keinen zweiten Einstieg. */
-  readonly isEditing = input(false);
+  readonly previewCount = input(2);
 
   readonly storeOpened = output<void>();
-  readonly rebuildStarted = output<void>();
-  readonly demolishStarted = output<void>();
 }

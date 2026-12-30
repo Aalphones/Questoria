@@ -1,3 +1,4 @@
+@use '../../../../styles/pull-tab';
 @media (orientation:portrait){.strategy-body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.command-dock{padding:6px}.choices{flex-direction:row;overflow-x:auto}.choice{grid-template-columns:1fr;justify-items:center;text-align:center;min-width:84px;max-width:130px;flex:0 0 auto;min-height:72px;font-size:.73rem}.choice i,.choice img{grid-row:auto;height:28px;width:28px;font-size:1.35rem}.counter small{display:none}.objective span{display:none}.crest{display:none}.map-area{min-height:0}.strategy-hud{padding:5px}}
 @media (orientation:landscape) and (max-height:500px){.strategy-shell{gap:4px;padding:3px}.strategy-hud{padding:3px;border-radius:8px}.strategy-body{grid-template-columns:minmax(0,1fr) minmax(112px,23%);gap:4px}.choice{min-height:44px;padding:3px;grid-template-columns:28px 1fr}.choice i,.choice img{width:25px;height:25px;font-size:1.2rem}.command-dock{padding:4px}.panel{padding:9px}.large-symbol{font-size:1.4rem}}
 @media (prefers-reduced-motion:reduce){.unit,.health i,.bolt,.tile{transition:none}}
@@ -64,3 +65,5 @@
   .shell-drawer-open>.command-dock{inset:3px 48px 3px auto}
   .strategy-body.shell-drawer-open .shell-actionbar{right:0;bottom:50%;transform:translateY(50%)}
 }
+
+.shell-tools-toggle,.shell-actionbar button,.group-tool[qstPullTab] {@include pull-tab.handle;}
