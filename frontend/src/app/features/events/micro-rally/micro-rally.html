@@ -1,0 +1,75 @@
+<section class="rally">
+  <header>
+    <div><h2>{{config().title}}</h2><span>{{config().mode==='race'?'Rennen':config().mode==='training'?'Training':'Zeitfahren'}}</span></div>
+    @if (state();as s) {
+      <div class="hud">
+        <span>Runde {{lap()}}/{{config().laps}}</span>
+        @if(config().mode==='race'){<span>Rang {{position()}}/{{s.cars.length}}</span>}
+        <span>{{format(s.ticks)}}</span><span>{{speed()}} km/h</span><span>Tor {{nextGate()}}/{{track().gates.length}}</span>
+      </div>
+    }
+  </header>
+  <div class="stage">
+    <canvas #canvas aria-label="Scrollende Rennstrecke. Der gelbe Pfeil zeigt zum nächsten Kontrollpunkt."></canvas>
+    @if (!started()) {
+      <div class="overlay">
+        <h3>Wähle dein RC-Auto</h3>
+        <div class="vehicles">
+          @for(vehicle of config().vehicles;track vehicle.id;let i=$index){
+            <button type="button" class="vehicle" [class.selected]="selected()===i" (click)="selectVehicle(i)" [disabled]="waiting()">
+              <span class="swatch" [style.background]="vehicle.color"></span><strong>{{vehicle.name}}</strong>
+              <small>Tempo {{vehicle.speed}} · Griff {{vehicle.grip}}</small>
+              <small>Beschl. {{vehicle.acceleration}} · Lenkung {{vehicle.steering}}</small>
+            </button>
+          }
+        </div>
+        <p>Passiere die gelben Tore der Reihe nach. Fahr am Hindernis vorbei, nutze Rampen und finde deine Ideallinie.</p>
+        <button type="button" (click)="start()" [disabled]="waiting()">Start</button>
+      </div>
+    } @else if (state();as s) {
+      @if (s.result==='finished') {
+        <div class="overlay">
+          <h3>Ziel erreicht!</h3>
+          @if(config().mode==='race'){<p>Rang {{position()}} von {{s.cars.length}}</p>}
+          <p>Gesamt {{format(s.cars[0].finish)}} · Beste Runde {{format(s.cars[0].bestLap)}}</p>
+          <p>{{s.cars[0].collisions}} Kontakte @if(best()){ · Bestzeit dieses Geräts {{format(best())}} }</p>
+          @if(config().target_ms;as target){<p>{{ms(s.cars[0].finish)<=target?'Zielzeit erreicht!':'Zielzeit noch nicht erreicht.'}}</p>}
+          @if(externalState()===null){<button type="button" (click)="finish()" [disabled]="waiting()">Weiter</button>}
+          <button type="button" (click)="retry()" [disabled]="waiting()">Noch einmal</button>
+        </div>
+      } @else if (s.result==='timeout') {
+        <div class="overlay"><h3>Zeit abgelaufen</h3><p>Versuch eine andere Ideallinie.</p><button type="button" (click)="retry()" [disabled]="waiting()">Neu starten</button></div>
+      } @else if(!active()&&!waiting()){
+        <div class="overlay">
+          <h3>Rennen pausiert</h3>
+          @if(notice()){<p role="status">{{notice()}}</p>}
+          <button type="button" (click)="start()">Fortsetzen</button>
+          @if(externalState()===null){<button type="button" (click)="retry()">Neustart</button>}
+        </div>
+      }
+    }
+    @if(countdown()>0&&active()){<div class="countdown" aria-live="polite">{{countdown()}}</div>}
+    @if(waiting()){<p class="saving" role="status">Zwischenstand sichern…</p>}
+  </div>
+  <div class="controls" [class.left-handed]="leftHanded()">
+    <div class="steer" (pointerdown)="steerDown($event)" (pointermove)="steer($event)"
+      (pointerup)="steerRelease($event)" (pointercancel)="steerRelease($event)" (lostpointercapture)="steerRelease($event)"
+      aria-label="Analoges Lenkrad. Links oder rechts halten."><span>←</span><span>Lenken</span><span>→</span></div>
+    <div class="pedals">
+      <button type="button" (pointerdown)="pedal($event,'brake')" (pointerup)="release($event)" (pointercancel)="release($event)" (lostpointercapture)="release($event)">Bremse</button>
+      <button type="button" (pointerdown)="pedal($event,'drift')" (pointerup)="release($event)" (pointercancel)="release($event)" (lostpointercapture)="release($event)">Drift</button>
+      <button class="gas" type="button" (pointerdown)="pedal($event,'throttle')" (pointerup)="release($event)" (pointercancel)="release($event)" (lostpointercapture)="release($event)">Gas</button>
+    </div>
+    <button type="button" (click)="pause()" [disabled]="!active()">Pause</button>
+  </div>
+  @if(!active()&&!waiting()){
+    <details class="settings">
+      <summary>Steuerung & Anzeige</summary>
+      <p>Pfeile oder WASD: lenken, Gas und Bremse/Rückwärts. Leertaste: Drift. Controller: Stick, Trigger, X/B und Start. Wisch-/Druckfeld und Pedale funktionieren gleichzeitig.</p>
+      <label>Tasten <select [value]="keyboard()" (change)="changeKeyboard($event)"><option value="both">Pfeile & WASD</option><option value="arrows">Pfeile</option><option value="wasd">WASD</option></select></label>
+      <label><input type="checkbox" [checked]="leftHanded()" (change)="leftHanded.set(!leftHanded())"> Linkshändig</label>
+      <label><input type="checkbox" [checked]="assisted()" (change)="assisted.set(!assisted())"> Sanfte Lenkung</label>
+      <label><input type="checkbox" [checked]="reduced()" (change)="reduced.set(!reduced())"> Weniger Bewegung/Details</label>
+    </details>
+  }
+</section>

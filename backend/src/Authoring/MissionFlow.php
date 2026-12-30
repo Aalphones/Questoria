@@ -468,6 +468,14 @@ final class MissionFlow
             $target = $config['rounds_to_win'];
             return $result + ['duel_won' => $won, 'duel_draw' => false, 'player_score' => $won ? $target : 0, 'opponent_score' => $won ? 0 : $target, 'rounds' => $target, 'player_points' => $won ? 5 : 2, 'opponent_points' => $won ? 2 : 5];
         }
+        if ($type === 'micro_rally') {
+            $time = $choose(2) === 0 ? 1000 : $config['time_limit'] * 1000;
+            $rank = $choose($config['opponents'] + 1) + 1;
+
+            return $result + ['time_ms' => $time, 'best_lap_ms' => max(1, intdiv($time, $config['laps'])), 'rank' => $rank,
+                'collisions' => $choose(2) === 0 ? 0 : $config['time_limit'] * 2, 'laps' => $config['laps'],
+                'won' => $rank === 1 && $time <= ($config['target_ms'] ?? PHP_INT_MAX)];
+        }
         if ($type === 'runner') {
             $team = $config['profile'] === 'troop' ? ($choose(2) === 0 ? 1 : ($config['max_troop'] ?? 200)) : 1;
             // Each passed row contributes at most one action. Model the bounded extremes,

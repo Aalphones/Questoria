@@ -1,6 +1,405 @@
 {
   "$comment": "Beschreibt jede spielbare Mechanik. Felder, Ausgaben und bindbare Stellen ergänzt get_schema aus Schema und Prüfcode. Beispiele sind Operationen für apply_changes in der Welt Kompassstation.",
   "mechanics": {
+    "micro_rally": {
+      "since": 2,
+      "placement": "inline",
+      "summary": "Micro Rally: datengesteuertes RC-Rennen in scrollender diagonaler 2,5D-Dioramaansicht, Fahrphysik, Runden, KI, Training und Zeitfahren.",
+      "combines": [
+        "Feste oder dynamisch ausgewählte bestehende Missionsbelohnungen. Ergebnisse time_ms, best_lap_ms, rank, collisions, laps, won, completed typgebunden ausgeben."
+      ],
+      "notes": [
+        "Geschlossene Kurslinie aus 4–24 waypoints in Metern; Streckenränder, Tore, sichere Mittellinie und Mindestabstände werden berechnet. Tore entstehen in Segmentmitten und zählen genau einmal in Fahrtrichtung. Keine erzwungenen Fragen.",
+        "1–4 eigene Fahrzeuge mit speed, acceleration, brake, steering, grip, mass und Farbe, optional sprite. Breite/Höhe 30–240 m, road_width 6–14 m, Runden 1–9, time_limit 30–900 s. mode race mit 1–3 KI, training/time_trial ohne KI. Optionale Zeitmarke target_ms, ai_skill 0.5–1.",
+        "Rampen mit radius/impulse, Hindernisse mit radius/height/label, optional Tickperiode/active/phase. Drei-Sekunden-Startcountdown, 60-Hz-Fahrphysik unabhängig vom Rendering, Bremsen, Rückwärts, Drift, Grip, Trägheit, abseits der Straße langsamer, Strecke begrenzt. KI verwendet dieselben Bewegungs-/Kollisionsregeln, Autos untereinander weich/nicht blockierend.",
+        "Tastatur (Pfeile/WASD/Leer-/Umschalttaste), Controller (Stick/Trigger), parallele Touch-Pedale und Analoglenkfeld. Linkshändig, sanfte Lenkung, weniger Details wählbar. Geschützte optionale Hintergrund-/Sprite-Schichten, Kamera folgt dem Auto, Mini-Map.",
+        "Pause und Wiederaufnahme des Missionszustands, Wiederholung ohne Altbeute, reguläres Ziel liefert einmalige Missionsfortsetzung; persönliche Bestzeiten pro Fahrzeug/Release/Profil lokal auf dem Gerät. Keine öffentliche Rangliste.",
+        "Ein Training mit endlicher Runde bildet das Einführungsprofil. Cup, Fahrzeugkauf/Werkstatt, Ghost, Splitscreen, öffentliche Ranglisten, freier Tasten-Remapper und Gerätemessung sind nicht Teil dieses Eventtyps."
+      ],
+      "examples": {
+        "gartenrennen": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "micro_rally",
+                    "config": {
+                      "id": "gartenrunde",
+                      "title": "Gartenrunde",
+                      "mode": "race",
+                      "width": 100,
+                      "height": 75,
+                      "road_width": 10,
+                      "waypoints": [
+                        {
+                          "x": 15,
+                          "y": 22
+                        },
+                        {
+                          "x": 30,
+                          "y": 12
+                        },
+                        {
+                          "x": 70,
+                          "y": 12
+                        },
+                        {
+                          "x": 85,
+                          "y": 22
+                        },
+                        {
+                          "x": 85,
+                          "y": 53
+                        },
+                        {
+                          "x": 70,
+                          "y": 63
+                        },
+                        {
+                          "x": 30,
+                          "y": 63
+                        },
+                        {
+                          "x": 15,
+                          "y": 53
+                        }
+                      ],
+                      "laps": 3,
+                      "opponents": 3,
+                      "time_limit": 200,
+                      "theme": "garden",
+                      "vehicles": [
+                        {
+                          "id": "flitzer",
+                          "name": "Flitzer",
+                          "speed": 14,
+                          "acceleration": 8.8,
+                          "brake": 12,
+                          "steering": 2.7,
+                          "grip": 6.2,
+                          "mass": 0.9,
+                          "color": "#de633b"
+                        },
+                        {
+                          "id": "kurvenstar",
+                          "name": "Kurvenstar",
+                          "speed": 10.5,
+                          "acceleration": 7.5,
+                          "brake": 13,
+                          "steering": 3.4,
+                          "grip": 10,
+                          "mass": 0.85,
+                          "color": "#2678a2"
+                        },
+                        {
+                          "id": "kraftpaket",
+                          "name": "Kraftpaket",
+                          "speed": 11.5,
+                          "acceleration": 6.7,
+                          "brake": 12,
+                          "steering": 2.5,
+                          "grip": 8,
+                          "mass": 1.55,
+                          "color": "#38a66a"
+                        },
+                        {
+                          "id": "allround",
+                          "name": "Allrounder",
+                          "speed": 12.5,
+                          "acceleration": 7.5,
+                          "brake": 13,
+                          "steering": 3,
+                          "grip": 8.5,
+                          "mass": 1.1,
+                          "color": "#d4ad2a"
+                        }
+                      ],
+                      "ai_skill": 0.82,
+                      "obstacles": [
+                        {
+                          "x": 42,
+                          "y": 15,
+                          "radius": 1,
+                          "height": 1,
+                          "label": "Gießkanne",
+                          "period": 360,
+                          "active": 210,
+                          "phase": 20
+                        }
+                      ],
+                      "ramps": [
+                        {
+                          "x": 85,
+                          "y": 45,
+                          "radius": 2.1,
+                          "impulse": 3.2
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "werkbank": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "micro_rally",
+                    "config": {
+                      "id": "werkbank",
+                      "title": "Werkbank-Parcours",
+                      "mode": "time_trial",
+                      "width": 130,
+                      "height": 100,
+                      "road_width": 10,
+                      "waypoints": [
+                        {
+                          "x": 15,
+                          "y": 20
+                        },
+                        {
+                          "x": 35,
+                          "y": 12
+                        },
+                        {
+                          "x": 100,
+                          "y": 12
+                        },
+                        {
+                          "x": 115,
+                          "y": 27
+                        },
+                        {
+                          "x": 115,
+                          "y": 52
+                        },
+                        {
+                          "x": 92,
+                          "y": 52
+                        },
+                        {
+                          "x": 72,
+                          "y": 70
+                        },
+                        {
+                          "x": 72,
+                          "y": 86
+                        },
+                        {
+                          "x": 25,
+                          "y": 86
+                        },
+                        {
+                          "x": 15,
+                          "y": 66
+                        }
+                      ],
+                      "laps": 2,
+                      "opponents": 0,
+                      "time_limit": 200,
+                      "theme": "workbench",
+                      "vehicles": [
+                        {
+                          "id": "flitzer",
+                          "name": "Flitzer",
+                          "speed": 14,
+                          "acceleration": 8.8,
+                          "brake": 12,
+                          "steering": 2.7,
+                          "grip": 6.2,
+                          "mass": 0.9,
+                          "color": "#de633b"
+                        },
+                        {
+                          "id": "kurvenstar",
+                          "name": "Kurvenstar",
+                          "speed": 10.5,
+                          "acceleration": 7.5,
+                          "brake": 13,
+                          "steering": 3.4,
+                          "grip": 10,
+                          "mass": 0.85,
+                          "color": "#2678a2"
+                        },
+                        {
+                          "id": "kraftpaket",
+                          "name": "Kraftpaket",
+                          "speed": 11.5,
+                          "acceleration": 6.7,
+                          "brake": 12,
+                          "steering": 2.5,
+                          "grip": 8,
+                          "mass": 1.55,
+                          "color": "#38a66a"
+                        },
+                        {
+                          "id": "allround",
+                          "name": "Allrounder",
+                          "speed": 12.5,
+                          "acceleration": 7.5,
+                          "brake": 13,
+                          "steering": 3,
+                          "grip": 8.5,
+                          "mass": 1.1,
+                          "color": "#d4ad2a"
+                        }
+                      ],
+                      "target_ms": 105000,
+                      "ramps": [
+                        {
+                          "x": 55,
+                          "y": 12,
+                          "radius": 2,
+                          "impulse": 3.2
+                        }
+                      ],
+                      "obstacles": [
+                        {
+                          "x": 43,
+                          "y": 15,
+                          "radius": 1.1,
+                          "height": 1.4,
+                          "label": "Holzklotz"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "hoftraining": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "micro_rally",
+                    "config": {
+                      "id": "hof",
+                      "title": "Hoftraining",
+                      "mode": "training",
+                      "width": 140,
+                      "height": 92,
+                      "road_width": 10,
+                      "waypoints": [
+                        {
+                          "x": 15,
+                          "y": 25
+                        },
+                        {
+                          "x": 62,
+                          "y": 12
+                        },
+                        {
+                          "x": 112,
+                          "y": 25
+                        },
+                        {
+                          "x": 125,
+                          "y": 48
+                        },
+                        {
+                          "x": 94,
+                          "y": 75
+                        },
+                        {
+                          "x": 35,
+                          "y": 75
+                        },
+                        {
+                          "x": 15,
+                          "y": 55
+                        }
+                      ],
+                      "laps": 1,
+                      "opponents": 0,
+                      "time_limit": 160,
+                      "theme": "courtyard",
+                      "vehicles": [
+                        {
+                          "id": "flitzer",
+                          "name": "Flitzer",
+                          "speed": 14,
+                          "acceleration": 8.8,
+                          "brake": 12,
+                          "steering": 2.7,
+                          "grip": 6.2,
+                          "mass": 0.9,
+                          "color": "#de633b"
+                        },
+                        {
+                          "id": "kurvenstar",
+                          "name": "Kurvenstar",
+                          "speed": 10.5,
+                          "acceleration": 7.5,
+                          "brake": 13,
+                          "steering": 3.4,
+                          "grip": 10,
+                          "mass": 0.85,
+                          "color": "#2678a2"
+                        },
+                        {
+                          "id": "kraftpaket",
+                          "name": "Kraftpaket",
+                          "speed": 11.5,
+                          "acceleration": 6.7,
+                          "brake": 12,
+                          "steering": 2.5,
+                          "grip": 8,
+                          "mass": 1.55,
+                          "color": "#38a66a"
+                        },
+                        {
+                          "id": "allround",
+                          "name": "Allrounder",
+                          "speed": 12.5,
+                          "acceleration": 7.5,
+                          "brake": 13,
+                          "steering": 3,
+                          "grip": 8.5,
+                          "mass": 1.1,
+                          "color": "#d4ad2a"
+                        }
+                      ],
+                      "ramps": [
+                        {
+                          "x": 53,
+                          "y": 75,
+                          "radius": 3,
+                          "impulse": 4
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
     "runner": {
       "since": 2,
       "placement": "inline",

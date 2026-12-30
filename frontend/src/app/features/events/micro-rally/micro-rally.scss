@@ -1,0 +1,30 @@
+:host {display:grid;min-height:0;width:100%;height:100%;color:#fff7e6;}
+.rally {display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:.4rem;background:#183139;width:min(100%,75rem);height:100%;margin:auto;padding:.45rem;box-sizing:border-box;min-height:0;}
+header {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.3rem;}
+h2 {font-size:clamp(1rem,3vw,1.4rem);margin:0;}
+header span {font-size:.89rem;font-weight:bold;}
+.hud {display:flex;gap:.3rem .6rem;flex-wrap:wrap;align-items:center;}
+.stage {position:relative;overflow:hidden;border-radius:.65rem;min-height:160px;background:#486b48;}
+canvas {display:block;width:100%;height:100%;touch-action:none;}
+.overlay {position:absolute;inset:auto 10% 12%;max-height:88%;overflow:auto;background:#182c32f2;padding:.65rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.45rem;border:2px solid #fff4bc;border-radius:.8rem;text-align:center;}
+.overlay h3,.overlay p {width:100%;margin:.15rem;}.overlay p{font-size:.9rem;}
+.vehicles{display:flex;justify-content:center;flex-wrap:wrap;gap:.4rem;}
+.vehicle {display:grid;justify-items:center;gap:.15rem;min-width:100px;border:2px solid transparent;text-align:center;font-size:.84rem;}
+.vehicle small{font-size:.73rem;}.vehicle.selected{border-color:white;outline:2px solid #fff0a5;}
+.swatch{width:2.4rem;height:1rem;border-radius:.35rem;border:2px solid #26363a;}
+button {background:#f0bb68;color:#183138;border:0;border-radius:.5rem;padding:.45rem .75rem;min-height:44px;font:inherit;font-weight:bold;}
+button:disabled {opacity:.55;}
+button:focus-visible,select:focus-visible{outline:2px solid white;outline-offset:2px;}
+.controls {display:flex;align-items:center;justify-content:space-between;gap:.4rem;flex-wrap:wrap;}
+.steer {display:flex;gap:.5rem;align-items:center;justify-content:space-around;min-height:54px;width:min(30%,11rem);min-width:110px;border:2px solid #86a9a7;background:#28515d;border-radius:3rem;touch-action:none;user-select:none;font-size:.88rem;}
+.steer span:first-child,.steer span:last-child{font-size:1.55rem;font-weight:bold;}
+.pedals {display:flex;gap:.3rem;}.pedals button{min-height:54px;touch-action:none;user-select:none;}
+.pedals .gas {background:#96c970;}
+.pedals button:active,.steer:active{filter:brightness(.7);}
+.left-handed .pedals {order:-1;}
+.settings {font-size:.8rem;max-height:6rem;overflow:auto;}.settings p {margin:.3rem 0;}.settings label{display:inline-flex;align-items:center;gap:.3rem;margin:.2rem .5rem .2rem 0;}
+.saving {position:absolute;bottom:.4rem;left:.4rem;padding:.35rem;background:#183139dc;border-radius:.4rem;font-size:.78rem;}
+@media (max-height:480px){.rally{padding:.2rem;gap:.2rem;}.stage{min-height:90px;}.overlay{inset:5% 10%;padding:.3rem;}.controls button,.steer{min-height:40px;}.settings{max-height:3rem;}.hud span{font-size:.76rem;}}
+@media (max-width:510px){.overlay{inset:5% 5%;}.steer{width:35%;}.pedals button{font-size:.85rem;padding:.4rem;}.controls{gap:.15rem;}}
+
+.countdown {position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(3rem,15vw,9rem);color:#fff46a;background:#192f3444;font-weight:900;pointer-events:none;text-shadow:0 3px 4px #182a30;}

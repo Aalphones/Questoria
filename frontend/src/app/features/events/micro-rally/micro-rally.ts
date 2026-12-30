@@ -1,0 +1,323 @@
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef,
+  inject, input, NgZone, output, signal, untracked, viewChild } from '@angular/core';
+import type { EventContext } from '../../../models/event-runtime.types';
+import type { WorldRelease } from '../../../models/content.types';
+import { ContentService } from '../../../services/content.service';
+import { GameSound } from '../../../services/game-sound.service';
+import { ProfileService } from '../../../services/profile.service';
+import { EpisodeRun } from '../../episode/episode-run';
+import { StagePause } from '../../episode/stage-pause';
+import { clamp, DriverInput, lapsDone, makeTrack, RallyConfig, RallyInputBatch, RaceState, rank, restoreRace,
+  startRace, stepRace, TICK_MS } from './rally.rules';
+import { RallyRenderer } from './rally-render';
+
+const NEUTRAL:DriverInput={steer:0,throttle:0,brake:0,drift:false};
+type Pedal='throttle'|'brake'|'drift';
+@Component({
+  selector:'qst-micro-rally',templateUrl:'./micro-rally.html',styleUrl:'./micro-rally.scss',
+  changeDetection:ChangeDetectionStrategy.OnPush,
+  host:{class:'episode-stage-fill',role:'group','[attr.aria-label]':'config().title',
+    '(window:keydown)':'key($event,true)','(window:keyup)':'key($event,false)',
+    '(window:blur)':'pause()','(document:visibilitychange)':'visibility()'},
+})
+export class MicroRally {
+  private readonly content=inject(ContentService);
+  private readonly sound=inject(GameSound);
+  private readonly profile=inject(ProfileService);
+  private readonly run=inject(EpisodeRun,{optional:true});
+  private readonly stagePause=inject(StagePause,{optional:true});
+  private readonly zone=inject(NgZone);
+  private readonly finishStep=this.run?.bindFinish(()=>this.context().output);
+  readonly config=input.required<RallyConfig>();
+  readonly context=input.required<WorldRelease & Partial<EventContext>>();
+  /** null = mission, empty string = direct-game ready; direct snapshots are canonical. */
+  readonly externalState=input<string|null>(null);
+  readonly busy=input(false);
+  readonly raceStarted=output<number>();
+  readonly raceAdvanced=output<readonly RallyInputBatch[]>();
+  readonly raceFinished=output<RaceState>();
+  private readonly canvas=viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
+  protected readonly track=computed(()=>makeTrack(this.config()));
+  protected readonly state=signal<RaceState|null>(null);
+  protected readonly active=signal(false);
+  protected readonly countdown=signal(0);
+  private countdownStart=0;
+  protected readonly pending=signal(false);
+  protected readonly started=signal(false);
+  protected readonly selected=signal(0);
+  protected readonly leftHanded=signal(false);
+  protected readonly assisted=signal(false);
+  protected readonly keyboard=signal<'arrows'|'wasd'|'both'>('both');
+  protected readonly reduced=signal(false);
+  protected readonly best=signal(0);
+  protected readonly notice=signal('');
+  protected readonly position=computed(()=>{const s=this.state();return s?rank(this.track(),s):1});
+  protected readonly lap=computed(()=>{const s=this.state();return s?Math.min(this.config().laps,lapsDone(this.track(),s.cars[0])+1):1});
+  protected readonly speed=computed(()=>{const c=this.state()?.cars[0];return c?Math.round(Math.hypot(c.vx,c.vy)*3.6):0});
+  protected readonly nextGate=computed(()=>{const s=this.state();return s?s.cars[0].crossed%this.track().gates.length+1:1});
+  protected readonly waiting=computed(()=>this.pending()||this.busy());
+  private readonly saved=signal('');
+  private core:RaceState|null=null;
+  private renderer:RallyRenderer|null=null;
+  private frame=0;
+  private previous=0;
+  private accumulator=0;
+  private readonly keys=new Set<string>();
+  private readonly pedals=new Map<number,Pedal>();
+  private steerPointer:number|null=null;
+  private steerValue=0;
+  private controllerWasConnected=false;
+  private startWasPressed=false;
+  private menuDirection=0;
+  private menuAction=false;
+  private pendingTimer:ReturnType<typeof setTimeout>|undefined;
+  private batches:RallyInputBatch[]=[];
+  private count=0;
+  private canonical:string|null=null;
+  private wantsRun=false;
+  private wasBusy=false;
+  private mounted=false;
+  private submitted=false;
+  constructor(){
+    this.run?.trackInteraction({rallyState:this.saved});
+    effect(()=>{
+      const external=this.externalState(), busy=this.busy();
+      if(external===null||!this.mounted)return;
+      untracked(()=>{
+        if(external!==this.canonical){
+          this.canonical=external;clearTimeout(this.pendingTimer);
+          this.batches=[];this.count=0;this.pending.set(false);
+          this.core=external?restoreRace(this.track(),external):null;
+          this.started.set(this.core!==null);
+          if(this.core){
+            this.selected.set(this.core.vehicle);this.state.set(this.core);
+            if(this.core.ticks===0&&this.wantsRun){this.countdown.set(3);this.countdownStart=0;}
+            this.recordBest();
+          }else{
+            this.state.set(startRace(this.track(),this.selected()));
+            this.wantsRun=false;
+          }
+          this.active.set(!!this.core&&this.core.result==='running'&&this.wantsRun&&!busy&&!this.stagePause?.isOpen());
+          this.resetClock();
+        }else if(this.pending()&&this.wasBusy&&!busy){
+          // Rejected or conflicted dispatch: discard speculative ticks and resume only on explicit input.
+          this.rollback();
+          this.notice.set('Zwischenstand nicht übernommen. Bitte fortsetzen.');
+        }
+        if(!busy&&!this.pending()&&this.core?.result==='running'&&this.wantsRun&&!this.stagePause?.isOpen())this.active.set(true);
+        this.wasBusy=busy;
+      });
+    });
+    effect(()=>{if(this.stagePause?.isOpen())untracked(()=>this.pause())});
+    afterNextRender(()=>{
+      this.mounted=true;this.reduced.set(matchMedia('(prefers-reduced-motion: reduce)').matches);
+      this.renderer=new RallyRenderer(this.canvas().nativeElement,id=>this.content.assetUrl(this.context(),id));
+      const external=this.externalState();this.canonical=external;
+      const raw=external===null?this.saved():external;
+      this.core=raw?restoreRace(this.track(),raw):null;
+      this.started.set(this.core!==null);
+      this.selected.set(this.core?.vehicle??0);
+      this.state.set(this.core??startRace(this.track(),this.selected()));
+      this.loadBest();this.recordBest();
+      this.zone.runOutsideAngular(()=>{this.frame=requestAnimationFrame(this.loop)});
+    });
+    inject(DestroyRef).onDestroy(()=>{
+      cancelAnimationFrame(this.frame);clearTimeout(this.pendingTimer);this.renderer?.dispose();this.clearControls();
+    });
+  }
+  protected changeKeyboard(event:Event):void{
+    const value=(event.target as HTMLSelectElement).value;
+    if(value==='arrows'||value==='wasd'||value==='both')this.keyboard.set(value);
+  }
+  protected selectVehicle(index:number):void{
+    if(this.started()||this.waiting())return;
+    if(index<0||index>=this.config().vehicles.length)return;
+    this.selected.set(index);this.state.set(startRace(this.track(),index));this.renderer?.reset();this.loadBest();
+  }
+  protected start():void{
+    if(this.waiting()||this.stagePause?.isOpen()||this.submitted)return;
+    this.notice.set('');this.clearControls();this.resetClock();this.wantsRun=true;
+    if(!this.core||!this.started()){
+      if(this.externalState()!==null){this.pending.set(true);this.watchPending();this.raceStarted.emit(this.selected());return}
+      this.core=startRace(this.track(),this.selected());this.started.set(true);
+      this.state.set(this.core);this.saved.set(JSON.stringify(this.core));this.countdown.set(3);this.countdownStart=0;
+    }
+    if(this.core.result==='running')this.active.set(true);
+  }
+  protected pause():void{
+    this.wantsRun=false;this.clearControls();this.active.set(false);this.countdown.set(0);this.countdownStart=0;this.resetClock();
+    if(this.core&&this.started())this.checkpoint();
+  }
+  protected visibility():void{if(document.hidden)this.pause()}
+  protected retry():void{
+    if(this.waiting()||this.submitted)return;
+    this.pause();this.notice.set('');this.renderer?.reset();
+    if(this.externalState()!==null){
+      if(this.core?.result==='running')return;
+      this.started.set(false);this.core=null;
+      this.state.set(startRace(this.track(),this.selected()));
+      return;
+    }
+    this.started.set(false);this.core=null;this.state.set(startRace(this.track(),this.selected()));this.saved.set('');
+  }
+  protected finish():void{
+    const s=this.core;
+    if(!s||s.result!=='finished'||this.waiting()||this.submitted)return;
+    if(this.externalState()!==null){this.raceFinished.emit(s);return}
+    const car=s.cars[0];this.submitted=true;
+    const time=this.ms(car.finish),place=rank(this.track(),s);
+    this.finishStep?.({kind:'story',details:{time_ms:time,best_lap_ms:this.ms(car.bestLap),rank:place,
+      collisions:car.collisions,laps:this.config().laps,won:place===1&&time<=(this.config().target_ms??Number.MAX_SAFE_INTEGER)}});
+  }
+  protected ms(tick:number):number{return Math.round(tick*1000/60)}
+  protected format(tick:number):string{
+    const ms=this.ms(tick),minutes=Math.floor(ms/60000),seconds=Math.floor(ms/1000)%60;
+    return minutes+':'+String(seconds).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0');
+  }
+  protected key(event:KeyboardEvent,down:boolean):void{
+    const code=event.code;
+    const control=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','Space','ShiftLeft','ShiftRight'];
+    if(!control.includes(code)||event.altKey||event.ctrlKey||event.metaKey)return;
+    if(!down){this.keys.delete(code);return}
+    if(!this.active()||this.stagePause?.isOpen()||this.waiting()||
+      (event.target instanceof HTMLElement&&['INPUT','TEXTAREA','SELECT'].includes(event.target.tagName)))return;
+    if(code==='Space'&&event.target instanceof HTMLButtonElement)return;
+    event.preventDefault();this.keys.add(code);
+  }
+  protected pedal(event:PointerEvent,pedal:Pedal):void{
+    if(!this.active())return;event.preventDefault();this.pedals.set(event.pointerId,pedal);
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  }
+  protected release(event:PointerEvent):void{this.pedals.delete(event.pointerId)}
+  protected steerDown(event:PointerEvent):void{
+    if(!this.active()||this.steerPointer!==null)return;
+    this.steerPointer=event.pointerId;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);this.steer(event);
+  }
+  protected steer(event:PointerEvent):void{
+    if(this.steerPointer!==event.pointerId)return;event.preventDefault();
+    const box=(event.currentTarget as HTMLElement).getBoundingClientRect();this.steerValue=clamp((event.clientX-box.x-box.width/2)/(box.width*.42),-1,1);
+  }
+  protected steerRelease(event:PointerEvent):void{if(this.steerPointer===event.pointerId){this.steerPointer=null;this.steerValue=0}}
+  private clearControls():void{this.keys.clear();this.pedals.clear();this.steerPointer=null;this.steerValue=0}
+  private resetClock():void{this.previous=0;this.accumulator=0}
+  private bestKey():string{
+    const context=this.context(),c=this.config(),vehicle=c.vehicles[this.selected()];
+    return ['questoria-rally-v1',this.profile.profile()?.id??'local',context.world_id,context.release_id,c.id,c.mode,c.laps,vehicle?.id??'none'].join(':');
+  }
+  private loadBest():void{
+    try{const best=Number(localStorage.getItem(this.bestKey()));this.best.set(Number.isInteger(best)&&best>0&&best<=54000?best:0)}catch{this.best.set(0)}
+  }
+  private recordBest():void{
+    const s=this.core;if(!s||s.result!=='finished')return;
+    const time=s.cars[0].finish;this.loadBest();
+    if(!this.best()||time<this.best()){this.best.set(time);try{localStorage.setItem(this.bestKey(),String(time))}catch{/* local storage can be disabled */}}
+  }
+  private rollback():void{
+    this.core=this.canonical?restoreRace(this.track(),this.canonical):null;
+    this.started.set(this.core!==null);this.state.set(this.core??startRace(this.track(),this.selected()));
+    this.active.set(false);this.wantsRun=false;this.pending.set(false);clearTimeout(this.pendingTimer);this.batches=[];this.count=0;this.resetClock();
+  }
+  private watchPending():void{
+    clearTimeout(this.pendingTimer);
+    this.pendingTimer=setTimeout(()=>{
+      if(this.pending()&&!this.busy()){this.rollback();this.notice.set('Zwischenstand nicht übernommen. Bitte fortsetzen.')}
+    },8000);
+  }
+  private readPad():Gamepad|undefined{
+    try{return Array.from(navigator.getGamepads?.()??[]).find((p):p is Gamepad=>!!p&&p.connected)}catch{return undefined}
+  }
+  private menuController():void{
+    const pad=this.readPad();
+    const action=!!pad&&(!!pad.buttons[0]?.pressed||!!pad.buttons[9]?.pressed);
+    const direction=!pad?0:(pad.axes[0]??0)<-.6||pad.buttons[14]?.pressed?-1:(pad.axes[0]??0)>.6||pad.buttons[15]?.pressed?1:0;
+    if(!this.active()&&!this.waiting()&&!this.stagePause?.isOpen()&&!document.hidden){
+      if(!this.started()&&direction&&direction!==this.menuDirection)this.zone.run(()=>this.selectVehicle((this.selected()+direction+this.config().vehicles.length)%this.config().vehicles.length));
+      if(action&&!this.menuAction){
+        this.zone.run(()=>{
+          if(!this.started()||this.core?.result==='running')this.start();
+          else if(this.core?.result==='finished'&&this.externalState()===null)this.finish();
+          else this.retry();
+        });
+      }
+    }
+    this.menuAction=action;this.menuDirection=direction;
+  }
+  private checkpoint():void{
+    if(!this.core)return;
+    if(this.externalState()===null){
+      this.saved.set(JSON.stringify(this.core));return;
+    }
+    if(!this.count||this.waiting())return;
+    const batch=this.batches;this.batches=[];this.count=0;
+    this.active.set(false);this.pending.set(true);this.resetClock();this.watchPending();
+    this.raceAdvanced.emit(batch);
+  }
+  private inputFor():DriverInput{
+    let {steer,throttle,brake}=NEUTRAL;
+    const key=(a:string,b:string)=>this.keyboard()!=='wasd'&&this.keys.has(a)||this.keyboard()!=='arrows'&&this.keys.has(b);
+    steer+=Number(key('ArrowRight','KeyD'))-Number(key('ArrowLeft','KeyA'));
+    throttle=Math.max(throttle,Number(key('ArrowUp','KeyW')));
+    brake=Math.max(brake,Number(key('ArrowDown','KeyS')));
+    let drift=this.keys.has('Space')||this.keys.has('ShiftLeft')||this.keys.has('ShiftRight');
+    if(this.steerPointer!==null)steer=this.steerValue;
+    const pedals=[...this.pedals.values()];
+    throttle=Math.max(throttle,Number(pedals.includes('throttle')));
+    brake=Math.max(brake,Number(pedals.includes('brake')));drift||=pedals.includes('drift');
+    const pad=this.readPad();
+    if(pad){
+      this.controllerWasConnected=true;
+      const value=(i:number)=>pad.buttons[i]?.value??0;
+      const axis=pad.axes[0]??0;if(Math.abs(axis)>.12)steer=axis;
+      steer+=Number(value(15)>.5)-Number(value(14)>.5);
+      throttle=Math.max(throttle,value(7),value(0));brake=Math.max(brake,value(6),value(1));drift||=value(2)>.5;
+      const start=value(9)>.5;
+      if(start&&!this.startWasPressed)this.zone.run(()=>this.pause());
+      this.startWasPressed=start;
+    }else if(this.controllerWasConnected){this.controllerWasConnected=false;this.startWasPressed=false}
+    const quantize=(v:number,lo:number,hi:number)=>Math.round(clamp(v,lo,hi)*100)/100;
+    return {steer:quantize(steer*(this.assisted()?.72:1),-1,1),throttle:quantize(throttle,0,1),brake:quantize(brake,0,1),drift};
+  }
+  private addBatch(input:DriverInput):void{
+    const last=this.batches[this.batches.length-1];
+    if(last&&last.count<120&&last.input.steer===input.steer&&last.input.throttle===input.throttle&&last.input.brake===input.brake&&last.input.drift===input.drift)
+      this.batches[this.batches.length-1]={input,count:last.count+1};
+    else this.batches.push({input,count:1});
+    this.count++;
+  }
+  private readonly loop=(now:number):void=>{
+    this.frame=requestAnimationFrame(this.loop);
+    this.menuController();
+    if(this.active()&&this.core&&!this.waiting()&&!this.stagePause?.isOpen()){
+      if(this.countdown()>0){
+        if(!this.countdownStart)this.countdownStart=now;
+        const remaining=Math.max(0,Math.ceil(3-(now-this.countdownStart)/1000));
+        if(remaining!==this.countdown())this.zone.run(()=>this.countdown.set(remaining));
+        const preview=this.core;
+        this.renderer?.draw(this.track(),preview,this.reduced());
+        return;
+      }
+      if(!this.previous)this.previous=now;
+      this.accumulator+=Math.min(100,now-this.previous);this.previous=now;
+      while(this.active()&&this.accumulator>=TICK_MS){
+        this.accumulator-=TICK_MS;const old=this.core,input=this.inputFor();
+        if(!this.active())break;
+        this.core=stepRace(this.track(),old,input);
+        if(this.externalState()!==null)this.addBatch(input);
+        const next=this.core;
+        if(next.cars[0].crossed!==old.cars[0].crossed)this.zone.run(()=>this.sound.play('gate_right'));
+        if(next.cars[0].collisions>old.cars[0].collisions)this.zone.run(()=>this.sound.play('gate_wrong'));
+        if(next.ticks%6===0||next.result!=='running')this.zone.run(()=>this.state.set(next));
+        if(next.result!=='running'){
+          this.zone.run(()=>{
+            this.wantsRun=false;this.active.set(false);this.clearControls();this.checkpoint();
+            if(this.externalState()===null)this.recordBest();
+            if(next.result==='finished')this.sound.play('mission_done');
+          });break;
+        }
+        if(next.ticks%(this.externalState()===null?120:240)===0)this.zone.run(()=>this.checkpoint());
+      }
+    }
+    const state=this.core??this.state();
+    if(state)this.renderer?.draw(this.track(),state,this.reduced());
+  };
+}

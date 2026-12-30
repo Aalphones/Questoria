@@ -12,7 +12,7 @@ namespace App\Authoring;
 final class DataFlow
 {
     /** Eventtypen, deren Komponente ihre deklarierten Ausgaben wirklich schreibt. */
-    private const PRODUCERS = ['generate', 'compose', 'dialog', 'reward', 'gesture', 'logic_path', 'attention', 'interaction_scene', 'multiple_choice', 'text_input', 'sorting', 'word_match', 'memory', 'light_sequence', ...MathWorkbenchRules::TYPES, 'creative', 'trace_path', ClimbRules::TYPE, 'puzzle', 'arrangement', 'assembly_composer', 'squad_battle', 'card_duel', 'runner'];
+    private const PRODUCERS = ['generate', 'compose', 'dialog', 'reward', 'gesture', 'logic_path', 'attention', 'interaction_scene', 'multiple_choice', 'text_input', 'sorting', 'word_match', 'memory', 'light_sequence', ...MathWorkbenchRules::TYPES, 'creative', 'trace_path', ClimbRules::TYPE, 'puzzle', 'arrangement', 'assembly_composer', 'squad_battle', 'card_duel', 'runner', 'micro_rally'];
     private const QUESTION = ['/question' => 'text', '/question_simple' => 'text', '/question_audio_path' => 'voice'];
     /** Bindbare Felder je Eventtyp mit erlaubtem Datentyp, `*` steht für jeden. */
     public const FIELDS = [
@@ -230,6 +230,9 @@ final class DataFlow
         }
         if ($kind === 'gesture') {
             $fields += ['spell_id' => 'text', 'attempts' => 'number'];
+        }
+        if ($kind === 'micro_rally') {
+            $fields += ['time_ms' => 'number', 'best_lap_ms' => 'number', 'rank' => 'number', 'collisions' => 'number', 'laps' => 'number', 'won' => 'boolean'];
         }
         if ($kind === 'runner') {
             $fields += array_fill_keys(['team_power', 'troop_count', 'score', 'distance', 'hits', 'gates_passed', 'enemies_defeated'], 'number');

@@ -76,6 +76,9 @@ final class VariantRules
         if ($kind === 'card_duel') {
             CardDuelRules::check($c, $path);
         }
+        if ($kind === 'micro_rally') {
+            RallyRules::check($c, $path);
+        }
         if ($kind === 'runner') {
             RunnerRules::check($c, $path);
         }

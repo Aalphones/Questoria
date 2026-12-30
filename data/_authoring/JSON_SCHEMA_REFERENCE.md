@@ -860,6 +860,7 @@ referenzieren generierte Welten Events, die es nicht gibt.
 | `platformer` | `Platformer` | ausgelagert oder auch inline, V2, Abschnitt 5.10 | ja |
 | `logic_path` | `LogicPath` | inline, V2, Roboterpfad und Leitungen. | ja |
 | `attention` | `Attention` | inline, V2, Reizfilter, Go/No-Go, Reihenfolge. | außer free |
+| `micro_rally` | `MicroRally` | inline, V2, RC-Rennen/Zeitfahren | nein |
 | `runner` | `Runner` | inline, V2, Boden-/Flug-/Tor-Läufer | nein |
 | `interaction_scene` | `InteractionScene` | inline, V2, [Mitmach- und Prozessszenen](#mitmach--und-prozessszenen-v2) | nur mit `scored:true` |
 | `puzzle` | `Assembly` | inline, V2, [Puzzle/Werkbank](../../docs/mechanics/assembly.md) | nein |
@@ -2197,3 +2198,51 @@ Die vollständigen Autorenbeispiele unter
 `data/_authoring/examples/world-types/` enthalten je eine normale Stadt,
 ein legendäres Bauwerk und nachvollziehbare Prämien-/Kampagnenfortschritte.
 `get_capabilities` nennt die Welttypen separat von den Eventtypen.
+
+## Micro Rally (V2)
+
+Ein Inline-Event `micro_rally` ist ein endliches, datengetriebenes
+RC-Rennen mit fester diagonaler 2,5D-Projektion, automatisch folgender Kamera
+und Mini-Map. Die Strecke wird aus Weltkoordinaten in Metern berechnet,
+nicht aus dem Bild. Optional `background` (Grundbild in Weltkoordinaten),
+`vehicles[].sprite`, `obstacles[].sprite` und `scenery[].sprite`
+(geschützte Asset-IDs). `theme` garden/workbench/courtyard wählt die
+native Illustration, wenn keine eigenen Bilder vorliegen.
+
+- `id`, `title`, `mode` (training, time_trial, race), `width`/`height`
+  30–240, `road_width` 6–14, `waypoints` (4–24 {x,y}, geschlossen),
+  `laps` 1–9, `time_limit` 30–900 Sekunden, `opponents` 1–3 bei race,
+  sonst 0. Jedes Segment mindestens 14 m bzw. road_width + 6 m; keine
+  überschneidenden Segmentkorridore. Die gerichteten Tore liegen in
+  Segmentmitten, der Startbereich davor. Sie sind nur in Reihenfolge und
+  Fahrtrichtung wirksam. Infield, Rückwärtsfahrt oder Kollisionskorrektur
+  lösen keine zusätzliche Runde aus.
+- `vehicles`: 1–4 individuelle Autos, id/name, speed 7–18 m/s,
+  acceleration 3–12, brake 6–18, steering 1.4–3.8, grip 2–12,
+  mass .65–2 und color #RRGGBB. Optional `ai_skill` .5–1, `target_ms`
+  (Zielzeit). KI fährt mit denselben Regeln, Fahrzeuge blockieren einander
+  nicht. Native Fahrphysik bei 60 festen Ticks/s: Gas, Bremse, Rückwärts,
+  Lenken, seitliche Trägheit, Drift, Grip, Offroad-Bremse.
+- Optional `obstacles`: x/y, radius .6–3, height .4–4, label, optional
+  period (120–1800 Ticks), active (mind. 30, period−30), phase. Hindernisse
+  stehen weder in Toren noch auf der sicheren Mittellinie.
+  `ramps`: x/y, radius 1–4, impulse 2–7. Sprungphysik beeinflusst
+  Lenkung und Bodenhaftung; Streckenrand kann nicht übersprungen werden.
+  `scenery`: x/y, size 1–16, sprite (Dekoration, kein Collider).
+- Touch-Analoglenkfeld und gleichzeitig bedienbare Pedale, Pfeiltasten /
+  WASD, Leertaste für Drift, Controller-Stick/Trigger. Optionen:
+  Linkshänder, sanfte Lenkung und reduzierte Bewegung/Details.
+  Unterbrechung/Pause sichert den Zustand. Kein Belohnungsanspruch
+  aus abgebrochenem Lauf; neue Versuche beginnen auf derselben Strecke.
+  Persönliche Bestzeit je Profil/Release/Strecke/Fahrzeug/Modus lokal,
+  keine öffentliche Rangliste.
+
+Nach regulärem Ziel meldet die Engine `completed`, `time_ms`,
+`best_lap_ms`, `rank`, `collisions`, `laps` und `won`
+(bool, erster Platz und optionale Zielzeit erfüllt). Vorhandene
+Missionspakete und typisierte Folgeevents bleiben die einzigen
+Belohnungswege. Drei lauffähige Original-Streckenbeispiele stehen in
+`get_schema(type=micro_rally, version=2)`. Native Trainingseinführung
+mit endlicher Runde, Zeitfahren und KI-Rennen verwenden denselben Kernel.
+Keine 3D-Meshes, kein Cup-/Werkstatt-/Ghost-System, kein Multiplayer,
+keine physische Geräte-/Performance-Abnahme in dieser ersten Fassung.

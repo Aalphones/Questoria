@@ -1,3 +1,4 @@
+import { isRallyConfig } from '../events/micro-rally/rally.rules';
 import { isSquadConfig } from '../events/squad-battle/squad.rules';
 import { isLaneTowerConfig } from '../events/lane-tower/lane-tower.rules';
 import { Type } from '@angular/core';
@@ -62,6 +63,7 @@ export const EVENT_COMPONENTS: Readonly<Partial<Record<EventType, () => Promise<
     logic_path: () => import('../events/logic-path/logic-path').then(module => module.LogicPath),
     attention: () => import('../events/attention/attention').then(module => module.Attention),
     card_duel: () => import('../events/card-duel/card-duel').then(module => module.CardDuel),
+    micro_rally: () => import('../events/micro-rally/micro-rally').then(module => module.MicroRally),
     runner: () => import('../events/runner/runner').then(module => module.Runner),
     interaction_scene: () => import('../events/interaction-scene/interaction-scene').then(module => module.InteractionScene),
     puzzle: () => import('../events/assembly/assembly').then((module) => module.Assembly),
@@ -147,6 +149,7 @@ const EVENT_CONFIG_GUARDS: Readonly<Partial<Record<EventType, (config: unknown) 
   interaction_scene: isInteractionConfig,
   card_duel: isDuelConfig,
   runner: isRunnerConfig,
+  micro_rally: isRallyConfig,
   quantity_board: isQuantityConfig,
   cell_grid: isGridConfig,
   measuring_tool: isInstrumentConfig,

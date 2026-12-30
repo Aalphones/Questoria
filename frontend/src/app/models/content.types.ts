@@ -505,6 +505,7 @@ export const EVENT_TYPES = [
   'interaction_scene',
   'card_duel',
   'runner',
+  'micro_rally',
   'quantity_board',
   'cell_grid',
   'measuring_tool',

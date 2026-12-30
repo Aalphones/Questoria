@@ -140,6 +140,9 @@ function readInteraction(value: unknown) {
       case 'towerState':
         check(field === null || isTowerState(field));
         return [key, field] as const;
+      case 'rallyState':
+        check(typeof field==='string' && (field==='' || readRallySave(field)!==null));
+        return [key,field] as const;
       case 'runnerState': {
         if (field === null) return [key, null] as const;
         const limits = { ticks: 24000, distance: 240000, lane: 2, altitude: 2, health: 10, troop: 200,
