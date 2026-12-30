@@ -19534,13 +19534,32 @@
       "type": "object",
       "properties": {
         "kind": {
-          "enum": ["card_duel", "micro_rally"]
+          "enum": ["card_duel", "micro_rally", "hill_climb"]
         },
         "config": {
           "oneOf": [
             {"$ref": "#/$defs/card_duel_config"},
-            {"$ref": "#/$defs/micro_rally_config"}
+            {"$ref": "#/$defs/micro_rally_config"},
+            {"$ref": "#/$defs/hill_climb_config"}
           ]
+        },
+        "tracks": {
+          "type": "array", "maxItems": 11,
+          "items": {
+            "type": "object", "required": ["id", "label", "config"], "additionalProperties": false,
+            "properties": {
+              "id": {"type": "string", "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$", "not": {"enum": ["default", "__proto__", "constructor", "prototype"]}},
+              "label": {"type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S"},
+              "config": {"$ref": "#/$defs/hill_climb_config"},
+              "unlock": {
+                "type": "object", "required": ["track_id", "distance"], "additionalProperties": false,
+                "properties": {
+                  "track_id": {"type": "string", "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$", "not": {"enum": ["__proto__", "constructor", "prototype"]}},
+                  "distance": {"type": "integer", "minimum": 1, "maximum": 5000}
+                }
+              }
+            }
+          }
         },
         "rewards": {
           "type": "object",
@@ -19657,8 +19676,18 @@
       "allOf": [
         {
           "if": { "required": ["kind"], "properties": { "kind": { "const": "card_duel" } } },
-          "then": { "properties": { "config": { "$ref": "#/$defs/card_duel_config" } } },
-          "else": { "properties": { "config": { "$ref": "#/$defs/micro_rally_config" } } }
+          "then": { "properties": { "config": { "$ref": "#/$defs/card_duel_config" } }, "not": {"required": ["tracks"]} }
+        },
+        {
+          "if": { "required": ["kind"], "properties": { "kind": { "const": "micro_rally" } } },
+          "then": { "properties": { "config": { "$ref": "#/$defs/micro_rally_config" } }, "not": {"required": ["tracks"]} }
+        },
+        {
+          "if": { "required": ["kind"], "properties": { "kind": { "const": "hill_climb" } } },
+          "then": { "properties": {
+            "config": { "allOf": [{ "$ref": "#/$defs/hill_climb_config" }, {"required":["mode"],"properties":{"mode":{"const":"endless"}}}] },
+            "tracks": {"items":{"properties":{"config":{"required":["mode"],"properties":{"mode":{"const":"endless"}}}}}}
+          }}
         }
       ],
       "additionalProperties": false

@@ -194,7 +194,7 @@
     "world": {
       "reference_rules": {
         "/world_type": "Beim Erstellen wählen: adventure (Standard), single_game (direkte Partie) oder hero_rpg (RPG-Kampagne). Bestehende Welttypen nicht umwandeln.",
-        "/single_game": "Bei single_game verpflichtend. Keine maps oder arc_overview; Spielregeln nur aus registrierten Modulen.",
+        "/single_game": "Bei single_game verpflichtend. Keine maps oder arc_overview; Spielregeln nur aus registrierten Modulen. hill_climb: config.mode=endless, gemeinsame garage_id, optional tracks (id, label, config, unlock mit track_id und distance), Standardstrecke default.",
         "/single_game/rewards/*/*": "Belohnungspaket-ID aus reward.package; Sieg, Niederlage, ggf. Unentschieden. Wiederholung vergibt je regulärem Match genau einmal.",
         "/hero_rpg": "Bei hero_rpg verpflichtend. Der Heldenkatalog des Hub entspricht den Squad-Battle-Missionen.",
         "/art_style": "Ein englischer Satz, wörtlich für alle Bildprompts. Sprache am Text prüfen. Bestehende Welten ändern ihn mit upgrade_world.",

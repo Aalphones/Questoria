@@ -57,7 +57,7 @@ const REPEATABLE: ReadonlySet<WorldActionType> = new Set([
 
 /** Nur ihr Verlust ist einen Hinweis wert, der Rest merkt sich Komfort wie Ort oder Fassung. */
 const SUBSTANTIVE: ReadonlySet<WorldActionType> = new Set([
-  'single_game_start', 'single_game_rally_start', 'single_game_rally_advance', 'single_game_move', 'single_game_abandon', 'single_game_equip',
+  'single_game_hill_start', 'single_game_hill_checkpoint', 'single_game_hill_finish', 'single_game_start', 'single_game_rally_start', 'single_game_rally_advance', 'single_game_move', 'single_game_abandon', 'single_game_equip',
   'run_started',
   'run_saved',
   'hero_prepared',
@@ -187,8 +187,8 @@ function applyAction(
       }
       let next: WorldProgress = { ...worldProgress, releaseId };
       if (!isSame && next.singleGame) {
-        const { serial, wins, losses, draws, equipped, bestTimeMs, bestAssistTimeMs } = next.singleGame;
-        next = { ...next, singleGame: { serial, wins, losses, draws, ...(equipped ? {equipped} : {}), ...(bestTimeMs!==undefined&&JSON.stringify(rules?.singleGame?.config)===JSON.stringify(destination.singleGame?.config)?{bestTimeMs}:{}), ...(bestAssistTimeMs!==undefined&&JSON.stringify(rules?.singleGame?.config)===JSON.stringify(destination.singleGame?.config)?{bestAssistTimeMs}:{}) } };
+        const { serial, wins, losses, draws, equipped, bestTimeMs, bestAssistTimeMs, hillGarage, bestDistanceByTrack } = next.singleGame;
+        next = { ...next, singleGame: { serial, wins, losses, draws, ...(rules?.singleGame?.kind==='hill_climb'&&destination.singleGame?.kind==='hill_climb'?{...(hillGarage?{hillGarage}:{}),...(bestDistanceByTrack?{bestDistanceByTrack}:{})}:{}), ...(equipped ? {equipped} : {}), ...(bestTimeMs!==undefined&&JSON.stringify(rules?.singleGame?.config)===JSON.stringify(destination.singleGame?.config)?{bestTimeMs}:{}), ...(bestAssistTimeMs!==undefined&&JSON.stringify(rules?.singleGame?.config)===JSON.stringify(destination.singleGame?.config)?{bestAssistTimeMs}:{}) } };
       }
       const effects: WorldEffect[] = [];
       // Alte Raten sind in `settled` bis jetzt abgerechnet, die neuen gelten ab diesem Zug.
@@ -422,8 +422,11 @@ function applyAction(
         episodeId: run.episodeId,
       });
     }
+    case 'single_game_hill_start':
     case 'single_game_start':
     case 'single_game_rally_start':
+    case 'single_game_hill_checkpoint':
+    case 'single_game_hill_finish':
     case 'single_game_rally_advance':
     case 'single_game_move':
     case 'single_game_abandon':
@@ -522,10 +525,13 @@ function subjectOf({ input, id }: WorldAction): string | null {
   switch (input.type) {
     case 'hero_prepared':
       return 'hero-roster';
+    case 'single_game_hill_start':
     case 'single_game_start':
     case 'single_game_rally_start':
       return 'match:' + (input.expected + 1);
     case 'single_game_move':
+    case 'single_game_hill_checkpoint':
+    case 'single_game_hill_finish':
     case 'single_game_rally_advance':
     case 'single_game_abandon':
       return 'match:' + input.serial;

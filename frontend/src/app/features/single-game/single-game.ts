@@ -9,12 +9,13 @@ import { ProgressService } from '../../services/progress.service';
 import { WorldActions } from '../../services/world-actions';
 import { ContentError } from '../../ui/content-error/content-error';
 import { MicroRally } from '../events/micro-rally/micro-rally';
+import { HillSingle } from './hill-single';
 import { CardDuel } from '../events/card-duel/card-duel';
 import type { Move } from '../events/card-duel/card-duel.rules';
 import { duelFor, EMPTY_SINGLE_GAME, isSingleGameConfig, stepCount, type RallyInputBatch } from './single-game.types';
 
 @Component({
-  selector:'qst-single-game',imports:[RouterLink,CardDuel,MicroRally,ContentError],templateUrl:'./single-game.html',styleUrl:'./single-game.scss',
+  selector:'qst-single-game',imports:[RouterLink,CardDuel,MicroRally,HillSingle,ContentError],templateUrl:'./single-game.html',styleUrl:'./single-game.scss',
   changeDetection:ChangeDetectionStrategy.OnPush,
   host: { 'data-game-surface': '' },
 })
@@ -40,6 +41,7 @@ export class SingleGame {
   protected readonly replay=computed(()=>this.starting()?'':this.match()?.replay??'');
   protected readonly duel=computed(()=>{const g=this.config();return g?.kind==='card_duel'?duelFor(g,this.stats().serial+(this.starting()?1:0)):null});
   protected readonly faithfulActive=computed(()=>!!this.duel()&&!this.starting()&&this.match()?.phase==='active');
+  protected readonly hill=computed(()=>{const g=this.config();return g?.kind==='hill_climb'?g:null;});
   protected readonly rally=computed(()=>{const g=this.config();return g?.kind==='micro_rally'?g.config:null;});
   protected readonly context=computed<EventContext|null>(()=>{const w=this.world();return w?{world_id:w.world_id,release_id:w.release_id,difficultyLevelId:'',powers:[],perks:NO_PERKS,ownedItems:this.inventory().items}:null});
   protected readonly ready=computed(()=>!!this.config()&&this.inventory().releaseId===this.world()?.release_id);

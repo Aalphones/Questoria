@@ -44,7 +44,7 @@ final readonly class ContentSchemaCatalog
             'event_types' => $eventTypes,
             'world_types' => [
                 'adventure' => ['schema_versions' => $versions, 'summary' => 'Kampagne mit Kapiteln und Missionen'],
-                'single_game' => ['schema_versions' => [2], 'summary' => 'Eigenständiges Spiel, wiederholbare Partien mit direktem Einstieg; card_duel, micro_rally'],
+                'single_game' => ['schema_versions' => [2], 'summary' => 'Eigenständiges Spiel, wiederholbare Partien mit direktem Einstieg; card_duel, micro_rally, hill_climb (Endlos-Bergfahrt mit gemeinsamer Garage und Streckenrekorden)'],
                 'hero_rpg' => ['schema_versions' => [2], 'summary' => 'Helden-RPG mit Sammlung, Team-Hub und Kampagne'],
             ],
             'schema_versions' => $versions,

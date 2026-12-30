@@ -11,11 +11,14 @@ final class SingleGameRules
     {
         $path = "/world/$world/single_game";
         $game = $objects['world'][$world]['single_game'] ?? throw new DraftError('missing_definition', $path);
-        if (!in_array($game['kind'] ?? '', ['card_duel', 'micro_rally'], true)) {
+        if (!in_array($game['kind'] ?? '', ['card_duel', 'micro_rally', 'hill_climb'], true)) {
             throw new DraftError('invalid_value', "$path/kind");
         }
         if ($game['kind'] === 'card_duel') {
             CardDuelRules::check($game['config'], "$path/config");
+        } elseif ($game['kind'] === 'hill_climb') {
+            HillRules::check($game['config'], "$path/config");
+            self::hillTracks($game, $path);
         } else {
             RallyRules::check($game['config'], "$path/config");
             if ($game['config']['mode'] === 'training') {
@@ -55,4 +58,27 @@ final class SingleGameRules
             }
         }
     }
+    private static function hillTracks(array $game, string $path): void
+    {
+        if (($game['config']['mode'] ?? 'distance') !== 'endless') {
+            throw new DraftError('invalid_value', "$path/config/mode", hint: 'Die direkte Bergfahrt ist endlos.');
+        }
+        $seen = ['default' => true];
+        foreach ($game['tracks'] ?? [] as $i => $track) {
+            $where = "$path/tracks/$i";
+            $id = $track['id'];
+            if (isset($seen[$id])) {
+                throw new DraftError('duplicate', "$where/id");
+            }
+            HillRules::check($track['config'], "$where/config");
+            if (($track['config']['mode'] ?? 'distance') !== 'endless' || $track['config']['garage_id'] !== $game['config']['garage_id']) {
+                throw new DraftError('invalid_value', "$where/config", hint: 'Alle Strecken nutzen denselben Fahrzeugbestand und Endlosmodus.');
+            }
+            if (isset($track['unlock']) && !isset($seen[$track['unlock']['track_id']])) {
+                throw new DraftError('invalid_value', "$where/unlock/track_id", hint: 'Eine Strecke darf nur eine vorherige Strecke als Freischaltziel verwenden.');
+            }
+            $seen[$id] = true;
+        }
+    }
+
 }

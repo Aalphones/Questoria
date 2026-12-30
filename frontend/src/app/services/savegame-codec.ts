@@ -1,4 +1,5 @@
 import { isHillGarage, readHillReplay } from '../features/events/hill-climb/hill.rules';
+import { HILL_DIRECT_DISTANCE_MAX, HILL_DIRECT_TRACK_MAX, hillTrackId } from '../features/single-game/hill-single.types';
 import { readStrategySnapshot } from './strategy-core/simulation';
 import { readTroopCombat } from '../features/events/runner/runner.rules';
 import { readRallySave } from '../features/events/micro-rally/rally.rules';
@@ -616,7 +617,7 @@ function readHillGarages(value: unknown): NonNullable<WorldProgress['hillGarages
 }
 
 function readSingleGame(value: unknown, releaseId: unknown): SingleGameProgress {
-  const r = record(value, ['serial','wins','losses','draws','equipped','match','bestTimeMs','bestAssistTimeMs']);
+  const r = record(value, ['serial','wins','losses','draws','equipped','match','bestTimeMs','bestAssistTimeMs','hillGarage','bestDistanceByTrack']);
   const serial=count(r['serial']), wins=count(r['wins']), losses=count(r['losses']), draws=count(r['draws']);
   check(wins+losses+draws<=serial);
   const equipped=r['equipped']===undefined?undefined:id(r['equipped']);
@@ -625,22 +626,30 @@ function readSingleGame(value: unknown, releaseId: unknown): SingleGameProgress 
   if(bestTimeMs!==undefined)check(bestTimeMs>0&&bestTimeMs<=900000);
   const bestAssistTimeMs=r['bestAssistTimeMs']===undefined?undefined:count(r['bestAssistTimeMs']);
   if(bestAssistTimeMs!==undefined)check(bestAssistTimeMs>0&&bestAssistTimeMs<=900000);
-  const base={serial,wins,losses,draws,...(bestAssistTimeMs===undefined?{}:{bestAssistTimeMs}),...(equipped===undefined?{}:{equipped}),...(bestTimeMs===undefined?{}:{bestTimeMs})};
+  const hillGarage=r['hillGarage'];
+  if(hillGarage!==undefined){check(isHillGarage(hillGarage));check(Object.keys(hillGarage).length===4);}
+  const bestDistanceByTrack=r['bestDistanceByTrack']===undefined?undefined:dictionary(r['bestDistanceByTrack'],v=>{const n=count(v);check(n<=HILL_DIRECT_DISTANCE_MAX);return n;});
+  if(bestDistanceByTrack){check(hillGarage!==undefined&&Object.keys(bestDistanceByTrack).length<=HILL_DIRECT_TRACK_MAX&&Object.keys(bestDistanceByTrack).every(hillTrackId));}
+  const base={serial,wins,losses,draws,...(hillGarage===undefined?{}:{hillGarage}),...(bestDistanceByTrack===undefined?{}:{bestDistanceByTrack}),...(bestAssistTimeMs===undefined?{}:{bestAssistTimeMs}),...(equipped===undefined?{}:{equipped}),...(bestTimeMs===undefined?{}:{bestTimeMs})};
   if(r['match']===undefined)return base;
-  const m=record(r['match'],['releaseId','phase','replay','result','gains','kind']);
+  const m=record(r['match'],['releaseId','phase','replay','result','gains','kind','track','distance']);
   const phase=m['phase'],result=m['result'],replay=m['replay'];
-  const kind=m['kind'];check(kind===undefined||kind==='micro_rally');
+  const kind=m['kind'];check(kind===undefined||kind==='micro_rally'||kind==='hill_climb');
   check(serial>0 && m['releaseId']===releaseId && (phase==='active'||phase==='finished'||phase==='abandoned') && typeof replay==='string' && replay!=='');
-  if(kind==='micro_rally'){
+  if(kind==='hill_climb'){
+    check(hillGarage!==undefined&&hillTrackId(m['track'])&&readHillReplay(replay)!==null);
+    if(phase==='finished'){const n=count(m['distance']);check(n<=HILL_DIRECT_DISTANCE_MAX);}else check(m['distance']===undefined);
+  }else if(kind==='micro_rally'){
+    check(m['track']===undefined&&m['distance']===undefined);
     const race=readRallySave(replay as string);check(race!==null);
     check((phase==='finished')===(race.result!=='running'));
-  }else check(isDuelReplay(replay));
+  }else {check(m['track']===undefined&&m['distance']===undefined);check(isDuelReplay(replay));}
 
   check(result===undefined||result==='win'||result==='loss'||result==='draw');
   check(phase==='finished' ? result!==undefined : result===undefined);
   check(phase!=='finished' ? m['gains']===undefined : Array.isArray(m['gains'])&&m['gains'].length<=128);
   const gains=m['gains']===undefined?undefined:listOf(m['gains'],128,v=>{const text=id(v);check(text.length<=512);return text});
-  return {...base,match:{releaseId:id(m['releaseId']),phase,replay:replay as string,...(kind==='micro_rally'?{kind}:{}),...(result===undefined?{}:{result}),...(gains===undefined?{}:{gains})}};
+  return {...base,match:{releaseId:id(m['releaseId']),phase,replay:replay as string,...(kind==='micro_rally'?{kind}:kind==='hill_climb'?{kind,track:m['track'] as string,...(phase==='finished'?{distance:count(m['distance'])}:{})}:{}),...(result===undefined?{}:{result}),...(gains===undefined?{}:{gains})}};
 }
 
 /** Seit Version 3 hängt ein Stand an seinem Release (ADR-034). */

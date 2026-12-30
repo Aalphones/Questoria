@@ -225,7 +225,7 @@ final class SavegameValidator
         };
         $validId = static fn (mixed $v): bool => is_string($v) && preg_match('/^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$/D', $v) === 1
             && !in_array($v, ['__proto__', 'constructor', 'prototype'], true);
-        if (!is_array($value) || array_diff(array_keys($value), ['serial', 'wins', 'losses', 'draws', 'equipped', 'match', 'bestTimeMs', 'bestAssistTimeMs']) !== []) {
+        if (!is_array($value) || array_diff(array_keys($value), ['serial', 'wins', 'losses', 'draws', 'equipped', 'match', 'bestTimeMs', 'bestAssistTimeMs', 'hillGarage', 'bestDistanceByTrack']) !== []) {
             $fail();
         }
         foreach (['serial', 'wins', 'losses', 'draws'] as $key) {
@@ -241,14 +241,28 @@ final class SavegameValidator
                 $fail();
             }
         }
+        if (array_key_exists('hillGarage', $value)) {
+            $this->hillGarage($value['hillGarage']);
+        }
+        if (array_key_exists('bestDistanceByTrack', $value)) {
+            $records = $value['bestDistanceByTrack'];
+            if (!isset($value['hillGarage']) || !is_array($records) || count($records) > 12) {
+                $fail();
+            }
+            foreach ($records as $id => $distance) {
+                if (!$validId((string) $id) || !is_int($distance) || $distance < 0 || $distance > 5000) {
+                    $fail();
+                }
+            }
+        }
         if (!isset($value['match'])) {
             return;
         }
         $m = $value['match'];
-        if (!is_array($m) || array_diff(array_keys($m), ['releaseId', 'phase', 'replay', 'result', 'gains', 'kind']) !== []
+        if (!is_array($m) || array_diff(array_keys($m), ['releaseId', 'phase', 'replay', 'result', 'gains', 'kind', 'track', 'distance']) !== []
             || $value['serial'] < 1 || $release === null || ($m['releaseId'] ?? null) !== $release
             || !in_array($m['phase'] ?? '', ['active', 'finished', 'abandoned'], true)
-            || !is_string($m['replay'] ?? null) || strlen($m['replay']) > 28000) {
+            || !is_string($m['replay'] ?? null) || strlen($m['replay']) > (($m['kind'] ?? '') === 'hill_climb' ? 100000 : 28000)) {
             $fail();
         }
         if ($m['phase'] === 'finished') {
@@ -260,6 +274,19 @@ final class SavegameValidator
             $fail();
         }
         $replay = json_decode($m['replay'], true);
+        if (($m['kind'] ?? '') === 'hill_climb') {
+            $this->hillCheckpoint($m['replay']);
+            if (!isset($value['hillGarage']) || !$validId($m['track'] ?? null) || !self::validDirectHillReplay($replay)
+                || ($m['phase'] === 'finished'
+                    ? (!is_int($m['distance'] ?? null) || $m['distance'] < 0 || $m['distance'] > 5000)
+                    : array_key_exists('distance', $m))) {
+                $fail();
+            }
+            return;
+        }
+        if (array_key_exists('track', $m) || array_key_exists('distance', $m)) {
+            $fail();
+        }
         if (isset($m['kind'])) {
             if ($m['kind'] !== 'micro_rally' || strlen($m['replay']) > 5000 || !self::validRallySnapshot($replay)
                 || (($m['phase'] === 'finished') !== ($replay['result'] !== 'running'))) {
@@ -292,6 +319,43 @@ final class SavegameValidator
             })) {
             $fail();
         }
+    }
+
+    /** Canonical input log only. The client journal reducer replays it from the stored garage. */
+    private static function validDirectHillReplay(mixed $value): bool
+    {
+        if (!is_array($value) || !array_is_list($value) || count($value) > 4000) {
+            return false;
+        }
+        $ticks = 0;
+        $started = false;
+        foreach ($value as $action) {
+            if (!is_array($action)) {
+                return false;
+            }
+            $type = $action['type'] ?? null;
+            if ($type === 'start') {
+                if (count($action) !== 1 || $started) {
+                    return false;
+                }
+                $started = true;
+            } elseif ($type === 'upgrade') {
+                if (count($action) !== 2 || !in_array($action['part'] ?? '', ['engine', 'tires', 'nitro'], true)) {
+                    return false;
+                }
+            } elseif ($type === 'drive') {
+                if (!$started || count($action) !== 5 || !is_int($action['ticks'] ?? null) || $action['ticks'] < 1 || $action['ticks'] > 600
+                    || !is_bool($action['gas'] ?? null) || !is_bool($action['brake'] ?? null) || !is_bool($action['nitro'] ?? null)
+                    || ($ticks += $action['ticks']) > 10800) {
+                    return false;
+                }
+            } else {
+                // A direct endless run never retries; its next run gets a new serial.
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** Form des Renn-Speicherpunkts; die Simulation bleibt im deterministischen Browser-Reducer. */

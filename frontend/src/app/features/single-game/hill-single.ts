@@ -1,0 +1,92 @@
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import type { EventContext } from '../../models/event-runtime.types';
+import type { WorldActionInput } from '../../models/world-actions.types';
+import { ProgressService } from '../../services/progress.service';
+import { EMPTY_SINGLE_GAME } from './single-game.types';
+import { ContentService } from '../../services/content.service';
+import { WorldActions } from '../../services/world-actions';
+import { HillClimb } from '../events/hill-climb/hill-climb';
+import { hillGarage } from '../events/hill-climb/hill.rules';
+import type { HillSingleGame, SingleGameProgress } from './single-game.types';
+import { hillCursor, hillTracks, hillTrackUnlocked } from './hill-single.types';
+
+@Component({
+  selector:'qst-hill-single',
+  imports:[RouterLink,HillClimb],
+  templateUrl:'./hill-single.html',
+  styleUrl:'./hill-single.scss',
+  changeDetection:ChangeDetectionStrategy.OnPush,
+})
+export class HillSingle {
+  readonly game=input.required<HillSingleGame>();
+  readonly context=input.required<EventContext>();
+  private readonly progressService=inject(ProgressService);
+  protected readonly progress=computed<SingleGameProgress>(()=>this.progressService.worldProgressOf(this.context().world_id).singleGame??EMPTY_SINGLE_GAME);
+  readonly title=input.required<string>();
+  readonly hasCity=input(false);
+  private readonly content=inject(ContentService);
+  private readonly actions=inject(WorldActions);
+  protected readonly tracks=computed(()=>hillTracks(this.game()));
+  protected readonly garage=computed(()=>this.progress().hillGarage??hillGarage(this.game().config),{equal:(a,b)=>a.coins===b.coins&&a.engine===b.engine&&a.tires===b.tires&&a.nitro===b.nitro});
+  protected readonly match=computed(()=>this.progress().match);
+  protected readonly activeTrack=computed(()=>{
+    const m=this.match();return m?.kind==='hill_climb'&&m.phase==='active'?this.tracks().find(t=>t.id===m.track):undefined;
+  });
+  protected readonly best=computed(()=>this.progress().bestDistanceByTrack??{});
+  protected readonly loading=signal(false);
+  protected readonly error=signal('');
+  protected readonly confirmAbandon=signal(false);
+  protected readonly retryable=signal(false);
+  private pending:{session:string;finish:boolean}|null=null;
+  private sending=false;
+  private destroyed=false;
+  constructor(){inject(DestroyRef).onDestroy(()=>{this.destroyed=true;this.pending=null;});}
+  protected asset(id:string){return this.content.assetUrl(this.context(),id);}
+  protected unlocked(id:string){const t=this.tracks().find(t=>t.id===id);return !!t&&hillTrackUnlocked(t,this.best());}
+  protected gateName(id:string){return this.tracks().find(t=>t.id===id)?.label??id;}
+  protected async start(track:string){
+    if(this.loading()||this.activeTrack()||!this.unlocked(track))return;
+    this.loading.set(true);this.error.set('');this.retryable.set(false);
+    try{if(!await this.dispatch({type:'single_game_hill_start',expected:this.progress().serial,track}))this.error.set('Strecke konnte nicht geladen werden.');}
+    finally{this.loading.set(false);}
+  }
+  protected checkpoint(event:{session:string}){if(!this.activeTrack()||this.pending?.finish)return;this.pending={session:event.session,finish:false};void this.pump();}
+  protected finish(event:{session:string;distance:number}){
+    if(!this.activeTrack())return;this.pending={session:event.session,finish:true};void this.pump();
+  }
+  protected retrySave(){void this.pump();}
+  private async pump():Promise<void>{
+    if(this.sending||this.destroyed)return;
+    this.sending=true;
+    try{
+      while(this.pending&&!this.destroyed){
+        const p=this.pending,m=this.match();
+        if(!m||m.kind!=='hill_climb'||m.phase!=='active'){this.pending=null;return;}
+        this.pending=null;
+        if(!p.finish&&m.replay===p.session)continue;
+        if(p.finish)this.loading.set(true);
+        this.error.set('');this.retryable.set(false);
+        const result=await this.dispatch({type:p.finish?'single_game_hill_finish':'single_game_hill_checkpoint',serial:this.progress().serial,expected:hillCursor(m.replay),replay:p.session});
+        if(!result){
+          // A newer coalesced checkpoint supersedes an older one, but never a deliberate finish.
+          if(p.finish||!this.pending)this.pending=p;
+          this.error.set('Bergfahrt noch nicht gespeichert.');this.retryable.set(true);return;
+        }
+      }
+    }finally{this.sending=false;this.loading.set(false);}
+  }
+  protected async abandon(){
+    if(!this.confirmAbandon()){this.confirmAbandon.set(true);return;}
+    if(this.loading()||this.sending)return;
+    const m=this.match();if(m?.phase!=='active'||m.kind!=='hill_climb')return;
+    this.loading.set(true);
+    try{if(await this.dispatch({type:'single_game_abandon',serial:this.progress().serial,expected:hillCursor(m.replay)})){this.pending=null;this.confirmAbandon.set(false);this.error.set('');}
+      else this.error.set('Abbruch konnte nicht gespeichert werden.');}
+    finally{this.loading.set(false);}
+  }
+  private async dispatch(action:WorldActionInput):Promise<boolean>{
+    try{return (await this.actions.dispatch(this.context().world_id,action)).ok;}
+    catch{return false;}
+  }
+}

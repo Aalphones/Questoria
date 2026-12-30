@@ -1,3 +1,4 @@
+import { hillTracks, type HillTrackConfig } from '../features/single-game/hill-single.types';
 import { isSingleGameConfig } from '../features/single-game/single-game.types';
 import type { City, Condition, Economy, MapEntry, WorldConfig } from '../models/content.types';
 import type {
@@ -294,6 +295,7 @@ export function keepsEconomy(
 ): boolean {
   if (!keepsHeroRoster(previous.heroRpg,next.heroRpg,previous.heroRpg?world.heroRosters?.[previous.heroRpg.roster_id]:undefined))return false;
   if (previous.singleGame && (!next.singleGame || previous.singleGame.kind!==next.singleGame.kind || (world.singleGame?.equipped && !next.singleGame.cosmetics?.some(c=>c.id===world.singleGame?.equipped)))) return false;
+  if(previous.singleGame?.kind==='hill_climb'&&next.singleGame?.kind==='hill_climb'&&world.singleGame?.hillGarage&&(previous.singleGame.config.garage_id!==next.singleGame.config.garage_id||Object.keys(world.singleGame.bestDistanceByTrack??{}).some(id=>!hillTracks(next.singleGame as HillTrackConfig).some(t=>t.id===id))))return false;
   const before = previous.base;
   const after = next.base;
   if (before === undefined) return true;

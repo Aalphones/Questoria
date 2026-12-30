@@ -1,5 +1,7 @@
 @if(!ready()){
   <qst-content-error message="Dieses Einzelspiel konnte nicht geladen oder gespeichert werden." />
+}@else if(hill();as game){
+  @if(context();as ctx){<qst-hill-single [game]="game" [context]="ctx" [title]="world()?.title??'Bergfahrt'" [hasCity]="hasCity()"/>}
 }@else{
   <main class="single-game" [class.card-surface]="faithfulActive()" [class.rally-shell]="rally()">
     <nav><a routerLink="/">‹ Galaxie</a>@if(hasCity()&&!faithfulActive()){<a [routerLink]="['/stadt',themeId()]">Stadt</a>}
