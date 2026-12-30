@@ -2,21 +2,17 @@
   <section class="tower" [attr.inert]="stage.isOpen()?'':null" [style.--lanes]="config().lanes" [style.--depth]="config().depth">
     <header>
       <h2>{{config().title}}</h2>
-      <p>{{config().instruction}} <button type="button" (click)="speak()">🔊 Anhören</button></p>
+      <details class="instructions"><summary>Spielhilfe</summary><p>{{config().instruction}}</p><button type="button" (click)="speak()">🔊 Anhören</button></details>
       <div class="status">
-        <span>{{config().resource_label}}: <strong>{{s.supply}}</strong></span>
-        @if(config().collect_supply){<button type="button" [disabled]="!s.pending || !active()" (click)="gather()">Vorrat sammeln: {{s.pending}}</button>}
-        <span>Zielschutz: {{s.lives}} / {{config().lives}}</span>
+        <span aria-label="Vorrat">✦ <strong>{{s.supply}}</strong></span>
+        @if(config().collect_supply){<span>Abholbereit: {{s.pending}}</span>}
+        <span [attr.aria-label]="'Zielschutz ' + s.lives + ' von ' + config().lives">♥ {{s.lives}} / {{config().lives}}</span>
         <span>Welle {{wave()}} / {{config().waves.length}}</span>
-        <span>Übrige Gegner: {{remaining()}}</span>
+        <span [attr.aria-label]="remaining()+' übrige Gegner'">◆ {{remaining()}}</span>
         @if(nextWave()){<span>Nächste Welle: {{s.phase==='planning'?'nach Start':secondsToWave()+' s'}}</span>}
       </div>
       <progress [max]="spawns().length" [value]="spawns().length-remaining()" aria-label="Angriffe abgewehrt oder am Ziel"></progress>
-      <div class="controls">
-        @if(s.phase==='planning'){<button type="button" (click)="start()">Verteidigung starten</button>}
-        @if(s.phase==='running'){<button type="button" (click)="togglePause()">{{paused()?'Fortsetzen':'Pause'}}</button>}
-        <button type="button" [attr.aria-pressed]="slow()" (click)="slow.set(!slow())">{{slow()?'Normales Tempo':'Langsam'}}</button>
-      </div>
+
     </header>
     @if(s.phase==='lost'){<p class="result" role="status">Die Verteidigung ist durchbrochen. Deine Stadt bleibt unversehrt.</p><button type="button" (click)="retry()">Erneut versuchen</button>}
     @if(s.phase==='won'){<p class="result" role="status">Geschafft! Das Ziel ist sicher.</p><button type="button" (click)="done()">Weiter</button>}
@@ -27,7 +23,7 @@
         @for(depth of depths();track depth){
           <button type="button" class="tile" [class.water]="ground(lane,depth)==='water'" [class.blocked]="ground(lane,depth)==='blocked'" [class.placeable]="canPlace(lane,depth)"
             [style.--lane]="lane+1" [style.--column]="depth+2" [style.--portrait-row]="config().depth-depth"
-            [disabled]="!active()" [attr.aria-label]="cellLabel(lane,depth)" (click)="tap(lane,depth)">
+            [disabled]="!active()" [attr.data-tower-tile]="lane+':'+depth" [attr.aria-label]="cellLabel(lane,depth)" (click)="tap(lane,depth)">
             @for(p of units(lane,depth);track p.type){
               @let d=config().defenders[p.type];
               <span class="unit" [attr.data-role]="d.role" [class.support]="d.role==='support'" [title]="d.label">
@@ -51,23 +47,29 @@
         </div>
       }
     </div>
-    @if(config().collect_supply && s.pending && active()){
-      <button class="supply-token" (click)="gather()"><span aria-hidden="true">✦</span> +{{s.pending}} {{config().resource_label}} einsammeln</button>
-    }
     @if(active()){
+      <div class="tower-dock">
+        <div class="dock-bar">
+          @if(s.phase==='planning'){<button type="button" class="start-match" (click)="start()">▶ Start</button>}
+          @if(s.phase==='running'){<button type="button" (click)="togglePause()" [attr.aria-label]="paused()?'Fortsetzen':'Pause'">{{paused()?'▶':'Ⅱ'}}</button>}
+          <button type="button" [attr.aria-pressed]="slow()" (click)="slow.set(!slow())" [attr.aria-label]="slow()?'Zum normalen Tempo wechseln':'Spiel verlangsamen'">{{slow()?'½×':'1×'}}</button>
+          @if(config().collect_supply){<button class="supply-token" [disabled]="!s.pending" (click)="gather()"><span aria-hidden="true">✦</span> +{{s.pending}} sammeln</button>}
+          <button type="button" [class.selected]="shovel()" [attr.aria-pressed]="shovel()" (click)="chooseShovel()" [attr.aria-label]="s.phase==='planning'?'Figur zurücknehmen':'Figur entfernen'">🗑</button>
+        </div>
       <div class="palette" aria-label="Figuren">
         @for(d of defenders();track d.id){
           <button type="button" [class.selected]="selected()===d.index" [disabled]="!!unavailable(d.index,s)"
-            [attr.aria-pressed]="selected()===d.index" (click)="choose(d.index)">
+            [attr.aria-pressed]="selected()===d.index" (pointerdown)="touchStart($event,d.index)" (click)="tapDefender($event,d.index)">
             @if(d.sprite_asset_id){<img [src]="url(d.sprite_asset_id)" alt=""/>}
             <strong>{{d.label}}</strong><span>{{d.cost}} · {{d.health}} LP</span>
             <small>{{unavailable(d.index,s) || roleText(d.index)}}</small>
             @if(s.cooldowns[d.index]>s.tick){<progress [max]="d.cooldown||1" [value]="d.cooldown-(s.cooldowns[d.index]-s.tick)"></progress>}
           </button>
         }
-        <button type="button" [class.selected]="shovel()" [attr.aria-pressed]="shovel()" (click)="chooseShovel()">{{s.phase==='planning'?'Rückgängig (mit Erstattung)':'Entfernen'}}</button>
       </div>
       <p class="notice" role="status">{{notice()}}</p>
+      </div>
     }
+    @if(dragGhost();as g){<span class="drag-ghost" aria-hidden="true" [style.left.px]="g.x" [style.top.px]="g.y">{{g.label}}</span>}
   </section>
 }

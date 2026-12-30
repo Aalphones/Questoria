@@ -33,3 +33,54 @@ aside{font-size:.82rem;text-align:center;color:#e1e4d6}.table{display:grid;grid-
 .hit{animation:pulse .28s ease-out}@keyframes pulse{0%{transform:scale(.88);filter:brightness(1.55)}100%{transform:scale(1);filter:brightness(1)}}
 @media(max-width:680px){.board{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr))}.units{justify-content:flex-start;min-height:4.1rem}.unit{flex-basis:4.3rem}.score{gap:.15rem}.player-score,.round-status{min-width:4rem}.player-score span{font-size:.68rem}.hand{padding-top:.45rem}.table{grid-template-columns:.8fr 1.1fr 1fr}}
 @media(prefers-reduced-motion:reduce){.card,.hit{animation:none;transition:none}}
+/* Touch input is local to the hand: swipe horizontally, drag upward to play.
+   All other controls retain scrolling and pinch zoom. */
+button{min-height:44px;touch-action:manipulation;-webkit-tap-highlight-color:#ffdc8055}
+.hand{touch-action:pan-x pinch-zoom;overscroll-behavior-x:contain;scroll-snap-type:none}
+.hand-card{touch-action:pan-x pinch-zoom;min-width:5.5rem}
+.card-dock{display:grid;gap:.35rem;min-width:0}
+.drag-ghost{position:fixed;z-index:1000;pointer-events:none;transform:translate(-50%,-115%);max-width:9rem;background:#fff0c8;color:#19352e;padding:.6rem;border:2px solid #e8ad54;border-radius:.5rem;font-weight:bold;box-shadow:0 6px 12px #0007}
+@media (pointer:coarse){
+ .duel{padding-inline:max(.45rem,env(safe-area-inset-left));padding-bottom:max(.45rem,env(safe-area-inset-bottom))}
+ .card-dock{position:sticky;bottom:0;background:#112b36f5;border:1px solid #ac925c;border-radius:.6rem;padding:.3rem;z-index:8}
+ .actions{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;touch-action:pan-x pinch-zoom}
+ .actions button{flex:0 0 auto;white-space:nowrap;min-width:44px}
+ .place,.seal{min-height:44px;padding:.3rem;white-space:normal}
+ .unit{min-width:44px;min-height:44px}
+ .hand-card{flex-basis:clamp(5.5rem,24vw,7.5rem);min-height:4.7rem}
+ .hand-card img{height:clamp(2rem,8vw,3.8rem)}
+ .card-dock aside{max-height:2.4em;overflow:auto;touch-action:pan-y pinch-zoom}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+ .card-dock{position:relative}
+ .duel{grid-template-columns: minmax(0,1fr) minmax(11rem,32%);gap:.35rem}
+ .duel-head,.score,.feedback{grid-column:1/-1}
+ .board,.table{grid-column:1}
+ .card-dock{grid-column:2;grid-row:auto;align-content:start}
+ .hand-card{flex-basis:5.5rem}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:500px){
+ .hand{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:44dvh;overflow-y:auto;overflow-x:hidden;touch-action:pan-y pinch-zoom;padding:.3rem}
+ .hand-card{min-width:0;min-height:44px;touch-action:pan-y pinch-zoom}
+ .hand-card img{height:2rem}
+}
+:host.direct{overflow:visible}
+/* Each mobile lane remains visible; the target fields never depend on a hidden
+   action-list button. The card tray and ordinary end/pass controls fit together. */
+@media(pointer:coarse) and (orientation:portrait){
+ .duel{gap:.3rem}
+ .duel-head{min-height:44px}.duel-head small{display:none}
+ .score{padding:.25rem;gap:.15rem}.player-score strong{font-size:1.35rem}
+ .player-score span,.round-status span{font-size:.65rem;line-height:1.1}.backs{height:1.2rem}
+ .feedback{min-height:1.2rem;font-size:.78rem}
+ .board{grid-template-columns:repeat(var(--duel-rows),minmax(0,1fr));gap:.2rem}
+ .row h3{display:grid;justify-items:center;gap:.15rem;font-size:.72rem;padding:.2rem;overflow-wrap:anywhere}
+ .units{min-height:3.2rem;padding:.2rem;gap:.2rem}
+ .unit{flex:0 0 max(44px,calc(100% - 3px));max-width:100%;font-size:.63rem;min-height:3.2rem;gap:0}
+ .unit img{height:1.7rem}
+ .place,.seal{font-size:.72rem;line-height:1.05;min-height:44px;padding:.2rem}
+ .hand-title{font-size:.78rem}.hand{padding:.25rem .1rem}
+ .card-dock .actions{overflow:visible;flex-wrap:wrap;justify-content:center;gap:.25rem}
+ .card-dock .actions button{flex:0 1 auto;white-space:normal;font-size:.78rem;padding:.35rem}
+ .card-dock aside{font-size:.72rem}
+}

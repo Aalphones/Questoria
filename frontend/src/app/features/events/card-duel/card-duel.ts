@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, e
 import type { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { EpisodeRun } from '../../episode/episode-run';
+import { MobileBoardDrag, type DragGhost } from '../mobile-board-drag';
 import { BoardNavigation } from '../assembly/board-navigation';
 import { StagePause } from '../../episode/stage-pause';
 import { type DuelConfig, type DuelState, type DuelFrame, type Move, type Replay, type Unit, legalMoves, restoreReplay, validDeck, rowPower, points, MAX_MOVES } from './card-duel.rules';
@@ -11,7 +12,7 @@ import { type DuelConfig, type DuelState, type DuelFrame, type Move, type Replay
   templateUrl:'./card-duel.html',
   styleUrl:'./card-duel.scss',
   changeDetection:ChangeDetectionStrategy.OnPush,
-  host:{class:'episode-stage-fill'},
+  host:{class:'episode-stage-fill','[class.direct]':'direct()'},
 })
 export class CardDuel {
   readonly config=input.required<DuelConfig>();
@@ -22,6 +23,8 @@ export class CardDuel {
   readonly deckStarted=output<readonly string[]>();
   readonly movePlayed=output<Move>();
   readonly animationChanged=output<boolean>();
+  protected readonly dragGhost=signal<DragGhost|null>(null);
+  private readonly touchDrag:MobileBoardDrag<{index:number;id:string}>;
   protected readonly direct=computed(()=>this.externalReplay()!==null);
   private readonly replay=computed(()=>this.externalReplay()??this.saved());
   private readonly content=inject(ContentService);
@@ -52,11 +55,30 @@ export class CardDuel {
   protected readonly enemy=computed(()=>this.state().sides[1]);
   protected readonly valid=computed(()=>validDeck(this.config(),this.draft())&&this.draft().every(id=>this.unlocked(id)));
   protected readonly options=computed(()=>this.moves().filter(m=>(m.kind==='play'||m.kind==='charge')?m.index===this.selected():(m.kind==='attack'||m.kind==='quest')?m.uid===this.attacking():false));
+  protected readonly quickOptions=computed(()=>this.options().filter(m=>m.kind==='charge'||m.kind==='quest'||(m.kind==='attack'&&!m.target)));
   protected readonly rowPower=rowPower;
   private finished=false;
   constructor(){
     this.run?.trackInteraction({cardDuelReplay:this.saved});
-    const detach=new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement).attach();
+    const host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const detach=new BoardNavigation(host).attach();
+    this.touchDrag=new MobileBoardDrag(host,g=>this.dragGhost.set(g),v=>{
+      if(this.locked()||this.own().hand[v.index]!==v.id||!this.isPlayable(v.index))return false;
+      this.choose(v.index);return true;
+    },(v,hit)=>{
+      if(this.locked()||this.own().hand[v.index]!==v.id||!this.isPlayable(v.index))return;
+      const unit=hit.closest<HTMLElement>('[data-duel-unit]')?.dataset['duelUnit'];
+      const row=hit.closest<HTMLElement>('[data-duel-row]')?.dataset['duelRow'];
+      if(unit){
+        const choices=this.options().filter(m=>m.kind==='play'&&m.target===unit);
+        const exact=choices.find(m=>m.kind==='play'&&m.row===row);
+        if(exact)this.move(exact);
+        else if(choices.length===1)this.move(choices[0]);
+        else if(row)this.place(row);
+      }else if(hit.closest('[data-duel-discard]'))this.discard();
+      else if(row)this.place(row);
+    });
+    inject(DestroyRef).onDestroy(()=>this.touchDrag.destroy());
     inject(DestroyRef).onDestroy(()=>{detach();clearTimeout(this.timer)});
     effect(()=>{
       const raw=this.replay(),config=this.config(),canonical=this.canonical();
@@ -130,7 +152,7 @@ export class CardDuel {
   protected action(kind:'draw'|'end'|'pass'){const move=this.moves().find(m=>m.kind===kind);if(move)this.move(move)}
   protected hasAction(kind:'draw'|'end'|'pass'):boolean{return this.moves().some(m=>m.kind===kind)}
   protected drop(event:DragEvent,row:string){event.preventDefault();this.place(row)}
-  protected drag(event:DragEvent,index:number){if(this.locked()||!this.isPlayable(index)){event.preventDefault();return}this.choose(index);event.dataTransfer?.setData('text/plain',String(index))}
+  protected drag(event:DragEvent,index:number){if(this.locked()||!this.nativeDrag(index)){event.preventDefault();return}this.choose(index);event.dataTransfer?.setData('text/plain',String(index))}
   protected displayScore(side:0|1):number{const p=this.state().sides[side];return this.isMatching()?p.hand.length:this.config().quest_goal!==undefined?p.quest??0:this.config().profile==='rows'?points(this.config(),p):p.endurance}
   protected card(id:string){return this.config().cards.find(c=>c.id===id)!}
   protected asset(id:string){return this.content.assetUrl(this.context(),id)}
@@ -147,6 +169,13 @@ export class CardDuel {
     if(this.direct())this.deckStarted.emit(this.draft());
     else this.saved.set(JSON.stringify({deck:this.draft(),actions:[]} satisfies Replay));
   }
+  protected touchStart(event:PointerEvent,index:number,id:string){
+    this.touchDrag.resetClick(event);
+    const left=typeof matchMedia==='function'&&matchMedia('(pointer:coarse) and (orientation:landscape) and (max-height:500px)').matches;
+    if(!this.locked()&&this.isPlayable(index))this.touchDrag.start(event,{index,id},this.card(id).label,left?'left':'up')
+  }
+  protected nativeDrag(index:number){return this.isPlayable(index)&&(typeof matchMedia!=='function'||matchMedia('(pointer:fine)').matches)}
+  protected tapCard(event:MouseEvent,index:number){if(this.touchDrag.click(event))this.choose(index)}
   protected choose(index:number){if(this.locked())return;this.attacking.set(null);this.placement.set(null);this.selected.set(index);this.detail.set(this.own().hand[index])}
   protected attack(unit:Unit){if(this.locked())return;this.selected.set(null);this.placement.set(null);this.attacking.set(unit.uid);this.detail.set(unit.card)}
   protected name(uid:string){const u=[...this.own().board,...this.enemy().board].find(u=>u.uid===uid);return u?this.card(u.card).label:uid}
@@ -158,6 +187,7 @@ export class CardDuel {
     return m.kind==='pass'?'Runde passen':'Zug beenden';
   }
   protected move(m:Move){
+    this.touchDrag.cancel();
     if(this.locked()||this.finished||!this.moves().some(x=>JSON.stringify(x)===JSON.stringify(m)))return;
     if(this.direct())this.movePlayed.emit(m);
     else {const r=JSON.parse(this.saved()) as Replay;if(r.actions.length>=MAX_MOVES)return;

@@ -7,6 +7,7 @@ import { GameSound } from '../../../services/game-sound.service';
 import { NarrationService } from '../../../services/narration.service';
 import { EpisodeRun } from '../../episode/episode-run';
 import { StagePause } from '../../episode/stage-pause';
+import { MobileBoardDrag, type DragGhost } from '../mobile-board-drag';
 import { BoardNavigation } from '../assembly/board-navigation';
 import { LaneTowerConfig, TowerState, advance, collect, initialState, place, placementProblem, remove, restoreState, schedule, terrain, waveNumber } from './lane-tower.rules';
 
@@ -16,6 +17,7 @@ interface TowerFlash { id:string; lane:number; position:number; label:string; ki
   selector:'qst-lane-tower',
   templateUrl:'./lane-tower.html',
   styleUrl:'./lane-tower.scss',
+  host:{class:'episode-stage-fill'},
   changeDetection:ChangeDetectionStrategy.OnPush,
 })
 export class LaneTower {
@@ -31,6 +33,8 @@ export class LaneTower {
   private readonly saved=signal<DataValue>(null);
   protected readonly state=signal<TowerState|null>(null);
   protected readonly selected=signal<number|null>(null);
+  protected readonly dragGhost=signal<DragGhost|null>(null);
+  private readonly touchDrag:MobileBoardDrag<number>;
   protected readonly shovel=signal(false);
   protected readonly paused=signal(false);
   protected readonly slow=signal(false);
@@ -51,6 +55,16 @@ export class LaneTower {
     const destroy=inject(DestroyRef);
     const host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     destroy.onDestroy(new BoardNavigation(host).attach());
+    this.touchDrag=new MobileBoardDrag(host,g=>this.dragGhost.set(g),index=>{
+      const s=this.state();if(!s||!this.active()||this.stage.isOpen()||this.unavailable(index,s))return false;
+      this.choose(index);return true;
+    },(index,hit)=>{
+      const tile=hit.closest<HTMLElement>('[data-tower-tile]'),coords=tile?.dataset['towerTile']?.split(':').map(Number);
+      if(!coords||coords.length!==2||this.selected()!==index)return;
+      const [lane,depth]=coords;if(!Number.isInteger(lane)||!Number.isInteger(depth))return;
+      this.tap(lane,depth);
+    });
+    destroy.onDestroy(()=>this.touchDrag.destroy());
     this.run.trackInteraction({towerState:this.saved});
     let last=0;
     const timer=setInterval(()=>{
@@ -95,8 +109,13 @@ export class LaneTower {
     return [...this.flashes().filter(f=>Number(f.id.split(':').at(-1))>=tick-5),...fx].slice(-60);
   }
   protected visitors(lane:number,depth:number){return this.state()?.enemies.filter(e=>e.lane===lane&&Math.floor((e.position-1)/100)===depth)??[];}
-  protected choose(index:number):void{this.selected.set(index);this.shovel.set(false);this.notice.set('Feld auswählen.');}
-  protected chooseShovel():void{this.shovel.set(true);this.selected.set(null);this.notice.set('Figur antippen, um sie zu entfernen.');}
+  protected touchStart(event:PointerEvent,index:number):void{
+    const s=this.state(),left=typeof matchMedia==='function'&&matchMedia('(pointer:coarse) and (orientation:landscape) and (max-height:500px)').matches;
+    if(s&&this.active()&&!this.stage.isOpen()&&!this.unavailable(index,s))this.touchDrag.start(event,index,this.config().defenders[index].label,left?'left':'up');
+  }
+  protected tapDefender(event:MouseEvent,index:number):void{if(this.touchDrag.click(event))this.choose(index)}
+  protected choose(index:number):void{const s=this.state();if(!s||!this.active()||this.stage.isOpen()||this.unavailable(index,s))return;this.selected.set(index);this.shovel.set(false);this.notice.set('Feld auswählen.');}
+  protected chooseShovel():void{if(!this.active()||this.stage.isOpen())return;this.touchDrag.cancel();this.shovel.set(true);this.selected.set(null);this.notice.set('Figur antippen, um sie zu entfernen.');}
   protected unavailable(index:number,s:TowerState):string{
     const d=this.config().defenders[index];
     if((d.unlock_wave??1)>this.wave())return 'Ab Welle '+d.unlock_wave;
@@ -122,8 +141,8 @@ export class LaneTower {
     this.update(place(this.config(),s,type,lane,depth));this.sound.play('tap');this.notice.set('Figur gesetzt.');
   }
   protected start():void{const s=this.state();if(s?.phase==='planning'){this.update({...s,phase:'running'});this.notice.set('Die Verteidigung beginnt.');}}
-  protected gather():void{const s=this.state();if(s&&this.active()){this.update(collect(s));this.sound.play('collect');}}
-  protected retry():void{this.flashes.set([]);this.paused.set(false);this.selected.set(null);this.shovel.set(false);this.notice.set('Plane deine Verteidigung.');this.update(initialState(this.config()));}
+  protected gather():void{const s=this.state();if(s&&this.active()&&!this.stage.isOpen()&&s.pending){this.update(collect(s));this.sound.play('collect');}}
+  protected retry():void{this.touchDrag.cancel();this.flashes.set([]);this.paused.set(false);this.selected.set(null);this.shovel.set(false);this.notice.set('Plane deine Verteidigung.');this.update(initialState(this.config()));}
   protected roleText(index:number):string {
     const d=this.config().defenders[index];
     switch(d.role){

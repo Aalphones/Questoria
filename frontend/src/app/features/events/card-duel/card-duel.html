@@ -1,4 +1,4 @@
-<section class="duel" [class.matching]="isMatching()">
+<section class="duel" [class.matching]="isMatching()" [style.--duel-rows]="config().rows.length">
   <header class="duel-head">
     <div><small>DUELLARENA</small><h2>{{ config().title }}</h2></div>
     @if(state().phase!=='deck'){
@@ -50,7 +50,7 @@
         <button class="pile stock" [disabled]="locked()||!hasAction('draw')" (click)="action('draw')"><span class="card-back">✦</span><strong>{{state().matching?.stock?.length ?? 0}}</strong><span>Nachziehen</span></button>
         <div class="pile"><small>OFFENE ABLAGE</small>
           @if(topCard();as id){
-            <button class="card top" (click)="discard()" [class.chosen]="options().length>0" [disabled]="locked()">
+            <button class="card top" data-duel-discard (click)="discard()" [class.chosen]="options().length>0" [disabled]="locked()">
               @if(card(id).sprite;as src){<img [src]="asset(src)" alt="">}
               <strong>{{card(id).label}}</strong><span>{{effectText(id)}}</span>
             </button>
@@ -58,25 +58,25 @@
           <b>Aktives Siegel: {{sealName(state().matching?.seal)}}</b>
         </div>
         <div class="seals">
-          @for(seal of config().rows;track seal.id){<button class="seal" [class.allowed]="canPlace(seal.id)" [disabled]="locked()||!canPlace(seal.id)" (dragover)="$event.preventDefault()" (drop)="drop($event,seal.id)" (click)="place(seal.id)">{{seal.label}}</button>}
+          @for(seal of config().rows;track seal.id){<button class="seal" [attr.data-duel-row]="seal.id" [class.allowed]="canPlace(seal.id)" [disabled]="locked()||!canPlace(seal.id)" (dragover)="$event.preventDefault()" (drop)="drop($event,seal.id)" (click)="place(seal.id)">{{seal.label}}</button>}
         </div>
       </div>
     }@else{
       <div class="board">
         @for(row of config().rows;track row.id){
-          <section class="row"><h3>{{row.label}} <b>{{rowPower(enemy(),row.id)}} : {{rowPower(own(),row.id)}}</b></h3>
+          <section class="row" [attr.data-duel-row]="row.id"><h3>{{row.label}} <b>{{rowPower(enemy(),row.id)}} : {{rowPower(own(),row.id)}}</b></h3>
             <div class="units enemy">
               @for(u of enemy().board;track u.uid){@if(u.row===row.id){
-                <button class="unit card" [class.hit]="changed().has(u.uid)" [class.targetable]="targetable(u.uid)" [disabled]="locked()" (click)="target(u)" [attr.aria-label]="'Gegner '+card(u.card).label">
+                <button class="unit card" [attr.data-duel-unit]="u.uid" [class.hit]="changed().has(u.uid)" [class.targetable]="targetable(u.uid)" [disabled]="locked()" (click)="target(u)" [attr.aria-label]="'Gegner '+card(u.card).label">
                   @if(card(u.card).sprite;as src){<img [src]="asset(src)" alt="">}
                   <strong>{{card(u.card).label}}</strong><span>⚔ {{u.power+u.boost}} · ♥ {{u.health}} @if(u.shield){· ⛨ {{u.shield}}}</span>
                 </button>
               }}
             </div>
-            <button class="place" [class.allowed]="canPlace(row.id)" [class.chosen]="placement()===row.id" [disabled]="locked()||!canPlace(row.id)" (dragover)="$event.preventDefault()" (drop)="drop($event,row.id)" (click)="place(row.id)">+ Karte hier spielen · {{row.capacity}} Plätze</button>
+            <button class="place" [attr.data-duel-row]="row.id" [class.allowed]="canPlace(row.id)" [class.chosen]="placement()===row.id" [disabled]="locked()||!canPlace(row.id)" (dragover)="$event.preventDefault()" (drop)="drop($event,row.id)" (click)="place(row.id)" [attr.aria-label]="'Karte in ' + row.label + ' spielen, ' + row.capacity + ' Plätze'">＋ {{row.label}}</button>
             <div class="units own">
               @for(u of own().board;track u.uid){@if(u.row===row.id){
-                <button class="unit card" [class.hit]="changed().has(u.uid)" [class.targetable]="targetable(u.uid)" [class.chosen]="attacking()===u.uid" [class.tired]="u.exhausted" [disabled]="locked()" (click)="ownUnit(u)">
+                <button class="unit card" [attr.data-duel-unit]="u.uid" [class.hit]="changed().has(u.uid)" [class.targetable]="targetable(u.uid)" [class.chosen]="attacking()===u.uid" [class.tired]="u.exhausted" [disabled]="locked()" (click)="ownUnit(u)">
                   @if(card(u.card).sprite;as src){<img [src]="asset(src)" alt="">}
                   <strong>{{card(u.card).label}}</strong><span>⚔ {{u.power+u.boost}} · ♥ {{u.health}} @if(u.shield){· ⛨ {{u.shield}}} @if(u.exhausted){· Müde}</span>
                 </button>
@@ -93,11 +93,12 @@
         @if(!direct()){<button [disabled]="locked()" (click)="retry()">Erneut spielen</button>@if(state().winner===0 || config().allow_loss){<button [disabled]="locked()" class="primary" (click)="complete()">Weiter</button>}}
       </section>
     }@else{
+      <div class="card-dock">
       <div class="hand-title"><h3>Deine Hand</h3><span>{{own().hand.length}} Karten</span></div>
       <div class="hand">
         @for(id of own().hand;track $index){
           <button class="card hand-card" [class.playable]="isPlayable($index)" [class.chosen]="selected()===$index"
-             [draggable]="isPlayable($index)" (dragstart)="drag($event,$index)" [disabled]="locked()" (click)="choose($index)" [attr.aria-pressed]="selected()===$index">
+             [draggable]="nativeDrag($index)" (dragstart)="drag($event,$index)" [disabled]="locked()" (pointerdown)="touchStart($event,$index,id)" (click)="tapCard($event,$index)" [attr.aria-pressed]="selected()===$index">
             @if(card(id).sprite;as src){<img [src]="asset(src)" alt="">}
             <strong>{{card(id).label}}</strong>
             @if(isMatching()){<span>{{sealName(card(id).seal)}} · {{effectText(id)}}</span>}
@@ -107,10 +108,12 @@
       </div>
       @if(detail();as id){<aside><strong>{{card(id).label}}</strong> {{card(id).description||effectText(id)}}</aside>}
       <div class="actions">
-        @for(m of options();track $index){<button [disabled]="locked()" (click)="move(m)">{{describe(m)}}</button>}
+        @for(m of quickOptions();track $index){<button [disabled]="locked()" (click)="move(m)">{{describe(m)}}</button>}
         @if(hasAction('end')){<button [disabled]="locked()" class="primary" (click)="action('end')">Zug beenden</button>}
         @if(hasAction('pass')){<button [disabled]="locked()" (click)="action('pass')">Runde passen</button>}
       </div>
+      </div>
     }
   }
+  @if(dragGhost();as g){<span class="drag-ghost" aria-hidden="true" [style.left.px]="g.x" [style.top.px]="g.y">{{g.label}}</span>}
 </section>
