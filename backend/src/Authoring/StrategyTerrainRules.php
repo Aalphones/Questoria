@@ -122,6 +122,31 @@ final class StrategyTerrainRules
                 }
             }
         }
+        $combatProfiles = VariantRules::unique($terrain['combat']['profiles'] ?? [], 'unit', "$path/terrain/combat/profiles");
+        foreach ($combatProfiles as $key => $profile) {
+            $where = "$path/terrain/combat/profiles";
+            if (!isset($units[$key])) {
+                throw new DraftError('unknown_reference', "$where/unit");
+            }
+            if (isset($profile['targets']) && count($profile['targets']) !== count(array_unique($profile['targets']))) {
+                throw new DraftError('duplicate', "$where/targets");
+            }
+            if (isset($profile['magazine'])) {
+                $m = $profile['magazine'];
+                if ($m['shot_cost'] > $m['capacity']) {
+                    throw new DraftError('out_of_bounds', "$where/magazine/shot_cost");
+                }
+                $supply = $m['supply'] ?? [];
+                if (count($supply) !== count(array_unique($supply))) {
+                    throw new DraftError('duplicate', "$where/magazine/supply");
+                }
+                foreach ($supply as $building) {
+                    if (!isset($buildings[$building])) {
+                        throw new DraftError('unknown_reference', "$where/magazine/supply");
+                    }
+                }
+            }
+        }
         $operations = VariantRules::unique($terrain['operations'] ?? [], 'id', "$path/terrain/operations");
         foreach ($operations as $operation) {
             $where = "$path/terrain/operations";

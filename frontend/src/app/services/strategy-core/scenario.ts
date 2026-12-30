@@ -1,3 +1,5 @@
+import {initialCombatUnit} from './terrain-combat';
+import {isEmbarked} from './terrain';
 import type {DataObject} from '../../models/dynamic-data.types';
 import type {Cell} from './grid';
 import type {StrategyConfig,StrategyState} from './simulation';
@@ -127,14 +129,14 @@ export function updateGoals(c:StrategyConfig,s:StrategyState):ScenarioState {
       case 'defeat':value=entities.some(e=>e.side===g.side&&e.hp>0)?0:1;break;
       case 'research':value=s.research?.completed.includes(g.target)?1:0;break;
       case 'era':value=dev?.eras?.player===g.target?1:0;break;
-      case 'occupy':value=s.troops.filter(u=>u.side===g.side&&u.hp>0&&!u.embarkedOn&&u.x>=g.area.x&&u.x<g.area.x+g.area.width&&u.y>=g.area.y&&u.y<g.area.y+g.area.height).length;target=g.amount;break;
+      case 'occupy':value=s.troops.filter(u=>u.side===g.side&&u.hp>0&&!isEmbarked(u)&&u.x>=g.area.x&&u.x<g.area.x+g.area.width&&u.y>=g.area.y&&u.y<g.area.y+g.area.height).length;target=g.amount;break;
     }
     const progress={value:Math.min(value,target),complete:value>=target};goals[key]=progress;return progress;
   };
   for(const g of c.scenario!.goals)resolve(g.id);
   return {...old,goals};
 }
-export function advanceScenario(c:StrategyConfig,s:StrategyState,canSpawn:(state:StrategyState,p:Cell)=>boolean,entityLimit:number):StrategyState {
+export function advanceScenario(c:StrategyConfig,s:StrategyState,canSpawn:(state:StrategyState,p:Cell,type:string,side:Side)=>boolean,entityLimit:number):StrategyState {
   if(!c.scenario||!s.scenario)return s;
   const previous=s.scenario;
   const scenario=updateGoals(c,s);
@@ -148,10 +150,10 @@ export function advanceScenario(c:StrategyConfig,s:StrategyState,canSpawn:(state
     const a=trigger.action,key=trigger.id+'-'+count;
     if(a.kind==='reinforce'){
       const model=c.units.find(u=>u.id===a.type)!;
-      if(units.length+s.structures.length>=entityLimit||!canSpawn({...next,troops:units},a.at))continue;
+      if(units.length+s.structures.length>=entityLimit||!canSpawn({...next,troops:units,nextId},a.at,a.type,a.side))continue;
       const uid='spawn-'+nextId++;
       if([...units,...s.structures].some(e=>e.id===uid))continue;
-      units=[...units,{id:uid,type:a.type,side:a.side,...a.at,hp:model.health,moveReady:s.tick,attackReady:s.tick,targetX:a.at.x,targetY:a.at.y}];
+      units=[...units,{id:uid,type:a.type,side:a.side,...a.at,hp:model.health,moveReady:s.tick,attackReady:s.tick,targetX:a.at.x,targetY:a.at.y,...(c.terrain?{level:0 as const,targetLevel:0 as const}:{}),...initialCombatUnit(c,a.type)}];
     }else if(a.kind==='grant'){
       const maximum=c.resources.find(r=>r.id===a.resource)!.capacity;
       if((resources[a.resource]??0)+a.amount>maximum)continue;

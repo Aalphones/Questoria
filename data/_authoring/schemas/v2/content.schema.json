@@ -23689,6 +23689,14 @@
                   "enemy",
                   "neutral"
                 ]
+              },
+              "cover": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 999
+              },
+              "blocks_sight": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -23898,6 +23906,9 @@
                   "projectile_ticks"
                 ],
                 "additionalProperties": false
+              },
+              "blocks_sight": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -24103,6 +24114,14 @@
                   "sprite_asset_id": {
                     "type": "string",
                     "pattern": "^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\\.(png|webp|jpe?g|avif)$"
+                  },
+                  "cover": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 999
+                  },
+                  "blocks_sight": {
+                    "type": "boolean"
                   }
                 },
                 "required": [],
@@ -24128,6 +24147,126 @@
           },
           "minItems": 0,
           "maxItems": 12
+        },
+        "combat": {
+          "type": "object",
+          "properties": {
+            "line_of_sight": {
+              "type": "boolean"
+            },
+            "high_ground_bonus": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "profiles": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "unit": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                  },
+                  "armor": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 999
+                  },
+                  "targets": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "land",
+                        "water",
+                        "air",
+                        "underground"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 4
+                  },
+                  "structures": {
+                    "type": "boolean"
+                  },
+                  "magazine": {
+                    "type": "object",
+                    "properties": {
+                      "capacity": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100
+                      },
+                      "shot_cost": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100
+                      },
+                      "reload_ticks": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1200
+                      },
+                      "supply": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                        },
+                        "minItems": 1,
+                        "maxItems": 12
+                      },
+                      "supply_range": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 4
+                      }
+                    },
+                    "required": [
+                      "capacity",
+                      "shot_cost",
+                      "reload_ticks"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "splash": {
+                    "type": "object",
+                    "properties": {
+                      "radius": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3
+                      },
+                      "damage": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000
+                      },
+                      "friendly_fire": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "radius",
+                      "damage"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "unit"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 0,
+              "maxItems": 12
+            }
+          },
+          "required": [
+            "line_of_sight",
+            "profiles"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [

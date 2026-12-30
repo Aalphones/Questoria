@@ -11015,6 +11015,13 @@
                             "surface": "land",
                             "height": 0,
                             "owner": "enemy"
+                          },
+                          {
+                            "x": 3,
+                            "y": 1,
+                            "surface": "land",
+                            "height": 0,
+                            "cover": 2
                           }
                         ],
                         "movement": [
@@ -11171,7 +11178,33 @@
                               "owner": "player"
                             }
                           }
-                        ]
+                        ],
+                        "combat": {
+                          "line_of_sight": true,
+                          "high_ground_bonus": 2,
+                          "profiles": [
+                            {
+                              "unit": "guard",
+                              "armor": 1,
+                              "magazine": {
+                                "capacity": 4,
+                                "shot_cost": 1,
+                                "reload_ticks": 20
+                              }
+                            },
+                            {
+                              "unit": "siege",
+                              "targets": [
+                                "land"
+                              ],
+                              "splash": {
+                                "radius": 1,
+                                "damage": 3,
+                                "friendly_fire": false
+                              }
+                            }
+                          ]
+                        }
                       }
                     }
                   }

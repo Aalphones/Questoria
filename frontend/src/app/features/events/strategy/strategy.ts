@@ -9,6 +9,7 @@ import {scenarioCellBlocked} from '../../../services/strategy-core/scenario';
 import {effectiveHousing, housingServicesReady, jobFor, marketPrice, supplierLabel, tierLabel, workforce} from '../../../services/strategy-core/economy';
 import type {RoutePlan} from '../../../services/strategy-core/logistics';
 import {abilitiesFor, abilityReason, canSee, explored, factionUnlocked, factionTypeAllowed, heroLevel, modernOptions, modernSprite, visibleCells, hostile, type AbilityDef, type Relation, type Modernization, type HeroLoot, type Talent,type Encounter,type EncounterChoice,type DroppedEquipment} from '../../../services/strategy-core/development';
+import { combatProfile } from '../../../services/strategy-core/terrain-combat';
 import { canOccupy, fortFor, movementRoute, effectiveTerrain, wallLine, terrainOperationReason, profileFor, passengerIds, usedSeats, embarkReason, isEmbarked, troopWidth, terrainTroopOccupies, type Heading, type FormationPattern, type NavCell } from '../../../services/strategy-core/terrain';
 import {housingFor, population, tradeReason, type TradeOffer} from '../../../services/strategy-core/civic';
 import { reservedInbound, siteRecipeStatus, logisticsRouteStatus, type DeliveryRoute, type LocalStorage } from '../../../services/strategy-core/logistics';
@@ -276,7 +277,7 @@ export class Strategy {
   protected tileDescription(p:Cell):string{
     const t=this.mapTile(p),base='Feld '+(p.x+1)+', '+(p.y+1);
     return this.config().terrain?base+' · '+({land:'Land',water:'Wasser',rock:'Fels'} as const)[t.surface]+
-      ' · Höhe '+t.height+(t.biome?' · '+t.biome:'')+(t.tunnel?' · Tunnel':'')+(t.buildable===false?' · kein Baugrund':'')+(t.owner&&t.owner!=='neutral'?' · '+(t.owner==='player'?'Eigenes Gebiet':'Gegnerisches Gebiet'):''):base;
+      ' · Höhe '+t.height+(t.biome?' · '+t.biome:'')+(t.tunnel?' · Tunnel':'')+(t.buildable===false?' · kein Baugrund':'')+(t.owner&&t.owner!=='neutral'?' · '+(t.owner==='player'?'Eigenes Gebiet':'Gegnerisches Gebiet'):'')+(t.cover?' · Deckung '+t.cover:'')+(t.blocks_sight?' · Sichtblockade':''):base;
   }
   protected clearSelection():void{this.selected.set(null);this.group.set([]);this.grouping.set(false);this.clearTools();}
   protected clearTools():void{this.editingRoute.set(false);this.plannedRoute.set([]);this.boarding.set(false);this.terrainAction.set(null);}
@@ -294,6 +295,12 @@ export class Strategy {
   }
   protected mapTroops(s:StrategyState):Troop[]{return s.troops.filter(u=>!isEmbarked(u)&&this.entityVisible(u));}
   protected troopSize(u:Troop):number{return troopWidth(this.config(),u.type);}
+  protected magazine(u:Troop){return combatProfile(this.config(),u.type)?.magazine;}
+  protected ammoLabel(u:Troop):string{
+    const m=this.magazine(u);if(!m)return '';
+    return u.reloadReady?'Lädt '+Math.max(0,Math.ceil((u.reloadReady-(this.state()?.tick??0))/20))+' s':
+      (u.ammo??0)<m.shot_cost&&m.supply?'Nachschubstation nötig':(u.ammo??0)+'/'+m.capacity;
+  }
   protected transportFor(u:Troop){return this.config().terrain?profileFor(this.config(),u.type).transport:undefined;}
   protected aboard(u:Troop):string[]{const s=this.state();return s?passengerIds(s,u.id):[];}
   protected passengerName(id:string):string{return this.name(this.state()?.troops.find(u=>u.id===id)?.type??id);}

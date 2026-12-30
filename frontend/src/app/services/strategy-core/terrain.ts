@@ -1,3 +1,5 @@
+import { canSee, hostile } from './development';
+import { isCombatConfig, allowedCombatTarget, terrainCanAttack, lineOfSight, combatReduction, combatHeightBonus, type TerrainCombat } from './terrain-combat';
 import type { Material } from '../../models/economy.types';
 import type { Cell } from './grid';
 import { contains, footprintAt } from './grid';
@@ -9,8 +11,8 @@ export type Movement = 'land'|'water'|'air'|'underground';
 export type Level = 0|1;
 export interface NavCell extends Cell {level?:Level}
 export type Territory='player'|'enemy'|'neutral';
-export interface TerrainTile extends Cell {surface:Surface;height:number;biome?:string;buildable?:boolean;tunnel?:boolean;sprite_asset_id?:string;owner?:Territory}
-export interface TerrainChange {surface?:Surface;height?:number;buildable?:boolean;tunnel?:boolean;owner?:Territory;sprite_asset_id?:string}
+export interface TerrainTile extends Cell {surface:Surface;height:number;biome?:string;buildable?:boolean;tunnel?:boolean;sprite_asset_id?:string;owner?:Territory;cover?:number;blocks_sight?:boolean}
+export interface TerrainChange {surface?:Surface;height?:number;buildable?:boolean;tunnel?:boolean;owner?:Territory;sprite_asset_id?:string;cover?:number;blocks_sight?:boolean}
 export interface TerrainOperation {id:string;label:string;units:string[];costs:Material[];range:number;from:Surface[];change:TerrainChange;temporary_ticks?:number}
 export interface TerrainPatch extends Cell {change:TerrainChange;until?:number}
 export interface TerrainRuntime {permanent:TerrainPatch[];temporary:TerrainPatch[]}
@@ -19,9 +21,9 @@ export interface MovementProfile {unit:string;kind:Movement;max_slope?:number;si
 export type FormationPattern='spread'|'line'|'column'|'wedge'|'square';
 export type Heading='north'|'east'|'south'|'west';
 export interface WaypointOrder {points:NavCell[];loop:boolean;next:number}
-export interface Fortification {building:string;kind:'wall'|'gate'|'ramp'|'tower'|'bridge';build_on?:Surface[];armor?:number;repair?:{amount:number;costs:Material[]};weapon?:{damage:number;range:number;attack_ticks:number;projectile_ticks:number;crew_required?:boolean}}
+export interface Fortification {building:string;kind:'wall'|'gate'|'ramp'|'tower'|'bridge';build_on?:Surface[];armor?:number;blocks_sight?:boolean;repair?:{amount:number;costs:Material[]};weapon?:{damage:number;range:number;attack_ticks:number;projectile_ticks:number;crew_required?:boolean}}
 export interface Passage {from:NavCell;to:NavCell;profiles:Movement[]}
-export interface StrategyTerrain {tiles:TerrainTile[];movement:MovementProfile[];fortifications:Fortification[];passages?:Passage[];formations?:FormationPattern[];operations?:TerrainOperation[];collapse:'retreat'|'loss'}
+export interface StrategyTerrain {tiles:TerrainTile[];movement:MovementProfile[];fortifications:Fortification[];passages?:Passage[];formations?:FormationPattern[];operations?:TerrainOperation[];combat?:TerrainCombat;collapse:'retreat'|'loss'}
 export type TerrainCommand =
  | {kind:'fortify';seq:number;segments:{type:string;x:number;y:number}[]}
  | {kind:'gate';seq:number;structure:string;open:boolean}
@@ -47,10 +49,12 @@ const adjacent=(a:Cell,b:Cell)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y)===1;
 const levelValid=(p:NavCell)=>p.level===undefined||p.level===0||p.level===1;
 const material=(c:StrategyConfig,m:Material)=>object(m)&&c.resources.some(r=>r.id===m.resource_id)&&int(m.amount,1,100000);
 const keys=(o:object,allowed:string[])=>Object.keys(o).every(k=>allowed.includes(k));
-const tileIndices=new WeakMap<StrategyConfig,ReadonlyMap<string,TerrainTile>>();
+const tileIndices=new WeakMap<readonly TerrainTile[],ReadonlyMap<string,TerrainTile>>();
 export const terrainAt=(c:StrategyConfig,p:Cell):TerrainTile=>{
-  let tiles=tileIndices.get(c);
-  if(!tiles){tiles=new Map((c.terrain?.tiles??[]).map(t=>[key(t),t]));tileIndices.set(c,tiles);}
+  const authored=c.terrain?.tiles;
+  if(!authored)return {x:p.x,y:p.y,surface:'land',height:0};
+  let tiles=tileIndices.get(authored);
+  if(!tiles||tiles.size!==authored.length){tiles=new Map(authored.map(t=>[key(t),t]));tileIndices.set(authored,tiles);}
   return tiles.get(p.x+':'+p.y+':0')??{x:p.x,y:p.y,surface:'land',height:0};
 };
 function applyChange(tile:TerrainTile,change:TerrainChange):TerrainTile{
@@ -100,23 +104,23 @@ export function initialTerrainStructure(c:StrategyConfig,type:string):{open?:boo
 const shortId=(v:unknown):v is string=>typeof v==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/.test(v)&&!['constructor','prototype'].includes(v);
 const image=(v:unknown):boolean=>typeof v==='string'&&/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.(png|webp|jpe?g|avif)$/i.test(v);
 function validChange(v:unknown):v is TerrainChange{
-  if(!object(v)||!Object.keys(v).length||!keys(v,['surface','height','buildable','tunnel','owner','sprite_asset_id']))return false;
+  if(!object(v)||!Object.keys(v).length||!keys(v,['surface','height','buildable','tunnel','owner','sprite_asset_id','cover','blocks_sight']))return false;
   const change=v as TerrainChange;
   return (change.surface===undefined||surfaces.includes(change.surface))&&(change.height===undefined||int(change.height,0,9))&&
     (change.buildable===undefined||typeof change.buildable==='boolean')&&(change.tunnel===undefined||typeof change.tunnel==='boolean')&&
-    (change.owner===undefined||territories.includes(change.owner))&&(change.sprite_asset_id===undefined||image(change.sprite_asset_id));
+    (change.cover===undefined||int(change.cover,0,999))&&(change.blocks_sight===undefined||typeof change.blocks_sight==='boolean')&&(change.owner===undefined||territories.includes(change.owner))&&(change.sprite_asset_id===undefined||image(change.sprite_asset_id));
 }
 export function isTerrainConfig(c:StrategyConfig):boolean{
   const t=c.terrain;if(t===undefined)return true;
-  if(!object(t)||!keys(t,['tiles','movement','fortifications','passages','formations','operations','collapse'])||
+  if(!object(t)||!keys(t,['tiles','movement','fortifications','passages','formations','operations','combat','collapse'])||
     !['retreat','loss'].includes(t.collapse)||!Array.isArray(t.tiles)||t.tiles.length>400||
     !Array.isArray(t.movement)||t.movement.length>12||!Array.isArray(t.fortifications)||t.fortifications.length>12||
     (t.passages!==undefined&&(!Array.isArray(t.passages)||t.passages.length>64))||
     (t.formations!==undefined&&(!Array.isArray(t.formations)||!t.formations.length||new Set(t.formations).size!==t.formations.length||t.formations.some(p=>!patterns.includes(p))))||
     (t.operations!==undefined&&(!Array.isArray(t.operations)||t.operations.length>12)))return false;
-  if(!t.tiles.every(p=>object(p)&&keys(p,['x','y','surface','height','biome','buildable','tunnel','sprite_asset_id','owner'])&&inside(c,p)&&
+  if(!t.tiles.every(p=>object(p)&&keys(p,['x','y','surface','height','biome','buildable','tunnel','sprite_asset_id','owner','cover','blocks_sight'])&&inside(c,p)&&
     surfaces.includes(p.surface)&&int(p.height,0,9)&&(p.biome===undefined||typeof p.biome==='string'&&p.biome.trim().length>0&&p.biome.length<=80)&&
-    (p.owner===undefined||territories.includes(p.owner))&&(p.buildable===undefined||typeof p.buildable==='boolean')&&(p.tunnel===undefined||typeof p.tunnel==='boolean')&&
+    (p.cover===undefined||int(p.cover,0,999))&&(p.blocks_sight===undefined||typeof p.blocks_sight==='boolean')&&(p.owner===undefined||territories.includes(p.owner))&&(p.buildable===undefined||typeof p.buildable==='boolean')&&(p.tunnel===undefined||typeof p.tunnel==='boolean')&&
     (p.sprite_asset_id===undefined||typeof p.sprite_asset_id==='string'&&/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.(png|webp|jpe?g|avif)$/i.test(p.sprite_asset_id)))||
     new Set(t.tiles.map(p=>key(p))).size!==t.tiles.length)return false;
   if(!t.movement.every(m=>object(m)&&keys(m,['unit','kind','max_slope','siege_bonus','width','seat_cost','transport'])&&c.units.some(u=>u.id===m.unit)&&kinds.includes(m.kind)&&
@@ -127,10 +131,10 @@ export function isTerrainConfig(c:StrategyConfig):boolean{
       m.transport.profiles.every(k=>kinds.includes(k))&&int(m.transport.range,1,3)&&['retreat','loss'].includes(m.transport.loss))))||
     new Set(t.movement.map(m=>m.unit)).size!==t.movement.length)return false;
   if(!t.fortifications.every(f=>{
-    if(!object(f)||!keys(f,['building','kind','build_on','armor','repair','weapon'])||!forts.includes(f.kind)||
+    if(!object(f)||!keys(f,['building','kind','build_on','armor','blocks_sight','repair','weapon'])||!forts.includes(f.kind)||
       !c.buildings.some(b=>b.id===f.building&&b.width===1&&b.height===1)||
       (f.build_on!==undefined&&(!Array.isArray(f.build_on)||!f.build_on.length||new Set(f.build_on).size!==f.build_on.length||f.build_on.some(p=>!surfaces.includes(p))))||
-      (f.armor!==undefined&&!int(f.armor,0,999)))return false;
+      (f.armor!==undefined&&!int(f.armor,0,999))||(f.blocks_sight!==undefined&&typeof f.blocks_sight!=='boolean'))return false;
     if(f.repair!==undefined&&(!object(f.repair)||!keys(f.repair,['amount','costs'])||!int(f.repair.amount,1,10000)||!Array.isArray(f.repair.costs)||f.repair.costs.length>6||!f.repair.costs.every(m=>material(c,m))))return false;
     return f.weapon===undefined||(f.kind==='tower'&&object(f.weapon)&&keys(f.weapon,['damage','range','attack_ticks','projectile_ticks','crew_required'])&&
       int(f.weapon.damage,1,1000)&&int(f.weapon.range,1,8)&&int(f.weapon.attack_ticks,1,200)&&int(f.weapon.projectile_ticks,1,100)&&
@@ -144,7 +148,7 @@ export function isTerrainConfig(c:StrategyConfig):boolean{
     new Set(o.units).size===o.units.length&&o.units.every(key=>c.units.some(u=>u.id===key))&&Array.isArray(o.costs)&&o.costs.length<=6&&o.costs.every(m=>material(c,m))&&
     int(o.range,1,3)&&Array.isArray(o.from)&&o.from.length>0&&o.from.length<=3&&new Set(o.from).size===o.from.length&&o.from.every(x=>surfaces.includes(x))&&
     validChange(o.change)&&(o.temporary_ticks===undefined||int(o.temporary_ticks,1,1200)))||
-    new Set((t.operations??[]).map(o=>o.id)).size!==(t.operations??[]).length)return false;
+    new Set((t.operations??[]).map(o=>o.id)).size!==(t.operations??[]).length||!isCombatConfig(c))return false;
   return true;
 }
 export function troopWidth(c:StrategyConfig,type:string):number{return c.terrain?profileFor(c,type).width??1:1;}
@@ -281,11 +285,12 @@ export function terrainApproach(c:StrategyConfig,s:StrategyState,u:Troop,target:
 export function terrainApproachTargets(c:StrategyConfig,s:StrategyState,u:Troop,targets:readonly (Structure|Troop)[],range:number):NavCell[]|null{
   const candidates:NavCell[]=[];
   for(const target of targets){
+    if(!allowedCombatTarget(c,u,target))continue;
     const definition='ready' in target?c.buildings.find(b=>b.id===target.type):undefined;
     const w=definition?.width??troopWidth(c,target.type),h=definition?.height??troopWidth(c,target.type),width=troopWidth(c,u.type);
     for(let y=Math.max(0,target.y-range-width+1);y<Math.min(c.rows,target.y+h+range);y++)for(let x=Math.max(0,target.x-range-width+1);x<Math.min(c.columns,target.x+w+range);x++){
       const d=Math.max(0,target.x-x-width+1,x-(target.x+w-1))+Math.max(0,target.y-y-width+1,y-(target.y+h-1));
-      if(d<=range)for(const l of [0,1] as const)if(d+Math.abs(l-('ready' in target?0:level(target)))<=range)candidates.push({x,y,level:l});
+      if(d<=range)for(const l of [0,1] as const)if(d+Math.abs(l-('ready' in target?0:level(target)))<=range&&terrainCanAttack(c,s,{...u,x,y,level:l},target))candidates.push({x,y,level:l});
     }
   }
   // One BFS for the nearest reachable firing node rather than searching from scratch for each candidate.
@@ -303,11 +308,9 @@ export function terrainApproachTargets(c:StrategyConfig,s:StrategyState,u:Troop,
   }
   return null;
 }
-export function terrainDamage(c:StrategyConfig,u:Troop,target:Structure|Troop,base:number):number{
+export function terrainDamage(c:StrategyConfig,u:Troop,target:Structure|Troop,base:number,s?:StrategyState):number{
   const siege='ready' in target?(profileFor(c,u.type).siege_bonus??0):0;
-  const armor='ready' in target?(fortFor(c,target.type)?.armor??0):0;
-  const height=level(u)===1&&(!('level' in target)||level(target as Troop)===0)?1:0;
-  return Math.min(1000,Math.max(1,base+siege+height-armor));
+  return Math.min(1000,Math.max(1,base+siege+combatHeightBonus(c,s,u,target)-combatReduction(c,s,target)));
 }
 /** Remove or relocate occupants of an upper/bridge node which disappeared. Never leave a unit floating. */
 export function resolveCollapse(c:StrategyConfig,s:StrategyState):void{
@@ -329,10 +332,10 @@ export function towerFire(c:StrategyConfig,s:StrategyState):void{
     const f=fortFor(c,b.type),weapon=f?.weapon;
     if(!weapon||b.ready>s.tick||(b.fortReady??0)>s.tick||s.bolts.length>=100)continue;
     if(weapon.crew_required&&!s.troops.some(u=>!isEmbarked(u)&&u.side===b.side&&same(u,b)&&level(u)===1))continue;
-    const target=[...s.troops,...s.structures].filter(e=>e.side!==b.side&&('ready' in e||!isEmbarked(e))&&Math.abs(e.x-b.x)+Math.abs(e.y-b.y)<=weapon.range)
+    const target=[...s.troops,...s.structures].filter(e=>hostile(s,b.side,e.side)&&canSee(c,s,b.side,e)&&('ready' in e||!isEmbarked(e))&&Math.abs(e.x-b.x)+Math.abs(e.y-b.y)<=weapon.range&&lineOfSight(c,s,b,e))
       .sort((a,z)=>(Math.abs(a.x-b.x)+Math.abs(a.y-b.y))-(Math.abs(z.x-b.x)+Math.abs(z.y-b.y))||(a.id<z.id?-1:a.id>z.id?1:0))[0];
     if(!target)continue;
-    const damage=Math.max(1,weapon.damage-('ready' in target?(fortFor(c,target.type)?.armor??0):0));
+    const damage=Math.max(1,weapon.damage-combatReduction(c,s,target));
     s.bolts.push({id:s.nextId++,side:b.side,fromX:b.x,fromY:b.y,toX:target.x,toY:target.y,target:target.id,damage,launched:s.tick,arrives:s.tick+weapon.projectile_ticks});
     b.fortReady=s.tick+weapon.attack_ticks;
   }
@@ -520,15 +523,22 @@ export function wallLine(a:Cell,b:Cell):Cell[]{
 }
 /** Snapshot shape restrictions apply before deterministic replay checks all values. */
 export function validTerrainRecord(cmd:TerrainCommand):boolean{
-  const shortId=(v:unknown)=>typeof v==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/.test(v);
   const cell=(p:NavCell)=>int(p.x,0,19)&&int(p.y,0,19)&&levelValid(p);
+  const fields=(names:string[])=>keys(cmd,['kind','seq','tick',...names]);
+  const ids=(list:unknown):list is string[]=>Array.isArray(list)&&list.length>0&&list.length<=12&&list.every(shortId)&&new Set(list).size===list.length;
   switch(cmd.kind){
-    case 'gate':return shortId(cmd.structure)&&typeof cmd.open==='boolean';
-    case 'repair':return shortId(cmd.structure);
-    case 'terrain_action':return cell(cmd)&&shortId(cmd.troop)&&shortId(cmd.operation);
-    case 'embark':case 'disembark':return shortId(cmd.carrier)&&Array.isArray(cmd.passengers)&&cmd.passengers.length>0&&cmd.passengers.length<=12&&cmd.passengers.every(shortId)&&new Set(cmd.passengers).size===cmd.passengers.length;
-    case 'waypoints':return shortId(cmd.troop)&&typeof cmd.loop==='boolean'&&Array.isArray(cmd.points)&&cmd.points.length>0&&cmd.points.length<=8&&cmd.points.every(p=>object(p)&&cell(p));
-    case 'formation':return cell(cmd)&&(cmd.pattern===undefined||patterns.includes(cmd.pattern))&&(cmd.heading===undefined||headings.includes(cmd.heading))&&Array.isArray(cmd.troops)&&cmd.troops.length>0&&cmd.troops.length<=12&&cmd.troops.every(shortId)&&new Set(cmd.troops).size===cmd.troops.length;
-    case 'fortify':return Array.isArray(cmd.segments)&&cmd.segments.length>0&&cmd.segments.length<=20&&cmd.segments.every(p=>object(p)&&cell(p)&&shortId(p.type));
+    case 'gate':return fields(['structure','open'])&&shortId(cmd.structure)&&typeof cmd.open==='boolean';
+    case 'repair':return fields(['structure'])&&shortId(cmd.structure);
+    case 'terrain_action':return fields(['troop','operation','x','y'])&&cell(cmd)&&shortId(cmd.troop)&&shortId(cmd.operation);
+    case 'embark':case 'disembark':return fields(['carrier','passengers'])&&shortId(cmd.carrier)&&ids(cmd.passengers)&&!cmd.passengers.includes(cmd.carrier);
+    case 'waypoints':return fields(['troop','points','loop'])&&shortId(cmd.troop)&&typeof cmd.loop==='boolean'&&Array.isArray(cmd.points)&&cmd.points.length>0&&cmd.points.length<=8&&cmd.points.every(p=>object(p)&&keys(p,['x','y','level'])&&cell(p));
+    case 'formation':{
+      const target=(cmd as TerrainCommand&{target?:unknown}).target;
+      return fields(['troops','x','y','level','pattern','heading','target'])&&cell(cmd)&&(target===undefined||shortId(target))&&
+        (cmd.pattern===undefined||patterns.includes(cmd.pattern))&&(cmd.heading===undefined||headings.includes(cmd.heading))&&ids(cmd.troops);
+    }
+    case 'fortify':return fields(['segments'])&&Array.isArray(cmd.segments)&&cmd.segments.length>0&&cmd.segments.length<=20&&
+      cmd.segments.every((p,i)=>object(p)&&keys(p,['type','x','y'])&&cell(p)&&shortId(p.type)&&(i===0||adjacent(p,cmd.segments[i-1])))&&
+      new Set(cmd.segments.map(p=>key(p))).size===cmd.segments.length;
   }
 }
