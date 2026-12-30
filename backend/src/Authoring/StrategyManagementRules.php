@@ -39,8 +39,10 @@ final class StrategyManagementRules
         }
         foreach ($sites as $site) {
             $b = $buildings[$site['type']];
-            for ($y = $site['y']; $y < $site['y'] + $b['height']; ++$y) {
-                for ($x = $site['x']; $x < $site['x'] + $b['width']; ++$x) {
+            $rotated = in_array($site['rotation'] ?? 0, [90,270], true);
+            $width = $rotated ? $b['height'] : $b['width']; $height = $rotated ? $b['width'] : $b['height'];
+            for ($y = $site['y']; $y < $site['y'] + $height; ++$y) {
+                for ($x = $site['x']; $x < $site['x'] + $width; ++$x) {
                     $fort=$forts[$site['type']]['kind']??null;
                     if ($fort==='bridge') $bridges["$x,$y"]=true;
                     elseif ($fort!=='ramp') $occupied["$x,$y"] = true;

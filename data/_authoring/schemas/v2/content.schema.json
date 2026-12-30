@@ -20755,6 +20755,92 @@
           "items": {
             "type": "object",
             "properties": {
+              "construction": {
+                "type": "object",
+                "properties": {
+                  "orientations": {
+                    "type": "array",
+                    "maxItems": 4,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "angle": {
+                          "enum": [
+                            0,
+                            90,
+                            180,
+                            270
+                          ]
+                        },
+                        "sprite_asset_id": {
+                          "type": "string",
+                          "pattern": "^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\\.(png|webp|jpe?g|avif)$"
+                        }
+                      },
+                      "required": [
+                        "angle"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "demolish_refund_percent": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "upgrades": {
+                    "type": "array",
+                    "maxItems": 8,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "to": {
+                          "type": "string",
+                          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                        },
+                        "costs": {
+                          "type": "array",
+                          "maxItems": 6,
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "resource_id": {
+                                "type": "string",
+                                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                              },
+                              "amount": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 100000
+                              }
+                            },
+                            "required": [
+                              "resource_id",
+                              "amount"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "duration_ticks": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1200
+                        }
+                      },
+                      "required": [
+                        "to",
+                        "costs",
+                        "duration_ticks"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "rally": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              },
               "id": {
                 "type": "string",
                 "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
@@ -21089,6 +21175,14 @@
           "items": {
             "type": "object",
             "properties": {
+              "rotation": {
+                "enum": [
+                  0,
+                  90,
+                  180,
+                  270
+                ]
+              },
               "id": {
                 "type": "string",
                 "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"

@@ -1,5 +1,6 @@
 import {fortFor} from './terrain';
 import {isOpponentLocalConfig, localBuildPriority, opponentLocalProposals, type OpponentLocalConfig} from './opponent-local';
+import {structureFootprint} from './structure-geometry';
 import type {Material} from '../../models/economy.types';
 import type {DataObject} from '../../models/dynamic-data.types';
 import {aggregate} from '../material.rules';
@@ -7,7 +8,7 @@ import {debit,type Balances} from './ledger';
 import {marketPrice,settleSupplier,supplierTradeReason} from './economy';
 import {canSee, factionUnlocked, factionTypeAllowed, hostile, researchForSide, advancedResearchAvailability} from './development';
 import type {Command,Decision,StrategyConfig,StrategyState,Structure,Troop} from './simulation';
-import {contains,footprintAt,type Cell} from './grid';
+import {contains,type Cell} from './grid';
 export interface OpponentTarget {type:string;count:number;priority:number}
 export interface OpponentConfig {
   initial:Material[]; reserve:Material[]; think_ticks:number; max_buildings:number;max_units:number;build_radius:number;
@@ -54,8 +55,8 @@ function cells(c:StrategyConfig,s:StrategyState):Cell[]{const bases=s.structures
   const a:Cell[]=[];for(let y=0;y<c.rows;y++)for(let x=0;x<c.columns;x++){const p={x,y};if(seen&&!seen.includes(y*c.columns+x))continue;if(!anchors.some(b=>distance(b,p)<=c.opponent!.build_radius))continue;a.push(p);}
   return a.sort((p,q)=>{const score=(p:Cell)=>Math.min(...anchors.map(b=>distance(b,p)))*3-(visible.length?Math.min(...visible.map(b=>distance(b,p)))*2:0);return score(p)-score(q)||p.y-q.y||p.x-q.x;});
 }
-function occupiedTarget(c:StrategyConfig,s:StrategyState,p:Cell,known:ReadonlySet<string>):boolean{return c.blocked.some(b=>distance(b,p)===0)||s.structures.some(b=>(b.side==='enemy'||known.has(b.id))&&contains(footprintAt(b,c.buildings.find(d=>d.id===b.type)!.width,c.buildings.find(d=>d.id===b.type)!.height),p))||s.troops.some(u=>(u.side==='enemy'||known.has(u.id))&&distance(u,p)===0);}
-function adjacentCandidates(c:StrategyConfig,s:StrategyState,target:Structure|Troop,u:Troop,known:ReadonlySet<string>):Cell[]{const r='ready' in target?footprintAt(target,c.buildings.find(b=>b.id===target.type)!.width,c.buildings.find(b=>b.id===target.type)!.height):{x:target.x,y:target.y,columns:1,rows:1};const candidates:Cell[]=[];for(let x=r.x;x<r.x+r.columns;x++)candidates.push({x,y:r.y-1},{x,y:r.y+r.rows});for(let y=r.y;y<r.y+r.rows;y++)candidates.push({x:r.x-1,y},{x:r.x+r.columns,y});return candidates.filter(p=>p.x>=0&&p.x<c.columns&&p.y>=0&&p.y<c.rows&&!occupiedTarget(c,s,p,known)).sort((a,b)=>distance(a,u)-distance(b,u)||a.y-b.y||a.x-b.x);}
+function occupiedTarget(c:StrategyConfig,s:StrategyState,p:Cell,known:ReadonlySet<string>):boolean{return c.blocked.some(b=>distance(b,p)===0)||s.structures.some(b=>(b.side==='enemy'||known.has(b.id))&&contains(structureFootprint(c,b),p))||s.troops.some(u=>(u.side==='enemy'||known.has(u.id))&&distance(u,p)===0);}
+function adjacentCandidates(c:StrategyConfig,s:StrategyState,target:Structure|Troop,u:Troop,known:ReadonlySet<string>):Cell[]{const r='ready' in target?structureFootprint(c,target):{x:target.x,y:target.y,columns:1,rows:1};const candidates:Cell[]=[];for(let x=r.x;x<r.x+r.columns;x++)candidates.push({x,y:r.y-1},{x,y:r.y+r.rows});for(let y=r.y;y<r.y+r.rows;y++)candidates.push({x:r.x-1,y},{x:r.x+r.columns,y});return candidates.filter(p=>p.x>=0&&p.x<c.columns&&p.y>=0&&p.y<c.rows&&!occupiedTarget(c,s,p,known)).sort((a,b)=>distance(a,u)-distance(b,u)||a.y-b.y||a.x-b.x);}
 /** Enemy trade uses the explicitly authored global-account economic profile,
  * and settles against the same finite suppliers as the player's local market. */
 export function opponentTrade(c:StrategyConfig,s:StrategyState,cmd:OpponentTradeCommand):Decision{

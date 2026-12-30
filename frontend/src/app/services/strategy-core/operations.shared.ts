@@ -1,7 +1,8 @@
+import {structureFootprint,type BuildingRotation} from './structure-geometry';
 import {effectiveTerrain,scenarioCellBlocked,fortFor} from './terrain';
 import type {Material} from '../../models/economy.types';
 import { aggregate } from '../material.rules';
-import { contains,footprintAt,pathBetween,type Cell } from './grid';
+import { contains,pathBetween,type Cell } from './grid';
 import {debit} from './ledger';
 import type {StrategyConfig,StrategyState,Structure} from './simulation';
 import type {OperationsConfig,OperationsState} from './operations.types';
@@ -19,16 +20,16 @@ export const opRows=<T>(v:unknown,max:number,guard:(v:T)=>boolean):v is T[]=>Arr
 export const opUnique=(rows:{id:string}[])=>new Set(rows.map(r=>r.id)).size===rows.length;
 export const opRefs=(v:unknown,ids:ReadonlySet<string>,max=64):v is string[]=>Array.isArray(v)&&v.length<=max&&new Set(v).size===v.length&&v.every(x=>typeof x==='string'&&ids.has(x));
 export function ownBuilding(s:StrategyState,id:string):Structure|undefined{return s.structures.find(b=>b.id===id&&b.side==='player'&&b.hp>0&&b.ready<=s.tick);}
-export function buildingBorders(c:StrategyConfig,b:Cell&{type:string}):Cell[]{
+export function buildingBorders(c:StrategyConfig,b:Cell&{type:string;rotation?:BuildingRotation}):Cell[]{
   const d=c.buildings.find(r=>r.id===b.type);if(!d)return [];
-  const area=footprintAt(b,d.width,d.height),result:Cell[]=[];
+  const area=structureFootprint(c,b),result:Cell[]=[];
   for(let x=area.x;x<area.x+area.columns;x++)result.push({x,y:area.y-1},{x,y:area.y+area.rows});
   for(let y=area.y;y<area.y+area.rows;y++)result.push({x:area.x-1,y},{x:area.x+area.columns,y});
   return result.filter(p=>p.x>=0&&p.x<c.columns&&p.y>=0&&p.y<c.rows);
 }
 export function civilGround(c:StrategyConfig,s:Pick<StrategyState,'tick'|'structures'|'terrainRuntime'>,p:Cell):boolean{
   if(p.x<0||p.x>=c.columns||p.y<0||p.y>=c.rows||c.blocked.some(b=>b.x===p.x&&b.y===p.y)||scenarioCellBlocked(s,p))return false;
-  const b=s.structures.find(b=>{const d=c.buildings.find(x=>x.id===b.type);return !!d&&b.hp>0&&contains(footprintAt(b,d.width,d.height),p);});
+  const b=s.structures.find(b=>{const d=c.buildings.find(x=>x.id===b.type);return !!d&&b.hp>0&&contains(structureFootprint(c,b),p);});
   const fort=b&&b.ready<=s.tick?fortFor(c,b.type):undefined;
   if(fort?.kind==='bridge')return true;
   return effectiveTerrain(c,s,p).surface==='land'&&(!b||fort?.kind==='ramp'||fort?.kind==='gate'&&!!b.open);

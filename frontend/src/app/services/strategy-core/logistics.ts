@@ -1,3 +1,4 @@
+import {structureFootprint} from './structure-geometry';
 import {opsUtilityReady} from './operations.utility';
 import { terrainCarrierPassable, terrainCarrierPath, scenarioCellBlocked } from './terrain';
 import {prepareRecipe, remainingCapacity} from './economic-primitives';
@@ -6,7 +7,7 @@ import type { Material } from '../../models/economy.types';
 import type { DataObject } from '../../models/dynamic-data.types';
 import { aggregate } from '../material.rules';
 import { debit, type Balances } from './ledger';
-import { contains, footprintAt, pathBetween, type Cell } from './grid';
+import { contains,  pathBetween, type Cell } from './grid';
 import type { StrategyConfig, StrategyState, Structure } from './simulation';
 
 export interface LocalStorage {resource_id:string;capacity:number}
@@ -44,7 +45,7 @@ const own=(s:StrategyState,key:string)=>s.structures.find(b=>b.id===key&&b.side=
 const storage=(c:StrategyConfig,b:Structure)=>c.buildings.find(d=>d.id===b.type)?.storage??[];
 const capacity=(c:StrategyConfig,b:Structure,key:string)=>storage(c,b).find(r=>r.resource_id===key)?.capacity??0;
 const recipe=(c:StrategyConfig,b:Structure)=>c.buildings.find(d=>d.id===b.type)?.recipe;
-const area=(c:StrategyConfig,b:Structure)=>{const d=c.buildings.find(d=>d.id===b.type)!;return footprintAt(b,d.width,d.height);};
+const area=structureFootprint;
 const emptyStock=():SiteStock=>({stock:{},remaining:0});
 const ready=(s:StrategyState,b:Structure|undefined):b is Structure=>!!b&&b.ready<=s.tick;
 

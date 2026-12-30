@@ -1,5 +1,6 @@
 import {validProjectileVisual,shotVisual,type ProjectileVisual} from './projectile-visuals';
 import { canSee, hostile, factionUnlocked, factionTypeAllowed } from './development';
+import {constructionInvestment,structureFootprint,structureDimensions} from './structure-geometry';
 import { isCombatConfig, allowedCombatTarget, terrainCanAttack, lineOfSight, combatReduction, combatHeightBonus, type TerrainCombat } from './terrain-combat';
 import type { Material } from '../../models/economy.types';
 import type { Cell } from './grid';
@@ -84,7 +85,7 @@ export function scenarioCellBlocked(s:Pick<StrategyState,'tick'>,p:Cell):boolean
   return scenario?.blocked?.some(b=>same(b,p)&&b.until>s.tick)??false;
 }
 const structureAt=(c:StrategyConfig,s:Pick<StrategyState,'structures'>,p:Cell)=>s.structures.find(b=>{
-  const d=c.buildings.find(d=>d.id===b.type);return b.hp>0&&d&&contains(footprintAt(b,d.width,d.height),p);
+  const d=c.buildings.find(d=>d.id===b.type);return b.hp>0&&d&&contains(structureFootprint(c,b),p);
 });
 const readyFort=(c:StrategyConfig,s:Pick<StrategyState,'structures'|'tick'>,p:Cell)=>{
   const b=structureAt(c,s,p);return b&&b.ready<=s.tick?fortFor(c,b.type):undefined;
@@ -273,7 +274,7 @@ export function nextWaypoint(u:Troop):void{
   u.waypointOrder={...order,next:index};u.targetX=p.x;u.targetY=p.y;u.targetLevel=level(p);
 }
 export function terrainDistance(c:StrategyConfig,u:Troop,target:Structure|Troop):number{
-  const source=troopWidth(c,u.type),b='ready' in target?c.buildings.find(d=>d.id===target.type):undefined;
+  const source=troopWidth(c,u.type),b='ready' in target?structureDimensions(c,target):undefined;
   const w=b?.width??troopWidth(c,target.type),h=b?.height??troopWidth(c,target.type);
   return Math.max(0,target.x-u.x-source+1,u.x-(target.x+w-1))+
     Math.max(0,target.y-u.y-source+1,u.y-(target.y+h-1))+
@@ -287,7 +288,7 @@ export function terrainApproachTargets(c:StrategyConfig,s:StrategyState,u:Troop,
   const candidates:NavCell[]=[];
   for(const target of targets){
     if(!allowedCombatTarget(c,u,target))continue;
-    const definition='ready' in target?c.buildings.find(b=>b.id===target.type):undefined;
+    const definition='ready' in target?structureDimensions(c,target):undefined;
     const w=definition?.width??troopWidth(c,target.type),h=definition?.height??troopWidth(c,target.type),width=troopWidth(c,u.type);
     for(let y=Math.max(0,target.y-range-width+1);y<Math.min(c.rows,target.y+h+range);y++)for(let x=Math.max(0,target.x-range-width+1);x<Math.min(c.columns,target.x+w+range);x++){
       const d=Math.max(0,target.x-x-width+1,x-(target.x+w-1))+Math.max(0,target.y-y-width+1,y-(target.y+h-1));
@@ -522,7 +523,7 @@ export function terrainCommand(c:StrategyConfig,s:StrategyState,cmd:TerrainComma
     costs.push(...d.costs);
     const id='spawn-'+(s.nextId+structures.length);
     if([...s.structures,...s.troops].some(e=>e.id===id))return deny('limit');
-    structures.push({id,type:d.id,side:actor,x:p.x,y:p.y,hp:d.health,ready:s.tick+d.build_ticks,nextProduction:s.tick+d.build_ticks+(d.interval_ticks??0),training:null,trainReady:0,...initialTerrainStructure(c,d.id)});
+    structures.push({id,type:d.id,side:actor,x:p.x,y:p.y,hp:d.health,ready:s.tick+d.build_ticks,nextProduction:s.tick+d.build_ticks+(d.interval_ticks??0),training:null,trainReady:0,...constructionInvestment(d,d.costs),...initialTerrainStructure(c,d.id)});
   }
   const paid=debit(s.resources,costs,k=>c.resources.some(r=>r.id===k));if(!paid.ok)return deny(paid.error);
   return {ok:true,state:{...s,structures:[...s.structures,...structures],resources:paid.resources,nextId:s.nextId+structures.length}};

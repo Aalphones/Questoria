@@ -27,7 +27,7 @@
   <div class="strategy-body" [class.operations-workspace]="operationsWorkspace()" [class.shell-drawer-open]="shellDrawerOpen()">
     <div class="map-area">
       <div #viewport class="map-viewport" [attr.inert]="paused()||stage.isOpen()?'':null"><div #board class="map-board" [style.transform]="'translate('+camera().x+'px,'+camera().y+'px) scale('+camera().zoom+')'" [style.aspect-ratio]="config().columns+'/'+config().rows">
-        @for(p of tiles();track p.x+':'+p.y){<button class="tile" [class.blocked]="blocked(p)&&knownPoint(p)" [class.fog-unknown]="!knownPoint(p)" [class.fog-explored]="knownPoint(p)&&!visiblePoint(p)" [class.terrain-water]="config().terrain&&knownPoint(p)&&mapTile(p).surface==='water'" [class.terrain-rock]="config().terrain&&knownPoint(p)&&mapTile(p).surface==='rock'" [class.terrain-owned]="knownPoint(p)&&mapTile(p).owner==='player'" [class.terrain-enemy]="knownPoint(p)&&mapTile(p).owner==='enemy'" [class.terrain-action-target]="visiblePoint(p)&&terrainActionPossible(p)" [class.line-preview]="wallAt(p)" [class.line-invalid]="wallAt(p)&&!!lineIssue()" [class.route-preview]="routeAt(p)" [style.background-image]="knownPoint(p)&&tileSprite(p)?'url('+tileSprite(p)+')':null" [class.building-mode]="!!buildKind()" [style.grid-column]="p.x+1" [style.grid-row]="p.y+1" (click)="pointerTile($event,p)" [attr.aria-label]="'Feld '+(p.x+1)+', '+(p.y+1)"></button>}
+        @for(p of tiles();track p.x+':'+p.y){<button class="tile" [class.blocked]="blocked(p)&&knownPoint(p)" [class.fog-unknown]="!knownPoint(p)" [class.fog-explored]="knownPoint(p)&&!visiblePoint(p)" [class.terrain-water]="config().terrain&&knownPoint(p)&&mapTile(p).surface==='water'" [class.terrain-rock]="config().terrain&&knownPoint(p)&&mapTile(p).surface==='rock'" [class.terrain-owned]="knownPoint(p)&&mapTile(p).owner==='player'" [class.terrain-enemy]="knownPoint(p)&&mapTile(p).owner==='enemy'" [class.terrain-action-target]="visiblePoint(p)&&terrainActionPossible(p)" [class.line-preview]="wallAt(p)" [class.line-invalid]="wallAt(p)&&!!lineIssue()" [class.route-preview]="routeAt(p)" [class.rally-point]="selectedBuilding()?.rally?.x===p.x&&selectedBuilding()?.rally?.y===p.y" [style.background-image]="knownPoint(p)&&tileSprite(p)?'url('+tileSprite(p)+')':null" [class.building-mode]="!!buildKind()" [style.grid-column]="p.x+1" [style.grid-row]="p.y+1" (click)="pointerTile($event,p)" [attr.aria-label]="'Feld '+(p.x+1)+', '+(p.y+1)"></button>}
         @if(state();as s){
           @for(b of visibleStructures();track b.id){
             <button class="entity building" [class.enemy]="b.side==='enemy'" [class.selected]="selected()===b.id" [class.constructing]="b.ready>s.tick" [class.gate-open]="fortification(b.type)?.kind==='gate'&&b.open" [class.gate-closed]="fortification(b.type)?.kind==='gate'&&!b.open" [class.hit]="hits().has(b.id)" [class.ability-target]="abilityTarget(b)" [class.ship-target]="shipping() && b.side==='player' && b.id!==shipping()?.source && storageFor(b).length>0"
@@ -175,6 +175,17 @@
         }
       }@else if(selectedBuilding();as b){
         <div class="dock-title"><strong>{{name(b.type)}}</strong><button (click)="selected.set(null);clearShipment();closeShellDrawer()" aria-label="Auswahl aufheben">×</button></div>
+        @if(b.side==='player'&&construction(b);as rules){
+        <button class="construction-toggle" type="button" [attr.aria-expanded]="constructionOpen()" (click)="constructionOpen.update(v=>!v)" aria-label="Gebäudeaktionen">⋯</button>
+        @if(constructionOpen()){
+          <div class="construction-actions">
+            @if(rotationChoices(b.type).length>1){<button [disabled]="paused()||writing()" (click)="changeBuilding(b,'building_rotate')">↻ {{nextRotation(b)}}°</button>}
+            @for(u of rules.upgrades??[];track u.to){<button [disabled]="paused()||writing()" (click)="changeBuilding(b,'building_upgrade',u.to)">↑ {{name(u.to)}} <small>@for(m of u.costs;track $index){ {{m.amount}} {{resourceLabel(m.resource_id)}} }· {{secondsFor(u.duration_ticks)}}s</small></button>}
+            @if(rules.rally){<button [class.active]="rallyPicking()===b.id" (click)="changeBuilding(b,'building_rally')">⚑ Sammelpunkt</button>@if(b.rally){<button (click)="changeBuilding(b,'building_rally','clear')">× Sammelpunkt</button>}}
+            @if(rules.demolish_refund_percent!==undefined){<button [disabled]="paused()||writing()" class="demolish" (click)="changeBuilding(b,'building_demolish')">{{demolishConfirm()===b.id?'✓ Abriss bestätigen':'⊗ Abreißen'}} <small>@for(m of refund(b);track m.resource_id){ +{{m.amount}} {{resourceLabel(m.resource_id)}} }</small></button>}
+          </div>}
+        }
+
         @if(jobsFor(b);as job){<div class="workforce-card"><button [disabled]="paused()||workersAt(b)===0" (click)="changeWorkers(b,-1)" aria-label="Arbeitskraft abziehen">−</button><span><b>⚒ {{workersAt(b)}}/{{job.slots}}</b><small>{{workersAt(b) < job.minimum ?'Personal fehlt':'✓ Bereitschaft'}}</small></span><button [disabled]="paused()||freeWorkers()===0||workersAt(b)>=job.slots" (click)="changeWorkers(b,1)" aria-label="Arbeitskraft zuweisen">＋</button></div>}
         @if(!maintaining(b)){<small class="economy-warn">◈ Unterhalt fehlt</small>}
         @if(household(b);as home){<div class="household-status"><strong>♟ {{home.residents}}/{{homeCapacity(b)}} @if(homeTier(b)){<small>{{homeTier(b)}}</small>}</strong><span>☺ <progress [value]="home.happiness" max="100" aria-label="Zufriedenheit"></progress></span><small>◷ {{secondsFor(home.nextCycle-(state()?.tick??0))}}s</small><div class="need-row">@if(!hasServices(b)){<span class="missing">✚ Dienst fehlt</span>}@for(n of homeNeeds(b);track n.resource_id){<span [class.missing]="stockAmount(b,n.resource_id)<totalNeed(b,n.amount)">{{stockAmount(b,n.resource_id)}}/{{totalNeed(b,n.amount)}} {{resourceLabel(n.resource_id)}}</span>}</div></div>}
@@ -220,6 +231,7 @@
         }}}@else{<div class="move-hint">◆ {{relationName()}}</div>}
       }@else{
         <div class="dock-title"><strong>🔨 Bauen</strong>@if(buildKind()){<button (click)="buildKind.set(null);cancelLine();closeShellDrawer()" aria-label="Bauauswahl aufheben">×</button>}@else{<button class="shell-drawer-dismiss" (click)="closeShellDrawer()" aria-label="Baumenü schließen">×</button>}</div>
+        @if(buildKind()&&rotationChoices(buildKind()).length>1){<button type="button" class="construction-toggle" (click)="cycleBuildRotation()" aria-label="Gebäude drehen">↻ {{buildRotation()}}°</button>}
         @if(buildKind()&&fortification(buildKind()!)?.kind==='wall'){
           <div class="line-controls">
             <span>{{wallEnd()?lineCells().length+' Felder · '+lineCost():wallStart()?'Ende wählen':'Startfeld wählen'}}</span>

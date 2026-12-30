@@ -1,3 +1,4 @@
+import {structureFootprint} from './structure-geometry';
 import type { Cell } from './grid';
 import { contains, footprintAt } from './grid';
 import { effectiveTerrain, profileFor, fortFor, troopWidth, isEmbarked, type Movement } from './terrain';
@@ -35,7 +36,7 @@ export function allowedCombatTarget(c:StrategyConfig,u:Troop,target:Troop|Struct
 }
 function footprint(c:StrategyConfig,e:Troop|Structure){
   const b='ready' in e?c.buildings.find(b=>b.id===e.type):undefined;
-  return footprintAt(e,b?.width??troopWidth(c,e.type),b?.height??troopWidth(c,e.type));
+  return b?structureFootprint(c,e):footprintAt(e,troopWidth(c,e.type),troopWidth(c,e.type));
 }
 function eye(c:StrategyConfig,s:StrategyState,e:Troop|Structure):number{
   const h=effectiveTerrain(c,s,e).height;

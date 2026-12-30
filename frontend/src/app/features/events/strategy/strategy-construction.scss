@@ -1,0 +1,9 @@
+.construction-toggle,.construction-actions button{min-height:44px;border-radius:12px;padding:.35rem .7rem;font:inherit;color:inherit;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.23)}
+.construction-toggle{align-self:flex-end}
+.construction-actions{display:flex;flex-wrap:wrap;gap:.3rem;max-width:100%;padding:.3rem 0}
+.construction-actions button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.1rem;cursor:pointer}
+.construction-actions button:disabled{opacity:.45}
+.construction-actions .active{outline:2px solid #ffc96a}
+.construction-actions .demolish{border-color:#ed9d77}
+.construction-actions small{font-size:.72em;opacity:.85}
+.tile.rally-point::after{content:"⚑";position:absolute;inset:0;display:grid;place-items:center;color:#fff4bb;text-shadow:0 2px 3px #000;pointer-events:none}

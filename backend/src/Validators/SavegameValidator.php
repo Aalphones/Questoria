@@ -484,9 +484,21 @@ final class SavegameValidator
                     $fail();
                 }
                 self::strategyTerrainCommand($entry, $id, $int, $fail);
+            } elseif (in_array($kind, ['building_rotate', 'building_demolish', 'building_upgrade', 'building_rally'], true)) {
+                $fields = match ($kind) {
+                    'building_rotate' => ['rotation'],
+                    'building_upgrade' => ['to'],
+                    'building_rally' => ['point'],
+                    default => [],
+                };
+                if (!$id($entry['structure'] ?? null) || array_diff(array_keys($entry), ['kind', 'seq', 'tick', 'structure', ...$fields]) !== []
+                    || ($kind === 'building_rotate' && !in_array($entry['rotation'] ?? null, [0,90,180,270], true))
+                    || ($kind === 'building_upgrade' && !$id($entry['to'] ?? null))
+                    || ($kind === 'building_rally' && (!array_key_exists('point', $entry) || ($entry['point'] !== null && !self::strategyPoints([$entry['point']], 1, $int))))) { $fail(); }
             } elseif ($kind === 'build' || $kind === 'move') {
                 if (!$id($entry[$kind === 'build' ? 'type' : 'troop'] ?? null)
                     || !$int($entry['x'] ?? null, 0, 19) || !$int($entry['y'] ?? null, 0, 19)
+                    || ($kind === 'build' && array_key_exists('rotation', $entry) && !in_array($entry['rotation'], [0,90,180,270], true))
                     || ($kind === 'move' && ((array_key_exists('level', $entry) && !$int($entry['level'], 0, 1))
                         || array_diff(array_keys($entry), ['kind', 'seq', 'tick', 'troop', 'x', 'y', 'level', 'side']) !== []))) {
                     $fail();
@@ -507,6 +519,17 @@ final class SavegameValidator
         }
         $troops = [];
         foreach ($value['structures'] as $b) {
+            if (array_key_exists('rotation', $b) && !in_array($b['rotation'], [0,90,180,270], true)
+                || array_key_exists('rally', $b) && !self::strategyPoints([$b['rally']], 1, $int)) { $fail(); }
+            if (array_key_exists('invested', $b)) {
+                if (!is_array($b['invested']) || !array_is_list($b['invested']) || count($b['invested']) > 6) { $fail(); }
+                $seen = [];
+                foreach ($b['invested'] as $m) {
+                    if (!is_array($m) || array_diff(array_keys($m), ['resource_id','amount']) !== [] || !$id($m['resource_id'] ?? null)
+                        || !$int($m['amount'] ?? null, 1, 1200000) || isset($seen[$m['resource_id']])) { $fail(); }
+                    $seen[$m['resource_id']] = true;
+                }
+            }
             if ((array_key_exists('open', $b) && !is_bool($b['open'])) || (array_key_exists('fortReady', $b) && !$int($b['fortReady'], 0, 7200))) {
                 $fail();
             }

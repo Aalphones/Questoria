@@ -2,6 +2,8 @@ import {shellDisclosure} from './strategy-shell-state';
 import {ProjectilePresentation,collectProjectileBatch,type ProjectileBatch} from './projectile-presentation';
 import type {AbilityAreaVisual} from '../../../services/strategy-core/projectile-visuals';
 import {GameSound} from '../../../services/game-sound.service';
+import {orientedSprite,rotationOptions,structureDimensions,type BuildingRotation} from '../../../services/strategy-core/structure-geometry';
+import {refundMaterials,constructionRules,type ConstructionCommand} from '../../../services/strategy-core/construction';
 import {campaignFor,type StrategyCampaign} from '../../../services/strategy-core/campaign';
 import {managementAdapter} from '../../../services/strategy-core/management-adapter';
 import {ManagementPanel} from './management/management-panel';
@@ -40,7 +42,7 @@ import { StagePause } from '../../episode/stage-pause';
 @Component({
   selector: 'qst-strategy',imports:[OperationsPanel,ManagementPanel,ManagementMap],
   templateUrl: './strategy.html',
-  styleUrls: ['./strategy.scss','./strategy-board.scss','./strategy-mobile.scss','./strategy-research.scss','./strategy-logistics.scss','./strategy-civic.scss','./strategy-economy.scss','./strategy-development.scss','./strategy-terrain.scss','./strategy-controls.scss','./strategy-projectile.scss'],
+  styleUrls: ['./strategy.scss','./strategy-board.scss','./strategy-mobile.scss','./strategy-research.scss','./strategy-logistics.scss','./strategy-civic.scss','./strategy-economy.scss','./strategy-development.scss','./strategy-terrain.scss','./strategy-controls.scss','./strategy-projectile.scss','./strategy-construction.scss'],
   host: { class: 'episode-stage-fill' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -69,6 +71,10 @@ export class Strategy {
   protected readonly writing = signal(false);
   protected readonly fault = signal('');
   protected readonly notice = signal('');
+  protected readonly buildRotation=signal<BuildingRotation>(0);
+  protected readonly constructionOpen=signal(false);
+  protected readonly rallyPicking=signal<string|null>(null);
+  protected readonly demolishConfirm=signal<string|null>(null);
   protected readonly buildKind = signal<string | null>(null);
   protected readonly upperLayer=signal(false);
   protected readonly wallStart=signal<Cell|null>(null);
@@ -287,6 +293,7 @@ export class Strategy {
     return d?.sprite_asset_id?this.content.assetUrl(this.context(),d.sprite_asset_id):null;
   }
   protected entitySprite(e:Structure|Troop):string|null{
+    if('ready' in e&&e.rotation!==undefined){const oriented=orientedSprite(this.config().buildings.find(b=>b.id===e.type),e.rotation);if(oriented)return this.content.assetUrl(this.context(),oriented);}
     const s=this.state(),asset=s&&modernSprite(this.config(),s,e.side,'ready' in e?'building':'unit',e.type);
     return asset?this.content.assetUrl(this.context(),asset):this.sprite(e.type);
   }
@@ -294,8 +301,8 @@ export class Strategy {
   protected knownPoint(p:Cell):boolean{const s=this.state();return !!s&&explored(this.config(),s,'player',p);}
   protected entityVisible(e:Structure|Troop):boolean{const s=this.state();return !!s&&canSee(this.config(),s,'player',e);}
   protected relationLabel(r:Relation):string{return ({hostile:'Feindlich',neutral:'Neutral',allied:'Verbündet'})[r];}
-  protected width(b:Structure):number{return this.config().buildings.find(d=>d.id===b.type)!.width;}
-  protected height(b:Structure):number{return this.config().buildings.find(d=>d.id===b.type)!.height;}
+  protected width(b:Structure):number{return structureDimensions(this.config(),b).width;}
+  protected height(b:Structure):number{return structureDimensions(this.config(),b).height;}
   protected hp(e:Structure|Troop):number{
     const max=('ready' in e?this.config().buildings:this.config().units).find(d=>d.id===e.type)?.health??1;
     return Math.max(0,e.hp/max*100);
@@ -308,7 +315,7 @@ export class Strategy {
       ' · Höhe '+t.height+(t.biome?' · '+t.biome:'')+(t.tunnel?' · Tunnel':'')+(t.buildable===false?' · kein Baugrund':'')+(t.owner&&t.owner!=='neutral'?' · '+(t.owner==='player'?'Eigenes Gebiet':'Gegnerisches Gebiet'):'')+(t.cover?' · Deckung '+t.cover:'')+(t.blocks_sight?' · Sichtblockade':''):base;
   }
   protected clearSelection():void{this.selected.set(null);this.group.set([]);this.grouping.set(false);this.brushMode.set(false);this.brushPreview.set([]);this.clearTools();}
-  protected clearTools():void{this.editingRoute.set(false);this.plannedRoute.set([]);this.boarding.set(false);this.terrainAction.set(null);}
+  protected clearTools():void{this.constructionOpen.set(false);this.rallyPicking.set(null);this.demolishConfirm.set(null);this.editingRoute.set(false);this.plannedRoute.set([]);this.boarding.set(false);this.terrainAction.set(null);}
   protected operationsFor(u:Troop){return this.config().terrain?.operations?.filter(o=>o.units.includes(u.type))??[];}
   protected chooseTerrainAction(id:string):void{
     const previous=this.terrainAction();this.clearTools();this.grouping.set(false);this.group.set([]);
@@ -372,6 +379,18 @@ export class Strategy {
   private restoreGroups(s:StrategyState):void{
     const valid=this.eligible(s);this.controlGroups.set(cleanControlGroups(s.view?.groups??{},valid));
     const ids=extendSelection([],s.view?.selection?.filter(id=>valid.has(id))??[],false);this.group.set(ids);this.grouping.set(ids.length>0);if(ids.length)this.selected.set(ids[0]);
+  }
+  protected rotationChoices(type:string|null){return rotationOptions(this.config().buildings.find(b=>b.id===type));}
+  protected cycleBuildRotation():void{const angles=this.rotationChoices(this.buildKind());this.buildRotation.set(angles[(angles.indexOf(this.buildRotation())+1)%angles.length]);}
+  protected construction(b:Structure){return constructionRules(this.config(),b);}
+  protected nextRotation(b:Structure):BuildingRotation{const angles=this.rotationChoices(b.type);return angles[(angles.indexOf(b.rotation??0)+1)%angles.length];}
+  protected refund(b:Structure){const s=this.state();return s?refundMaterials(this.config(),s,b):[];}
+  protected changeBuilding(b:Structure,kind:ConstructionCommand['kind'],target?:string):void{
+    const s=this.state();if(!s||this.writing()||this.paused())return;
+    if(kind==='building_rotate')this.apply({kind,seq:s.sequence+1,structure:b.id,rotation:this.nextRotation(b)});
+    if(kind==='building_upgrade'&&target)this.apply({kind,seq:s.sequence+1,structure:b.id,to:target});
+    if(kind==='building_demolish'){if(this.demolishConfirm()!==b.id){this.demolishConfirm.set(b.id);return;}this.apply({kind,seq:s.sequence+1,structure:b.id});this.demolishConfirm.set(null);}
+    if(kind==='building_rally'){if(target==='clear')this.apply({kind,seq:s.sequence+1,structure:b.id,point:null});else {this.rallyPicking.set(b.id);this.notice.set('Sammelpunkt wählen');}}
   }
   private selection(ids:readonly string[],group=true):void{
     this.clearTools();this.cancelLine();this.selectedEncounter.set(null);this.researchOpen.set(false);this.routesOpen.set(false);this.diplomacyOpen.set(false);this.selectedAbility.set(null);this.shipping.set(null);this.buildKind.set(null);
@@ -441,19 +460,20 @@ export class Strategy {
     if(ids.length===1){const u=s.troops.find(x=>x.id===ids[0])!;const target=enemy?approachTarget(this.config(),s,u,enemy):{...p,...(this.config().terrain?{level:this.upperLayer()?1 as const:0 as const}:{})};if(!target){this.notice.set('Kein freier Weg zum Gegner.');return;}this.apply({kind:'move',seq:s.sequence+1,troop:u.id,...target});return;}
     this.apply({kind:'formation',seq:s.sequence+1,troops:ids,...p,...(this.config().terrain?{level:this.upperLayer()?1 as const:0 as const}:{}),pattern:this.formationPattern(),heading:this.formationHeading(),...(enemy?{target:enemy.id}:{})});
   }
-  protected build(type:string):void{this.brushMode.set(false);this.clearTools();this.cancelLine();this.grouping.set(false);this.group.set([]);this.shipping.set(null);this.routesOpen.set(false);this.diplomacyOpen.set(false);this.selectedAbility.set(null);if(this.locked(type,'building')){this.showResearchFor(type,'building');return;}this.buildKind.set(this.buildKind()===type?null:type);this.selected.set(null);this.notice.set('Freies Feld antippen');}
+  protected build(type:string):void{this.buildRotation.set(0);this.brushMode.set(false);this.clearTools();this.cancelLine();this.grouping.set(false);this.group.set([]);this.shipping.set(null);this.routesOpen.set(false);this.diplomacyOpen.set(false);this.selectedAbility.set(null);if(this.locked(type,'building')){this.showResearchFor(type,'building');return;}this.buildKind.set(this.buildKind()===type?null:type);this.selected.set(null);this.notice.set('Freies Feld antippen');}
   protected select(id:string):void{this.brushMode.set(false);this.selectedEncounter.set(null);this.clearTools();this.cancelLine();this.grouping.set(false);this.group.set([]);this.researchOpen.set(false);this.routesOpen.set(false);this.diplomacyOpen.set(false);this.selectedAbility.set(null);this.selected.set(id);this.buildKind.set(null);this.notice.set('');}
   protected tap(p:Cell):void{
     const s=this.state();if(!s||s.phase!=='active'||this.paused()||this.stage.isOpen())return;
     if(this.writing()){this.queueInput(()=>this.tap(p));return;}
     if(this.tryAreaAbility(s,p))return;
+    if(this.rallyPicking()){this.apply({kind:'building_rally',seq:s.sequence+1,structure:this.rallyPicking()!,point:{x:p.x,y:p.y,...(this.config().terrain?{level:0 as const}:{})}});return;}
     if(this.buildKind()){
       if(this.fortification(this.buildKind()!)?.kind==='wall'){
         if(!this.wallStart()||this.wallEnd()){this.wallStart.set(p);this.wallEnd.set(null);this.notice.set('Ende der Mauerlinie wählen.');}
         else{this.wallEnd.set(p);this.notice.set('Linie prüfen und bestätigen.');}
         return;
       }
-      this.apply({kind:'build',seq:s.sequence+1,type:this.buildKind()!,...p});return;
+      this.apply({kind:'build',seq:s.sequence+1,type:this.buildKind()!,...p,...(this.buildRotation()!==0?{rotation:this.buildRotation()}:{})});return;
     }
     if(this.terrainAction()){
       const actor=this.entity();if(actor&&'targetX' in actor)this.apply({kind:'terrain_action',seq:s.sequence+1,troop:actor.id,operation:this.terrainAction()!,...p});
@@ -643,7 +663,7 @@ export class Strategy {
     const s=this.state(),hit=s&&[...s.structures,...s.troops].find(e=>e.id===id);
     if(!s||!hit||!this.entityVisible(hit)||this.paused()||this.stage.isOpen())return;
     if(this.writing()){this.queueInput(()=>this.chooseEntity(id));return;}
-    if(this.buildKind()||this.grouping()||this.boarding()||this.editingRoute()||this.terrainAction()||(this.upperLayer()&&this.entity()&&'targetX' in this.entity()!)){this.tap(hit);return;}
+    if(this.rallyPicking()||this.buildKind()||this.grouping()||this.boarding()||this.editingRoute()||this.terrainAction()||(this.upperLayer()&&this.entity()&&'targetX' in this.entity()!)){this.tap(hit);return;}
     this.targetEntity(s,hit);
   }
   private queueInput(run:()=>void):void{
@@ -740,9 +760,9 @@ export class Strategy {
   private apply(cmd:Command):void{
     const s=this.state();if(!s||this.writing()||this.paused()||this.stage.isOpen()||this.fault())return;
     const result=command(this.config(),s,cmd);
-    if(!result.ok){this.notice.set(({turn_budget:'Keine Aktionen übrig. Runde beenden.',terrain:'Hier ist kein Baugrund.',occupied:'Feld belegt.',insufficient:'Vorrat fehlt.',route:'Kein freier Weg.',unavailable:'Gebäude noch nicht bereit.',limit:'Einheitenlimit erreicht.',workforce:'Keine freien Arbeitskräfte.',research_locked:'Forschung fehlt.',facility:'Forschungsgebäude fehlt.',queue:'Warteschlange voll.',already:'Schon eingereiht.',excluded:'Forschungszweig ausgeschlossen.',era:'Epoche fehlt.',cooldown:'Noch nicht bereit.',range:'Ziel außer Reichweite.',target:'Falsches Ziel.'} as Record<string,string>)[result.reason]??'Befehl nicht möglich.');return;}
+    if(!result.ok){this.notice.set(({turn_budget:'Keine Aktionen übrig. Runde beenden.',terrain:'Hier ist kein Baugrund.',rotation:'Drehung nicht verfügbar.',protected:'Dieser Standort ist fest eingeplant.',active_reservation:'Auftrag zuerst abschließen.',stock_reserved:'Lager oder Lieferung noch belegt.',people_present:'Personen oder Fahrzeuge befinden sich hier.',occupied:'Feld belegt.',insufficient:'Vorrat fehlt.',route:'Kein freier Weg.',unavailable:'Gebäude noch nicht bereit.',limit:'Einheitenlimit erreicht.',workforce:'Keine freien Arbeitskräfte.',research_locked:'Forschung fehlt.',facility:'Forschungsgebäude fehlt.',queue:'Warteschlange voll.',already:'Schon eingereiht.',excluded:'Forschungszweig ausgeschlossen.',era:'Epoche fehlt.',cooldown:'Noch nicht bereit.',range:'Ziel außer Reichweite.',target:'Falsches Ziel.'} as Record<string,string>)[result.reason]??'Befehl nicht möglich.');return;}
     pulseHaptic(12,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);
-    this.notice.set('');if(cmd.kind==='route'){this.shipping.set(null);this.routesOpen.set(true);}if(cmd.kind==='move'||cmd.kind==='build')this.markOrder(cmd);if(cmd.kind==='build'||cmd.kind==='fortify'){this.buildKind.set(null);this.cancelLine();}if(cmd.kind==='formation'){this.brushMode.set(false);this.markOrder(cmd);}if(cmd.kind==='waypoints'){this.editingRoute.set(false);this.plannedRoute.set([]);}if(cmd.kind==='embark')this.notice.set('An Bord.');if(cmd.kind==='terrain_action'){this.markOrder(cmd);this.terrainAction.set(null);}
+    this.notice.set('');if(cmd.kind==='building_rally')this.rallyPicking.set(null);if(cmd.kind==='building_demolish'){this.selected.set(null);this.clearTools();}if(cmd.kind==='route'){this.shipping.set(null);this.routesOpen.set(true);}if(cmd.kind==='move'||cmd.kind==='build')this.markOrder(cmd);if(cmd.kind==='build'||cmd.kind==='fortify'){this.buildKind.set(null);this.cancelLine();}if(cmd.kind==='formation'){this.brushMode.set(false);this.markOrder(cmd);}if(cmd.kind==='waypoints'){this.editingRoute.set(false);this.plannedRoute.set([]);}if(cmd.kind==='embark')this.notice.set('An Bord.');if(cmd.kind==='terrain_action'){this.markOrder(cmd);this.terrainAction.set(null);}
     void this.save(result.state);
   }
   private async save(next:StrategyState,forceNotify=false,projectileBatch?:ProjectileBatch):Promise<void>{

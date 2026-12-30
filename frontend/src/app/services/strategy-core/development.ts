@@ -1,11 +1,12 @@
 import {validAbilityAreaVisual,type AbilityAreaVisual} from './projectile-visuals';
+import {structureFootprint,rotationAllowed} from './structure-geometry';
 import {canWork} from './economy';
 import {campaignSeed,validCampaignConfig,type CampaignConfig,type StrategyCampaign} from './campaign';
 import type {Material} from '../../models/economy.types';
 import type {DataObject} from '../../models/dynamic-data.types';
 import type {Command,Decision,ResearchJob,ResearchState,StrategyConfig,StrategyResearch,StrategyState,Structure,Troop} from './simulation';
 import {debit,type Balances} from './ledger';
-import {contains,footprintAt} from './grid';
+import {contains} from './grid';
 
 export type StrategySide='player'|'enemy';
 export type Relation='hostile'|'neutral'|'allied';
@@ -201,9 +202,10 @@ function transform(c:StrategyConfig,s:StrategyState,e:Structure|Troop,m:Moderniz
    // Active production/storage/queued training must retain its definition until emptied.
    const before=old as typeof c.buildings[number];
    if(e.ready>s.tick||e.training&&!b.trains?.includes(e.training)||JSON.stringify(before.storage??[])!==JSON.stringify(b.storage??[])||JSON.stringify(before.recipe??null)!==JSON.stringify(b.recipe??null))return null;
-   const area=footprintAt(e,b.width,b.height);
+   if(!rotationAllowed(b,e.rotation))return null;
+   const area=structureFootprint(c,{...e,type:b.id});
    for(let y=area.y;y<area.y+area.rows;y++)for(let x=area.x;x<area.x+area.columns;x++){
-     const p={x,y};if(x<0||y<0||x>=c.columns||y>=c.rows||c.blocked.some(q=>dist(p,q)===0)||s.troops.some(q=>dist(p,q)===0)||s.structures.some(q=>q.id!==e.id&&contains(footprintAt(q,c.buildings.find(d=>d.id===q.type)!.width,c.buildings.find(d=>d.id===q.type)!.height),p)))return null;
+     const p={x,y};if(x<0||y<0||x>=c.columns||y>=c.rows||c.blocked.some(q=>dist(p,q)===0)||s.troops.some(q=>dist(p,q)===0)||s.structures.some(q=>q.id!==e.id&&contains(structureFootprint(c,q),p)))return null;
    }
    return {...s,structures:s.structures.map(x=>x.id===e.id?{...e,type:b.id,hp,nextProduction:s.tick+(b.interval_ticks??0)}:x)};
  }
