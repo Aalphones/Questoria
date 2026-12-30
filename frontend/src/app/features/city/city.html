@@ -6,28 +6,28 @@
       [ground]="ground"
       [things]="scene.things()"
       [tool]="tool()"
-      [ghost]="hand.ghost()"
+      [ghost]="paintMode()?null:hand.ghost()"
       [movingId]="movingId()"
       [selectedId]="selectedId()"
       [marks]="marks()"
       [cursor]="cursor()"
       [swept]="swept()"
       [isBuilding]="isBuilding()"
-      [isBusy]="feedback.isSaving()"
+      [isBusy]="feedback.isSaving()||paintBusy()"
       [openings]="openings()"
       [attr.inert]="isBrowsingIdeas() ? '' : null"
       [confirmLabel]="confirmLabel()"
       [cancelLabel]="rebuild.mode() === 'demolish' ? 'Behalten' : 'Abbrechen'"
       [secondLabel]="secondLabel()"
-      [toolbarId]="toolbarId()"
+      [toolbarId]="paintMode()?null:toolbarId()"
       [isPlan]="isPlan()"
       [isInfluence]="isInfluence()"
       (secondChosen)="storeHeld()"
       (pressed)="press($event)"
       (ghostMoved)="hand.moveGhost($event)"
-      (strokeMoved)="road.extend($event)"
-      (strokeEnded)="road.finish()"
-      (strokeAborted)="road.drop()"
+      (strokeMoved)="extendStroke($event)"
+      (strokeEnded)="finishStroke()"
+      (strokeAborted)="abortStroke()"
       (bubbleSwept)="sweep($event)"
       (sweepEnded)="collectSwept()"
       (confirmed)="confirm()"
@@ -61,7 +61,8 @@
               @if(tool()==='look' && rebuild.mode()==='look'){
                 <button type="button" class="view-control" aria-label="Viertel und Gebäude finden" aria-haspopup="dialog" (click)="openList()"><qst-icon name="search" /><span>Finden</span></button>
                 <button type="button" class="view-control" (click)="startMode('rebuild')"><qst-icon name="move" /><span>Umbauen</span></button>
-                <button type="button" class="view-control" (click)="startMode('demolish')"><qst-icon name="erase" /><span>Abreißen</span></button>
+                <button type="button" class="view-control" (click)="startPaint('remove')"><qst-icon name="erase" /><span>Abreißen</span></button>
+                <button type="button" class="view-control" (click)="startPaint('store')"><qst-icon name="box" /><span>Einlagern</span></button>
               }
               <button type="button" class="view-control zoom-control" aria-label="Ansicht verkleinern" (click)="zoomOut()">−</button>
               <button type="button" class="view-control zoom-control" aria-label="Ansicht vergrößern" (click)="zoomIn()">+</button>
@@ -96,6 +97,7 @@
           @if (held.option; as option) {
             <qst-price [release]="option.world" [costs]="option.costs" />
           }
+          @if(canPaintBuild()&&!paintMode()){<button type="button" class="view-control" aria-label="Mehrere gleiche Gebäude durch Ziehen bauen" (click)="startPaint('build')"><qst-icon name="hammer"/><span>Reihe</span></button>}
           <span class="visually-hidden">Platziere das Gebäude und bestätige.</span>
         </div>
       } @else if (modeTip(); as tip) {
@@ -180,7 +182,13 @@
               }
             </section>
           }
-          @if (!isMenuOpen() && placing() === null) {
+          @if(paintMode();as mode){
+            <div class="city__paint-actions" aria-label="Pinselwerkzeuge">
+              <strong><qst-icon [name]="mode==='build'?'hammer':mode==='store'?'box':'erase'"/>{{paintPreview()?.acceptedCount??0}} @if(paintPreview()?.rejectedCount){<small>· {{paintPreview()?.rejectedCount}} ×</small>}</strong>
+              @if(pendingPaint()){<button type="button" class="view-control city__paint-confirm" [disabled]="paintBusy()||feedback.isSaving()" (click)="confirmPaint()"><qst-icon name="check"/>Abreißen</button><button type="button" class="view-control" [disabled]="paintBusy()" (click)="cancelPaintPreview()"><qst-icon name="close"/>Abbrechen</button>}
+              <button type="button" class="view-control" [disabled]="paintBusy()" (click)="stopPaint()"><qst-icon name="check"/>Fertig</button>
+            </div>
+          } @else if (!isMenuOpen() && placing() === null) {
             <qst-city-footer
               [mode]="footerMode()"
               [buildPull]="pullDirectionFor(buildEdge(),false)"

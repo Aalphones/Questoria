@@ -46,6 +46,12 @@ export class CityGestures {
     };
     const onDown = (event: PointerEvent): void => {
       if (event.button === 0) this.onDown(event.pointerId, locate(event));
+      else if(event.button===1 && this.pointers.size===0){
+        event.preventDefault();
+        this.onDown(event.pointerId,locate(event));
+        this.mode='pan';this.lastMoveTime=performance.now();
+        try {canvas.setPointerCapture(event.pointerId);} catch { /* release still cancels when captured */ }
+      }
     };
     const onMove = (event: PointerEvent): void => {
       const isStarting = this.onMove(event.pointerId, locate(event));

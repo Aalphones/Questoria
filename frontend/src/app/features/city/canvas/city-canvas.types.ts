@@ -29,4 +29,4 @@ export interface CityHit {
 }
 
 /** Was ein Finger auf der freien Fläche tut: schieben, einen Umriss setzen oder Straße ziehen. */
-export type CityTool = 'look' | 'place' | 'road';
+export type CityTool = 'look' | 'place' | 'road' | 'paint';

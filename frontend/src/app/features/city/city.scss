@@ -215,3 +215,9 @@
 }
 @media(max-height:420px){.city__tools-panel{max-block-size:58dvh;grid-template-columns:repeat(4,minmax(0,1fr));}.city__detail-shell{max-height:52dvh;}.city__tools-panel .view-control{min-height:44px;}}
 .city__gear,.city__detail-tab,.city__build-tab{@include pull-tab.handle;}
+
+.city__paint-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.3rem;align-self:end;margin:0 max(.35rem,env(safe-area-inset-right)) max(.35rem,env(safe-area-inset-bottom)) 0;pointer-events:none;}
+.city__paint-actions>*{pointer-events:auto;}
+.city__paint-actions strong{display:flex;align-items:center;gap:.3rem;min-height:44px;background:var(--look-ground);padding:.25rem .6rem;border-radius:10px;}
+.city__paint-actions qst-icon{width:20px;height:20px;}
+.city__paint-confirm{background:var(--color-city-cancel);color:var(--color-city-confirm-sign);}

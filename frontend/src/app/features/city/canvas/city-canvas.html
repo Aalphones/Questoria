@@ -3,7 +3,7 @@
   class="city-canvas__canvas"
   [class.city-canvas__canvas--hot]="pointer() === 'hot'"
   [class.city-canvas__canvas--drag]="pointer() === 'drag'"
-  [class.city-canvas__canvas--road]="tool() === 'road'"
+  [class.city-canvas__canvas--road]="tool() === 'road' || tool() === 'paint'"
   tabindex="0"
   role="application"
   aria-label="Deine Stadt. Mit den Pfeiltasten wanderst du über die Felder, mit Enter wählst du, mit Escape brichst du ab."

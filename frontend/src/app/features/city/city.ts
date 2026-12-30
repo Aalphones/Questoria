@@ -1,3 +1,5 @@
+import { CityPaint,type CityPaintPreview } from './services/city-paint';
+import { appendPaintStroke } from '../../services/strategy-core/grid-paint';
 import { RouterLink } from '@angular/router';
 import { PullTab,pullDirectionFor } from '../../ui/pull-tab/pull-tab';
 import { toggleDisclosure } from '../../ui/pull-tab/disclosure';
@@ -99,7 +101,7 @@ import { StoreSheet } from './store-sheet/store-sheet';
     RoundButton,
     StoreSheet,
   ],
-  providers: [CitySceneService, CityFeedback, CityRebuild, CityHand, CityRoad],
+  providers: [CitySceneService, CityFeedback, CityRebuild, CityHand, CityRoad, CityPaint],
   templateUrl: './city.html',
   styleUrl: './city.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -115,6 +117,7 @@ export class City {
   protected readonly feedback = inject(CityFeedback);
   protected readonly hand = inject(CityHand);
   protected readonly road = inject(CityRoad);
+  protected readonly paint = inject(CityPaint);
   protected readonly rebuild = inject(CityRebuild);
   private readonly content = inject(ContentService);
   private readonly sound = inject(GameSound);
@@ -140,6 +143,23 @@ export class City {
   protected readonly isMenuOpen = signal(false);
   protected readonly isGameMenuOpen = signal(false);
   protected readonly toolsOpen = signal(false);
+  protected readonly paintMode=signal<'build'|'store'|'remove'|null>(null);
+  private readonly paintBuilding=signal<string|null>(null);
+  private readonly paintCells=signal<readonly Cell[]>([]);
+  protected readonly pendingPaint=signal<CityPaintPreview|null>(null);
+  protected readonly paintBusy=signal(false);
+  protected readonly paintPreview=computed(()=>{
+    const mode=this.paintMode();if(!mode)return null;
+    return this.pendingPaint()??this.paint.preview(mode,this.paintBuilding(),this.paintCells());
+  });
+  protected readonly canPaintBuild=computed(()=>{
+    const selection=this.hand.selection();
+    if(this.rebuild.mode()!=='look'||selection.kind!=='place')return false;
+    const loaded=this.scene.worldOf(cityOwner(selection.buildingId));
+    const rule=loaded?.rules.buildings[localCityId(selection.buildingId)];
+    return !!rule&&!rule.legendary;
+  });
+
   protected readonly detailsOpen = signal(true);
   private readonly landscape = signal(this.document.defaultView?.matchMedia('(orientation: landscape)').matches ?? false);
   private readonly shellWidth=signal(this.document.defaultView?.innerWidth??1000);
@@ -229,6 +249,7 @@ export class City {
   });
 
   protected readonly tool = computed<CityTool>(() => {
+    if(this.paintMode())return 'paint';
     const { kind } = this.hand.selection();
     if (kind === 'road') return 'road';
 
@@ -236,7 +257,7 @@ export class City {
   });
   protected readonly isBuilding = computed<boolean>(
     () =>
-      this.isMenuOpen() ||
+      this.isMenuOpen() || !!this.paintMode() ||
       this.rebuild.mode() !== 'look' ||
       ['place', 'move', 'unstore', 'road', 'proposal'].includes(this.hand.selection().kind),
   );
@@ -299,6 +320,7 @@ export class City {
     return selection.kind === 'building' || selection.kind === 'landmark' ? selection.id : null;
   });
   protected readonly marks = computed<readonly CellMark[]>(() => {
+    if(this.paintMode())return this.paintPreview()?.marks??[];
     const selection = this.hand.selection();
 
     return selection.kind === 'proposal'
@@ -436,15 +458,11 @@ export class City {
     if (problem !== null) return { kind: 'error', text: problem };
     const selection = this.hand.selection();
     if (selection.kind === 'road') {
-      const text = selection.tool === 'lay' ? 'Weg mit dem Finger ziehen.' : 'Wege mit dem Finger wegwischen.';
+      const text = selection.tool === 'lay' ? 'Weg ziehen' : 'Weg entfernen';
 
       return { kind: 'done', text };
     }
-    const isStart = selection.kind === 'none' && !this.isMenuOpen();
-
-    return isStart && (this.scene.loaded()?.snapshot.placed.length ?? 0) <= 1
-      ? { kind: 'done', text: 'Hier ist noch viel Platz. Tippe auf „Bauen“.' }
-      : null;
+    return null;
   });
 
   constructor() {
@@ -454,6 +472,7 @@ export class City {
 
   protected press({ cell, thingId, alternatives }: CityHit): void {
     this.closeTools();
+    if(this.paintMode())return;
     this.cursor.set(null);
     this.feedback.clear();
     this.candidateIds.set([]);
@@ -542,7 +561,59 @@ export class City {
     this.swept.update((swept: ReadonlySet<string>) => new Set([...swept].filter((id: string) => !ids.includes(id))));
   }
 
+  protected startPaint(mode:'build'|'store'|'remove'):void {
+    if(this.feedback.isSaving()||this.paintBusy()||this.rebuild.mode()!=='look')return;
+    const selection=this.hand.selection();
+    if(mode==='build'&&(!this.canPaintBuild()||selection.kind!=='place'))return;
+    this.closeTools();this.closeCandidates();this.feedback.clear();this.road.drop();this.cursor.set(null);
+    this.isMenuOpen.set(false);
+    this.paintBuilding.set(mode==='build'&&selection.kind==='place'?selection.buildingId:null);
+    if(mode!=='build')this.hand.put();
+    this.paintCells.set([]);this.pendingPaint.set(null);this.paintMode.set(mode);
+    this.canvas()?.focus();
+  }
+  protected stopPaint():void {
+    const mode=this.paintMode();if(!mode||this.paintBusy())return;
+    this.paintCells.set([]);this.pendingPaint.set(null);this.paintMode.set(null);this.paintBuilding.set(null);
+    if(mode==='build')this.hand.put();
+    this.canvas()?.focus();
+  }
+  protected extendStroke(cells:readonly Cell[]):void {
+    if(!this.paintMode()){this.road.extend(cells);return;}
+    if(this.paintBusy()||this.feedback.isSaving()||this.pendingPaint()||!cells.length)return;
+    const prior=this.paintCells(),last=prior.at(-1),start=cells[0];
+    const next=appendPaintStroke(prior,last??start,start);
+    this.paintCells.set(appendPaintStroke(next,start,cells.at(-1)!));
+  }
+  protected async finishStroke():Promise<void> {
+    const mode=this.paintMode();
+    if(!mode){await this.road.finish();return;}
+    if(this.paintBusy()||this.feedback.isSaving()||this.pendingPaint())return;
+    const preview=this.paintPreview();
+    if(!preview?.acceptedCount){this.paintCells.set([]);if(preview?.rejectedCount)this.feedback.fail('Kein passender Platz.');return;}
+    if(mode==='remove'){this.pendingPaint.set(preview);return;}
+    await this.commitPaint(preview);
+  }
+  protected abortStroke():void {
+    if(!this.paintMode()){this.road.drop();return;}
+    if(!this.paintBusy()&&!this.pendingPaint())this.paintCells.set([]);
+  }
+  protected async confirmPaint():Promise<void>{
+    const pending=this.pendingPaint();if(this.paintMode()!=='remove'||!pending)return;
+    await this.commitPaint(pending);
+  }
+  protected cancelPaintPreview():void{
+    if(this.paintBusy())return;this.pendingPaint.set(null);this.paintCells.set([]);
+  }
+  private async commitPaint(preview:CityPaintPreview):Promise<void>{
+    if(this.paintBusy()||this.feedback.isSaving()||!preview.acceptedCount)return;
+    this.paintBusy.set(true);
+    try {await this.paint.apply(preview);}
+    finally{this.paintBusy.set(false);this.paintCells.set([]);this.pendingPaint.set(null);this.canvas()?.focus();}
+  }
+
   protected openMenu(): void {
+    this.stopPaint();
     this.closeTools();
     this.closeCandidates();
     this.feedback.clear();
@@ -557,6 +628,7 @@ export class City {
   }
 
   protected closeMenu(): void {
+    this.stopPaint();
     this.closeTools();
     this.feedback.clear();
     this.hand.put();
@@ -565,6 +637,7 @@ export class City {
   }
 
   protected place(buildingId: string): void {
+    this.stopPaint();
     this.closeTools();
     this.isMenuOpen.set(false);
     this.hand.take(buildingId, this.canvas()?.middleCell() ?? { x: 0, y: 0 });
@@ -677,6 +750,7 @@ export class City {
   /** Legt weg, was in der Hand ist, sonst das Fenster und zuletzt das Baumenü. */
   protected cancel(): void {
     this.closeTools();
+    if(this.paintMode()){if(this.pendingPaint())this.cancelPaintPreview();else this.stopPaint();return;}
     if(this.candidateIds().length){this.closeCandidates();return;}
     if (this.isBrowsingIdeas()) {
       this.closeIdeas();
@@ -705,13 +779,14 @@ export class City {
   protected onEscape(event: Event): void {
     if (event.defaultPrevented || this.document.querySelector('dialog[open]') !== null) return;
     if (this.toolsOpen()) {this.closeTools();event.preventDefault();return;}
+    if(this.paintMode()){if(this.pendingPaint())this.cancelPaintPreview();else this.stopPaint();event.preventDefault();return;}
     if (!this.isBrowsingIdeas() && this.detailsOpen() && (this.info()||this.legend()||this.note())) {this.detailsOpen.set(false);event.preventDefault();return;}
     if (this.hand.selection().kind === 'none' && !this.isMenuOpen()) this.cursor.set(null);
     this.cancel();
   }
 
   protected stepCursor(step: Cell): void {
-    const ghost = this.hand.ghost();
+    const ghost = this.paintMode()?null:this.hand.ghost();
     const ground = this.scene.ground();
     const canvas = this.canvas();
     if (ground === null || canvas === undefined) return;
@@ -732,6 +807,7 @@ export class City {
   }
 
   protected async pressCursor(): Promise<void> {
+    if(this.paintMode()){const cell=this.cursor()??this.canvas()?.middleCell();if(cell){this.extendStroke([cell]);await this.finishStroke();}return;}
     if (this.hand.ghost() !== null) {
       await this.confirm();
 
@@ -749,6 +825,7 @@ export class City {
   }
 
   protected startMode(mode: 'rebuild' | 'demolish'): void {
+    this.stopPaint();
     this.closeTools();
     this.closeCandidates();
     this.feedback.clear();

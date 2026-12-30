@@ -1,3 +1,4 @@
+import { paintLine } from '../../../services/strategy-core/grid-paint';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -75,7 +76,7 @@ const ARROW_STEPS: Readonly<Record<string, Cell>> = {
 
 type OwnDrag =
   | { readonly kind: 'ghost'; readonly grip: Cell }
-  | { readonly kind: 'road'; last: Cell }
+  | { readonly kind: 'road' | 'paint'; last: Cell }
   | { readonly kind: 'bubbles' };
 
 /**
@@ -370,8 +371,8 @@ export class CityCanvas {
       const reach = { x: x - 1, y: y - 1, columns: width + 2, rows: height + 2 };
       if (!contains(reach, cell)) return false;
       this.ownDrag = { kind: 'ghost', grip: { x: cell.x - x, y: cell.y - y } };
-    } else if (this.tool() === 'road') {
-      this.ownDrag = { kind: 'road', last: cell };
+    } else if (this.tool() === 'road' || this.tool() === 'paint') {
+      this.ownDrag = { kind: this.tool() === 'paint'?'paint':'road', last: cell };
       this.strokeMoved.emit([cell]);
     } else if (!this.isPlan() && this.painter?.bubbleAt(this.camera, point)) {
       this.ownDrag = { kind: 'bubbles' };
@@ -386,8 +387,8 @@ export class CityCanvas {
     const cell = this.cellUnder(point);
     if (drag?.kind === 'ghost') {
       this.ghostMoved.emit({ x: cell.x - drag.grip.x, y: cell.y - drag.grip.y });
-    } else if (drag?.kind === 'road') {
-      const cells = cellsBetween(drag.last, cell);
+    } else if (drag?.kind === 'road' || drag?.kind === 'paint') {
+      const cells = drag.kind === 'paint'?paintLine(drag.last,cell):cellsBetween(drag.last, cell);
       drag.last = cell;
       if (cells.length > 0) this.strokeMoved.emit(cells);
     } else if (drag?.kind === 'bubbles') this.sweep(point);
@@ -401,14 +402,14 @@ export class CityCanvas {
   private finishDrag(): void {
     const kind = this.ownDrag?.kind;
     this.ownDrag = null;
-    if (kind === 'road') this.strokeEnded.emit();
+    if (kind === 'road' || kind === 'paint') this.strokeEnded.emit();
     if (kind === 'bubbles') this.sweepEnded.emit();
   }
 
   private abortDrag(): void {
     const kind = this.ownDrag?.kind;
     this.ownDrag = null;
-    if (kind === 'road') this.strokeAborted.emit();
+    if (kind === 'road' || kind === 'paint') this.strokeAborted.emit();
     // Was schon eingesammelt aussieht, wird auch eingesammelt.
     if (kind === 'bubbles') this.sweepEnded.emit();
   }
@@ -421,7 +422,7 @@ export class CityCanvas {
         x: cell.x - Math.floor(ghost.width / 2),
         y: cell.y - Math.floor(ghost.height / 2),
       });
-    } else if (this.tool() === 'road') {
+    } else if (this.tool() === 'road' || this.tool() === 'paint') {
       this.strokeMoved.emit([cell]);
       this.strokeEnded.emit();
     } else if (!this.isPlan() && this.painter?.bubbleAt(this.camera, point)) {
