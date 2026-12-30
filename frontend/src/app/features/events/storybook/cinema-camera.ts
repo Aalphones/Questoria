@@ -1,4 +1,4 @@
-import type { StorybookCameraPoint } from '../../../models/content.types';
+import type { StorybookCameraPoint, StorybookCameraPreset, StorybookLayer, StorybookPage } from '../../../models/content.types';
 
 const CENTER: StorybookCameraPoint = { x: .5, y: .5, zoom: 1 };
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
@@ -14,4 +14,58 @@ export function cinemaCamera(width: number, height: number, iw: number, ih: numb
   const x = clamp(start.x+(end.x-start.x)*smooth, 0, 1);
   const y = clamp(start.y+(end.y-start.y)*smooth, 0, 1);
   return { width:w, height:h, x:clamp(width/2-w*x, width-w, 0), y:clamp(height/2-h*y, height-h, 0) };
+}
+
+
+const point = (x: number, y: number, zoom: number): StorybookCameraPoint => ({x,y,zoom});
+const CAMERA_PRESETS: Record<StorybookCameraPreset, {start:StorybookCameraPoint;end:StorybookCameraPoint}> = {
+  static: {start:CENTER,end:CENTER},
+  slow_pan_left: {start:point(.60,.5,1.22),end:point(.40,.5,1.22)},
+  slow_pan_right: {start:point(.40,.5,1.22),end:point(.60,.5,1.22)},
+  slow_pan_up: {start:point(.5,.60,1.22),end:point(.5,.40,1.22)},
+  slow_pan_down: {start:point(.5,.40,1.22),end:point(.5,.60,1.22)},
+  gentle_zoom_in: {start:CENTER,end:point(.5,.5,1.3)},
+  gentle_zoom_out: {start:point(.5,.5,1.3),end:CENTER},
+};
+
+/** Explicit authored focus always wins. Unknown/missing preset safely falls back to static. */
+export function shotCamera(page: Pick<StorybookPage,'camera'|'camera_preset'>, reduced=false) {
+  const chosen=page.camera??CAMERA_PRESETS[page.camera_preset??'static']??CAMERA_PRESETS.static;
+  return reduced ? {start:chosen.start,end:chosen.start} : chosen;
+}
+
+/** Motion local to the anchored sprite, not the screen. No scaling, frame resets or flicker.
+ * One-shot entrance settles to the authored anchor. Looping motion shares the shot clock. */
+export function layerMotion(layer: StorybookLayer, elapsed: number, reduced=false, parallax={x:0,y:0}) {
+  const preset=layer.motion_preset??'static';
+  const depth=reduced ? 0 : clamp(layer.parallax_depth??0,-1,1);
+  // A near plane drifts farther opposite the camera pan, without altering its size.
+  const dx=clamp(-parallax.x*depth*10000/Math.max(1,layer.width),-45,45);
+  const dy=clamp(-parallax.y*depth*10000/Math.max(1,layer.height),-45,45);
+  const neutral={transform:'translate(-50%, -50%)'+(depth?' translate('+dx+'%, '+dy+'%)':''),opacity:1,filter:'none'};
+  if(reduced||preset==='static')return neutral;
+  const entrance=preset.startsWith('slide_in_')||preset==='fade_in';
+  const duration=Math.max(200,layer.motion_ms??(entrance?1100:preset==='bob'?1400:3600));
+  const time=Math.max(0,elapsed-(layer.motion_delay_ms??0));
+  const fraction=Math.min(1,time/duration);
+  const smooth=fraction*fraction*(3-2*fraction);
+  const phase=time/duration*Math.PI*2;
+  switch(preset){
+    case 'float': return {...neutral,transform:neutral.transform+' translateY('+(-7*Math.sin(phase))+'%)'};
+    case 'bob': return {...neutral,transform:neutral.transform+' translateY('+(-5*(1-Math.cos(phase)))+'%)'};
+    case 'sway': return {...neutral,transform:neutral.transform+' rotate('+(3.5*Math.sin(phase))+'deg)'};
+    case 'slide_in_left': case 'slide_in_right':
+      return {...neutral,transform:neutral.transform+' translateX('+((preset==='slide_in_left'?-1:1)*85*(1-smooth))+'%)',opacity:smooth};
+    case 'fade_in':return {...neutral,opacity:smooth};
+    case 'gentle_glow':return {...neutral,filter:'brightness('+(1+.11*(1-Math.cos(phase)))+')'};
+    default:return neutral;
+  }
+}
+
+/** Normalized pan from the actual cover crop, excluding movement impossible on this screen. */
+export function parallaxPan(width:number,height:number,initial:ReturnType<typeof cinemaCamera>,current:ReturnType<typeof cinemaCamera>) {
+  return {
+    x:(width/2-current.x)/Math.max(1,current.width)-(width/2-initial.x)/Math.max(1,initial.width),
+    y:(height/2-current.y)/Math.max(1,current.height)-(height/2-initial.y)/Math.max(1,initial.height),
+  };
 }

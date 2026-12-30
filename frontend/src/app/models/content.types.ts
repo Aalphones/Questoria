@@ -1036,7 +1036,17 @@ export interface StorybookCameraPoint {
   y: number;
   zoom: number;
 }
+export type StorybookCameraPreset = 'static' | 'slow_pan_left' | 'slow_pan_right' | 'slow_pan_up' | 'slow_pan_down' | 'gentle_zoom_in' | 'gentle_zoom_out';
+export type StorybookLayerPreset = 'static' | 'float' | 'bob' | 'sway' | 'slide_in_left' | 'slide_in_right' | 'fade_in' | 'gentle_glow';
+export interface StorybookLayer extends SceneLayer {
+  /** 0 = painted plane, positive foreground, negative far plane. */
+  parallax_depth?: number;
+  motion_preset?: StorybookLayerPreset;
+  motion_ms?: number;
+  motion_delay_ms?: number;
+}
 export interface StorybookPage {
+  camera_preset?: StorybookCameraPreset;
   camera?: { start: StorybookCameraPoint; end: StorybookCameraPoint };
   duration_ms?: number;
   transition?: 'cut' | 'fade' | 'dissolve';
@@ -1047,7 +1057,7 @@ export interface StorybookPage {
   illustration: string;
   alt?: string;
   segments: readonly StorybookSegment[];
-  layers?: readonly SceneLayer[];
+  layers?: readonly StorybookLayer[];
   sound_asset_id?: string;
 }
 export interface StorybookConfig {

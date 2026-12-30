@@ -8,7 +8,7 @@
           <div class="cinema-world" [style.width.px]="frame().width" [style.height.px]="frame().height"
             [style.transform]="'translate3d('+frame().x+'px,'+frame().y+'px,0)'">
             <img class="cinema-illustration" [src]="url(shot.illustration)" [alt]="shot.alt ?? ''" draggable="false" (load)="imageLoaded($event)">
-            @for (layer of shot.layers ?? []; track $index) { <qst-scene-layer [layer]="layer" [context]="context()" [active]="!isPaused() && !turning()" [loop]="true"/> }
+            @for (layer of shot.layers ?? []; track $index) { <qst-scene-layer [layer]="layer" [context]="context()" [active]="true" [loop]="true" [clock]="shotMs()" [motion]="motionOf(layer,shotMs(),reduced(),pan())"/> }
           </div>
         }
       </div>
@@ -17,7 +17,7 @@
           <div class="cinema-world" [style.width.px]="oldFrame().width" [style.height.px]="oldFrame().height"
             [style.transform]="'translate3d('+oldFrame().x+'px,'+oldFrame().y+'px,0)'">
             <img class="cinema-illustration" [src]="oldImage()" alt="" draggable="false">
-            @for (layer of oldShot()?.layers ?? []; track $index) { <qst-scene-layer [layer]="layer" [context]="context()" [active]="false"/> }
+            @for (layer of oldShot()?.layers ?? []; track $index) { <qst-scene-layer [layer]="layer" [context]="context()" [active]="true" [loop]="true" [clock]="oldElapsed()" [motion]="motionOf(layer,oldElapsed(),reduced(),oldParallax())"/> }
           </div>
         </div>
       }

@@ -9,7 +9,7 @@ import { StagePause } from '../../episode/stage-pause';
 import { EpisodeRun } from '../../episode/episode-run';
 import { PointerInput, swipeAxis } from '../assembly/pointer-input';
 import { MusicService } from '../../../services/music.service';
-import { cinemaCamera } from './cinema-camera';
+import { cinemaCamera, layerMotion, shotCamera, parallaxPan } from './cinema-camera';
 import { paperCurl } from './paper-curl';
 import { SceneLayerView } from '../scene-media/scene-layer';
 
@@ -51,13 +51,23 @@ export class Storybook {
   protected readonly viewport = signal({width:1,height:1});
   protected readonly imageSize = signal({width:0,height:0});
   protected readonly oldShot=signal<StorybookPage|null>(null);
+  protected readonly oldElapsed=signal(0);
+  protected readonly oldParallax=signal({x:0,y:0});
+  protected readonly motionOf=layerMotion;
   protected readonly oldSize = signal({width:0,height:0});
   private oldPoint = signal<{x:number;y:number;zoom:number}>({x:.5,y:.5,zoom:1});
   protected readonly shotDuration = computed(() => this.page().duration_ms ?? Math.max(3000, this.page().segments.reduce((time,line)=>time+(line.reading_ms ?? Math.max(1800,line.text.length*52)),0)));
   protected readonly shotFraction = computed(() => Math.min(1,this.shotMs()/this.shotDuration()));
   protected readonly frame = computed(() => {
     const {width,height}=this.viewport(), image=this.imageSize();
-    return cinemaCamera(width,height,image.width||width,image.height||height,this.page().camera?.start,this.page().camera?.end,this.reduced()?0:this.shotFraction());
+    const camera=shotCamera(this.page(),this.reduced());
+    return cinemaCamera(width,height,image.width||width,image.height||height,camera.start,camera.end,this.shotFraction());
+  });
+  protected readonly pan = computed(() => {
+    const {width,height}=this.viewport(), image=this.imageSize();
+    const camera=shotCamera(this.page(),this.reduced());
+    const initial=cinemaCamera(width,height,image.width||width,image.height||height,camera.start);
+    return parallaxPan(width,height,initial,this.frame());
   });
   protected readonly oldFrame = computed(() => {
     const {width,height}=this.viewport(), image=this.oldSize();
@@ -76,7 +86,7 @@ export class Storybook {
     const tick=(now:number)=>{
       if(this.finished)return;
       if(!this.isPaused()&&!this.turning()&&!document.hidden&&!this.voice.autoplayBlocked()&&(this.imageSize().width>0||now>=this.awaitingImageUntil))
-        this.shotMs.update(ms=>Math.min(this.shotDuration(),ms+Math.max(0,Math.min(100,now-previous))));
+        this.shotMs.update(ms=>ms+Math.max(0,Math.min(100,now-previous)));
       previous=now;
       if(this.reachedEnd&&!this.swiping&&!this.isPaused()&&!document.hidden&&this.auto()&&this.shotFraction()>=1){this.turn(1);return;}
       this.shotFrame=requestAnimationFrame(tick);
@@ -247,10 +257,10 @@ export class Storybook {
     this.stopSound?.(); this.stopSound = undefined;
     this.oldImage.set(this.url(this.page().illustration));
     if(this.cinematic()){
-      const start=this.page().camera?.start??{x:.5,y:.5,zoom:1},end=this.page().camera?.end??start;
+      const {start,end}=shotCamera(this.page(),this.reduced());
       const t=this.reduced()?0:this.shotFraction(), smooth=t*t*(3-2*t);
       this.oldPoint.set({x:start.x+(end.x-start.x)*smooth,y:start.y+(end.y-start.y)*smooth,zoom:start.zoom+(end.zoom-start.zoom)*smooth});
-      this.oldShot.set(this.page()); this.oldSize.set(this.imageSize()); this.imageSize.set({width:0,height:0}); this.shotMs.set(0); cancelAnimationFrame(this.shotFrame);
+      this.oldShot.set(this.page()); this.oldElapsed.set(this.shotMs()); this.oldParallax.set(this.pan()); this.oldSize.set(this.imageSize()); this.imageSize.set({width:0,height:0}); this.shotMs.set(0); cancelAnimationFrame(this.shotFrame);
     }
     this.reachedEnd=false; this.awaitingStart=true; this.dragOffset.set(0);
     this.pageIndex.update(i => i + direction); this.segmentIndex.set(0);

@@ -17190,6 +17190,92 @@
       ],
       "additionalProperties": false
     },
+    "storybook_layer": {
+      "type": "object",
+      "properties": {
+        "sprite": {
+          "$ref": "#/$defs/file"
+        },
+        "x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "width": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "height": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "frames": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sprite": {
+                "$ref": "#/$defs/file"
+              },
+              "duration_ms": {
+                "type": "integer",
+                "minimum": 30,
+                "maximum": 5000
+              }
+            },
+            "required": [
+              "sprite",
+              "duration_ms"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 80
+        },
+        "motion_preset": {
+          "enum": [
+            "static",
+            "float",
+            "bob",
+            "sway",
+            "slide_in_left",
+            "slide_in_right",
+            "fade_in",
+            "gentle_glow"
+          ]
+        },
+        "motion_ms": {
+          "type": "integer",
+          "minimum": 200,
+          "maximum": 20000
+        },
+        "motion_delay_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60000
+        },
+        "parallax_depth": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "sprite",
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "additionalProperties": false
+    },
     "storybook_config": {
       "type": "object",
       "properties": {
@@ -17241,7 +17327,7 @@
               "layers": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/scene_media_layer"
+                  "$ref": "#/$defs/storybook_layer"
                 },
                 "minItems": 1,
                 "maxItems": 12
@@ -17344,6 +17430,17 @@
                 "type": "integer",
                 "minimum": 100,
                 "maximum": 5000
+              },
+              "camera_preset": {
+                "enum": [
+                  "static",
+                  "slow_pan_left",
+                  "slow_pan_right",
+                  "slow_pan_up",
+                  "slow_pan_down",
+                  "gentle_zoom_in",
+                  "gentle_zoom_out"
+                ]
               }
             },
             "required": [

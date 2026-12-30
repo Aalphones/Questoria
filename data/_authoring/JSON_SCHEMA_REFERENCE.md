@@ -1731,6 +1731,15 @@ x/y sind normierte Bild-Fokuspunkte, Zoom 1–3 setzt auf randloses Cover auf.
 optionale `music_asset_id` (music), `music_volume` 0–1 (Standard 0.65),
 `captions` Standard false. Untertitel bleiben zuschaltbar und bei stummem Ton
 sichtbar. Reduzierte Bewegung deaktiviert Kamerafahrt und Übergang.
+Statt einzelner Kamerapunkte genügt `camera_preset`: static, slow_pan_left,
+slow_pan_right, slow_pan_up, slow_pan_down, gentle_zoom_in, gentle_zoom_out.
+Explizites `camera` hat Vorrang. Layer können ohne Sprite-Sheet bewegt werden:
+`motion_preset` static, float, bob, sway, slide_in_left, slide_in_right, fade_in,
+gentle_glow; `motion_ms` 200–20000 (Standard 1100 für Einblenden, 1400 für bob,
+sonst 3600), `motion_delay_ms` 0–60000. `parallax_depth` -1 bis 1 (Standard 0
+Bildplane, positive Werte Vordergrund, negative Ferne); nur Translation im
+Kamerabezug, keine eigenständige Größenänderung. Alle Bewegungen nutzen dieselbe
+pausierbare Shot-Zeit; bestehende Sprite-Frames können kombiniert werden.
 Für Hoch-/Querformat zentrale Motive mit Randreserve zeichnen. Die Stimme bleibt
 schlichter Erzählertext, Musik leiser während der Sprache, keine Textseite vor/nach
 einem Shot nötig.
