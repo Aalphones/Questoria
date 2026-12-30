@@ -187,7 +187,8 @@ export class Strategy {
   protected readonly largeMap=computed(()=>isLarge(this.config() as StrategyConfig&{scale?:unknown}));
   private readonly boardMetrics=signal({vw:0,vh:0,bw:0,bh:0});
   protected readonly largeCell=computed(()=>Math.min(this.boardMetrics().bw/this.config().columns,this.boardMetrics().bh/this.config().rows));
-  protected readonly largeBackground=computed(()=>{const c=this.config();return this.largeMap()?largeOverviewSvg(c.columns,c.rows,c.blocked):null;});
+  private readonly overviewSeen=computed(()=>this.state()?.development?.fog?.player.seenBits);
+  protected readonly largeBackground=computed(()=>{const c=this.config();return this.largeMap()?largeOverviewSvg(c.columns,c.rows,c.blocked,c.terrain?.tiles,c.development?.fog?this.overviewSeen()??'':undefined):null;});
   private readonly viewport = viewChild.required<ElementRef<HTMLElement>>('viewport');
   private readonly board = viewChild.required<ElementRef<HTMLElement>>('board');
   protected readonly canRetry = signal(false);

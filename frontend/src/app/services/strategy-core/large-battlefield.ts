@@ -92,7 +92,13 @@ export function largeVisibleTiles(columns:number,rows:number,vw:number,vh:number
 
 /** Complete, compact obstacle layer for sparse overview, no per-cell DOM.
  * Only integer validated coordinates enter this SVG; no external resources. */
-export function largeOverviewSvg(columns:number,rows:number,blocked:readonly Cell[]):string{
-  const path=blocked.filter(p=>Number.isSafeInteger(p.x)&&Number.isSafeInteger(p.y)&&p.x>=0&&p.y>=0&&p.x<columns&&p.y<rows).map(p=>`M${p.x} ${p.y}h1v1h-1z`).join('');
-  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${columns} ${rows}" preserveAspectRatio="none"><path fill="#3d5656" d="${path}"/></svg>`)}")`;
+export function largeOverviewSvg(columns:number,rows:number,blocked:readonly Cell[],terrain:readonly (Cell&{surface?:string})[]=[],seenBits?:string):string{
+  const known=(x:number,y:number)=>{const index=x+y*columns;return seenBits===undefined||!!(Number.parseInt(seenBits[index>>2]??'0',16)&(1<<(index&3)));};
+  const cells=new Map(terrain.map(p=>[p.x+p.y*columns,p.surface]));const obstacles=new Set(blocked.map(p=>p.x+p.y*columns));
+  const paths:Record<string,string[]>={unknown:[],land:[],water:[],rock:[],blocked:[]};
+  const surface=(x:number,y:number)=>!known(x,y)?'unknown':obstacles.has(x+y*columns)?'blocked':cells.get(x+y*columns)==='water'?'water':cells.get(x+y*columns)==='rock'?'rock':'land';
+  for(let y=0;y<rows;y++){let start=0,kind=surface(0,y);for(let x=1;x<=columns;x++){const next=x===columns?'':surface(x,y);if(next===kind)continue;if(kind!=='land'||seenBits!==undefined)paths[kind].push(`M${start} ${y}h${x-start}v1h-${x-start}z`);start=x;kind=next;}}
+  const colors:Record<string,string>={unknown:'#17292c',land:'#647e54',water:'#397f94',rock:'#7b7771',blocked:'#3d5656'};
+  const layers=Object.entries(paths).filter(([,p])=>p.length).map(([k,p])=>`<path fill="${colors[k]}" d="${p.join('')}"/>`).join('');
+  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${columns} ${rows}" preserveAspectRatio="none">${layers}</svg>`)}")`;
 }
