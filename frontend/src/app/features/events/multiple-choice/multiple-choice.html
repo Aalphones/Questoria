@@ -6,7 +6,7 @@
   [notice]="notice()"
   (next)="finish()"
 >
-  <div class="multiple-choice" [class.multi-select]="multi() && !solved()" [class.has-prompt]="questionImageUrl()" [class.has-audio-only]="!questionImageUrl() && config().stimulus_sound_asset_id">
+  <div class="multiple-choice" [class.multi-select]="multi() && !solved()" [class.has-prompt]="questionImageUrl()" [class.has-answer-images]="showAnswerImages()" [class.has-audio-only]="!questionImageUrl() && config().stimulus_sound_asset_id">
     @if (questionImageUrl() || config().stimulus_sound_asset_id) {
       <div class="multiple-choice__prompt">
         @if (questionImageUrl(); as url) {
@@ -19,6 +19,7 @@
     }
     <ul
       class="multiple-choice__options"
+      [attr.data-count]="answers().length"
       [class.multiple-choice__options--things]="showAnswerImages()"
       [class.multiple-choice__options--multi]="multi()"
       [class.multiple-choice__options--solved]="solved()"
@@ -28,6 +29,7 @@
           <button
             type="button"
             class="multiple-choice__answer"
+            [class.multiple-choice__answer--image]="!!answer.imageUrl"
             [class.multiple-choice__answer--selected]="answer.state === 'selected'"
             [attr.aria-pressed]="multi() ? (answer.state==='selected' || answer.state==='correct') : null"
             [class.multiple-choice__answer--correct]="answer.state === 'correct'"
@@ -35,9 +37,9 @@
             [disabled]="answer.locked"
             (click)="pick(answer.index)"
           >
-            @if (showAnswerImages()) {
+            @if (answer.imageUrl; as image) {
               <span class="multiple-choice__image">
-                <qst-image-slot [src]="answer.imageUrl" [label]="answer.label" [fit]="'contain'" />
+                <qst-image-slot [src]="image" [label]="answer.label" [fit]="'contain'" />
               </span>
             }
 

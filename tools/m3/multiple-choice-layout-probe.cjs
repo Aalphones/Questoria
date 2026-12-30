@@ -1,0 +1,26 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const esbuild=require('../../frontend/node_modules/esbuild');
+const sass=require('../../frontend/node_modules/sass');
+const postcss=require('../../frontend/node_modules/postcss');
+const dir=path.join(__dirname,'../../frontend/src/app/features/events/multiple-choice');
+const result=esbuild.buildSync({entryPoints:[path.join(dir,'multiple-choice.types.ts')],bundle:true,write:false,platform:'node',format:'cjs'});
+const mod={exports:{}};new Function('module','exports',result.outputFiles[0].text)(mod,mod.exports);
+const {authoredAnswerImage,isMultipleChoiceConfig}=mod.exports;
+const f4={question:'An welcher Leine hängt genau eine Socke weniger als an der roten?',options:[{label:'rote Leine',image:'ecb67fec7b68a9ef0008c21f98d60ce0.webp'},{label:'blaue Leine',image:'b0b95468e85e765a8b3b2377e79b079b.webp'},{label:'gelbe Leine',image:'6c75b4f3d9263bd11b20e93a3ac88de2.webp'},{label:'grüne Leine',image:'0c6d3645443158aee5e4083bfff8501e.webp'}],correct_index:0};
+const f5={...f4,options:f4.options.map((o,i)=>({...o,image:['f9de1a38733f5d899b37c7af2ed4e007.webp','8ee00d50f9df24a5160ac97a72863836.webp','6c75b4f3d9263bd11b20e93a3ac88de2.webp','ce6cb9858e6091f4eaec06baa664093e.webp'][i]}))};
+for(const c of [f4,f5]){assert(isMultipleChoiceConfig(c));assert.deepEqual(c.options.map(authoredAnswerImage),c.options.map(o=>o.image));}
+assert.equal(authoredAnswerImage({label:'nur Text'}),null);
+const ts=fs.readFileSync(path.join(dir,'multiple-choice.ts'),'utf8'),html=fs.readFileSync(path.join(dir,'multiple-choice.html'),'utf8');
+assert(ts.includes('authoredAnswerImage(option)!==null'));assert(!ts.includes("narration.mode() === 'listen'"));assert(html.includes('@if (answer.imageUrl; as image)'));assert(html.includes('[attr.data-count]="answers().length"'));
+const css=sass.compile(path.join(dir,'multiple-choice.scss')).css;
+const parsed=postcss.parse(css),rules=[];
+parsed.walkRules(r=>{let props=Object.fromEntries(r.nodes.filter(n=>n.type==='decl').map(n=>[n.prop,n.value]));rules.push({selector:r.selector,props,context:r.parent.type==='atrule'?r.parent.params:''});});
+const base=rules.find(r=>r.selector==='.multiple-choice__options'&&!r.context);
+assert.equal(base.props['--tracks'],'6');assert.equal(base.props['align-self'],'center');assert.equal(base.props['grid-template-columns'],'repeat(var(--tracks), minmax(0, 1fr))');
+const four=rules.find(r=>r.selector.includes('[data-count="4"]')&&!r.context&&r.props['--tracks']);assert.equal(four.props['--tracks'],'4');
+assert(rules.some(r=>r.selector.includes('[data-count="4"]')&&!r.context&&r.props['--rows']==='2'));
+assert(!rules.some(r=>r.context.includes('max-height:24rem')&&r.selector.includes('[data-count="4"]')&&r.props['--tracks']==='8'));
+assert(rules.some(r=>r.selector.includes('[data-count="5"]')&&r.selector.includes('nth-child(4)')&&r.props['grid-column']==='2/span 2'));
+const things=rules.find(r=>r.selector==='.multiple-choice__options--things'&&!r.context);assert(things.props['block-size'].includes('min(100%'));
+console.log('Multiple-choice: both live asset sets retained, template image binding, uniform four-option portrait grid, centered odd row, bounded image and compact text SCSS compiled.');

@@ -589,7 +589,7 @@ export interface AnswerOption {
   sound_asset_id?: string;
   audio_path?: string;
   label: string;
-  /** Dateiname unter answers/ — im Vorlesemodus die einzige Information für ein nicht lesendes Kind. */
+  /** Dateiname unter answers/ — visueller Aufgabeninhalt in beiden Lesemodi. */
   image?: string;
 }
 

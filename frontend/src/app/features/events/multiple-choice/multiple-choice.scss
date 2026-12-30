@@ -8,14 +8,11 @@
   block-size:100cqh;
   min-block-size:0;
   grid-template-rows:minmax(0,1fr);
-  gap:var(--space-2);
+  gap:clamp(.3rem,1cqh,.75rem);
 }
-.multiple-choice.has-prompt {
-  grid-template-rows:minmax(0,2fr) minmax(0,3fr);
-}
-.multiple-choice.has-audio-only {
-  grid-template-rows:auto minmax(0,1fr);
-}
+.multiple-choice.has-prompt {grid-template-rows:minmax(0,1fr) auto;}
+.multiple-choice.has-prompt.has-answer-images {grid-template-rows:minmax(0,2fr) minmax(0,3fr);}
+.multiple-choice.has-audio-only {grid-template-rows:auto minmax(0,1fr);}
 .multiple-choice__prompt {
   display:grid;
   place-items:center;
@@ -31,30 +28,49 @@
   min-height:0;
   filter:var(--filter-answer-thing);
 }
+/* The count sets a balanced grid, not a min-width auto-fit. A short label
+   never stretches to the full task height. Odd final rows keep the same
+   card width and are centered rather than growing to fill the gap. */
 .multiple-choice__options {
+  --tracks: 6;
+  --rows: 1;
+  --answer-gap:clamp(.35rem,1.3cqw,.8rem);
+  --answer-height:clamp(3.1rem,10cqh,4.6rem);
   display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));
-  grid-auto-rows:minmax(min-content,1fr);
+  grid-template-columns:repeat(var(--tracks),minmax(0,1fr));
+  grid-auto-rows:minmax(var(--answer-height),1fr);
+  align-self:center;
   align-content:center;
-  justify-content:center;
-  gap:clamp(.3rem,1cqw,.9rem);
+  justify-self:center;
+  gap:var(--answer-gap);
   min-height:0;
   min-width:0;
-  width:100%;
+  width:min(100%,46rem);
+  max-height:100%;
   margin:0;
-  padding:var(--space-1);
+  padding:0;
   list-style:none;
   overflow:auto;
+  scrollbar-width:thin;
 }
-.multiple-choice__options--things{grid-auto-rows:minmax(44px,1fr);}
+.multiple-choice__options[data-count="2"],
+.multiple-choice__options[data-count="4"] {--tracks:4;}
+.multiple-choice__options[data-count="4"],
+.multiple-choice__options[data-count="5"],
+.multiple-choice__options[data-count="6"] {--rows:2;}
+.multiple-choice__options[data-count="7"],.multiple-choice__options[data-count="8"],.multiple-choice__options[data-count="9"] {--rows:3;}
+.multiple-choice__options[data-count="10"],.multiple-choice__options[data-count="11"],.multiple-choice__options[data-count="12"] {--rows:4;}
 .multiple-choice__option {
   position:relative;
+  grid-column:span 2;
   display:grid;
   min-width:0;
   min-height:0;
   align-items:stretch;
   grid-template-columns:minmax(0,1fr);
 }
+.multiple-choice__options[data-count="5"] .multiple-choice__option:nth-child(4){grid-column:2/span 2;}
+.multiple-choice__options[data-count="5"] .multiple-choice__option:nth-child(5){grid-column:4/span 2;}
 .multiple-choice__option:has(.hear-option) {grid-template-columns:minmax(0,1fr) auto;}
 .multiple-choice__answer {
   @include task.tile;
@@ -62,25 +78,35 @@
   place-items:center;
   width:100%;
   min-width:0;
-  min-height:var(--size-frame-touch);
+  min-height:44px;
   text-align:center;
-  padding:var(--space-2);
+  padding:clamp(.3rem,1cqw,.65rem);
   overflow-wrap:anywhere;
   touch-action:manipulation;
-  font-size:clamp(1rem,2.1cqw,1.8rem);
+  font-size:clamp(1rem,2cqw,1.4rem);
+  line-height:1.15;
   transition:transform .18s ease-out;
   &--correct { @include task.correct; }
   &--wrong { @include task.wrong; }
   &--selected { @include task.selected; }
 }
+.multiple-choice__options--things {
+  /* Deliberately size the visible imagery, not the paper frame. Available
+     height caps the entire grid; e.g., four options occupy two equal rows. */
+  block-size:min(100%,calc(var(--rows)*clamp(6rem,42cqh,16rem) + (var(--rows) - 1)*var(--answer-gap)));
+  width:min(100%,42rem);
+  grid-auto-rows:minmax(44px,1fr);
+}
 .multiple-choice__options--things .multiple-choice__answer {
-  grid-template-rows:minmax(0,1fr) auto;
   gap:var(--space-1);
-  min-height:var(--size-frame-touch);
   background:none;
   border:0;
   padding:0;
   color:var(--look-on-paper);
+}
+.multiple-choice__options--things .multiple-choice__answer--image {
+  grid-template-rows:minmax(0,1fr) auto;
+  min-height:0;
 }
 .multiple-choice__image {
   display:block;
@@ -91,9 +117,10 @@
 }
 .multiple-choice__options--things .multiple-choice__label {
   background:var(--look-paper);
-  padding:var(--space-1) var(--space-2);
+  padding:clamp(.23rem,.8cqw,.45rem) clamp(.35rem,1.5cqw,.8rem);
   border:var(--border-width-tile) solid transparent;
   border-radius:var(--look-radius);
+  max-width:100%;
 }
 .multiple-choice__options--things .multiple-choice__answer--correct .multiple-choice__label {@include task.correct;}
 .multiple-choice__options--things .multiple-choice__answer--wrong .multiple-choice__label {@include task.wrong;}
@@ -117,20 +144,29 @@
 @keyframes answer-reward {45%{transform:translateY(-.25rem) scale(1.05);}}
 @keyframes answer-reject {30%,70%{translate:-.2rem 0;}50%{translate:.2rem 0;}}
 
+@container(min-width:42rem) and (min-height:25rem) {
+  .multiple-choice__options[data-count="4"] {--tracks:8;--rows:1;}
+  .multiple-choice__options[data-count="5"] {--tracks:10;--rows:1;}
+  .multiple-choice__options[data-count="6"] {--tracks:12;--rows:1;}
+  .multiple-choice__options[data-count="5"] .multiple-choice__option:nth-child(n){grid-column:span 2;}
+  .multiple-choice__options--things {width:min(100%,58rem);block-size:min(100%,calc(var(--rows)*clamp(8rem,43cqh,19rem) + (var(--rows) - 1)*var(--answer-gap)));}
+}
+@container(max-width:25rem) {
+  .multiple-choice__options[data-count="6"] {--tracks:4;--rows:3;}
+  .multiple-choice__options[data-count="6"].multiple-choice__options--things {block-size:min(100%,calc(3*clamp(5rem,29cqh,13rem) + 2*var(--answer-gap)));}
+}
 @container(min-width:32rem) and (max-height:24rem) {
   .multiple-choice.has-prompt {
-    grid-template-columns:minmax(0,2fr) minmax(0,3fr);
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
     grid-template-rows:minmax(0,1fr);
   }
-  .multiple-choice.has-audio-only {
-    grid-template-columns:auto minmax(0,1fr);
-    grid-template-rows:minmax(0,1fr);
-  }
-  .multiple-choice__options {grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr));}
-  .multiple-choice__answer {font-size:clamp(1rem,2cqw,1.4rem);}
-}
-@container(max-width:32rem) {
-  .multiple-choice__options {grid-template-columns:repeat(auto-fit,minmax(min(100%,7.5rem),1fr));}
+  .multiple-choice.has-prompt.has-answer-images {grid-template-rows:minmax(0,1fr);}
+  .multiple-choice.has-audio-only {grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr);}
+  .multiple-choice:not(.has-prompt) .multiple-choice__options[data-count="5"] {--tracks:10;--rows:1;}
+  .multiple-choice:not(.has-prompt) .multiple-choice__options[data-count="6"] {--tracks:12;--rows:1;}
+  .multiple-choice:not(.has-prompt) .multiple-choice__options[data-count="5"] .multiple-choice__option:nth-child(n){grid-column:span 2;}
+  .multiple-choice__options--things {block-size:min(100%,calc(var(--rows)*clamp(5rem,45cqh,11rem) + (var(--rows) - 1)*var(--answer-gap)));}
+  .multiple-choice__answer {font-size:clamp(.85rem,2cqw,1.2rem);}
 }
 @container(max-height:10rem) {
   .multiple-choice__answer {padding:var(--space-1);}
@@ -139,11 +175,11 @@
 @media(prefers-reduced-motion:reduce) {
   .multiple-choice__answer,.multiple-choice__answer .multiple-choice__label,.multiple-choice__answer .multiple-choice__image {animation:none;transition:none;transform:none;}
 }
-
 .multiple-choice.multi-select {grid-template-rows:minmax(0,1fr) auto;}
-.multiple-choice.has-prompt.multi-select {grid-template-rows:minmax(0,2fr) minmax(0,3fr) auto;}
+.multiple-choice.has-prompt.multi-select {grid-template-rows:minmax(0,1fr) auto auto;}
+.multiple-choice.has-prompt.has-answer-images.multi-select {grid-template-rows:minmax(0,2fr) minmax(0,3fr) auto;}
 .multiple-choice.has-audio-only.multi-select {grid-template-rows:auto minmax(0,1fr) auto;}
 .multiple-choice__submit {grid-column:1/-1;justify-self:center;align-self:end;}
 @container(min-width:32rem) and (max-height:24rem) {
-  .multiple-choice.has-prompt.multi-select,.multiple-choice.has-audio-only.multi-select {grid-template-rows:minmax(0,1fr) auto;}
+  .multiple-choice.has-prompt.multi-select,.multiple-choice.has-prompt.has-answer-images.multi-select,.multiple-choice.has-audio-only.multi-select {grid-template-rows:minmax(0,1fr) auto;}
 }

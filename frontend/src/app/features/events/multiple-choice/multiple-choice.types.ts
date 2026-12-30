@@ -1,4 +1,4 @@
-import { MultipleChoiceConfig } from '../../../models/content.types';
+import { AnswerOption, MultipleChoiceConfig } from '../../../models/content.types';
 
 /** Zustand einer Antwort, nachdem sie angetippt wurde. */
 export type AnswerState = 'open' | 'selected' | 'correct' | 'wrong';
@@ -7,7 +7,7 @@ export type AnswerState = 'open' | 'selected' | 'correct' | 'wrong';
 export interface AnswerView {
   readonly index: number;
   readonly label: string;
-  /** Nur im Vorlesemodus gesetzt; `null` zeigt den beschrifteten Platzhalter. */
+  /** Autorgegebenes Bild in beiden Lesemodi; `null` für reine Textantworten. */
   readonly imageUrl: string | null;
   readonly state: AnswerState;
   /** Symbol neben der Antwort — der Zustand hängt nie allein an der Farbe. */
@@ -61,3 +61,6 @@ export function correctSelection(selection: readonly number[], correct: readonly
   return selection.length===correct.length && new Set(selection).size===selection.length &&
     selection.every(index=>correct.includes(index));
 }
+
+/** Images are authored content. The reading preference only affects narration. */
+export function authoredAnswerImage(option:AnswerOption):string|null{return option.image?.trim()?option.image:null;}

@@ -14,14 +14,14 @@ import {
 import { AnswerOption, MultipleChoiceConfig } from '../../../models/content.types';
 import { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
-import { NarrationService, ReadingMode } from '../../../services/narration.service';
+import { NarrationService } from '../../../services/narration.service';
 import { seededRandom, shuffle } from '../../../services/variation';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { MISS_NOTICE } from '../../../ui/task-card/task-card.types';
 import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
-import { AnswerState, AnswerView, correctSelection } from './multiple-choice.types';
+import { AnswerState, AnswerView, authoredAnswerImage, correctSelection } from './multiple-choice.types';
 
 const ANSWER_MARKS: Readonly<Record<AnswerState, string | null>> = {
   open: null,
@@ -132,18 +132,16 @@ export class MultipleChoice {
     return image === undefined ? null : this.content.assetUrl(this.context(), image);
   });
 
-  /** Bildplätze gibt es nur im Vorlesemodus und nur, wenn die Aufgabe Bilder mitbringt. */
+  /** Autorgegebene Bilder sind Aufgabeninhalt, nicht an den Vorlesemodus gebunden. */
   protected readonly showAnswerImages = computed<boolean>(
     () =>
-      this.narration.mode() === 'listen' &&
-      this.config().options.some((option: AnswerOption) => option.image !== undefined),
+      this.config().options.some((option: AnswerOption) => authoredAnswerImage(option)!==null),
   );
 
   protected readonly answers = computed<readonly AnswerView[]>(() => {
     const config = this.config();
     const picked = this.pickedIndexes();
     const solved = this.solved();
-    const mode = this.narration.mode();
 
     // `index` bleibt der Platz aus der Content-Datei — daran hängen Auswertung
     // und `track`. Gemischt wird nur, an welcher Stelle die Antwort steht.
@@ -156,7 +154,7 @@ export class MultipleChoice {
       return {
         index,
         label: option.label,
-        imageUrl: this.answerImageUrl(option, mode),
+        imageUrl: this.answerImageUrl(option),
         state,
         mark: ANSWER_MARKS[state],
         stateLabel: ANSWER_STATE_LABELS[state],
@@ -236,12 +234,9 @@ export class MultipleChoice {
   }
 
   /** Im Lesemodus trägt die Antwort keinen Bildplatz — dort steht nur Text. */
-  private answerImageUrl(option: AnswerOption, mode: ReadingMode): string | null {
-    if (mode !== 'listen' || option.image === undefined) {
-      return null;
-    }
-
-    return this.content.assetUrl(this.context(), option.image);
+  private answerImageUrl(option: AnswerOption): string | null {
+    const image=authoredAnswerImage(option);
+    return image===null?null:this.content.assetUrl(this.context(),image);
   }
 }
 
