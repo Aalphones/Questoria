@@ -48,7 +48,7 @@ final class DataFlow
             '/gates/*/correct_index' => 'number', '/lines/*/text' => 'text',
         ],
         'puzzle' => self::QUESTION + ['/parts/*/label' => 'text', '/slots/*/label' => 'text', '/metrics/*/label' => 'text'],
-        'squad_battle' => ['/reinforcements'=>'number'],
+        'squad_battle' => ['/reinforcements' => 'number'],
         'assembly_composer' => self::QUESTION + ['/restore' => 'text', '/parts/*/label' => 'text', '/slots/*/label' => 'text', '/metrics/*/label' => 'text'],
         'arrangement' => self::QUESTION + ['/parts/*/label' => 'text', '/slots/*/label' => 'text', '/metrics/*/label' => 'text', '/segments/*' => 'text'],
         'quantity_board' => self::QUESTION + [
@@ -220,7 +220,7 @@ final class DataFlow
         }
         $fields = ['completed' => 'boolean'];
         if ($kind === 'squad_battle') {
-            $fields += ['victory'=>'boolean','survivors'=>'number','rounds'=>'number','team_power'=>'number'];
+            $fields += ['victory' => 'boolean','survivors' => 'number','rounds' => 'number','team_power' => 'number'];
         }
         if ($kind === 'card_duel') {
             $fields += ['duel_won' => 'boolean', 'duel_draw' => 'boolean', 'player_score' => 'number', 'opponent_score' => 'number', 'rounds' => 'number', 'player_points' => 'number', 'opponent_points' => 'number'];

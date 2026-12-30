@@ -507,7 +507,7 @@ final class MissionFlow
             return $result;
         }
         if ($type === 'squad_battle') {
-            return $result + ['victory'=>true,'survivors'=>1,'rounds'=>1,'team_power'=>1];
+            return $result + ['victory' => true,'survivors' => 1,'rounds' => 1,'team_power' => 1];
         }
         if ($type === 'assembly_composer') {
             return $result + ['assembly_result' => json_encode([

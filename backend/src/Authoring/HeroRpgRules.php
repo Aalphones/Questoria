@@ -10,7 +10,9 @@ final class HeroRpgRules
     public static function check(array $objects, string $world): void
     {
         $root = $objects['world'][$world] ?? [];
-        if (($root['world_type'] ?? 'adventure') !== 'hero_rpg') return;
+        if (($root['world_type'] ?? 'adventure') !== 'hero_rpg') {
+            return;
+        }
         $path = "/world/$world/hero_rpg";
         $config = $root['hero_rpg'] ?? throw new DraftError('missing_value', $path);
         SquadRules::config($config + ['waves' => []], $path);
@@ -19,7 +21,9 @@ final class HeroRpgRules
             $heroPath = "$path/heroes/$i";
             foreach (['fragment_item_id' => 'item', 'train_resource_id' => 'resource',
                 'rank_item_id' => 'item', 'rank_resource_id' => 'resource'] as $field => $kind) {
-                if (isset($hero[$field])) self::known($objects, $kind, $hero[$field], "$heroPath/$field");
+                if (isset($hero[$field])) {
+                    self::known($objects, $kind, $hero[$field], "$heroPath/$field");
+                }
             }
             foreach ($hero['equipment'] ?? [] as $j => $gear) {
                 self::known($objects, 'item', $gear['item_id'], "$heroPath/equipment/$j/item_id");
@@ -29,12 +33,17 @@ final class HeroRpgRules
         $battles = [];
         foreach ($objects['mission'] ?? [] as $id => $mission) {
             foreach ($mission['events'] as $i => $event) {
-                if ($event['type'] !== 'squad_battle') continue;
+                if ($event['type'] !== 'squad_battle') {
+                    continue;
+                }
                 $battle = $event['config'];
                 if ($battle['roster_id'] !== $config['roster_id'] ||
                     $battle['heroes'] !== $config['heroes'] || $battle['team_size'] !== $config['team_size']) {
-                    throw new DraftError('invalid_value', "/mission/$id/events/$i/config",
-                        hint: 'Die Begegnung muss roster_id, team_size und Heldenkatalog der RPG-Welt verwenden.');
+                    throw new DraftError(
+                        'invalid_value',
+                        "/mission/$id/events/$i/config",
+                        hint: 'Die Begegnung muss roster_id, team_size und Heldenkatalog der RPG-Welt verwenden.'
+                    );
                 }
                 $battles[$id] = true;
             }
@@ -45,8 +54,11 @@ final class HeroRpgRules
                 $id = $node['episode_ref'] ?? null;
                 if ($id !== null && ($node['kind'] ?? '') !== 'reward' &&
                     isset($objects['mission'][$id]) && !($objects['mission'][$id]['optional'] ?? false) && !isset($battles[$id])) {
-                    throw new DraftError('invalid_value', "/mission/$id/events",
-                        hint: 'Jedes Hauptlevel der Helden-RPG-Kampagne benötigt eine squad_battle-Begegnung.');
+                    throw new DraftError(
+                        'invalid_value',
+                        "/mission/$id/events",
+                        hint: 'Jedes Hauptlevel der Helden-RPG-Kampagne benötigt eine squad_battle-Begegnung.'
+                    );
                 }
             }
         }

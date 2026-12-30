@@ -5,3 +5,6 @@
 
 # Shell-Skripte umgekehrt - CRLF in der Shebang-Zeile macht sie unbrauchbar.
 *.sh text eol=lf
+
+# PHP CS Fixer erwartet auch unter Windows LF.
+backend/**/*.php text eol=lf
