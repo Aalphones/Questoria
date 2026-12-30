@@ -56,6 +56,7 @@ export class RewardStage {
   private readonly imageSettled=signal<ReadonlySet<string>>(new Set());
   private readonly imageFailed=signal<ReadonlySet<string>>(new Set());
   private readonly imageWaitExpired=signal(false);
+  protected readonly flipWaitExpired=signal(false);
   private readonly emitted=signal(false);
   protected readonly isOpen = computed(() => this.opening() || this.presentation() === 'spotlight');
   protected readonly rewardText = computed(() => this.tiles().map((tile) => tile.name + ' ' + tile.amount).join('. '));
@@ -65,14 +66,16 @@ export class RewardStage {
   protected readonly summary = computed(() => rewardSummaryReady(this.isOpen(),this.canReveal(),this.presentation(),this.all(),this.cards().length));
 
   protected readonly finalRevealed=computed(()=>this.revealed()&&!!this.current()&&this.index()+1>=this.cards().length);
+  private readonly flipReady=computed(()=>{const card=this.current();return !card?.imageUrl||this.flipWaitExpired()||this.imageSettled().has(this.imageKey(card));});
   private readonly imagesReady=computed(()=>this.imageWaitExpired()||this.tiles().every(t=>!t.imageUrl||this.imageSettled().has(this.imageKey(t))));
   private readonly reading=computed(()=>!!this.rewardText()&&this.narration.spokenLine()?.text===this.rewardText());
   private readonly openingDelay=new VisibleDelay(()=>{if(this.paused())return false;this.animationDone.set(true);return true;});
   private readonly flipDelay=new VisibleDelay(()=>{
-    if(this.paused()||!this.revealed())return false;
+    if(this.paused()||!this.revealed()||!this.flipReady())return false;
     if(this.finalRevealed())this.all.set(true);else {this.revealed.set(false);this.index.update(i=>i+1);}
     return true;
   });
+  private readonly flipImageDelay=new VisibleDelay(()=>{if(this.paused()||!this.revealed())return false;this.flipWaitExpired.set(true);return true;});
   private readonly imageDelay=new VisibleDelay(()=>{if(this.paused()||!this.summary())return false;this.imageWaitExpired.set(true);return true;});
   private readonly finishDelay=new VisibleDelay(()=>{
     if(this.emitted())return true;
@@ -85,7 +88,7 @@ export class RewardStage {
     this.doc.addEventListener('visibilitychange',visibility);
     inject(DestroyRef).onDestroy(()=>{
       this.doc.removeEventListener('visibilitychange',visibility);
-      for(const timer of [this.openingDelay,this.flipDelay,this.imageDelay,this.finishDelay])timer.destroy();
+      for(const timer of [this.openingDelay,this.flipDelay,this.flipImageDelay,this.imageDelay,this.finishDelay])timer.destroy();
     });
     this.imageDelay.reset(3500);
     // Pause effects consume elapsed visible time, not the entire dwell again.
@@ -94,8 +97,12 @@ export class RewardStage {
       this.openingDelay.resume();cleanup(()=>this.openingDelay.pause());
     });
     effect(cleanup=>{
-      if(!this.revealed()||this.all()||this.paused())return;
+      if(!this.revealed()||this.all()||this.paused()||!this.flipReady())return;
       this.flipDelay.resume();cleanup(()=>this.flipDelay.pause());
+    });
+    effect(cleanup=>{
+      if(!this.revealed()||this.all()||this.paused()||this.flipReady())return;
+      this.flipImageDelay.resume();cleanup(()=>this.flipImageDelay.pause());
     });
     effect(cleanup=>{
       if(!this.summary()||this.imagesReady()||this.paused())return;
@@ -113,6 +120,7 @@ export class RewardStage {
 
   private imageKey(tile:RewardTile):string{return tile.key+'|'+(tile.imageUrl??'');}
   protected hasImage(tile:RewardTile):boolean{return !!tile.imageUrl&&!this.imageFailed().has(this.imageKey(tile))&&(!this.imageWaitExpired()||this.imageSettled().has(this.imageKey(tile)));}
+  protected hasFlipImage(tile:RewardTile):boolean{return this.hasImage(tile)&&(!this.flipWaitExpired()||this.imageSettled().has(this.imageKey(tile)));}
   protected settleImage(tile:RewardTile,failed=false):void{
     const key=this.imageKey(tile);
     this.imageSettled.update(keys=>new Set([...keys,key]));
@@ -162,7 +170,7 @@ export class RewardStage {
 
   protected flip(): void {
     if (!this.ready() || !this.current() || this.revealed() || this.paused()) return;
-    this.flipDelay.reset(1200);
+    this.flipWaitExpired.set(false);this.flipImageDelay.reset(3500);this.flipDelay.reset(1200);
     this.revealed.set(true);
     this.sound.play('collect');
     pulseHaptic(18);

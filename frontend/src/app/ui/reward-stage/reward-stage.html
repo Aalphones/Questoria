@@ -57,7 +57,7 @@
         <span class="stage__face stage__back">✦</span>
         @if (revealed()) {
           <span class="stage__face stage__front">
-            @if (card.imageUrl; as url) { <img [src]="url" alt="" [qstMotion]="motionId()" [motionCatalog]="motionCatalog()" /> }
+            @if (hasFlipImage(card)) { <img [src]="card.imageUrl" alt="" [qstMotion]="motionId()" [motionCatalog]="motionCatalog()" (load)="settleImage(card)" (error)="settleImage(card,true)" /> } @else { <span aria-hidden="true" class="stage__symbol" [qstMotion]="motionId()" [motionCatalog]="motionCatalog()">✦</span> }
             <strong>{{ card.name }}</strong>
           </span>
         }
