@@ -28,7 +28,7 @@ import {
 import type { MenuTab } from '../../../services/build-menu.rules';
 import { overlaps } from '../../../services/city-land.rules';
 import { CONTENT_PERCENT, cityTotals, joyPercent } from '../../../services/city-work.rules';
-import { canBuyParcel, cityLayout, contains, shownLandmarks } from '../../../services/city.rules';
+import { canBuyParcel, cityLayout, cityOf, contains, shownLandmarks } from '../../../services/city.rules';
 import { productionOf, type ProductionView } from '../../../services/production-view.rules';
 
 /** Der Hauptknopf im Zettel: was entsteht und was es kostet. */
@@ -234,8 +234,8 @@ function saleNote(
   district: DistrictView,
   heading: string,
 ): CityNoteView {
-  const city = rules.base?.city;
-  const price = city && cityLayout(city, world, rules).districts.find(({ id }) => id === district.id)?.price;
+  const { base } = rules;
+  const price = base && cityLayout(cityOf(base), world, rules).districts.find(({ id }) => id === district.id)?.price;
   const denial = canBuyParcel(world, rules, district.id);
   const shortfalls = shortfallsOf(config, rules, world, price ?? []);
   let blocker: Blocker | null = shortfalls.length > 0 ? { text: shortfallText(shortfalls), shortfalls } : null;
@@ -246,10 +246,10 @@ function saleNote(
     id: district.id,
     heading,
     text: landText(config, rules, world, district),
-    facts: `${config.title} · ${GROUND_NAMES[district.ground ?? 'grass']}`,
+    facts: `${config.title} · ${GROUND_NAMES[district.ground ?? 'grass']}${price?.length === 0 ? ' · Kostenlos' : ''}`,
     outlook: blocker === null ? null : blockerText(blocker),
     card: {
-      action: blocker?.label ?? 'Kaufen',
+      action: blocker?.label ?? (price?.length === 0 ? 'Erschließen' : 'Kaufen'),
       name: 'Dieses Land',
       image: undefined,
       costs: costViews(rules, world, price ?? []),

@@ -76,38 +76,38 @@ function playShared({ rules, releases, Player, confirmed, same, report }) {
     alone.deny(join, 'unknown', 'Beitritt ohne bekannte Nachbarschaft');
     alone.deny(tidy, 'unknown', 'Aufräumen ohne bekannte Nachbarschaft');
     const [first, second] = joined();
-    same([placeOf(first).origin, placeOf(second).origin], ['0,0', '18,0'], 'Erste Welt am Nullpunkt, zweite zwei Felder rechts von Land und Hafen');
-    same([placeOf(second).share.land, placeOf(second).share.closed], [[{ x: 18, y: 0, columns: 8, rows: 12 }], [{ x: 26, y: 0, columns: 8, rows: 12 }]], 'Die Zusammenfassung steht in Stadtfeldern');
+    same([placeOf(first).origin, placeOf(second).origin], ['0,0', '16,0'], 'Erste Welt am Nullpunkt, zweite direkt an Land und Hafen');
+    same([placeOf(second).share.land, placeOf(second).share.closed], [[{ x: 16, y: 0, columns: 8, rows: 12 }], [{ x: 24, y: 0, columns: 8, rows: 12 }]], 'Die Zusammenfassung steht in Stadtfeldern');
     for (const player of [first, second]) {
       isQuiet(player, join, 'Zweiter Beitritt ändert nichts');
       isQuiet(player, tidy, 'Aufräumen ohne Anlass ändert nichts');
     }
     isQuiet(reload(second), join, 'Auch nicht nach dem Neuladen mit anderer Schlüsselreihenfolge');
     const third = new Player(confirmed(), undefined, 'c').beside(first, second).do(join);
-    same(placeOf(third).origin, '36,0', 'Dritte Welt rechts neben beiden');
+    same(placeOf(third).origin, '32,0', 'Dritte Welt rechts neben beiden');
   }
 
   console.log('— Bauen auf dem Land der anderen Welt');
   {
     const [first, second] = joined();
-    const away = second.build('haus', -14, 3);
-    same(second.world.base.buildings.at(-1).x, -14, 'Haus der zweiten Welt an der Straße der ersten, links vom eigenen Ursprung');
+    const away = second.build('haus', -12, 3);
+    same(second.world.base.buildings.at(-1).x, -12, 'Haus der zweiten Welt an der Straße der ersten, links vom eigenen Ursprung');
     same(reload(second).world.base.buildings, second.world.base.buildings, 'Negative Koordinaten überstehen das Neuladen');
     first.deny(build('laterne', 4, 3), 'occupied', 'Erste Welt baut auf das fremde Haus');
-    first.build('haus', 20, 3);
-    second.deny(build('laterne', -18, 0), 'occupied', 'Auf dem Rathaus der ersten Welt');
-    second.deny(build('laterne', -12, 5), 'occupied', 'Auf ihrer Straße');
-    second.deny(build('laterne', -9, 0), 'closed_district', 'In ihrem verschlossenen Hafen');
+    first.build('haus', 18, 3);
+    second.deny(build('laterne', -16, 0), 'occupied', 'Auf dem Rathaus der ersten Welt');
+    second.deny(build('laterne', -10, 5), 'occupied', 'Auf ihrer Straße');
+    second.deny(build('laterne', -7, 0), 'closed_district', 'In ihrem verschlossenen Hafen');
     second.deny(build('laterne', -30, 0), 'outside', 'Links neben allem Land');
-    second.deny(lay('-15,7'), 'outside', 'Eigene Straße auf fremdem Land');
-    second.deny(unlay('-12,5'), 'outside', 'Fremde Straße entfernen');
+    second.deny(lay('-13,7'), 'outside', 'Eigene Straße auf fremdem Land');
+    second.deny(unlay('-10,5'), 'outside', 'Fremde Straße entfernen');
     same([freeOf(first), freeOf(second)], [8, 8], 'Beide Häuser zählen für die ganze Stadt');
     first.build('baeckerei', 0, 3);
     second.build('baeckerei', 4, 3);
     same(freeOf(second), 2, 'Zwei Bäckereien beschäftigen sechs der acht Bewohner');
     second.deny(build('baeckerei', 6, 3), 'needs_residents', 'Dritte Bäckerei ohne freie Bewohner');
 
-    const mill = second.build('muehle', -11, 4);
+    const mill = second.build('muehle', -9, 4);
     second.wait(5 * MINUTE).do(settle);
     first.do(unlay('7,5'));
     second.do(settle).wait(60 * MINUTE);
@@ -128,7 +128,7 @@ function playShared({ rules, releases, Player, confirmed, same, report }) {
     first.build('laterne', 3, 3);
     isQuiet(first, join, 'Die kleinere Kennung bleibt');
     second.do(join).do(tidy);
-    same([placeOf(second).origin, second.world.stored, second.world.base.buildings.length], ['18,0', undefined, 2], 'Die größere rückt ab und nimmt ihr Haus mit');
+    same([placeOf(second).origin, second.world.stored, second.world.base.buildings.length], ['16,0', undefined, 2], 'Die größere rückt ab und nimmt ihr Haus mit');
     isQuiet(second, join, 'Danach bleibt auch sie');
   }
 
@@ -168,7 +168,7 @@ function playShared({ rules, releases, Player, confirmed, same, report }) {
   console.log('— Lager der Stadt');
   {
     const [first, second] = joined();
-    const mill = second.build('muehle', -14, 4);
+    const mill = second.build('muehle', -12, 4);
     second.build('laterne', 0, 7);
     second.wait(5 * MINUTE).do(settle);
     // Die erste Welt ist weitergezogen, unter der Mühle liegt kein Land mehr.
@@ -193,15 +193,15 @@ function playShared({ rules, releases, Player, confirmed, same, report }) {
     const before = ready();
     second.now = first.now;
     // Wie im Spiel rechnet ein Stadtzug zuerst alle Welten ab.
-    second.do(settle).do({ type: 'buy_idea', blueprintId: 'parkplan' }).build('park', -14, 7);
+    second.do(settle).do({ type: 'buy_idea', blueprintId: 'parkplan' }).build('park', -12, 7);
     same([before, ready()], [3, 3], 'Ein Park in Welt B ändert den Lagerstand in Welt A nicht');
     first.wait(8 * 60 * MINUTE).do(settle);
     same(ready(), 7, 'Danach bringt ein Durchgang dort 4 Brot');
     second.now = first.now;
-    second.do(settle).build('garten', -13, 3);
+    second.do(settle).build('garten', -11, 3);
     first.wait(8 * 60 * MINUTE).do(settle);
     same(ready(), 14, 'Ein Bereich aus Welt B wirkt in Welt A: 7 Brot je Durchgang bei 120 %');
-    second.build('garten', -13, 4);
+    second.build('garten', -11, 4);
     first.wait(8 * 60 * MINUTE).do(settle);
     same(ready(), 21, 'Zwei Bereiche addieren sich nicht');
     const lonely = placed(first, { base: { ...first.world.base, buildings: first.world.base.buildings.filter(({ id }) => id !== home) } });
@@ -210,7 +210,7 @@ function playShared({ rules, releases, Player, confirmed, same, report }) {
     same([shop.missingResidents, lonely.view().world.production[bakery].ready], [3, 21], 'Ohne Bewohner pausiert die Werkstatt und behält ihr Brot');
   }
 
-  console.log('— Fassung 4 wird Fassung 5');
+  console.log('— Fassung 4 wird Fassung 6');
   {
     const player = new Player(confirmed({ resources: { holz: 60, zahnrad: 3 } }));
     player.build('haus', 0, 3);
@@ -218,7 +218,7 @@ function playShared({ rules, releases, Player, confirmed, same, report }) {
     player.do(lay('3,6')).wait(3 * MINUTE).do(settle);
     const now = rules.encodeState(player.entry.local.state);
     const worldProgress = { ...now.worldProgress, version: 3, parcels: ['hafen'], sites: { theater: '9,3' } };
-    same(rules.decodeState({ ...now, version: 4, worldProgress }), { ...now, worldProgress: { ...worldProgress, version: 4 } }, 'Alles außer den Versionsnummern ist unverändert');
+    same(rules.decodeState({ ...now, version: 4, worldProgress }), { ...now, worldProgress: { ...worldProgress, version: 5 } }, 'Alles außer den Versionsnummern ist unverändert');
     const refused = (state, text) => {
       let isRefused = false;
       try {

@@ -3,7 +3,7 @@ import { DestroyRef, Injectable, type Signal, computed, effect, inject, signal }
 import { firstValueFrom } from 'rxjs';
 
 import type { InstalledTheme, WorldContext } from '../models/content.types';
-import type { BaseCommand, CityArea, CityCommand } from '../models/economy.types';
+import type { BaseCommand, CityCommand } from '../models/economy.types';
 import type { WorldRules } from '../models/world-actions.types';
 import { baseSnapshot, type BaseSnapshot } from './base-view.rules';
 import { catalogEntries, cityId, cityOwner, localCityId } from './city-catalog.rules';
@@ -35,18 +35,6 @@ interface CitySource {
 
 function sameContent(one: unknown, other: unknown): boolean {
   return JSON.stringify(one) === JSON.stringify(other);
-}
-
-function worldWays(blocks: readonly CityArea[]): CityArea[] {
-  const sorted = [...blocks].sort((one, other) => one.x - other.x);
-  return sorted.slice(1).flatMap((east, index) => {
-    const west = sorted[index];
-    const left = west.x + west.columns;
-    if (left >= east.x) return [];
-    const y = Math.max(west.y, east.y);
-    const bottom = Math.min(west.y + west.rows, east.y + east.rows);
-    return y >= bottom ? [] : [{ x: left, y: Math.floor((y + bottom - 1) / 2), columns: east.x - left, rows: 1 }];
-  });
 }
 
 @Injectable()
@@ -315,7 +303,7 @@ export class CitySceneService {
     let right = Math.max(0, ...districts.map(({ x, columns }) => x + columns));
     for (const entry of [...this.unavailable()].sort((one, other) => one.world_id.localeCompare(other.world_id))) {
       const saved = this.progress.worldProgressOf(entry.world_id).city?.share;
-      const areas = saved === undefined ? [{ x: right + 2, y: 0, columns: 4, rows: 4 }] : [...saved.land, ...saved.closed];
+      const areas = saved === undefined ? [{ x: right, y: 0, columns: 4, rows: 4 }] : [...saved.land, ...saved.closed];
       districts.push(...areas.map((area, index): DistrictView => ({
         ...area,
         id: cityId(entry.world_id, `unavailable:${index}`),
@@ -359,7 +347,6 @@ export class CitySceneService {
       minY: Math.min(0, ...areas.map(({ y }) => y)),
       water,
       rocks: mapAreas('rocks'),
-      links: worldWays(blocks),
       paved: mapAreas('paved'),
       roads: mapRoads('roads'),
       fixedRoads: mapRoads('fixedRoads'),

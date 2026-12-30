@@ -11,7 +11,7 @@ use stdClass;
 
 final class SavegameValidator
 {
-    public const SUPPORTED_VERSIONS = [2, 3, 4, 5];
+    public const SUPPORTED_VERSIONS = [2, 3, 4, 5, 6];
 
     private const MAXIMUM_POSITION_LENGTH = 100;
 
@@ -103,7 +103,7 @@ final class SavegameValidator
         }
     }
 
-    /** Gekauftes Land und Ausweichplätze von Ruinen, wieder nur Form und Menge. */
+    /** Gekauftes Land (auch zugeschnittene Randstücke mit negativen Weltkoordinaten) und Ausweichplätze von Ruinen: nur Form und Menge. */
     private function land(mixed $parcels, mixed $sites): void
     {
         $areParcelsValid = is_array($parcels) && array_is_list($parcels) && count($parcels) <= self::MAXIMUM_PARCELS

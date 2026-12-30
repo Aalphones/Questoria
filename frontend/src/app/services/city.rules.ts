@@ -150,7 +150,8 @@ export function cityLayout(city: CityRule, world: WorldProgress, rules: WorldRul
     grid,
     world.parcels ?? [],
     (requires) => meets(world, rules, requires),
-    all.flatMap(({ share }) => [...share.land, ...share.closed]),
+    all,
+    rules.hasUnknownNeighbours,
   );
   const land = districts.filter((district) => district.isOpen);
   // Bis zum Ausweichen zählt die andere Welt nicht mit, sonst rückten Ruinen vor einer weg, die selbst umzieht.
@@ -444,9 +445,10 @@ export function relocateLandmarks(world: WorldProgress, rules: WorldRules): Worl
 
 /** Nachbarschaft, Voraussetzung und Obergrenze eines Kaufs. Den Preis prüft der Zug beim Bezahlen. */
 export function canBuyParcel(world: WorldProgress, rules: WorldRules, parcelId: string): CityRejection | null {
-  const city = rules.base?.city;
+  const { base } = rules;
   const path = 'parcels.' + parcelId;
-  if (!city) return { error: 'unknown', path };
+  if (!base || (!base.city && !world.city)) return { error: 'unknown', path };
+  const city = cityOf(base);
   const owned = world.parcels ?? [];
   if (owned.includes(parcelId)) return { error: 'already_owned', path };
   const { districts } = cityLayout(city, world, rules);

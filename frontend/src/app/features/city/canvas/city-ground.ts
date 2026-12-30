@@ -221,12 +221,6 @@ export class CityGroundPainter {
       brushesAt: ({ x, y }: Cell) => (bright.has(cellKey(x, y)) ? this.open : this.closed),
     });
     this.paintBridges(layer, ground, roads.filter(isWater), (cell) => looks(districtAt(cell)));
-    for (const { x, y, columns, rows } of ground.links ?? []) {
-      layer.fillStyle = this.closed.roadEdge;
-      layer.fillRect(x, y - ROAD_EDGE, columns, rows + 2 * ROAD_EDGE);
-      layer.fillStyle = this.closed.road;
-      layer.fillRect(x, y, columns, rows);
-    }
     for (const { x, y, columns, rows } of ground.rocks ?? []) {
       layer.fillStyle = districtAt({ x, y })?.isOpen ? '#697070' : '#686b6b';
       layer.fillRect(x + 0.08, y + 0.08, columns - 0.16, rows - 0.16);

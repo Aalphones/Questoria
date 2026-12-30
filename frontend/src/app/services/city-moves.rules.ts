@@ -294,8 +294,8 @@ function buyParcel(save: WorldSave, parcelId: string, rules: WorldRules, settled
   const path = 'parcels.' + parcelId;
   const denial = canBuyParcel(world, rules, parcelId);
   if (denial) return denial;
-  const city = rules.base?.city;
-  const price = city && cityLayout(city, world, rules).districts.find(({ id }) => id === parcelId)?.price;
+  const { base } = rules;
+  const price = base && cityLayout(cityOf(base), world, rules).districts.find(({ id }) => id === parcelId)?.price;
   if (!price) return { error: 'unknown', path };
   const paid = pay(settled, price, 'not_enough', path);
   if ('error' in paid) return paid;

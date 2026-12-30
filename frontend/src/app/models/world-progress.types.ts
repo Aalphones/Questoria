@@ -62,7 +62,7 @@ export interface CityMembership {
 }
 
 export interface WorldProgress {
-  readonly version: 4;
+  readonly version: 5;
   readonly releaseId: string | null;
   readonly base: { readonly buildings: readonly BuildingInstance[] };
   readonly resources: Readonly<Record<string, number>>;

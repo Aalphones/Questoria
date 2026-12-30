@@ -22,7 +22,7 @@ Die Stadt hat keine feste Endgröße und wächst mit der Geschichte, allein aus 
 
 ## Konsequenzen
 
-- Die Stadt wächst nur nach rechts und unten.
+- Die gewöhnlichen Randstücke wachsen nach rechts und unten. In der gemeinsamen Stadt werden angebrochene Rasterstücke zugeschnitten; schmale Verbindungen zu bestehenden anderen Weltvierteln sind auch links oder oberhalb des eigenen Ursprungs möglich (ADR-065).
 - Höchstens 256 gekaufte Stücke je Spielstand.
 - Eine sehr große Stadt wird ganz gezeichnet, ohne Ausschnittsprüfung; der Boden verliert dabei an Auflösung.
 - Eine noch zwischengespeicherte alte App kennt `parcels` und `sites` nicht und muss erst neu laden.

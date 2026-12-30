@@ -3,7 +3,7 @@ import { WorldProgress } from './world-progress.types';
 
 /** Normalisierte Lesesicht und Schreibformat (ADR-034, ADR-050). */
 export interface SavegameState {
-  readonly version: 5;
+  readonly version: 6;
   readonly worldProgress: WorldProgress;
   readonly sync: SavegameSync;
   /** Fortschritt **dieser** Welt, indiziert über `episode_id`. */
@@ -78,9 +78,9 @@ export interface MirroredSavegame extends SavegamePosition {
 }
 
 export const EMPTY_SAVEGAME_STATE: SavegameState = {
-  version: 5,
+  version: 6,
   worldProgress: {
-    version: 4,
+    version: 5,
     releaseId: null,
     base: { buildings: [] },
     resources: {},

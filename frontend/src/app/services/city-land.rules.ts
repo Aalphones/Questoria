@@ -8,7 +8,12 @@ import type { CityEffectArea, CityShare, WorldProgress } from '../models/world-p
 export const MAX_PARCELS = 256;
 
 /** Ein Randstück beschreibt sich selbst: Platz, Größe, Vorlage. So bleibt Gekauftes, wo es war. */
-const LOT_PATTERN = /^land:(\d{1,6}):(\d{1,6}):(\d{1,3}):(\d{1,3}):(\d{1,3})$/;
+const LOT_PATTERN = /^land:(0|-?[1-9]\d{0,5}):(0|-?[1-9]\d{0,5}):(\d{1,3}):(\d{1,3}):(\d{1,3})$/;
+/** Freies Restland hat keine Wasservorlage. Normale Vorlagen sind auf 16 Stück begrenzt. */
+const CONNECTION_TEMPLATE = 999;
+/** Die früher freigehaltenen Spalten und Zeilen können als kleine Grundstücke erschlossen werden. */
+const CONNECTION_GAP = 2;
+const CONNECTION_LENGTH = 8;
 
 /** Auf dem Land einer anderen Welt liegen Felder auch links oder über dem eigenen Ursprung. */
 const CELL_PATTERN = /^(0|-?[1-9]\d{0,5}),(0|-?[1-9]\d{0,5})$/;
@@ -154,6 +159,11 @@ export function parseLot(id: string): Lot | null {
   return { id, x: x ?? 0, y: y ?? 0, columns: columns ?? 0, rows: rows ?? 0, template: template ?? 0 };
 }
 
+/** Eine Verbindung bleibt gekauft, auch wenn ein späteres Release keine gewöhnliche Expansion kennt. */
+export function isConnectionLot(id: string): boolean {
+  return parseLot(id)?.template === CONNECTION_TEMPLATE;
+}
+
 export function overlaps(one: CityArea, other: CityArea): boolean {
   return (
     one.x < other.x + other.columns &&
@@ -184,8 +194,108 @@ function lotPrice({ costs, cost_step, max_steps }: ExpansionRule, bought: number
   return [...amounts].map(([resource_id, amount]) => ({ resource_id, amount }));
 }
 
-/** Freie Randstücke, die an offenes Land grenzen und nichts aus `taken` überdecken. */
-function offers(expansion: ExpansionRule, grid: Grid, open: readonly CityArea[], taken: readonly CityArea[]): Lot[] {
+interface Territory extends CityArea {
+  readonly owner: string | null;
+  readonly isOpen: boolean;
+}
+
+interface Connection extends CityArea {
+  readonly owner: string | null;
+}
+
+function lotOf(area: CityArea, template: number): Lot {
+  const { x, y, columns, rows } = area;
+  return { id: `land:${x}:${y}:${columns}:${rows}:${template}`, x, y, columns, rows, template };
+}
+
+function compareAreas(one: CityArea, other: CityArea): number {
+  return one.x - other.x || one.y - other.y || one.columns - other.columns || one.rows - other.rows;
+}
+
+function remaining(area: CityArea, taken: readonly CityArea[]): CityArea[] {
+  // Schnittfolge unabhängig von der aktuellen Welt, sonst könnten gleiche Restflächen unterschiedlich
+  // zerlegt werden. Flächen, die dieses Stück gar nicht berühren, kommen nicht in die Schleife.
+  return taken.filter((other) => overlaps(area, other)).sort(compareAreas)
+    .reduce((parts, other) => parts.flatMap((part) => without(part, other)), [area]);
+}
+
+/**
+ * Zwischen bereits liegenden Vierteln erkennen alle Welten dieselben schmalen Verbindungen.
+ * Das offene westliche bzw. nördliche Viertel hat Vorrang, sonst das offene gegenüberliegende.
+ * Unregelmäßige Reste werden in getrennte Rechtecke geschnitten, ohne vorhandenes Land anzutasten.
+ */
+function connections(own: readonly District[], neighbours: readonly Neighbour[]): Connection[] {
+  if (neighbours.length === 0) return [];
+  const land: Territory[] = [
+    ...own.map((area) => ({ ...area, owner: null })),
+    ...neighbours.flatMap(({ worldId, share }) => [
+      ...share.land.map((area) => ({ ...area, owner: worldId, isOpen: true })),
+      ...share.closed.map((area) => ({ ...area, owner: worldId, isOpen: false })),
+    ]),
+  ];
+  const leftEdges = new Map<number, Territory[]>();
+  const topEdges = new Map<number, Territory[]>();
+  const add = (index: Map<number, Territory[]>, edge: number, entry: Territory): void => {
+    const list = index.get(edge);
+    if (list === undefined) index.set(edge, [entry]);
+    else list.push(entry);
+  };
+  for (const entry of land) {
+    add(leftEdges, entry.x, entry);
+    add(topEdges, entry.y, entry);
+  }
+  const offered: { area: CityArea; near: Territory; far: Territory; isHorizontal: boolean }[] = [];
+  for (const near of land) {
+    // Nur je zwei benachbarte Kanten ansehen, nicht alle Viertel paarweise.
+    const right = near.x + near.columns;
+    const bottom = near.y + near.rows;
+    for (let gap = 1; gap <= CONNECTION_GAP; gap++) {
+      for (const far of leftEdges.get(right + gap) ?? []) {
+        if (near.owner === far.owner || (!near.isOpen && !far.isOpen)) continue;
+        const y = Math.max(near.y, far.y);
+        const rows = Math.min(bottom, far.y + far.rows) - y;
+        if (rows > 0) offered.push({ area: { x: right, y, columns: gap, rows }, near, far, isHorizontal: true });
+      }
+      for (const far of topEdges.get(bottom + gap) ?? []) {
+        if (near.owner === far.owner || (!near.isOpen && !far.isOpen)) continue;
+        const x = Math.max(near.x, far.x);
+        const columns = Math.min(right, far.x + far.columns) - x;
+        if (columns > 0) offered.push({ area: { x, y: bottom, columns, rows: gap }, near, far, isHorizontal: false });
+      }
+    }
+  }
+  // Dieselbe Reihenfolge in Stadtfeldern und relativen Weltfeldern; so gehört jedes Feld nur einem
+  // Angebot, auch wenn sich zwei Verbindungskorridore kreuzen.
+  offered.sort((one, other) => Number(other.isHorizontal) - Number(one.isHorizontal) ||
+    compareAreas(one.area, other.area) || compareAreas(one.near, other.near) || compareAreas(one.far, other.far));
+  const found: Connection[] = [];
+  for (const { area, near, far, isHorizontal } of offered) {
+    for (const piece of remaining(area, [...land, ...found])) {
+      const owner = [near, far].find((entry) => entry.isOpen && touches(entry, piece));
+      if (owner === undefined) continue;
+      // Eine zwei Felder breite, lange Gasse bleibt in handlichen und bezahlbaren Abschnitten.
+      const length = isHorizontal ? piece.rows : piece.columns;
+      for (let step = 0; step < length; step += CONNECTION_LENGTH) {
+        const size = Math.min(CONNECTION_LENGTH, length - step);
+        const part = isHorizontal ? { ...piece, y: piece.y + step, rows: size } :
+          { ...piece, x: piece.x + step, columns: size };
+        if (touches(owner, part)) found.push({ ...part, owner: owner.owner });
+      }
+    }
+  }
+  return found;
+}
+
+/** Freie Randstücke, die an offenes Land grenzen und nichts aus `taken` überdecken.
+ * In der gemeinsamen Stadt werden angebrochene Rasterstücke passend zugeschnitten statt verworfen.
+ */
+function offers(
+  expansion: ExpansionRule,
+  grid: Grid,
+  open: readonly CityArea[],
+  taken: readonly CityArea[],
+  mayTrim: boolean,
+): Lot[] {
   const { columns, rows, lands } = expansion;
   const found = new Map<string, Lot>();
   for (const area of open) {
@@ -193,10 +303,19 @@ function offers(expansion: ExpansionRule, grid: Grid, open: readonly CityArea[],
       for (let row = Math.max(0, Math.floor(area.y / rows) - 1); row * rows <= area.y + area.rows; row++) {
         const x = column * columns;
         const y = row * rows;
-        const template = (column + row) % lands.length;
-        const lot = { id: `land:${x}:${y}:${columns}:${rows}:${template}`, x, y, columns, rows, template };
-        if ((x < grid.width && y < grid.height) || !touches(area, lot)) continue;
-        if (!taken.some((other) => overlaps(other, lot))) found.set(lot.id, lot);
+        if (x < grid.width && y < grid.height) continue;
+        const full = lotOf({ x, y, columns, rows }, (column + row) % lands.length);
+        // Ein neuer Anschluss an ein zugeschnittenes Stück kann auch im selben Rasterfeld liegen.
+        if (!touches(area, full) && !(mayTrim && overlaps(area, full))) continue;
+        if (!taken.some((other) => overlaps(other, full))) {
+          found.set(full.id, full);
+        } else if (mayTrim) {
+          for (const part of remaining(full, taken)) {
+            if (!touches(area, part)) continue;
+            const lot = lotOf(part, CONNECTION_TEMPLATE);
+            found.set(lot.id, lot);
+          }
+        }
       }
     }
   }
@@ -205,14 +324,15 @@ function offers(expansion: ExpansionRule, grid: Grid, open: readonly CityArea[],
 
 /**
  * Alle Viertel samt Randstücken, dazu alles Wasser. Offene Randstücke stehen zuletzt und übermalen Graues.
- * Auf `reserved`, dem Land anderer Welten, gibt es keine Randstücke zu kaufen.
+ * Auf dem Land anderer Welten gibt es keine Randstücke zu kaufen. Zwischen ihnen darf Anschlussland liegen.
  */
 export function cityParcels(
   city: CityRule,
   grid: Grid,
   parcels: readonly string[],
   isMet: (requires: Requirement) => boolean,
-  reserved: readonly CityArea[] = [],
+  neighbours: readonly Neighbour[] = [],
+  hasUnknownNeighbours = false,
 ): { readonly districts: readonly District[]; readonly water: readonly CityArea[] } {
   const configured = city.districts.map((district): District => {
     if (district.costs === undefined) {
@@ -221,20 +341,38 @@ export function cityParcels(
     const isBought = parcels.includes(district.id);
     return { ...district, isOpen: isBought, ...(isBought ? {} : { price: district.costs }) };
   });
-  const { expansion } = city;
-  if (expansion === undefined || expansion.lands.length === 0) return { districts: configured, water: city.water };
-
-  const owned = parcels.flatMap((id) => parseLot(id) ?? []);
+  const expansion = city.expansion?.lands.length ? city.expansion : undefined;
+  const owned = parcels.flatMap((id) => {
+    const lot = parseLot(id);
+    // Eine Welt ohne Expansion kann zumindest ihr einmaliges Verbindungsgelände behalten.
+    return lot === null || (expansion === undefined && lot.template !== CONNECTION_TEMPLATE) ? [] : [lot];
+  });
   const open = [...configured.filter((district) => district.isOpen), ...owned];
   // Ein verlegtes Viertel kann jenseits des Rasters liegen, wo es sonst Randstücke gäbe.
-  const taken = [...configured, ...owned, ...reserved];
-  const offered = parcels.length < MAX_PARCELS ? offers(expansion, grid, open, taken) : [];
-  const price = lotPrice(expansion, owned.length);
-  const landOf = (lot: Lot) => expansion.lands[lot.template % expansion.lands.length];
+  const reserved = neighbours.flatMap(({ share }) => [...share.land, ...share.closed]);
+  const bridges = connections([
+    ...configured,
+    ...owned.map((lot): District => ({ ...lot, requires: true, isOpen: true })),
+  ], neighbours);
+  const taken = [...configured, ...owned, ...reserved, ...bridges];
+  const canOffer = parcels.length < MAX_PARCELS;
+  const mayTrim = neighbours.length > 0 && !hasUnknownNeighbours;
+  const offered = canOffer ? [
+    ...(expansion === undefined ? [] : offers(expansion, grid, open, taken, mayTrim)),
+    ...(hasUnknownNeighbours ? [] : bridges.filter(({ owner }) => owner === null).map((area) => lotOf(area, CONNECTION_TEMPLATE))),
+  ] : [];
+  const price = expansion === undefined ? [] : lotPrice(expansion, owned.length);
+  const landOf = (lot: Lot) => expansion === undefined || lot.template === CONNECTION_TEMPLATE ? undefined :
+    expansion.lands[lot.template % expansion.lands.length];
   const districtOf = (lot: Lot, isOpen: boolean): District => {
     const { id, x, y, columns, rows } = lot;
-    const area = { id, x, y, columns, rows, requires: true as const, isOpen, name: landOf(lot)?.name ?? '' };
-    return isOpen ? area : { ...area, price };
+    const isConnection = lot.template === CONNECTION_TEMPLATE;
+    const area = { id, x, y, columns, rows, requires: true as const, isOpen,
+      name: isConnection ? 'Verbindungsland' : landOf(lot)?.name ?? '' };
+    // Ein schmaler Streifen kostet entsprechend seiner Fläche, mindestens eine Einheit je Rohstoff.
+    const part = isConnection && expansion !== undefined ?
+      Math.min(1, columns * rows / (expansion.columns * expansion.rows)) : 1;
+    return isOpen ? area : { ...area, price: price.map((material) => ({ ...material, amount: Math.ceil(material.amount * part) })) };
   };
 
   return {

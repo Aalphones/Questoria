@@ -11,7 +11,7 @@
         <li>
           <button type="button" class="building-list__entry" (click)="center(district.id)">
             <strong><qst-icon name="map" />{{ district.name }}</strong>
-            <span class="building-list__state">{{ district.isUnavailable ? 'Nicht geladen' : district.isOpen ? 'Offen' : 'Geschlossen' }}</span>
+            <span class="building-list__state">{{ district.isUnavailable ? 'Nicht geladen' : district.isOpen ? 'Offen' : district.isForSale ? 'Kaufbar' : 'Geschlossen' }}</span>
           </button>
         </li>
       }

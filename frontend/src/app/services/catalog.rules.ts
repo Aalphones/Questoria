@@ -17,7 +17,7 @@ import type {
   WorldRules,
 } from '../models/world-actions.types';
 import type { WorldProgress } from '../models/world-progress.types';
-import { parseLot } from './city-land.rules';
+import { isConnectionLot, parseLot } from './city-land.rules';
 import { isOptionalMission } from './progress.rules';
 import { meets, ownsItem } from './requirement.rules';
 
@@ -314,7 +314,7 @@ export function keepsEconomy(
     (world.parcels ?? []).every((id: string) =>
       parseLot(id) === null
         ? after.city?.districts.some((district) => district.id === id) === true
-        : after.city?.expansion !== undefined,
+        : isConnectionLot(id) || after.city?.expansion !== undefined,
     ) &&
     (before.city?.districts ?? []).every(
       (district) =>

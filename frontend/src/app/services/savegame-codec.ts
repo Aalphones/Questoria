@@ -381,7 +381,7 @@ function readWorld(value: unknown, version: number): WorldProgress {
   const land = parcels === undefined ? undefined : ids(parcels);
   check(land === undefined || land.length <= MAX_PARCELS);
   return {
-    version: 4,
+    version: 5,
     releaseId: releaseId == null ? null : id(releaseId),
     base: { buildings: instances },
     resources: dictionary(resources, count),
@@ -415,7 +415,7 @@ function readWorld(value: unknown, version: number): WorldProgress {
 /** Seit Version 3 hängt ein Stand an seinem Release (ADR-034). */
 export function isReleaseBound(state: unknown): boolean {
   const version = (state as { readonly version?: unknown } | null | undefined)?.version;
-  return version === 3 || version === 4 || version === 5;
+  return version === 3 || version === 4 || version === 5 || version === 6;
 }
 
 /**
@@ -435,7 +435,7 @@ export function decodeState(value: unknown, allowUnboundRun = false): SavegameSt
     'revealedTiles',
   ]);
   const { version, attempts = {}, recentVariants = {}, revealedTiles = {} } = state;
-  check(version === 2 || version === 3 || version === 4 || version === 5);
+  check(version === 2 || version === 3 || version === 4 || version === 5 || version === 6);
   // Der Weltfortschritt zählt seine Fassungen eine Nummer tiefer.
   const worldProgress = readWorld(state['worldProgress'], version - 1);
   const run = readRun(state['run']);
@@ -443,7 +443,7 @@ export function decodeState(value: unknown, allowUnboundRun = false): SavegameSt
   check(version === 2 || allowUnboundRun || run === null || worldProgress.releaseId !== null);
   const { difficultyLevel } = record(state['settings'], ['difficultyLevel']);
   return {
-    version: 5,
+    version: 6,
     worldProgress,
     sync: readSync(state['sync']),
     progress: dictionary(state['progress'], (entry) => {

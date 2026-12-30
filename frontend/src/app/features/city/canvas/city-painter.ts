@@ -446,11 +446,9 @@ export class CityPainter {
       else {
         drawn.push(box);
         const coversGhost = ghostThing !== null && isCovering(box, ghostBox, ghostThing);
-        const coversTarget = thing.isTall && (
-          marked.some(({ point, area }) => isInFront(thing, area) &&
-            point.x >= box.x && point.x < box.x + box.width && point.y >= box.y && point.y < box.y + box.height)
-          || boxes.some((behind) => isCovering(box, behind, behind.thing))
-        );
+        // Eine bloße Überlappung mit einem anderen Haus ist kein Anlass zum Ausblenden.
+        const coversTarget = thing.isTall && marked.some(({ point, area }) => isInFront(thing, area) &&
+          point.x >= box.x && point.x < box.x + box.width && point.y >= box.y && point.y < box.y + box.height);
         if (coversGhost || coversTarget) this.context.globalAlpha = COVERING_ALPHA;
       }
       this.drawThing(camera, box, isGrey, now);
@@ -769,7 +767,7 @@ export class CityPainter {
     context.restore();
   }
 
-  /** Schloss und Name in der Mitte jedes geschlossenen Viertels, in fester Größe. */
+  /** Ein Plus kennzeichnet Kaufangebote, ein Schloss tatsächlich geschlossene Viertel. */
   private drawClosedLabels(camera: Camera, { districts }: CityGround): void {
     const { context, palette } = this;
     this.useScreen();
@@ -793,7 +791,7 @@ export class CityPainter {
       context.strokeStyle = palette.labelText;
       context.lineWidth = 2.6;
       context.lineJoin = 'round';
-      context.stroke(LOCK);
+      context.stroke(district.isForSale ? LAND_FOR_SALE : LOCK);
       context.restore();
     }
   }
@@ -863,6 +861,7 @@ export class CityPainter {
 }
 
 const LOCK = new Path2D(ICON_PATHS.lock);
+const LAND_FOR_SALE = new Path2D(ICON_PATHS.build);
 const ROAD = new Path2D(ICON_PATHS.road);
 const PEOPLE = new Path2D(ICON_PATHS.people);
 const JOY = new Path2D(ICON_PATHS.joy);

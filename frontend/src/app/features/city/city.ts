@@ -609,6 +609,7 @@ export class City {
     const selection = this.hand.selection();
     this.feedback.clear();
     this.road.drop();
+    this.cursor.set(null);
     if (selection.kind === 'none') {
       const mode = this.rebuild.mode();
       if (this.isMenuOpen()) this.closeMenu();

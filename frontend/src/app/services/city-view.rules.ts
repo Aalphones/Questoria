@@ -66,7 +66,6 @@ export interface CityGround {
   readonly minX?: number;
   readonly minY?: number;
   readonly rocks?: readonly CityArea[];
-  readonly links?: readonly CityArea[];
   readonly groundImage: string | undefined;
   readonly roadImage: string | undefined;
   readonly waterImage: string | undefined;

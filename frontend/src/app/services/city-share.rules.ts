@@ -41,9 +41,6 @@ import {
  * Spielstand und legt darin ab, was die anderen von ihr wissen müssen.
  */
 
-/** Freie Felder zwischen einer neuen Welt und allem Bekannten. */
-const WORLD_GAP = 2;
-
 /** Eigenes Land und eigene verschlossene Viertel, ohne Kaufangebote. */
 function ownDistricts(world: WorldProgress, rules: WorldRules): readonly District[] {
   if (rules.base === undefined) return [];
@@ -134,12 +131,19 @@ function landOf({ share }: Neighbour): readonly CityArea[] {
 }
 
 /** Rechts neben allem, was bekannt ist. Die erste Welt bekommt den Nullpunkt. */
-function freeOrigin(neighbourhood: readonly Neighbour[], own: readonly CityArea[]): string {
+function freeOrigin(neighbourhood: readonly Neighbour[], own: readonly District[]): string {
   const taken = neighbourhood.flatMap(landOf);
-  if (taken.length === 0) return cellKey(0, 0);
+  if (taken.length === 0 || own.length === 0) return cellKey(0, 0);
   const right = Math.max(...taken.map(({ x, columns }: CityArea) => x + columns));
-  const left = Math.min(0, ...own.map(({ x }: CityArea) => x));
-  return cellKey(right + WORLD_GAP - left, 0);
+  const left = Math.min(...own.map(({ x }: District) => x));
+  // Die rechte Kante eines Nachbarn und die linke eines eigenen Viertels berühren sich, auch
+  // wenn ein gewachsenes Randstück weiter nördlich oder südlich als das ursprüngliche Raster liegt.
+  const hosts = taken.filter(({ x, columns }) => x + columns === right);
+  const openHosts = neighbourhood.flatMap(({ share }) => share.land).filter(({ x, columns }) => x + columns === right);
+  const host = [...(openHosts.length > 0 ? openHosts : hosts)].sort((one, other) => one.y - other.y)[0];
+  const edges = own.filter(({ x }) => x === left);
+  const edge = [...edges].sort((one, other) => Number(other.isOpen) - Number(one.isOpen) || one.y - other.y)[0];
+  return cellKey(right - left, (host?.y ?? 0) - (edge?.y ?? 0));
 }
 
 /** Alle Plätze, an denen `area` Kante an Kante neben `host` liegt. */
