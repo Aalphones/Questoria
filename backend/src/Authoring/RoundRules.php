@@ -53,7 +53,12 @@ final class RoundRules
         foreach ($events as $index => $event) {
             $inside = $index >= $first && $index <= $last;
             $base = "$path/events/$index";
-            $view = $event['type'] === 'reveal' ? $event['config'] : ($event['config']['presentation'] ?? null);
+            // Cinematic dialog, storybook and reward also use presentation, but as a style enum.
+            $view = match ($event['type']) {
+                'reveal' => $event['config'],
+                'generate' => $event['config']['presentation'] ?? null,
+                default => null,
+            };
             if ($inside) {
                 if (($event['outputs'][0]['scope'] ?? '') === 'mission') {
                     throw new DraftError('duplicate_output', "$base/outputs/0/scope", hint: 'In Runden nur round schreiben.');
