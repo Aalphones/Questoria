@@ -7,7 +7,7 @@ import { GameSound } from '../../../services/game-sound.service';
 import { ProfileService } from '../../../services/profile.service';
 import { EpisodeRun } from '../../episode/episode-run';
 import { StagePause } from '../../episode/stage-pause';
-import { clamp, DriverInput, lapsDone, makeTrack, RallyConfig, RallyInputBatch, RaceState, rank, restoreRace,
+import { clamp, DriverInput, lapsDone, makeTrack, RallyConfig, RallyInputBatch, RallyLane, RaceState, rank, restoreRace,
   startRace, stepRace, surfaceAt, TICK_MS } from './rally.rules';
 import { RallyRenderer } from './rally-render';
 
@@ -33,7 +33,7 @@ export class MicroRally {
   /** null = mission, empty string = direct-game ready; direct snapshots are canonical. */
   readonly externalState=input<string|null>(null);
   readonly busy=input(false);
-  readonly raceStarted=output<number>();
+  readonly raceStarted=output<{vehicle:number;assisted:boolean}>();
   readonly raceAdvanced=output<readonly RallyInputBatch[]>();
   readonly restartRequested = output<void>();
   private readonly canvas=viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
@@ -48,6 +48,9 @@ export class MicroRally {
   protected readonly leftHanded=signal(false);
   protected readonly assisted=signal(false);
   protected readonly autoThrottle=signal(false);
+  protected readonly laneAssist=signal(false);
+  protected readonly lane=signal<RallyLane>(1);
+  protected readonly lanes:readonly RallyLane[]=[0,1,2];
   protected readonly keyboard=signal<'arrows'|'wasd'|'both'>('both');
   protected readonly reduced=signal(false);
   protected readonly best=signal(0);
@@ -72,6 +75,7 @@ export class MicroRally {
   private readonly captures=new Map<number,HTMLElement>();
   private steerPointer:number|null=null;
   private steerValue=0;
+  private swipe:{id:number;x:number;used:boolean}|null=null;
   private startWasPressed=false;
   private menuDirection=0;
   private menuAction=false;
@@ -95,11 +99,11 @@ export class MicroRally {
           this.core=external?restoreRace(this.track(),external):null;
           this.started.set(this.core!==null);
           if(this.core){
-            this.selected.set(this.core.vehicle);this.state.set(this.core);
+            this.selected.set(this.core.vehicle);this.laneAssist.set(this.core.assistLane!==undefined);this.lane.set(this.core.assistLane??1);this.state.set(this.core);
             if(this.core.ticks===0&&this.wantsRun){this.countdown.set(3);this.countdownStart=0;}
             this.recordBest();
           }else{
-            this.state.set(startRace(this.track(),this.selected()));
+            this.state.set(startRace(this.track(),this.selected(),this.laneAssist()));
             this.wantsRun=false;
           }
           this.active.set(!!this.core&&this.core.result==='running'&&this.wantsRun&&!busy&&!this.stagePause?.isOpen());
@@ -122,7 +126,8 @@ export class MicroRally {
       this.core=raw?restoreRace(this.track(),raw):null;
       this.started.set(this.core!==null);
       this.selected.set(this.core?.vehicle??0);
-      this.state.set(this.core??startRace(this.track(),this.selected()));
+      this.laneAssist.set(this.core?.assistLane!==undefined);this.lane.set(this.core?.assistLane??1);
+      this.state.set(this.core??startRace(this.track(),this.selected(),this.laneAssist()));
       this.loadBest();this.recordBest();
       this.zone.runOutsideAngular(()=>{this.frame=requestAnimationFrame(this.loop)});
     });
@@ -137,14 +142,48 @@ export class MicroRally {
   protected selectVehicle(index:number):void{
     if(this.started()||this.waiting())return;
     if(index<0||index>=this.config().vehicles.length)return;
-    this.selected.set(index);this.state.set(startRace(this.track(),index));this.renderer?.reset();this.loadBest();
+    this.selected.set(index);this.state.set(startRace(this.track(),index,this.laneAssist()));this.renderer?.reset();this.loadBest();
+  }
+  protected chooseMode(assisted:boolean):void{
+    if(this.started()||this.waiting())return;
+    this.laneAssist.set(assisted);this.lane.set(1);
+    this.state.set(startRace(this.track(),this.selected(),assisted));this.renderer?.reset();this.loadBest();
+  }
+  protected selectLane(lane:number):void{
+    if(!this.active()||this.waiting()||!this.laneAssist())return;
+    this.lane.set(clamp(lane,0,2) as RallyLane);
+  }
+  protected lanePress(event:PointerEvent,lane:RallyLane):void{
+    if(event.button!==0)return;if(event.pointerType==='touch')event.preventDefault();this.selectLane(lane);
+  }
+  protected laneClick(event:MouseEvent,lane:RallyLane):void{if(event.detail===0)this.selectLane(lane)}
+  protected swipeDown(event:PointerEvent):void{
+    if(!this.laneAssist()||!this.active()||this.swipe||!this.capture(event))return;
+    this.swipe={id:event.pointerId,x:event.clientX,used:false};
+  }
+  protected swipeMove(event:PointerEvent):void{
+    if(!this.swipe||this.swipe.id!==event.pointerId||this.swipe.used)return;
+    const dx=event.clientX-this.swipe.x;if(Math.abs(dx)<18)return;
+    this.swipe.used=true;this.selectLane(this.lane()+(dx>0?1:-1));
+  }
+  protected swipeUp(event:PointerEvent):void{
+    const swipe=this.swipe;if(!swipe||swipe.id!==event.pointerId)return;
+    this.swipeMove(event);
+    if(!swipe.used){
+      const box=(event.currentTarget as HTMLElement).getBoundingClientRect();
+      this.selectLane(Math.floor((event.clientX-box.x)/Math.max(1,box.width)*3));
+    }
+    this.swipeCancel(event);
+  }
+  protected swipeCancel(event:PointerEvent):void{
+    if(this.swipe?.id===event.pointerId){this.swipe=null;this.captures.delete(event.pointerId)}
   }
   protected start():void{
     if(this.waiting()||this.stagePause?.isOpen()||this.submitted)return;
     this.notice.set('');this.clearControls();this.resetClock();this.wantsRun=true;
     if(!this.core||!this.started()){
-      if(this.externalState()!==null){this.pending.set(true);this.watchPending();this.raceStarted.emit(this.selected());return}
-      this.core=startRace(this.track(),this.selected());this.started.set(true);
+      if(this.externalState()!==null){this.pending.set(true);this.watchPending();this.raceStarted.emit({vehicle:this.selected(),assisted:this.laneAssist()});return}
+      this.core=startRace(this.track(),this.selected(),this.laneAssist());this.lane.set(1);this.started.set(true);
       this.state.set(this.core);this.saved.set(JSON.stringify(this.core));this.countdown.set(3);this.countdownStart=0;
     }
     if(this.core.result==='running')this.active.set(true);
@@ -162,7 +201,7 @@ export class MicroRally {
       this.restartRequested.emit();
       return;
     }
-    this.started.set(false);this.core=null;this.state.set(startRace(this.track(),this.selected()));this.saved.set('');
+    this.started.set(false);this.core=null;this.lane.set(1);this.state.set(startRace(this.track(),this.selected(),this.laneAssist()));this.saved.set('');
   }
   protected finish():void{
     const s=this.core;
@@ -190,6 +229,13 @@ export class MicroRally {
     if(!this.active()||this.stagePause?.isOpen()||this.waiting()||
       (event.target instanceof HTMLElement&&['INPUT','TEXTAREA','SELECT'].includes(event.target.tagName)))return;
     if(code==='Space'&&event.target instanceof HTMLButtonElement)return;
+    if(this.laneAssist()){
+      if(['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(code)){
+        event.preventDefault();
+        if(!event.repeat)this.selectLane(this.lane()+(['ArrowLeft','KeyA'].includes(code)?-1:1));
+      }
+      return;
+    }
     event.preventDefault();this.keys.add(code);
   }
   private capture(event:PointerEvent):boolean{
@@ -213,14 +259,14 @@ export class MicroRally {
   }
   protected steerRelease(event:PointerEvent):void{if(this.steerPointer===event.pointerId){this.steerPointer=null;this.steerValue=0;this.captures.delete(event.pointerId)}}
   private clearControls():void{
-    this.keys.clear();this.pedals.clear();this.steerPointer=null;this.steerValue=0;
+    this.keys.clear();this.pedals.clear();this.steerPointer=null;this.steerValue=0;this.swipe=null;
     const captured=[...this.captures];this.captures.clear();
     for(const [id,target] of captured)if(target.hasPointerCapture(id))target.releasePointerCapture(id);
   }
   private resetClock():void{this.previous=0;this.accumulator=0}
   private bestKey():string{
     const context=this.context(),c=this.config(),vehicle=c.vehicles[this.selected()];
-    return ['questoria-rally-v1',this.profile.profile()?.id??'local',context.world_id,context.release_id,c.id,c.mode,c.laps,vehicle?.id??'none'].join(':');
+    return ['questoria-rally-v1',this.profile.profile()?.id??'local',context.world_id,context.release_id,c.id,c.mode,c.laps,vehicle?.id??'none',...(this.laneAssist()?['spurhilfe']:[])].join(':');
   }
   private loadBest():void{
     try{const best=Number(localStorage.getItem(this.bestKey()));this.best.set(Number.isInteger(best)&&best>0&&best<=54000?best:0)}catch{this.best.set(0)}
@@ -233,7 +279,7 @@ export class MicroRally {
   private rollback():void{
     this.clearControls();
     this.core=this.canonical?restoreRace(this.track(),this.canonical):null;
-    this.started.set(this.core!==null);this.state.set(this.core??startRace(this.track(),this.selected()));
+    this.started.set(this.core!==null);if(this.core){this.laneAssist.set(this.core.assistLane!==undefined);this.lane.set(this.core.assistLane??1)}this.state.set(this.core??startRace(this.track(),this.selected(),this.laneAssist()));
     this.active.set(false);this.wantsRun=false;this.pending.set(false);clearTimeout(this.pendingTimer);this.batches=[];this.count=0;this.resetClock();
   }
   private watchPending():void{
@@ -254,6 +300,8 @@ export class MicroRally {
     const direction=!pad?0:(pad.axes[0]??0)<-.6||pad.buttons[14]?.pressed?-1:(pad.axes[0]??0)>.6||pad.buttons[15]?.pressed?1:0;
     if (pauseRequested) {
       this.zone.run(() => this.pause());
+    } else if(this.active()&&this.laneAssist()&&direction&&direction!==this.menuDirection){
+      this.zone.run(()=>this.selectLane(this.lane()+direction));
     } else if(!this.active()&&!this.waiting()&&!this.stagePause?.isOpen()&&!document.hidden){
       if(!this.started()&&direction&&direction!==this.menuDirection)this.zone.run(()=>this.selectVehicle((this.selected()+direction+this.config().vehicles.length)%this.config().vehicles.length));
       if(action&&!this.menuAction){
@@ -277,6 +325,7 @@ export class MicroRally {
     this.raceAdvanced.emit(batch);
   }
   private inputFor():DriverInput{
+    if(this.laneAssist())return {...NEUTRAL,assistLane:this.lane()};
     let {steer,throttle,brake}=NEUTRAL;
     const key=(a:string,b:string)=>this.keyboard()!=='wasd'&&this.keys.has(a)||this.keyboard()!=='arrows'&&this.keys.has(b);
     steer+=Number(key('ArrowRight','KeyD'))-Number(key('ArrowLeft','KeyA'));
@@ -300,7 +349,7 @@ export class MicroRally {
   }
   private addBatch(input:DriverInput):void{
     const last=this.batches[this.batches.length-1];
-    if(last&&last.count<120&&last.input.steer===input.steer&&last.input.throttle===input.throttle&&last.input.brake===input.brake&&last.input.drift===input.drift)
+    if(last&&last.count<120&&last.input.steer===input.steer&&last.input.throttle===input.throttle&&last.input.brake===input.brake&&last.input.drift===input.drift&&last.input.assistLane===input.assistLane)
       this.batches[this.batches.length-1]={input,count:last.count+1};
     else this.batches.push({input,count:1});
     this.count++;

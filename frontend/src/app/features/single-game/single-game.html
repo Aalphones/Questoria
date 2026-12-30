@@ -7,7 +7,8 @@
       @if(equipped()?.sprite;as src){<img [src]="asset(src)" alt="">}
       <h1>{{world()?.title}}</h1>
       <span>{{stats().wins}} Siege · {{stats().losses}} Niederlagen · {{stats().draws}} Unentschieden</span>
-      @if(stats().bestTimeMs; as time){<span>Bestzeit: {{(time/1000).toFixed(2)}} s</span>}
+      @if(stats().bestTimeMs; as time){<span>Bestzeit klassisch: {{(time/1000).toFixed(2)}} s</span>}
+      @if(stats().bestAssistTimeMs; as time){<span>Bestzeit Spurhilfe: {{(time/1000).toFixed(2)}} s</span>}
     </header>
     @if(world()?.releaseNotice; as notice){<p role="status">{{notice}}</p>}
     @if(error()){<p role="alert">{{error()}}</p>}

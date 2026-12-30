@@ -592,14 +592,16 @@ function readWorld(value: unknown, version: number): WorldProgress {
 }
 
 function readSingleGame(value: unknown, releaseId: unknown): SingleGameProgress {
-  const r = record(value, ['serial','wins','losses','draws','equipped','match','bestTimeMs']);
+  const r = record(value, ['serial','wins','losses','draws','equipped','match','bestTimeMs','bestAssistTimeMs']);
   const serial=count(r['serial']), wins=count(r['wins']), losses=count(r['losses']), draws=count(r['draws']);
   check(wins+losses+draws<=serial);
   const equipped=r['equipped']===undefined?undefined:id(r['equipped']);
   if(equipped!==undefined)check(equipped.length<=64);
   const bestTimeMs=r['bestTimeMs']===undefined?undefined:count(r['bestTimeMs']);
   if(bestTimeMs!==undefined)check(bestTimeMs>0&&bestTimeMs<=900000);
-  const base={serial,wins,losses,draws,...(equipped===undefined?{}:{equipped}),...(bestTimeMs===undefined?{}:{bestTimeMs})};
+  const bestAssistTimeMs=r['bestAssistTimeMs']===undefined?undefined:count(r['bestAssistTimeMs']);
+  if(bestAssistTimeMs!==undefined)check(bestAssistTimeMs>0&&bestAssistTimeMs<=900000);
+  const base={serial,wins,losses,draws,...(bestAssistTimeMs===undefined?{}:{bestAssistTimeMs}),...(equipped===undefined?{}:{equipped}),...(bestTimeMs===undefined?{}:{bestTimeMs})};
   if(r['match']===undefined)return base;
   const m=record(r['match'],['releaseId','phase','replay','result','gains','kind']);
   const phase=m['phase'],result=m['result'],replay=m['replay'];

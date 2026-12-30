@@ -102,7 +102,7 @@ final class SavegameValidator
             throw new ApiException(422, 'Ungültiger Einzelspielstand');
         };
         $validId = static fn (mixed $v): bool => is_string($v) && preg_match('/^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$/D', $v) === 1;
-        if (!is_array($value) || array_diff(array_keys($value), ['serial', 'wins', 'losses', 'draws', 'equipped', 'match', 'bestTimeMs']) !== []) {
+        if (!is_array($value) || array_diff(array_keys($value), ['serial', 'wins', 'losses', 'draws', 'equipped', 'match', 'bestTimeMs', 'bestAssistTimeMs']) !== []) {
             $fail();
         }
         foreach (['serial', 'wins', 'losses', 'draws'] as $key) {
@@ -113,8 +113,10 @@ final class SavegameValidator
         if ($value['wins'] + $value['losses'] + $value['draws'] > $value['serial'] || (isset($value['equipped']) && !$validId($value['equipped']))) {
             $fail();
         }
-        if (isset($value['bestTimeMs']) && (!is_int($value['bestTimeMs']) || $value['bestTimeMs'] < 1 || $value['bestTimeMs'] > 900000)) {
-            $fail();
+        foreach (['bestTimeMs', 'bestAssistTimeMs'] as $key) {
+            if (array_key_exists($key, $value) && (!is_int($value[$key]) || $value[$key] < 1 || $value[$key] > 900000)) {
+                $fail();
+            }
         }
         if (!isset($value['match'])) {
             return;
@@ -174,7 +176,8 @@ final class SavegameValidator
     {
         $num = static fn (mixed $v, float $min, float $max): bool => (is_int($v) || is_float($v)) && is_finite($v) && $v >= $min && $v <= $max;
         $int = static fn (mixed $v, int $min, int $max): bool => is_int($v) && $v >= $min && $v <= $max;
-        if (!is_array($value) || count($value) !== 4 || !$int($value['ticks'] ?? null, 0, 54000)
+        if (!is_array($value) || array_diff(array_keys($value), ['ticks', 'vehicle', 'cars', 'result', 'assistLane']) !== []
+            || (array_key_exists('assistLane', $value) && !$int($value['assistLane'], 0, 2)) || !$int($value['ticks'] ?? null, 0, 54000)
             || !$int($value['vehicle'] ?? null, 0, 3) || !in_array($value['result'] ?? null, ['running', 'finished', 'timeout'], true)
             || !is_array($value['cars'] ?? null) || !array_is_list($value['cars']) || count($value['cars']) < 1 || count($value['cars']) > 4) {
             return false;

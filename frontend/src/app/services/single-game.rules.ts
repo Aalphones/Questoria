@@ -21,7 +21,7 @@ export function reduceSingleGame(save:WorldSave,action:WorldAction,rules:WorldRu
       progress={...current,serial:current.serial+1,match:{releaseId:world.releaseId,phase:'active',replay:JSON.stringify({deck:input.deck,actions:[]})}};
     }else{
       if(g.kind!=='micro_rally')return {error:'invalid',path:'singleGame.kind'};
-      const replay=rallyStart(g,input.vehicle);
+      const replay=rallyStart(g,input.vehicle,input.assisted);
       if(!replay)return {error:'invalid',path:'singleGame.vehicle'};
       progress={...current,serial:current.serial+1,match:{kind:'micro_rally',releaseId:world.releaseId,phase:'active',replay}};
     }
@@ -46,6 +46,8 @@ export function reduceSingleGame(save:WorldSave,action:WorldAction,rules:WorldRu
   // zweiter Abschlussweg; jede weitere Aktion mit diesem Match-Token scheitert.
   const time=g.kind==='micro_rally'?rallyTime(g,match.replay):undefined;
   const best=time===undefined?progress.bestTimeMs:Math.min(time,progress.bestTimeMs??time);
-  return update({...progress,...(best===undefined?{}:{bestTimeMs:best}),wins:progress.wins+(result==='win'?1:0),losses:progress.losses+(result==='loss'?1:0),
+  const assistedTime=g.kind==='micro_rally'?rallyTime(g,match.replay,true):undefined;
+  const bestAssist=assistedTime===undefined?progress.bestAssistTimeMs:Math.min(assistedTime,progress.bestAssistTimeMs??assistedTime);
+  return update({...progress,...(best===undefined?{}:{bestTimeMs:best}),...(bestAssist===undefined?{}:{bestAssistTimeMs:bestAssist}),wins:progress.wins+(result==='win'?1:0),losses:progress.losses+(result==='loss'?1:0),
     draws:progress.draws+(result==='draw'?1:0),match:{...match,phase:'finished',result,gains:payout.gains.slice(0,128).map(line=>line.slice(0,512))}},payout.world);
 }

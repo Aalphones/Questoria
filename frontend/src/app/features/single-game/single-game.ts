@@ -58,8 +58,8 @@ export class SingleGame {
   protected async start(deck:readonly string[]){
     if(await this.dispatch({type:'single_game_start',expected:this.stats().serial,deck})){this.setup.set(false);this.confirmAbandon.set(false)}
   }
-  protected async raceStart(vehicle:number){
-    if(await this.dispatch({type:'single_game_rally_start',expected:this.stats().serial,vehicle})){this.setup.set(false);this.confirmAbandon.set(false)}
+  protected async raceStart(choice:{vehicle:number;assisted:boolean}){
+    if(await this.dispatch({type:'single_game_rally_start',expected:this.stats().serial,vehicle:choice.vehicle,assisted:choice.assisted})){this.setup.set(false);this.confirmAbandon.set(false)}
   }
   protected raceAdvance(batch:readonly RallyInputBatch[]){
     return this.dispatch({type:'single_game_rally_advance',serial:this.stats().serial,expected:stepCount(this.match()?.replay??'','micro_rally'),batch})

@@ -67,7 +67,24 @@ export class RallyRenderer {
     route();g.strokeStyle='#ba7359';g.setLineDash([1.2,1.2]);g.stroke();g.setLineDash([]);
     route();g.lineWidth=cfg.road_width;g.strokeStyle=theme.road;g.stroke();
     for(const zone of cfg.surface_zones??[])drawSurface(g,zone);
-    route();g.lineWidth=.11;g.strokeStyle=theme.line;g.setLineDash([1.2,1.4]);g.stroke();g.setLineDash([]);
+    if(state.assistLane!==undefined){
+      const offsetRoute=(offset:number):void=>{
+        g.beginPath();
+        track.points.forEach((point,i)=>{
+          const a=track.gates[(i+track.gates.length-1)%track.gates.length].direction,b=track.gates[i].direction;
+          const dx=a.x+b.x,dy=a.y+b.y,len=Math.hypot(dx,dy)||1;
+          const x=point.x-dy/len*offset,y=point.y+dx/len*offset;
+          if(i)g.lineTo(x,y);else g.moveTo(x,y);
+        });g.closePath();
+      };
+      // The visible corridor is divided into three lanes, not a sensor or tap-to-teleport overlay.
+      for(const offset of [-cfg.road_width/6,cfg.road_width/6]){
+        offsetRoute(offset);g.lineWidth=.12;g.strokeStyle='#fff0c8';g.setLineDash([1.2,1.4]);g.stroke();
+      }
+      offsetRoute((state.assistLane-1)*cfg.road_width/3);g.lineWidth=.18;g.strokeStyle='#8de8d9';g.setLineDash([.48,1.2]);g.stroke();g.setLineDash([]);
+    }else{
+      route();g.lineWidth=.11;g.strokeStyle=theme.line;g.setLineDash([1.2,1.4]);g.stroke();g.setLineDash([]);
+    }
     for(const [i,gate] of track.gates.entries())this.gate(g,gate,cfg.road_width,i===me.crossed%track.gates.length,i===0);
     for(const ramp of cfg.ramps??[]){
       const gate=track.gates.reduce((a,b)=>Math.hypot(a.center.x-ramp.x,a.center.y-ramp.y)<Math.hypot(b.center.x-ramp.x,b.center.y-ramp.y)?a:b);

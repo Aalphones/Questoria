@@ -29,11 +29,15 @@
     }
   </header>
   <div class="stage">
-    @if(autoThrottle()||surface()){<div class="condition" aria-label="Fahrstatus">@if(autoThrottle()){<span>AUTO-GAS</span>}@if(surface()){<span>{{surface()}}</span>}</div>}
-    <canvas #canvas aria-label="Scrollende Rennstrecke. Der gelbe Pfeil zeigt zum nächsten Kontrollpunkt."></canvas>
+    @if(laneAssist()||autoThrottle()||surface()){<div class="condition" aria-label="Fahrstatus">@if(laneAssist()){<span>SPURHILFE</span>}@else if(autoThrottle()){<span>AUTO-GAS</span>}@if(surface()){<span>{{surface()}}</span>}</div>}
+    <canvas #canvas [class.lane-assist]="laneAssist()" (pointerdown)="swipeDown($event)" (pointermove)="swipeMove($event)" (pointerup)="swipeUp($event)" (pointercancel)="swipeCancel($event)" (lostpointercapture)="swipeCancel($event)" aria-label="Scrollende Rennstrecke. Der gelbe Pfeil zeigt zum nächsten Kontrollpunkt."></canvas>
     @if (!started()) {
       <div class="overlay">
         <h3>Wähle dein RC-Auto</h3>
+        <div class="mode-picker" role="group" aria-label="Fahrmodus">
+          <button type="button" [attr.aria-pressed]="!laneAssist()" [class.selected]="!laneAssist()" (click)="chooseMode(false)" [disabled]="waiting()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M4 9l6 2m4 0 6-2m-8 5v7"/></svg><strong>Klassisch</strong><small>Lenken &amp; Gas</small></button>
+          <button type="button" [attr.aria-pressed]="laneAssist()" [class.selected]="laneAssist()" (click)="chooseMode(true)" [disabled]="waiting()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V3m8 18V3m8 18V3m-12 9 4-4 4 4M8 16l4-4 4 4"/></svg><strong>Spurhilfe</strong><small>3 Spuren · Auto fährt</small></button>
+        </div>
         <div class="vehicles">
           @for(vehicle of config().vehicles;track vehicle.id;let i=$index){
             <button type="button" class="vehicle" [class.selected]="selected()===i" (click)="selectVehicle(i)" [disabled]="waiting()">
@@ -43,7 +47,7 @@
             </button>
           }
         </div>
-        <p>Passiere die gelben Tore der Reihe nach. Fahr am Hindernis vorbei, nutze Rampen und finde deine Ideallinie.</p>
+        <p>{{laneAssist()?'Wische oder tippe links, Mitte oder rechts. Dein Auto lenkt und fährt automatisch. Weiche Hindernissen aus!':'Passiere die gelben Tore der Reihe nach, weiche aus und nutze Rampen.'}}</p>
         <button type="button" (click)="start()" [disabled]="waiting()">Start</button>
       </div>
     } @else if (state();as s) {
@@ -71,7 +75,14 @@
     @if(countdown()>0&&active()){<div class="countdown" aria-live="polite">{{countdown()}}</div>}
     @if(waiting()){<p class="saving" role="status">Zwischenstand sichern…</p>}
   </div>
-  <div class="controls" [class.left-handed]="leftHanded()">
+  <div class="controls" [class.left-handed]="leftHanded()" [class.assisted-controls]="laneAssist()">
+    @if(laneAssist()){
+      <div class="lane-controls" role="group" aria-label="Spur wählen">
+        @for(option of lanes;track option){
+          <button type="button" class="lane-button" [class.selected]="lane()===option" [attr.aria-pressed]="lane()===option" [attr.aria-label]="option===0?'Linke Spur':option===1?'Mittlere Spur':'Rechte Spur'" (pointerdown)="lanePress($event,option)" (click)="laneClick($event,option)" [disabled]="!active()||waiting()"><span aria-hidden="true">{{option===0?'‹':option===1?'↑':'›'}}</span><small>{{option===0?'Links':option===1?'Mitte':'Rechts'}}</small></button>
+        }
+      </div>
+    }@else{
     <div class="steer" (pointerdown)="steerDown($event)" (pointermove)="steer($event)"
       (pointerup)="steerRelease($event)" (pointercancel)="steerRelease($event)" (lostpointercapture)="steerRelease($event)"
       role="group" aria-label="Analoges Lenkrad. Links oder rechts halten.">
@@ -84,16 +95,20 @@
       <button type="button" class="drift" aria-label="Drift halten" (pointerdown)="pedal($event,'drift')" (pointerup)="release($event)" (pointercancel)="release($event)" (lostpointercapture)="release($event)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19c4 0 3-5 7-5s3 5 7 5M3 14c4 0 3-5 7-5s3 5 7 5m-1-8 4-3 2 4"/></svg><span>Drift</span></button>
       <button class="gas" aria-label="Gas halten" type="button" (pointerdown)="pedal($event,'throttle')" (pointerup)="release($event)" (pointercancel)="release($event)" (lostpointercapture)="release($event)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-8 12h6l-1 8 9-12h-6z"/></svg><span>Gas</span></button>
     </div>
+    }
     @if(externalState()!==null){<button type="button" class="pause-button" (click)="pause()" [disabled]="!active()" aria-label="Pause">Ⅱ</button>}
   </div>
   @if(!active()&&!waiting()){
     <details class="settings">
       <summary>Steuerung & Anzeige</summary>
-      <p>Pfeile oder WASD: lenken, Gas und Bremse/Rückwärts. Leertaste: Drift. Controller: Stick, Trigger, X/B und Start. Wisch-/Druckfeld und Pedale funktionieren gleichzeitig.</p>
+      @if(laneAssist()){<p>Spurhilfe: Wischen, Spur antippen, Pfeile links/rechts oder Controller-Stick. Bestzeiten werden separat gespeichert.</p>}@else{
+      <p>Pfeile oder WASD, Controller oder Lenkrad und Pedale.</p>}
+      @if(!laneAssist()){
       <label>Tasten <select [value]="keyboard()" (change)="changeKeyboard($event)"><option value="both">Pfeile & WASD</option><option value="arrows">Pfeile</option><option value="wasd">WASD</option></select></label>
       <label><input type="checkbox" [checked]="leftHanded()" (change)="leftHanded.set(!leftHanded())"> Linkshändig</label>
       <label><input type="checkbox" [checked]="autoThrottle()" (change)="autoThrottle.set(!autoThrottle())"> Automatisch Gas (Bremse hat Vorrang)</label>
       <label><input type="checkbox" [checked]="assisted()" (change)="assisted.set(!assisted())"> Sanfte Lenkung</label>
+      }
       <label><input type="checkbox" [checked]="reduced()" (change)="reduced.set(!reduced())"> Weniger Bewegung/Details</label>
     </details>
   }

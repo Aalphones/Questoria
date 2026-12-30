@@ -29,7 +29,9 @@ export interface RallyConfig {
   readonly target_ms?: number; readonly ai_skill?: number;
 }
 export interface RallyInputBatch { readonly input: DriverInput; readonly count: number }
-export interface DriverInput { readonly steer: number; readonly throttle: number; readonly brake: number; readonly drift: boolean }
+export type RallyLane = 0|1|2;
+export const isRallyLane=(value:unknown):value is RallyLane=>value===0||value===1||value===2;
+export interface DriverInput { readonly steer: number; readonly throttle: number; readonly brake: number; readonly drift: boolean; readonly assistLane?:RallyLane }
 export interface Car {
   readonly x: number; readonly y: number; readonly angle: number; readonly vx: number; readonly vy: number;
   readonly z: number; readonly vz: number; readonly crossed: number; readonly lapStart: number;
@@ -38,6 +40,8 @@ export interface Car {
 export interface RaceState {
   readonly ticks: number; readonly vehicle: number; readonly cars: readonly Car[];
   readonly result: 'running' | 'finished' | 'timeout';
+  /** Present only in a race started with automatic driving; old saves stay classic. */
+  readonly assistLane?: RallyLane;
 }
 export interface Gate { readonly center: Point; readonly direction: Point }
 export interface Track {
@@ -150,13 +154,13 @@ export function surfaceAt(track:Track,point:Point):SurfaceKind|undefined{
 export function hazardActive(o:Obstacle,tick:number):boolean {
   return o.period===undefined||(tick+(o.phase??0))%o.period<(o.active??o.period);
 }
-export function startRace(track:Track,vehicle:number):RaceState {
+export function startRace(track:Track,vehicle:number,assisted=false):RaceState {
   const gate=track.gates[0], direction=gate.direction, side={x:-direction.y,y:direction.x};
   const cars=Array.from({length:track.config.opponents+1},(_,i):Car=>{
     const spawn=plus(plus(gate.center,direction,-3.3-Math.floor(i/2)*2),side,i===0?0:(i%2===0?-1.35:1.35));
     return {...spawn,angle:Math.atan2(direction.y,direction.x),vx:0,vy:0,z:0,vz:0,crossed:0,lapStart:0,bestLap:0,finish:0,collisions:0,hit:0,ramp:-1};
   });
-  return {ticks:0,vehicle,cars,result:'running'};
+  return {ticks:0,vehicle,cars,result:'running',...(assisted?{assistLane:1 as const}:{})};
 }
 export function forwardGate(before:Point,after:Point,gate:Gate,road:number):boolean {
   const a=dot(minus(before,gate.center),gate.direction), b=dot(minus(after,gate.center),gate.direction);
@@ -171,7 +175,7 @@ export function rank(track:Track,state:RaceState,index=0):number {
     (c.finish?(me.finish?c.finish<me.finish||(c.finish===me.finish&&i<index):true):
       !me.finish&&(c.crossed>me.crossed||(c.crossed===me.crossed&&next(c)<next(me))))).length;
 }
-export function aiInput(track:Track,c:Car,vehicle:Vehicle,index:number):DriverInput {
+export function aiInput(track:Track,c:Car,vehicle:Vehicle,index:number,assistLane?:RallyLane):DriverInput {
   const n=track.gates.length, next=c.crossed%n, gate=track.gates[next], a=track.points[next],b=track.points[(next+1)%n];
   const toward=gate.direction, speed=Math.hypot(c.vx,c.vy), relative=dot(minus(c,gate.center),toward);
   const approach = relative > 1 || (relative>-.5&&Math.abs(cross(minus(c,gate.center),toward))>track.config.road_width/2-1);
@@ -184,7 +188,24 @@ export function aiInput(track:Track,c:Car,vehicle:Vehicle,index:number):DriverIn
   if(c.crossed>0&&!approach){
     const previous=track.gates[(next+n-1)%n], bend=a;
     const past=dot(minus(c,bend),previous.direction), aligned=dot(minus(c,bend),toward);
-    if(past<-.8&&aligned<2&&distance(c,bend)>2.0)target=bend;
+    if(past<-.8&&aligned<(assistLane===undefined?2:track.config.road_width/2+2)&&distance(c,bend)>2.0)target=bend;
+  }
+  const recovering=assistLane!==undefined&&trackDistance(track,c)>track.config.road_width/2-.15;
+  if(recovering){
+    const from=track.points[(next+n-1)%n],nearPrevious=closest(c,from,a),nearCurrent=closest(c,a,b);
+    target=distance(c,nearPrevious)<distance(c,nearCurrent)?nearPrevious:nearCurrent;
+  }
+  // Only the optional player-assist uses the three actual road-centred offsets.
+  // Interpolate the corner-normal when aiming at a waypoint rather than teleporting.
+  if(!recovering&&assistLane!==undefined&&assistLane!==1){
+    const cornerFactor=clamp(Math.min(distance(c,a),distance(c,b))/7,.48,1);
+    const lateral=track.config.road_width/3*(assistLane-1)*cornerFactor;
+    let tangent=toward;
+    if(target===a){
+      const before=track.gates[(next+n-1)%n].direction;
+      tangent=normalize({x:before.x+toward.x,y:before.y+toward.y});
+    }
+    target=plus(target,{x:-tangent.y,y:tangent.x},lateral);
   }
   const vector=minus(target,c), heading=Math.atan2(vector.y,vector.x), error=angleDiff(heading,c.angle);
   const skill=(track.config.ai_skill??.84)*(1-((index-1)%3)*.035);
@@ -195,7 +216,8 @@ export function aiInput(track:Track,c:Car,vehicle:Vehicle,index:number):DriverIn
   const corner=turn<.9&&relative>0&&bendDistance<7;
   const basePace=corner?Math.min(desired,5.5+2.2*Math.max(0,turn)):desired;
   const surface=surfaceAt(track,c);
-  const pace=surface==='ice'?basePace*.65:surface==='mud'?Math.min(basePace,vehicle.speed*.57):basePace;
+  const safePace=recovering?Math.min(basePace,3.8):assistLane!==undefined&&assistLane!==1&&Math.min(distance(c,a),distance(c,b))<5?Math.min(basePace,7):basePace;
+  const pace=surface==='ice'?safePace*.65:surface==='mud'?Math.min(safePace,vehicle.speed*.57):safePace;
   const steer=clamp(error*1.6,-1,1);
   return {steer,throttle:speed<pace?1:0,brake:speed>pace+1.5?.7:0,drift:false};
 }
@@ -251,11 +273,12 @@ export function drive(track:Track,car:Car,v:Vehicle,input:DriverInput,tick:numbe
 export function stepRace(track:Track,state:RaceState,input:DriverInput):RaceState {
   if(state.result!=='running')return state;
   const tick=state.ticks+1;
+  const lane=state.assistLane!==undefined?(isRallyLane(input.assistLane)?input.assistLane:state.assistLane):undefined;
   const cars=state.cars.map((c,i)=>{
     const v=carVehicle(track.config,state,i);
-    return drive(track,c,v,i===0?input:aiInput(track,c,v,i),tick);
+    return drive(track,c,v,i===0?(lane===undefined?input:aiInput(track,c,v,1,lane)):aiInput(track,c,v,i),tick);
   });
-  return {...state,ticks:tick,cars,result:cars[0].finish?'finished':tick>=track.config.time_limit*60?'timeout':'running'};
+  return {...state,ticks:tick,cars,...(lane!==undefined?{assistLane:lane}:{}),result:cars[0].finish?'finished':tick>=track.config.time_limit*60?'timeout':'running'};
 }
 /** Strict, bounded shared resume codec; never interpret arbitrary save fields. */
 export function readRallySave(raw:string):RaceState|null {
@@ -272,7 +295,8 @@ export function readRallySave(raw:string):RaceState|null {
         !integer(c['crossed'],0,217)||!integer(c['lapStart'],0,s['ticks'])||!integer(c['bestLap'],0,s['ticks'])||
         !integer(c['finish'],0,s['ticks'])||!integer(c['collisions'],0,s['ticks'])||!integer(c['hit'],0,30)||!integer(c['ramp'],-1,15))return null;
     }
-    if(Object.keys(s).length!==4)return null;
+    if(Object.keys(s).some(k=>!['ticks','vehicle','cars','result','assistLane'].includes(k))||
+      (Object.hasOwn(s,'assistLane')&&!isRallyLane(s['assistLane'])))return null;
     const state=s as unknown as RaceState;
     if((state.result==='finished')!==!!state.cars[0].finish)return null;
     return state;

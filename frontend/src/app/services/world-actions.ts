@@ -185,8 +185,8 @@ function applyAction(
       }
       let next: WorldProgress = { ...worldProgress, releaseId };
       if (!isSame && next.singleGame) {
-        const { serial, wins, losses, draws, equipped, bestTimeMs } = next.singleGame;
-        next = { ...next, singleGame: { serial, wins, losses, draws, ...(equipped ? {equipped} : {}), ...(bestTimeMs!==undefined&&JSON.stringify(rules?.singleGame?.config)===JSON.stringify(destination.singleGame?.config)?{bestTimeMs}:{}) } };
+        const { serial, wins, losses, draws, equipped, bestTimeMs, bestAssistTimeMs } = next.singleGame;
+        next = { ...next, singleGame: { serial, wins, losses, draws, ...(equipped ? {equipped} : {}), ...(bestTimeMs!==undefined&&JSON.stringify(rules?.singleGame?.config)===JSON.stringify(destination.singleGame?.config)?{bestTimeMs}:{}), ...(bestAssistTimeMs!==undefined&&JSON.stringify(rules?.singleGame?.config)===JSON.stringify(destination.singleGame?.config)?{bestAssistTimeMs}:{}) } };
       }
       const effects: WorldEffect[] = [];
       // Alte Raten sind in `settled` bis jetzt abgerechnet, die neuen gelten ab diesem Zug.

@@ -55,3 +55,19 @@ button:focus-visible,select:focus-visible{outline:2px solid white;outline-offset
 @media(max-width:375px){.steer{font-size:.73rem;min-width:82px;}.steer svg.chevron{width:.9rem;}.steer svg.wheel{width:2.1rem;height:2.1rem;}.pedals button{font-size:.72rem;padding:.28rem .2rem;}.controls,.pedals{gap:.14rem;}}
 
 @media(max-width:480px){.chip{padding:.22rem .32rem;gap:.22rem;font-size:.8rem;}.chip b{font-size:1.18rem;}.chip svg{width:.95rem;height:.95rem;}.chip small{font-size:.55rem;}.race-label span{display:none;}.hud{gap:.22rem;}.in-mission .race-header{padding-inline-start:calc(var(--size-frame-inline) + var(--size-frame-round) + var(--size-frame-gap));}}
+
+/* A lane-only run retains the same course and rendering, but gives both thumbs three large targets. */
+canvas.lane-assist{touch-action:none;}
+.mode-picker{display:flex;justify-content:center;flex-wrap:wrap;gap:.45rem;width:100%;}
+.mode-picker button{display:grid;grid-template-columns:1.55rem 1fr;gap:.1rem .35rem;align-items:center;text-align:left;background:#31515c;color:#fff4d6;border:2px solid transparent;padding:.42rem .6rem;}
+.mode-picker button.selected{background:#ffcf80;color:#142e35;border-color:#ffe8b0;box-shadow:0 2px #8e653d;}
+.mode-picker svg{grid-row:1/3;width:1.55rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.mode-picker small{font-size:.65rem;}
+.lane-controls{display:flex;flex:1;gap:.35rem;min-width:0;}
+.lane-button{display:grid;place-items:center;align-content:center;flex:1;min-width:48px;min-height:60px;background:#315966;color:#fff4d6;border:2px solid #6f9da3;box-shadow:0 3px #142b36;line-height:1;}
+.lane-button span{font:italic 800 2rem/1 'Barlow Condensed',var(--font-body);}
+.lane-button small{font-size:.71rem;}
+.lane-button.selected{background:#ffcf80;color:#17333d;border-color:#fff0bd;}
+.lane-button:active{transform:translateY(2px);box-shadow:none;}
+.assisted-controls{flex-wrap:nowrap;}
+@media(max-height:460px){.lane-button{min-height:48px;}.lane-button span{font-size:1.5rem;}}
