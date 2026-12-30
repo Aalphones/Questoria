@@ -229,8 +229,10 @@ final readonly class AssetUploads
     public function finish(array $args): array
     {
         $meta = $args['metadata'];
-        AssetKeywords::tags($meta['tags']??[],'/metadata/tags');
-        if(isset($meta['label']))AssetKeywords::label($meta['label'],'/metadata/label');
+        AssetKeywords::tags($meta['tags'] ?? [], '/metadata/tags');
+        if (isset($meta['label'])) {
+            AssetKeywords::label($meta['label'], '/metadata/label');
+        }
         $id = $meta['asset_id'];
         if (!preg_match(AssetValidator::ID, $id)) {
             throw new DraftError('invalid_id', '/metadata/asset_id');
@@ -330,13 +332,23 @@ final readonly class AssetUploads
         if (strlen($checked['bytes']) > $remaining) {
             throw new DraftError('ASSET_LIMIT_EXCEEDED', '/bytes');
         }
-        $jobInput=null;
+        $jobInput = null;
         if ($target['job'] !== null) {
             $meta['prompt_ref'] = $target['job'];
-            $jobRow=$this->access->leasedMediaJob($target['job'],$this->grant['family'],true);
-            $jobInput=json_decode($jobRow['input'],true,flags:JSON_THROW_ON_ERROR);
+            $jobRow = $this->access->leasedMediaJob($target['job'], $this->grant['family'], true);
+            $jobInput = json_decode($jobRow['input'], true, flags:JSON_THROW_ON_ERROR);
+        } elseif ($target['draft'] !== null && isset($meta['prompt_ref'])) {
+            // Old worker protocol finished in its leased draft, with the job id in metadata.
+            $legacy = $this->query(
+                "SELECT input FROM jobs WHERE job_id=? AND world_id=? AND draft_id=? AND user_id=?
+              AND claimed_family=? AND status='claimed' AND lease_until>UTC_TIMESTAMP(6)",
+                [$meta['prompt_ref'],$target['world'],$target['draft'],$target['owner'],$this->grant['family']]
+            )->fetchColumn();
+            if ($legacy !== false) {
+                $jobInput = json_decode($legacy, true, flags:JSON_THROW_ON_ERROR);
+            }
         }
-        $meta=array_replace($meta,AssetKeywords::decoration($meta['roles'],$meta['tags']??[],$meta['label']??null,$jobInput));
+        $meta = array_replace($meta, AssetKeywords::decoration($meta['roles'], $meta['tags'] ?? [], $meta['label'] ?? null, $jobInput));
         $result = $this->register($target, $meta, $checked);
         if ($upload !== null) {
             $this->query("UPDATE asset_uploads SET status = 'finalized' WHERE upload_id = ?", [$upload]);

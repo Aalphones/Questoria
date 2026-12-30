@@ -106,7 +106,7 @@ final readonly class AgentGuide
                 }
             }
             if (in_array('search_assets', $this->visible, true)) {
-                $result['text'] .= "\nZuerst search_assets mit world_id oder scope own/accessible: passende Medien wiederverwenden; mehrere Begriffe, z. B. Holz wood keycap, Tippfehler sowie * und ? funktionieren. Treffer liefern world_id und asset_id. In derselben Welt vorhandene IDs direkt in beliebig vielen Levels verwenden. Hintergrund, transparente Sprites und Ton getrennt halten.";
+                $result['text'] .= "\nZuerst search_assets mit world_id oder scope own/accessible: passende Medien wiederverwenden; mehrere Begriffe, z. B. Holz wood keycap, Tippfehler sowie * und ? funktionieren. needs_keywords:true findet Medien mit fehlender Beschreibung zum Nachpflegen. Treffer liefern world_id und asset_id. In derselben Welt vorhandene IDs direkt in beliebig vielen Levels verwenden. Hintergrund, transparente Sprites und Ton getrennt halten.";
             }
             if (in_array('reuse_asset', $this->visible, true)) {
                 $result['text'] .= ' Medien aus einer anderen eigenen Welt mit reuse_asset übernehmen: source_world_id, world_id als Ziel, asset_id, optional draft_id. Wiederholte Übernahme liefert dasselbe Zielasset; keine neue Bilddatei oder Generation. Fremde Weltmedien nicht ohne ausdrücklich passende Rechte übernehmen.';

@@ -94,10 +94,10 @@ final readonly class Assets
 
     /** Cross-world library visibility is limited to normal account ownership or
      * playable/community access, even if an operator has additional maintenance powers. */
-    private function libraryWorlds(string $scope):array
+    private function libraryWorlds(string $scope): array
     {
         $this->access->requireScope(\App\Auth\Scopes::READ);
-        $query=Connection::pdo()->prepare("SELECT w.world_id FROM worlds w
+        $query = Connection::pdo()->prepare("SELECT w.world_id FROM worlds w
           WHERE w.blocked=0 AND w.status IN ('reserved','active') AND
           (w.owner_id=? OR (?='accessible' AND w.status='active' AND w.active_release_id IS NOT NULL AND
             (w.visibility='community' OR EXISTS(SELECT 1 FROM world_grants g WHERE g.world_id=w.world_id AND g.user_id=? AND g.permission='play' AND g.status='active'))))
@@ -106,64 +106,82 @@ final readonly class Assets
         return $query->fetchAll(\PDO::FETCH_COLUMN);
     }
 
-    public function search(?string $world, ?string $role=null,array $tags=[],string $query='',?string $cursor=null,?string $scope=null):array
+    public function search(?string $world, ?string $role = null, array $tags = [], string $query = '', ?string $cursor = null, ?string $scope = null, ?bool $needsKeywords = null): array
     {
-        if(($world===null&& !in_array($scope,['own','accessible'],true))||($world!==null&&$scope!==null)){
-            throw new DraftError('invalid_target','/arguments',hint:'world_id oder scope own/accessible angeben.');
+        if (($world === null && !in_array($scope, ['own','accessible'], true)) || ($world !== null && $scope !== null)) {
+            throw new DraftError('invalid_target', '/arguments', hint:'world_id oder scope own/accessible angeben.');
         }
-        if($role!==null)AssetValidator::limit($role);
-        $terms=AssetKeywords::terms($query);
-        $tags=AssetKeywords::tags($tags);
-        $ranked=[];
-        $worlds=$world!==null?[$world]:$this->libraryWorlds($scope);
-        foreach($worlds as $source){
-            foreach($this->inventory($source) as $item){
-                if($role!==null&&!in_array($role,$item['roles'],true))continue;
-                $score=AssetKeywords::score($item,$terms,$tags);
-                if($score===null)continue;
-                $item['world_id']=$source;
-                $item['metadata_hash']=AssetKeywords::revision($item['metadata']);
-                $item['needs_keywords']=$item['metadata']['needs_keywords']??empty($item['metadata']['tags']);
-                $ranked[]=['score'=>$score,'item'=>$item];
+        if ($role !== null) {
+            AssetValidator::limit($role);
+        }
+        $terms = AssetKeywords::terms($query);
+        $tags = AssetKeywords::tags($tags);
+        $ranked = [];
+        $worlds = $world !== null ? [$world] : $this->libraryWorlds($scope);
+        foreach ($worlds as $source) {
+            foreach ($this->inventory($source) as $item) {
+                if ($role !== null && !in_array($role, $item['roles'], true)) {
+                    continue;
+                }
+                $score = AssetKeywords::score($item, $terms, $tags);
+                if ($score === null) {
+                    continue;
+                }
+                $item['world_id'] = $source;
+                $item['metadata_hash'] = AssetKeywords::revision($item['metadata']);
+                $item['needs_keywords'] = $item['metadata']['needs_keywords'] ?? empty($item['metadata']['tags']);
+                if ($needsKeywords !== null && $item['needs_keywords'] !== $needsKeywords) {
+                    continue;
+                }
+                $ranked[] = ['score' => $score,'item' => $item];
             }
         }
-        usort($ranked,static fn(array $a,array $b):int=>($b['score']<=>$a['score'])
-            ?:strcmp($a['item']['world_id'],$b['item']['world_id'])
-            ?:strcmp($a['item']['asset_id'],$b['item']['asset_id']));
-        return (new DraftReader($this->access))->page(array_column($ranked,'item'),
-            ['assets',$world,$scope,$role,$tags,$terms],$cursor);
+        usort($ranked, static fn (array $a, array $b): int => ($b['score'] <=> $a['score'])
+            ?: strcmp($a['item']['world_id'], $b['item']['world_id'])
+            ?: strcmp($a['item']['asset_id'], $b['item']['asset_id']));
+        return (new DraftReader($this->access))->page(
+            array_column($ranked, 'item'),
+            ['assets',$world,$scope,$role,$tags,$terms,$needsKeywords],
+            $cursor
+        );
     }
 
     /** Metadata only, never changes asset identity, image, roles, source, permissions or license. */
-    public function updateKeywords(string $world,string $id,array $args):array
+    public function updateKeywords(string $world, string $id, array $args): array
     {
         $this->access->requireScope('assets:write');
-        $db=Connection::pdo();
+        $db = Connection::pdo();
         $db->beginTransaction();
         try {
-            $query=$db->prepare("SELECT a.metadata FROM world_assets a JOIN worlds w ON w.world_id=a.world_id
+            $query = $db->prepare("SELECT a.metadata FROM world_assets a JOIN worlds w ON w.world_id=a.world_id
                 WHERE a.world_id=? AND a.asset_id=? AND a.owner_id=? AND a.status='ready'
                 AND w.blocked=0 AND w.status IN ('reserved','active') FOR UPDATE");
             $query->execute([$world,$id,$this->access->accountId]);
-            $raw=$query->fetchColumn();
-            if($raw===false)throw new DomainException('not_found');
-            $meta=AssetKeywords::patch(json_decode($raw,true,flags:JSON_THROW_ON_ERROR),$args);
+            $raw = $query->fetchColumn();
+            if ($raw === false) {
+                throw new DomainException('not_found');
+            }
+            $meta = AssetKeywords::patch(json_decode($raw, true, flags:JSON_THROW_ON_ERROR), $args);
             $db->prepare("UPDATE world_assets SET metadata=? WHERE world_id=? AND asset_id=? AND owner_id=? AND status='ready'")
-                ->execute([json_encode($meta,JSON_THROW_ON_ERROR),$world,$id,$this->access->accountId]);
-            if($this->access->actorId!==$this->access->accountId){
-                (new Audit($db))->record($this->access->actorId,'asset.keywords',$id,$world);
+                ->execute([json_encode($meta, JSON_THROW_ON_ERROR),$world,$id,$this->access->accountId]);
+            if ($this->access->actorId !== $this->access->accountId) {
+                (new Audit($db))->record($this->access->actorId, 'asset.keywords', $id, $world);
             }
             $db->commit();
-            return ['world_id'=>$world,'asset_id'=>$id,'metadata'=>$meta,'metadata_hash'=>AssetKeywords::revision($meta)];
-        }finally{if($db->inTransaction())$db->rollBack();}
+            return ['world_id' => $world,'asset_id' => $id,'metadata' => $meta,'metadata_hash' => AssetKeywords::revision($meta)];
+        } finally {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+        }
     }
 
     public function get(string $world, array $context, string $id, bool $preview = false): array
     {
         $item = $this->inventory($world, $id, $context)[0] ?? throw new DomainException('not_found');
-        $item['world_id']=$world;
-        $item['metadata_hash']=AssetKeywords::revision($item['metadata']);
-        $item['needs_keywords']=$item['metadata']['needs_keywords']??empty($item['metadata']['tags']);
+        $item['world_id'] = $world;
+        $item['metadata_hash'] = AssetKeywords::revision($item['metadata']);
+        $item['needs_keywords'] = $item['metadata']['needs_keywords'] ?? empty($item['metadata']['tags']);
         if ($preview) {
             $this->access->requireScope('preview:read');
             if (($_ENV['APP_ENV'] ?? '') !== 'local') {
