@@ -1,5 +1,7 @@
 # STATE
 
+**Gesamtpaket ausgeliefert (30.12.2026, auf questoria.info, im Spiel ungeprüft):** 72 Commits bis `7c85e7bf`, unter anderem Strategie-Ausbau, versionierte Asset-Bibliothek, persönliche Aufgaben je Profil und Release und Worker 1.1.3. Migrationen 058 und 059 sind angewandt. Der Worker lief beim Ausrollen nicht; der nächste Start nutzt 1.1.3. Offen: die privaten Inhaltsupdates aus dem Paket (neun Kurzmissionen, zwölf Grafik-Updates) aktiviert Dot per MCP. Die Absätze darunter stammen von vor dem Paket; vor Phase 8 ist der Plan gegen den neuen Stand abzugleichen.
+
 **Abgleich 30.12.2026 mit dem ausgelieferten Master `942ff53`.** Phase 7 ist lokal abgeschlossen. Als Nächstes bindet Phase 8 die persönlichen Aufgaben ins Spiel ein. Die drei aktiven Pläne berücksichtigen die vorhandenen Spielmechaniken, die getrennten Einstiege je Welttyp und den Stadtbeitrag für neue Releases. Die Autorenwerkzeuge müssen vor Phase 21 und 22 alle sechs Lernmechaniken unterstützen. Ein vollständiger Worker- und OAuth-Lauf ist weiterhin offen.
 
 **Aktiver Plan:** [Persönliche Aufgaben](docs/planning/2026-12-22_persoenliche-aufgaben/README.md) (M3d), ab Phase 8. Danach folgen [Lernprofile](docs/planning/2026-12-28_lernprofile/README.md) und [Schwesterwelten](docs/planning/2026-12-28_schwesterwelten/README.md).
