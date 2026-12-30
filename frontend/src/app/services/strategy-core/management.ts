@@ -3,7 +3,7 @@ import {civilGround} from './operations.shared';
 import type {Material} from '../../models/economy.types';
 import type {StrategyConfig,StrategyState} from './simulation';
 import {cellKey,pathTo,type Cell} from './grid';
-import {debit,type Balances} from './ledger';
+import {debit} from './ledger';
 import {aggregate} from '../material.rules';
 import {freeSpace} from './logistics';
 

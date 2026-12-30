@@ -1,3 +1,4 @@
+import {troopFootprint} from './terrain';
 import {validAbilityAreaVisual,type AbilityAreaVisual} from './projectile-visuals';
 import {structureFootprint,rotationAllowed} from './structure-geometry';
 import {canWork} from './economy';
@@ -335,7 +336,7 @@ function castArea(c:StrategyConfig,s:StrategyState,u:Troop,a:AbilityDef,p:{x:num
  const radius=a.area_radius!;
  // Stable entity order; every member is affected at most once and one cooldown/cost is booked.
  const targets=[...s.troops,...s.structures].filter(e=>e.hp>0&&!embarked(e)&&(a.target==='enemy'?hostile(s,u.side,e.side):e.side===u.side)&&
-   Math.pow(e.x-p.x,2)+Math.pow(e.y-p.y,2)<=radius*radius).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+   ('ready' in e?(()=>{const a=structureFootprint(c,e);const dx=Math.max(0,a.x-p.x,p.x-(a.x+a.columns-1)),dy=Math.max(0,a.y-p.y,p.y-(a.y+a.rows-1));return dx*dx+dy*dy<=radius*radius;})():troopFootprint(c,e.type,e).some(q=>Math.pow(q.x-p.x,2)+Math.pow(q.y-p.y,2)<=radius*radius))).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
  for(const target of targets)next=applyAbilityEffect(c,next,u,a,target);
  return next;
 }

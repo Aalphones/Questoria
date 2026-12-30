@@ -408,7 +408,7 @@ export class Strategy {
     if(kind==='building_rotate')this.apply({kind,seq:s.sequence+1,structure:b.id,rotation:this.nextRotation(b)});
     if(kind==='building_upgrade'&&target)this.apply({kind,seq:s.sequence+1,structure:b.id,to:target});
     if(kind==='building_demolish'){if(this.demolishConfirm()!==b.id){this.demolishConfirm.set(b.id);return;}this.apply({kind,seq:s.sequence+1,structure:b.id});this.demolishConfirm.set(null);}
-    if(kind==='building_rally'){if(target==='clear')this.apply({kind,seq:s.sequence+1,structure:b.id,point:null});else {this.rallyPicking.set(b.id);this.notice.set('Sammelpunkt wählen');}}
+    if(kind==='building_rally'){if(target==='clear')this.apply({kind,seq:s.sequence+1,structure:b.id,point:null});else {this.rallyPicking.set(b.id);this.closeDrawerForPlacement();this.notice.set('Sammelpunkt wählen');}}
   }
   private selection(ids:readonly string[],group=true):void{
     this.clearTools();this.cancelLine();this.selectedEncounter.set(null);this.researchOpen.set(false);this.routesOpen.set(false);this.diplomacyOpen.set(false);this.selectedAbility.set(null);this.shipping.set(null);this.buildKind.set(null);
