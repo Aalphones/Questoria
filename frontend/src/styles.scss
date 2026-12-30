@@ -1,6 +1,7 @@
 @use 'styles/fonts';
 @use 'styles/tokens';
 @use 'styles/motion';
+@use 'styles/game-options';
 
 // Reihenfolge statt Spezifitätsgewicht — spätere Ebenen gewinnen.
 @layer base, layout;

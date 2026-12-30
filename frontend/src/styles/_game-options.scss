@@ -1,0 +1,59 @@
+// One visual convention for optional local controls. Place the disclosure in
+// the mechanic's upper-right HUD slot; never put the optional panel in flow
+// beneath the scene. The native summary remains keyboard and touch operable.
+:where([data-game-surface],qst-task-card) .qst-mechanic-options {
+  position: relative;
+  flex: none;
+  align-self: start;
+  justify-self: end;
+  z-index: 20;
+  color: var(--look-on-paper, #173442);
+}
+:where([data-game-surface],qst-task-card) .qst-mechanic-options > summary {
+  list-style: none;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  min-block-size: 44px;
+  padding: .2rem;
+  border: 1px solid var(--look-line, #3c6666);
+  border-radius: var(--look-radius, .65rem);
+  background: var(--look-paper, #fff4dc);
+  color: var(--look-on-paper, #173442);
+  font: 700 1.25rem/1 system-ui,sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+:where([data-game-surface],qst-task-card) .qst-mechanic-options > summary::-webkit-details-marker { display:none; }
+:where([data-game-surface],qst-task-card) .qst-mechanic-options[open] > summary {
+  background: var(--look-primary, #f8c46a);
+  color: var(--look-on-primary, #10282b);
+}
+:where([data-game-surface],qst-task-card) .qst-mechanic-options__panel {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: calc(100% + .35rem);
+  inset-inline-end: 0;
+  display: grid;
+  gap: .3rem;
+  inline-size: min(18rem,calc(100vw - 1.5rem));
+  max-block-size: min(60dvh,26rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: .6rem;
+  border: 1px solid var(--look-line, #486666);
+  border-radius: var(--look-radius, .65rem);
+  background: var(--look-paper, #fff4dc);
+  color: var(--look-on-paper, #173442);
+  box-shadow: 0 .4rem 1.2rem #14292d55;
+  text-align: start;
+}
+:where([data-game-surface],qst-task-card) .qst-mechanic-options:not([open]) > .qst-mechanic-options__panel { display: none; }
+:where([data-game-surface],qst-task-card) .qst-mechanic-options__panel :is(button,summary,label) {
+  min-block-size: 44px;
+  min-inline-size: 0;
+}
+:where([data-game-surface],qst-task-card) .qst-mechanic-options__panel button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
