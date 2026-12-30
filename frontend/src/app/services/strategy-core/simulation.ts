@@ -2,6 +2,7 @@ import {advanceScenario, initialScenario, isScenarioConfig, readScenario, scenar
 import {advanceEconomy, assignWorkforce, canWork, initialEconomy, isEconomyConfig, readEconomy, reconcileEconomy, type EconomyConfig, type EconomyState, type WorkforceCommand} from './economy';
 import {isDevelopmentConfig, initialDevelopment, updateFog, advanceDevelopment, advancedResearchAvailability, researchForSide, heroDamage, heroHit, shieldDamage, effectiveMoveTicks, hostile, canSee, isAdvancedCommand, readDevelopment, type AdvancedCommand, type DevelopmentConfig, type DevelopmentState, type StrategySide} from './development';
 import { buildGround, canOccupy, initialTerrainStructure, isTerrainConfig, movementRoute, terrainApproachTargets, terrainCommand, terrainDamage, terrainDestination, terrainMove, needsTerrainMove, resolveCollapse, scenarioCellBlocked, towerFire, validTerrainRecord, validTerrainSpawn, type StrategyTerrain, type TerrainCommand, type Level } from './terrain';
+import {actionsLeft, atPlanningTick, isStrategyFlow, type StrategyFlow} from './session';
 import {advanceCivic, initialCivic, isCivicConfig, population, readCivic, tradeCommand, type CivicConfig, type CivicState, type TradeCommand} from './civic';
 import { advanceLogistics, initialLogistics, isLogisticsConfig, logisticsCommand, readLogistics, recordProduction, type LogisticsConfig, type LogisticsState, type LogisticsCommand, type LocalRecipe, type LocalStorage } from './logistics';
 import type { Material } from '../../models/economy.types';
@@ -29,6 +30,7 @@ export type ResearchJob=DataObject & {id:string;remaining:number;paused?:boolean
 export interface ResearchState extends DataObject {completed:string[];queue:ResearchJob[]}
 export interface StrategySpawn { id: string; type: string; side: 'player' | 'enemy'; x: number; y: number; stock?:Material[] }
 export interface StrategyConfig {
+  flow?:StrategyFlow; sandbox?:boolean;
   id: string; title: string; instruction: string; columns: number; rows: number; duration_ticks: number;
   blocked: Cell[]; resources: StrategyResource[]; buildings: StrategyBuilding[]; units: StrategyUnit[];
   starting_buildings: StrategySpawn[]; starting_units: StrategySpawn[]; research?:StrategyResearch[]; logistics?:LogisticsConfig; civic?:CivicConfig; scenario?:ScenarioDefinition; economy?:EconomyConfig; development?:DevelopmentConfig; terrain?:StrategyTerrain;
@@ -83,6 +85,7 @@ const rows = <T>(v: unknown, min: number, max: number, guard: (x: T)=>boolean): 
 export function isStrategyConfig(value: unknown): value is StrategyConfig {
   if (!obj(value)) return false;
   const c=value as unknown as StrategyConfig;
+  if(c.flow!==undefined&&!isStrategyFlow(c.flow)||c.sandbox!==undefined&&typeof c.sandbox!=='boolean')return false;
   if (!authoredId(c.id)||!text(c.title)||!text(c.instruction)||!integer(c.columns,4,20)||!integer(c.rows,4,20)||!integer(c.duration_ticks,100,6000)) return false;
   if (!rows<Cell>(c.blocked,0,200,p=>onMap(c,p))||new Set(c.blocked.map(p=>p.x+':'+p.y)).size!==c.blocked.length) return false;
   if (!rows<StrategyResource>(c.resources,1,6,r=>authoredId(r.id)&&text(r.label)&&integer(r.capacity,1,100000)&&integer(r.initial,0,r.capacity))||!unique(c.resources)) return false;
@@ -174,6 +177,7 @@ export function unitDamage(c:StrategyConfig,s:StrategyState,troop:Troop):number 
 export function command(c:StrategyConfig,s:StrategyState,cmd:Command):Decision {
   const deny=(reason:string):Decision=>({ok:false,reason});
   if(s.phase!=='active'||!integer(cmd.seq,s.sequence+1,s.sequence+1))return deny('sequence');
+  if(!atPlanningTick(c,s)||actionsLeft(c,s)<1)return deny('turn_budget');
   if(s.history.length>=MAX_COMMANDS)return deny('limit');
   const history=[...s.history,{...cmd,tick:s.tick}];
   if(cmd.kind==='route'||cmd.kind==='cancel_route'||cmd.kind==='itinerary'){const result=logisticsCommand(c,s,cmd);return result.ok?{ok:true,state:{...s,sequence:cmd.seq,history,logistics:result.logistics}}:result;}
@@ -327,10 +331,11 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
   if(s.development)s=updateFog(c,s);
   if(s.scenario){
     s=advanceScenario(c,s,(state,p)=>free(c,state,p),MAX_ENTITIES);
-    const result=scenarioResult(c,s);
+    const result=c.sandbox?null:scenarioResult(c,s);
     if(result)s.phase=result;else if(s.tick>=c.duration_ticks)s.phase='lost';
     return s;
   }
+  if(c.sandbox){if(s.tick>=c.duration_ticks)s.phase='lost';return s;}
   if(!s.structures.some(b=>b.id===c.protect)||c.goal.kind==='delivery'&&!s.structures.some(b=>b.id===c.goal.destination))s.phase='lost';
   else if(c.goal.kind==='delivery'?(s.logistics?.delivered[c.goal.destination!]?.[c.goal.resource!]??0)>=c.goal.amount!:c.goal.kind==='stockpile'?(s.resources[c.goal.resource!]??0)>=c.goal.amount!:c.goal.kind==='population'?population(s)>=c.goal.amount!:
     ![...s.structures,...s.troops].some(e=>e.side==='enemy'))s.phase='won';
@@ -400,6 +405,7 @@ export function restoreStrategy(c:StrategyConfig, value:unknown):StrategyState|n
     state=applied.state;
   }
   while(state.tick<snapshot.tick&&state.phase==='active')state=advanceStrategy(c,state);
+  if(snapshot.phase==='active'&&!atPlanningTick(c,snapshot))return null;
   // Compare fields by canonical key order: JSON storage may reorder object keys.
   const canonical=(v:unknown):unknown=>Array.isArray(v)?v.map(canonical):obj(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
   return JSON.stringify(canonical({...state,view:null}))===JSON.stringify(canonical({...snapshot,view:null}))?snapshot:null;
