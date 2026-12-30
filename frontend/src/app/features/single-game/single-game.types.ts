@@ -1,3 +1,5 @@
+import {isStrategyConfig, type StrategyConfig} from '../../services/strategy-core/simulation';
+import {strategyCursor, verifiedStrategyResult} from '../../services/strategy-core/session';
 import { type HillDirectAction, type HillTrackConfig, type HillTrackRecords, isHillTrackConfig, hillCursor } from './hill-single.types';
 import type { HillGarage } from '../events/hill-climb/hill.rules';
 import { type DuelConfig, type Move, isDuelConfig, isDuelReplay, restoreReplay, validDeck, legalMoves } from '../events/card-duel/card-duel.rules';
@@ -11,7 +13,8 @@ interface SingleGameCommon {
 export type CardSingleGame = SingleGameCommon & {readonly kind:'card_duel';readonly config:DuelConfig};
 export type RallySingleGame = SingleGameCommon & {readonly kind:'micro_rally';readonly config:RallyConfig};
 export type HillSingleGame = SingleGameCommon & HillTrackConfig;
-export type SingleGameConfig = CardSingleGame | RallySingleGame | HillSingleGame;
+export type StrategySingleGame = SingleGameCommon & {readonly kind:'strategy_simulation';readonly config:StrategyConfig};
+export type SingleGameConfig = CardSingleGame | RallySingleGame | HillSingleGame | StrategySingleGame;
 export type { RallyInputBatch } from '../events/micro-rally/rally.rules';
 export type MatchResult = 'win' | 'loss' | 'draw';
 export interface SingleGameProgress {
@@ -25,7 +28,7 @@ export interface SingleGameProgress {
   readonly hillGarage?:HillGarage;
   readonly bestDistanceByTrack?:HillTrackRecords;
   readonly match?: {
-    readonly kind?: 'micro_rally'|'hill_climb';
+    readonly kind?: 'micro_rally'|'hill_climb'|'strategy_simulation';
     readonly track?:string;
     readonly distance?:number;
     readonly releaseId: string;
@@ -37,6 +40,8 @@ export interface SingleGameProgress {
 }
 export type SingleGameAction =
   | HillDirectAction
+  | {readonly type:'single_game_strategy_start';readonly expected:number}
+  | {readonly type:'single_game_strategy_checkpoint';readonly serial:number;readonly expected:number;readonly replay:string}
   | { readonly type: 'single_game_start'; readonly expected: number; readonly deck: readonly string[] }
   | { readonly type: 'single_game_rally_start'; readonly expected:number; readonly vehicle:number; readonly assisted?:boolean }
   | { readonly type: 'single_game_rally_advance'; readonly serial:number; readonly expected:number; readonly batch:readonly RallyInputBatch[] }
@@ -50,7 +55,8 @@ export function isSingleGameConfig(raw:unknown):raw is SingleGameConfig {
   const g=raw as SingleGameConfig;
   if(g.kind!=='hill_climb'&&'tracks' in g)return false;
   const ids=(v:unknown):boolean=>Array.isArray(v)&&v.length>=1&&v.length<=8&&v.every(identifier)&&new Set(v).size===v.length;
-  return ((g.kind==='card_duel'&&isDuelConfig(g.config)&&g.config.cards.every(c=>c.unlock_item_id===undefined))||(g.kind==='micro_rally'&&isRallyConfig(g.config)&&g.config.mode!=='training')||isHillTrackConfig(g))&&!!g.rewards&&ids(g.rewards.win)&&ids(g.rewards.loss)&&
+  return ((g.kind==='card_duel'&&isDuelConfig(g.config)&&g.config.cards.every(c=>c.unlock_item_id===undefined))||(g.kind==='micro_rally'&&isRallyConfig(g.config)&&g.config.mode!=='training')||isHillTrackConfig(g)||(g.kind==='strategy_simulation'&&isStrategyConfig(g.config)))&&!!g.rewards&&
+    (g.kind==='strategy_simulation'&&g.config.sandbox?Array.isArray(g.rewards.win)&&!g.rewards.win.length&&Array.isArray(g.rewards.loss)&&!g.rewards.loss.length&&g.rewards.draw===undefined:ids(g.rewards.win)&&ids(g.rewards.loss))&&
     (g.rewards.draw===undefined||ids(g.rewards.draw))&&(g.cosmetics===undefined||
     (Array.isArray(g.cosmetics)&&g.cosmetics.length<=24&&g.cosmetics.every(c=>c&&identifier(c.id)&&typeof c.label==='string'&&c.label.trim().length>0&&c.label.length<=120&&
     (c.unlock_item_id===undefined||identifier(c.unlock_item_id))&&(c.sprite===undefined||typeof c.sprite==='string'))&&new Set(g.cosmetics.map(c=>c.id)).size===g.cosmetics.length));
@@ -62,8 +68,8 @@ export function ownedDeck(g:CardSingleGame,deck:readonly string[],items:Readonly
   return validDeck(g.config,[...deck])&&deck.every(id=>{const key=g.config.cards.find(c=>c.id===id)?.unlock_item_id;return !key||(items[key]??0)>0})&&
     (g.config.deckbuilding===true||JSON.stringify(deck)===JSON.stringify(g.config.player_deck));
 }
-export function stepCount(raw:string,kind?:'micro_rally'|'hill_climb'):number {
-  return kind==='hill_climb'?hillCursor(raw):kind==='micro_rally'?(readRallySave(raw)?.ticks??0):isDuelReplay(raw)&&raw!==''?(JSON.parse(raw) as {actions:Move[]}).actions.length:0;
+export function stepCount(raw:string,kind?:'micro_rally'|'hill_climb'|'strategy_simulation'):number {
+  return kind==='strategy_simulation'?strategyCursor(raw):kind==='hill_climb'?hillCursor(raw):kind==='micro_rally'?(readRallySave(raw)?.ticks??0):isDuelReplay(raw)&&raw!==''?(JSON.parse(raw) as {actions:Move[]}).actions.length:0;
 }
 export function rallyStart(g:RallySingleGame,vehicle:number,assisted=false):string|null {
   if(!Number.isInteger(vehicle)||vehicle<0||vehicle>=g.config.vehicles.length||typeof assisted!=='boolean')return null;
@@ -97,6 +103,7 @@ export function appendMove(g:CardSingleGame,serial:number,raw:string,move:Move):
   return isDuelReplay(next)?next:null;
 }
 export function resultFor(g:SingleGameConfig,serial:number,replay:string):MatchResult|null {
+  if(g.kind==='strategy_simulation')return verifiedStrategyResult(g.config,replay);
   if(g.kind==='hill_climb')return null; // Terminal hill payout requires canonical garage and track in reducer.
   if(g.kind==='micro_rally'){
     const track=makeTrack(g.config),state=restoreRace(track,replay);

@@ -99,6 +99,10 @@ function labelOf(
   switch (input.type) {
     case 'single_game_hill_upgrade':
       return 'Fahrzeug verbessert';
+    case 'single_game_strategy_start':
+      return 'Strategiepartie beginnen';
+    case 'single_game_strategy_checkpoint':
+      return 'Strategiepartie sichern';
     case 'single_game_hill_start':
     case 'single_game_hill_checkpoint':
     case 'single_game_hill_finish':

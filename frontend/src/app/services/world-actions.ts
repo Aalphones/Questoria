@@ -57,7 +57,7 @@ const REPEATABLE: ReadonlySet<WorldActionType> = new Set([
 
 /** Nur ihr Verlust ist einen Hinweis wert, der Rest merkt sich Komfort wie Ort oder Fassung. */
 const SUBSTANTIVE: ReadonlySet<WorldActionType> = new Set([
-  'single_game_hill_upgrade', 'single_game_hill_start', 'single_game_hill_checkpoint', 'single_game_hill_finish', 'single_game_start', 'single_game_rally_start', 'single_game_rally_advance', 'single_game_move', 'single_game_abandon', 'single_game_equip',
+  'single_game_strategy_start', 'single_game_strategy_checkpoint', 'single_game_hill_upgrade', 'single_game_hill_start', 'single_game_hill_checkpoint', 'single_game_hill_finish', 'single_game_start', 'single_game_rally_start', 'single_game_rally_advance', 'single_game_move', 'single_game_abandon', 'single_game_equip',
   'run_started',
   'run_saved',
   'hero_prepared',
@@ -422,6 +422,8 @@ function applyAction(
         episodeId: run.episodeId,
       });
     }
+    case 'single_game_strategy_start':
+    case 'single_game_strategy_checkpoint':
     case 'single_game_hill_upgrade':
     case 'single_game_hill_start':
     case 'single_game_start':
@@ -527,10 +529,12 @@ function subjectOf({ input, id }: WorldAction): string | null {
     case 'hero_prepared':
       return 'hero-roster';
     case 'single_game_hill_start':
+    case 'single_game_strategy_start':
     case 'single_game_start':
     case 'single_game_rally_start':
       return 'match:' + (input.expected + 1);
     case 'single_game_move':
+    case 'single_game_strategy_checkpoint':
     case 'single_game_hill_checkpoint':
     case 'single_game_hill_finish':
     case 'single_game_rally_advance':

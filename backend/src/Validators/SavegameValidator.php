@@ -526,7 +526,7 @@ final class SavegameValidator
         if (!is_array($m) || array_diff(array_keys($m), ['releaseId', 'phase', 'replay', 'result', 'gains', 'kind', 'track', 'distance']) !== []
             || $value['serial'] < 1 || $release === null || ($m['releaseId'] ?? null) !== $release
             || !in_array($m['phase'] ?? '', ['active', 'finished', 'abandoned'], true)
-            || !is_string($m['replay'] ?? null) || strlen($m['replay']) > (($m['kind'] ?? '') === 'hill_climb' ? 100000 : 28000)) {
+            || !is_string($m['replay'] ?? null) || strlen($m['replay']) > (match ($m['kind'] ?? '') { 'hill_climb' => 100000, 'strategy_simulation' => 64000, default => 28000 })) {
             $fail();
         }
         if ($m['phase'] === 'finished') {
@@ -538,6 +538,14 @@ final class SavegameValidator
             $fail();
         }
         $replay = json_decode($m['replay'], true);
+        if (($m['kind'] ?? '') === 'strategy_simulation') {
+            $this->strategyCheckpoint($m['replay']);
+            if (array_key_exists('track', $m) || array_key_exists('distance', $m)
+                || ($m['phase'] !== 'abandoned' && (($m['phase'] === 'finished') !== (($replay['phase'] ?? '') !== 'active')))) {
+                $fail();
+            }
+            return;
+        }
         if (($m['kind'] ?? '') === 'hill_climb') {
             $this->hillCheckpoint($m['replay']);
             if (!isset($value['hillGarage']) || !$validId($m['track'] ?? null) || !self::validDirectHillReplay($replay)

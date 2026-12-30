@@ -634,11 +634,15 @@ function readSingleGame(value: unknown, releaseId: unknown): SingleGameProgress 
   if(r['match']===undefined)return base;
   const m=record(r['match'],['releaseId','phase','replay','result','gains','kind','track','distance']);
   const phase=m['phase'],result=m['result'],replay=m['replay'];
-  const kind=m['kind'];check(kind===undefined||kind==='micro_rally'||kind==='hill_climb');
+  const kind=m['kind'];check(kind===undefined||kind==='micro_rally'||kind==='hill_climb'||kind==='strategy_simulation');
   check(serial>0 && m['releaseId']===releaseId && (phase==='active'||phase==='finished'||phase==='abandoned') && typeof replay==='string' && replay!=='');
   if(kind==='hill_climb'){
     check(hillGarage!==undefined&&hillTrackId(m['track'])&&readHillReplay(replay)!==null);
     if(phase==='finished'){const n=count(m['distance']);check(n<=HILL_DIRECT_DISTANCE_MAX);}else check(m['distance']===undefined);
+  }else if(kind==='strategy_simulation'){
+    check(m['track']===undefined&&m['distance']===undefined);
+    const strategy=readStrategySnapshot(replay);check(strategy!==null);
+    check(phase==='abandoned'||(phase==='finished')===(strategy.phase!=='active'));
   }else if(kind==='micro_rally'){
     check(m['track']===undefined&&m['distance']===undefined);
     const race=readRallySave(replay as string);check(race!==null);
@@ -649,7 +653,7 @@ function readSingleGame(value: unknown, releaseId: unknown): SingleGameProgress 
   check(phase==='finished' ? result!==undefined : result===undefined);
   check(phase!=='finished' ? m['gains']===undefined : Array.isArray(m['gains'])&&m['gains'].length<=128);
   const gains=m['gains']===undefined?undefined:listOf(m['gains'],128,v=>{const text=id(v);check(text.length<=512);return text});
-  return {...base,match:{releaseId:id(m['releaseId']),phase,replay:replay as string,...(kind==='micro_rally'?{kind}:kind==='hill_climb'?{kind,track:m['track'] as string,...(phase==='finished'?{distance:count(m['distance'])}:{})}:{}),...(result===undefined?{}:{result}),...(gains===undefined?{}:{gains})}};
+  return {...base,match:{releaseId:id(m['releaseId']),phase,replay:replay as string,...(kind==='micro_rally'||kind==='strategy_simulation'?{kind}:kind==='hill_climb'?{kind,track:m['track'] as string,...(phase==='finished'?{distance:count(m['distance'])}:{})}:{}),...(result===undefined?{}:{result}),...(gains===undefined?{}:{gains})}};
 }
 
 /** Seit Version 3 hängt ein Stand an seinem Release (ADR-034). */
