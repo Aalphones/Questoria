@@ -33,7 +33,7 @@
     @if (network(); as n) {
       <div class="logic-stage"><div class="grid" [style.--columns]="n.columns" [style.--rows]="networkRows()" [style.grid-template-columns]="'repeat(' + n.columns + ', 1fr)'">
         @for (cell of n.cells; track $index; let i = $index) {
-          <button type="button" class="tile pipe" [class.powered]="liveFlow().includes(i)" [class.connected]="flow().includes(i)" [class.goal]="cell.goal"
+          <button type="button" class="tile pipe" [class.powered]="liveFlow().includes(i)" [class.connected]="liveFlow().includes(i)" [class.goal]="cell.goal"
             [disabled]="solved() || cell.fixed" (click)="turn(i)" [attr.aria-label]="'Kachel ' + (i+1) + ': ' + (cell.source ? 'Quelle ' : cell.goal ? 'Ziel ' : cell.switch ? 'Schalter ' : 'Leitung ') + 'Anschlüsse ' + ports(i)">
             <svg viewBox="0 0 48 48" [style.transform]="cell.switch ? null : 'rotate(' + tileAngles()[i]*90 + 'deg)'" aria-hidden="true">
               @if (basePort(i,0)) { <path d="M24 24V0" /> }
@@ -52,7 +52,7 @@
     }
   </section>
   @if (!solved()) {
-    <div task-card-action class="logic-toolbar">
+    @if (robot()) { <div task-card-action class="logic-toolbar">
       @if (robot(); as r) {
         <div class="controls">
           @for (cmd of r.commands; track cmd) {
@@ -62,20 +62,20 @@
         <div class="controls">
           @if (playing()) { <button type="button" (click)="pause()" aria-label="Pause">Ⅱ</button> }
           @else { <button type="button" class="logic-run" (click)="start()">▶ Start</button> }
-          <button type="button" [disabled]="playing()" (click)="step()" aria-label="Einzelschritt" title="Einzelschritt">▸|</button>
-          <button type="button" (click)="restart()" aria-label="Stopp / Neustart" title="Stopp / Neustart">■</button>
-          <button type="button" [disabled]="playing() || !commandHistory().length" (click)="undo()" aria-label="Rückgängig" title="Rückgängig">↶</button>
-          <button type="button" (click)="reset()" aria-label="Befehlskette zurücksetzen" title="Befehlskette zurücksetzen">↺</button>
-          @if (config().hint !== false) { <button type="button" [disabled]="playing()" (click)="help()" aria-label="Tipp" title="Tipp">?</button> }
-        </div>
-      } @else {
-        <div class="controls">
-          <button type="button" class="logic-run" (click)="start()">Fluss prüfen</button>
-          <button type="button" [disabled]="!turnHistory().length" (click)="undo()" aria-label="Rückgängig" title="Rückgängig">↶</button>
-          <button type="button" (click)="reset()" aria-label="Zurücksetzen" title="Zurücksetzen">↺</button>
-          @if (config().hint !== false) { <button type="button" (click)="help()" aria-label="Tipp" title="Tipp">?</button> }
         </div>
       }
-    </div>
+    </div> }
+    <details task-card-options class="qst-mechanic-options" #options><summary aria-label="Optionen">⚙</summary><div class="qst-mechanic-options__panel">
+      @if (robot()) {
+        <button type="button" [disabled]="playing()" (click)="step(); options.open=false">Einzelschritt</button>
+        <button type="button" (click)="restart(); options.open=false">Stopp / Neustart</button>
+        <button type="button" [disabled]="playing() || !commandHistory().length" (click)="undo(); options.open=false">Rückgängig</button>
+        <button type="button" (click)="reset(); options.open=false">Befehlskette zurücksetzen</button>
+      } @else {
+        <button type="button" [disabled]="!turnHistory().length" (click)="undo(); options.open=false">Rückgängig</button>
+        <button type="button" (click)="reset(); options.open=false">Zurücksetzen</button>
+      }
+      @if (config().hint !== false) { <button type="button" [disabled]="playing()" (click)="help(); options.open=false">Tipp</button> }
+    </div></details>
   }
 </qst-task-card>

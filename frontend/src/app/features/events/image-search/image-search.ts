@@ -1,6 +1,5 @@
 import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { StagePause } from '../../episode/stage-pause';
-import { InputModeService } from '../../../services/input-mode.service';
 import { pulseHaptic } from '../../../services/haptics';
 import { bindGamepadFocus } from '../scene-media/gamepad-focus';
 import {
@@ -9,7 +8,6 @@ import {
   DestroyRef,
   ElementRef,
   afterNextRender,
-  afterRenderEffect,
   effect,
   untracked,
   computed,
@@ -63,7 +61,6 @@ interface TargetView {
 })
 export class ImageSearch {
   private readonly sound = inject(GameSound);
-  private readonly inputMode=inject(InputModeService);
   private readonly pause=inject(StagePause,{optional:true});
   private stopSound?: () => void;
   private readonly content = inject(ContentService);
@@ -174,11 +171,6 @@ export class ImageSearch {
       this.awaitingPrompt.set(false);
       untracked(()=>this.replayPrompt());
     }
-  });
-  private readonly nextFocus = afterRenderEffect(()=>{
-    // Preserve keyboard progression, do not displace a finger/pointer on the picture.
-    if(this.solved() && !this.explore() && this.inputMode.mode()!=='touch')
-      this.area()?.nativeElement.parentElement?.parentElement?.querySelector<HTMLButtonElement>('.image-search__next button')?.focus({preventScroll:true});
   });
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;

@@ -16,9 +16,8 @@
         <span role="status">{{ progress() }} / {{ progressTotal() }}</span>
         <span aria-hidden="true">{{ phase() === 'Hören & merken' ? '◉' : phase() === 'Du spielst' ? '☝' : '◇' }}</span><span class="visually-hidden">{{ phase() }}</span>
       }
-      @if(instrument()) {
-        <button type="button" class="pad-toggle" [attr.aria-pressed]="padBank()" (click)="togglePadBank()">{{ padBank() ? 'Instrument' : 'Große Pads' }}</button>
-      }
+      @if(countMode() && !solved()){<button type="button" class="pad-toggle" (click)="checkTapCount()">✓ Anzahl prüfen</button>}
+      @if(free()){<button type="button" class="pad-toggle" [disabled]="recordCount()===0 || playingRecording()" (click)="replayRecording()" aria-label="Eigene Klänge wiedergeben">▶</button>}
     </div>
     @if (!free() && !countMode()) {
     <ol class="light-sequence__places" [class.long]="guided()" aria-label="Reihe">
@@ -90,16 +89,13 @@
     <p class="visually-hidden" aria-live="assertive">{{ announcement() || notice() }}</p>
   </div>
 
-  @if ((isRepeat() || guided()) && !solved()) {
-    <qst-main-button task-card-action text="↻ Zeigen" [disabled]="locked()" (pressed)="show()" />
-  }
-  @if(guided() && !solved()){<qst-main-button task-card-action text="Tempo" (pressed)="slower()"/>}
-  @if(countMode() && !solved()){<qst-main-button task-card-action text="↶ Zurück" (pressed)="undoTap()"/>}
-  @if(countMode() && !solved()){<qst-main-button task-card-action text="Prüfen" (pressed)="checkTapCount()"/>}
-  @if(free()){
-    <qst-main-button task-card-action text="▶ Hören" [disabled]="recordCount()===0 || playingRecording()" (pressed)="replayRecording()"/>
-  }
-  @if(free()){
-    <qst-main-button task-card-action text="✕ Leeren" (pressed)="clearRecording()"/>
+  @if (instrument() || (isRepeat() || guided() || countMode()) && !solved() || free()) {
+    <details task-card-options class="qst-mechanic-options" #options><summary aria-label="Optionen">⚙</summary><div class="qst-mechanic-options__panel">
+      @if (instrument()) { <button type="button" [attr.aria-pressed]="padBank()" (click)="togglePadBank(); options.open=false">{{ padBank() ? 'Instrument anzeigen' : 'Große Pads anzeigen' }}</button> }
+      @if ((isRepeat() || guided()) && !solved()) { <button type="button" [disabled]="locked()" (click)="show(); options.open=false">Folge erneut hören / zeigen</button> }
+      @if (guided() && !solved()) { <button type="button" (click)="slower(); options.open=false">Tempo wechseln</button> }
+      @if (countMode() && !solved()) { <button type="button" [disabled]="taps()===0" (click)="undoTap(); options.open=false">Letzten Ton zurücknehmen</button> }
+      @if (free()) { <button type="button" [disabled]="recordCount()===0" (click)="clearRecording(); options.open=false">Aufnahme leeren</button> }
+    </div></details>
   }
 </qst-task-card>

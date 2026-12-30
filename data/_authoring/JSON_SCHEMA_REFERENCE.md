@@ -2630,3 +2630,21 @@ gespeicherten Felder.
 ### Optionale taktische Aufträge (strategy_simulation)
 
 `tactics` aktiviert Halten, verankerte Verteidigung, Begleitung eines Verbündeten und Rückzug. Eigene Sammelpunkte werden über tatsächlich erreichbare Wege angefahren; manuelle Bewegung ersetzt taktische Aufträge. `allow_disband` erlaubt freiwilliges Auflösen ohne Erstattung, nicht bei Transportern mit Passagieren. Die KI berücksichtigt erreichbare Schusspositionen, Deckung und den optionalen Rückzugsschwellenwert. Nur für kleine Karten, kein Mehrspieler, kein `scale: large`. Beispiel: `tactics_lab`.
+
+### Bedienoberfläche der Lern- und Interaktionsmechaniken
+
+Die gemeinsamen Aufgaben zeigen optionale Einstellungen, Zurücksetzen,
+Hilfen und Alternativbedienung im Zahnrad oben rechts, nicht als ständig
+sichtbare Knopfleiste. Lösungen werden direkt beim eigentlichen Spielzug
+erkannt. Eine echte bewusste Auswahlabgabe bleibt dort, wo sie zur Mechanik
+gehört (Mehrfachauswahl, Text/Zahlencode, frei gewählte Tonanzahl,
+Roboterprogramm starten). Der Zahlenstrahl wertet Loslassen auf dem
+Zahlenfeld bzw. direkte Auswahl aus; Tastatur: Pfeile und Eingabe.
+Leitungsrätsel erkennen die Verbindung unmittelbar. Paare, Memory und
+Sortierung behalten unmittelbare Treffer. Freie Klang- und Suchspiele
+behalten ein bewusstes Ende, weil kein vorgeschriebenes Lösungskriterium
+existiert. Die Fangspiel-Kugel selbst ist auch Tastatur-/Controller-Aktion;
+der Wurf per Geste bleibt unverändert. Zauber wirken nach der richtigen
+Zeichengeste; alternative Hilfe und Vorführung sind optional im Zahnrad.
+Jump-&-Run-Bewegung und Zauberauswahl bleiben direkt, Einstellungen und
+Stadtvorteile sind im Zahnrad gebündelt.

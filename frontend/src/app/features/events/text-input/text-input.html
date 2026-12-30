@@ -24,6 +24,9 @@
       [value]="value()"
       (input)="onInput($event)" (compositionstart)="compositionStart()" (compositionend)="compositionEnd($event)"
     />
+      @if (!solved()) {
+        <button type="submit" class="code-reader__submit" aria-label="Antwort prüfen" title="Antwort prüfen">✓</button>
+      }
     </div>
 
     @if (hasKeypad() && !solved()) {
@@ -42,14 +45,12 @@
         >
           ⌫
         </button>
-        <button type="button" class="text-input__key text-input__key--erase" aria-label="Alle Zeichen löschen" (click)="clear()">C</button>
+
       </div>
     }
   </form>
 
-  @if (!solved()) {
-    <div task-card-action>
-      <qst-main-button text="Prüfen" (pressed)="check()" />
-    </div>
+  @if (!solved() && hasKeypad()) {
+    <details task-card-options class="qst-mechanic-options" #options><summary aria-label="Optionen">⚙</summary><div class="qst-mechanic-options__panel"><button type="button" (click)="clear(); options.open=false" [disabled]="!value()">Alle Zeichen löschen</button></div></details>
   }
 </qst-task-card>

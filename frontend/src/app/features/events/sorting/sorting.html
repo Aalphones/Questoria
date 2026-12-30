@@ -7,7 +7,7 @@
 >
   <span class="visually-hidden" role="status">{{ notice() }}</span>
   <div class="sorting__board" [attr.data-categories]="categoryViews().length" [attr.data-items]="totalCount()">
-    <div class="sort-progress"><span role="status" [attr.aria-label]="placedCount() + ' von ' + totalCount() + ' sortiert'">▦ {{ placedCount() }} / {{ totalCount() }}</span><button type="button" class="tap-mode" title="Zwischen Ziehen und Antippen wechseln" aria-label="Nur antippen" [attr.aria-pressed]="tapOnly()" (click)="toggleTapOnly()">{{ tapOnly() ? '↔' : '☝' }}</button><div aria-hidden="true"><i [style.width.%]="totalCount() ? 100*placedCount()/totalCount() : 0"></i></div></div>
+    <div class="sort-progress"><span role="status" [attr.aria-label]="placedCount() + ' von ' + totalCount() + ' sortiert'">▦ {{ placedCount() }} / {{ totalCount() }}</span><div aria-hidden="true"><i [style.width.%]="totalCount() ? 100*placedCount()/totalCount() : 0"></i></div></div>
     <ul class="sorting__supply" aria-label="Gegenstände zum Einsortieren">
       @for (item of supplySlots(); track $index) {
         <li class="sorting__slot">
@@ -78,4 +78,5 @@
       }
     </ul>
   </div>
+  <details task-card-options class="qst-mechanic-options" #options><summary aria-label="Optionen">⚙</summary><div class="qst-mechanic-options__panel"><button type="button" [attr.aria-pressed]="tapOnly()" (click)="toggleTapOnly(); options.open=false">{{ tapOnly() ? 'Ziehen wieder aktivieren' : 'Nur antippen (ohne Ziehen)' }}</button></div></details>
 </qst-task-card>

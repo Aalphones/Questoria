@@ -1,5 +1,5 @@
 import { learningHaptic } from '../learning-haptic';
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, effect, inject, input, signal, untracked } from '@angular/core';
 import { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
@@ -80,6 +80,12 @@ export class LogicPath {
 
   constructor() {
     this.run.trackInteraction({ commands: this.commands, rotations: this.rotations, mistakes: this.mistakes, solved: this.solved });
+    // The circuit itself is the check. Also handle a previously saved or initially
+    // complete network without requiring a redundant confirmation button.
+    effect(() => {
+      const network=this.network();
+      if (network && !this.solved() && networkSolved(network,this.turns())) untracked(()=>this.success());
+    });
     inject(DestroyRef).onDestroy(() => {this.pause();if(this.commandScrollFrame!==null)this.host.ownerDocument.defaultView?.cancelAnimationFrame(this.commandScrollFrame);});
   }
   protected url(asset: string): string { return this.content.assetUrl(this.context(), asset); }
@@ -145,7 +151,7 @@ export class LogicPath {
   }
   protected start(): void {
     if (this.solved() || this.playing()) return;
-    if (this.network()) { this.checkNetwork(); return; }
+    if (this.network()) return;
     if (!this.prepare()) return;
     this.playing.set(true); this.advance();
   }
@@ -197,6 +203,7 @@ export class LogicPath {
     this.renderedTurns.set(display);
     turns[index] = (turns[index] + 1) % (config.cells[index].switch ? 2 : 4);
     this.rotations.set(turns);this.haptic(10); this.flow.set([]); this.notice.set(null);
+    if(networkSolved(config,turns))this.success();
   }
   protected ports(index: number): number {
     const cell = this.network()?.cells[index];
@@ -207,16 +214,6 @@ export class LogicPath {
     const cell = this.network()?.cells[index];
     const ports = cell?.switch ? this.ports(index) : cell?.ports ?? 0;
     return (ports & (1 << direction)) !== 0;
-  }
-  private checkNetwork(): void {
-    const c = this.network();
-    if (!c) return;
-    this.flow.set(poweredCells(c, this.turns()));
-    if (networkSolved(c, this.turns())) this.success();
-    else {
-      this.mistakes.update(n => n + 1);
-      this.notice.set('Der Fluss reicht noch nicht zu allen Zielen. Dreh die Kacheln.');
-    }
   }
   protected help(): void {
     if (this.playing() || this.solved()) return;

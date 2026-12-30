@@ -139,3 +139,11 @@
 @media(prefers-reduced-motion:reduce) {
   .multiple-choice__answer,.multiple-choice__answer .multiple-choice__label,.multiple-choice__answer .multiple-choice__image {animation:none;transition:none;transform:none;}
 }
+
+.multiple-choice.multi-select {grid-template-rows:minmax(0,1fr) auto;}
+.multiple-choice.has-prompt.multi-select {grid-template-rows:minmax(0,2fr) minmax(0,3fr) auto;}
+.multiple-choice.has-audio-only.multi-select {grid-template-rows:auto minmax(0,1fr) auto;}
+.multiple-choice__submit {grid-column:1/-1;justify-self:center;align-self:end;}
+@container(min-width:32rem) and (max-height:24rem) {
+  .multiple-choice.has-prompt.multi-select,.multiple-choice.has-audio-only.multi-select {grid-template-rows:minmax(0,1fr) auto;}
+}

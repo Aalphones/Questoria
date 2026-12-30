@@ -86,3 +86,6 @@
 @media(prefers-reduced-motion:reduce) { .code-reader.unlocked,.code-reader.missed {animation:none;} .text-input__key {transition:none;} }
 
 @container(min-width:32rem) and (max-height:22rem){.text-input__form:has(.text-input__keypad){grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center;align-content:center;gap:var(--space-2);}.text-input__keypad{grid-template-columns:repeat(auto-fit,minmax(44px,1fr));}.text-input__key{min-block-size:clamp(44px,20cqh,4rem);}}
+
+.code-reader__submit {flex:none;min-inline-size:44px;min-block-size:44px;border:0;border-radius:.65rem;background:var(--look-primary);color:var(--look-on-primary);font:inherit;font-weight:800;font-size:1.35rem;cursor:pointer;touch-action:manipulation;}
+.code-reader__submit:focus-visible { @include frame.focus; }

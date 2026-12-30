@@ -304,3 +304,6 @@
   .platformer__key--jump {width:66px;height:66px;}
 
 }
+
+.platformer__local-options {pointer-events:auto;z-index:5;flex:none;}
+.platformer__local-options .qst-mechanic-options__panel p {margin:.3rem;white-space:normal;line-height:1.3;}

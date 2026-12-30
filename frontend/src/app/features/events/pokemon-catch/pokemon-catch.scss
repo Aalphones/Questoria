@@ -304,6 +304,12 @@
   // beim Ziehen ist er abgeschaltet, sonst hinkt der Ball dem Finger nach.
   &__ball {
     position: relative;
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    &:focus-visible {outline:3px solid #fff4b1;outline-offset:3px;border-radius:50%;}
     inline-size: clamp(62px,min(22cqw,24cqh),9rem);
     block-size: clamp(62px,min(22cqw,24cqh),9rem);
     touch-action: none;
@@ -326,6 +332,7 @@
   }
 
   &__ball-body {
+    display: block;
     position: relative;
     inline-size: 100%;
     block-size: 100%;
@@ -351,14 +358,14 @@
     }
   }
 
-  // Die Meldung steht mittig, der Hauptknopf rechts.
+  // Nur die Rückmeldung belegt Platz; der Ball selbst ist die Aktion.
   &__footer {
     display: flex;
     flex-wrap: nowrap;
     align-items: center;
     justify-content: flex-end;
     gap: .35rem;
-    min-block-size: 48px;
+    min-block-size: 0;
   }
 
   &__message {
@@ -492,6 +499,7 @@
 
 
 .pokemon-catch__footer {padding:0 .4rem max(.25rem,env(safe-area-inset-bottom));min-width:0;}
+.pokemon-catch__footer:not(:has(.pokemon-catch__message-box)){padding:0;}
 @media (orientation:portrait) {
   .pokemon-catch__target {inset-block-end:clamp(20px,20cqh,10rem);}
   .pokemon-catch__footer {justify-content:center;flex-wrap:wrap;}

@@ -6,6 +6,20 @@
       <progress [value]="foundIndexes().length" [max]="requiredFinds()" aria-label="Fundfortschritt"></progress>
     }
   </div>
+  @if (advanced() || explore() || config().prompt_sound_asset_id) {
+    <details class="qst-mechanic-options image-search__options" #options>
+      <summary aria-label="Optionen">⚙</summary>
+      <div class="qst-mechanic-options__panel">
+        @if (advanced()) {
+          <button type="button" [disabled]="zoom()>=maxZoom()" (click)="changeZoom(1.25, area); options.open=false">Bild vergrößern</button>
+          <button type="button" [disabled]="zoom()<=1" (click)="changeZoom(.8, area); options.open=false">Bild verkleinern</button>
+          <button type="button" (click)="resetView(); options.open=false">Ganzes Bild anzeigen</button>
+        }
+        @if (explore()) { <button type="button" (click)="restart(); options.open=false">Neue Entdeckung starten</button> }
+        @if (config().prompt_sound_asset_id) { <button type="button" (click)="replayPrompt(); options.open=false">Geräusch erneut hören</button> }
+      </div>
+    </details>
+  }
 </header>
 <section class="image-search__stage" aria-label="Suchbild">
   <button #area type="button" class="image-search__area" [class.zoomable]="advanced()" [style.--image-aspect]="aspect()"
@@ -65,17 +79,6 @@
 
 </section>
 <footer class="image-search__toolbar">
-  @if (advanced()) {
-    <div class="image-search__controls">
-      <button type="button" aria-label="Vergrößern" [disabled]="zoom()>=maxZoom()" (click)="changeZoom(1.25, area)">+</button>
-      <button type="button" aria-label="Verkleinern" [disabled]="zoom()<=1" (click)="changeZoom(.8, area)">−</button>
-      <button type="button" aria-label="Ganzes Bild anzeigen" title="Übersicht" (click)="resetView()">⛶</button>
-
-      @if(explore()){<button type="button" aria-label="Neue Entdeckung starten" title="Neustart" (click)="restart()">↻</button>}
-      @if(config().prompt_sound_asset_id) { <button type="button" aria-label="Geräusch erneut hören" title="Geräusch hören" (click)="replayPrompt()">♪</button> }
-    </div>
-  }
-
   @if (notice(); as message) {
     <p class="image-search__notice" role="status">{{ message }}</p>
   }

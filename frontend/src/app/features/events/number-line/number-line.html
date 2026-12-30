@@ -7,14 +7,14 @@
   (next)="finish()"
 >
   <div class="number-line__board">
-    <p class="visually-hidden">Schiebe den Spielstein zur Zahl und lande dort – oder tippe direkt ein Feld an.</p>
+    <p class="visually-hidden">Schiebe den Spielstein zur Zahl und lass ihn dort los – oder tippe direkt ein Feld an. Mit der Tastatur Pfeiltasten und Eingabe verwenden.</p>
     <div class="number-line__scroll">
       <div class="number-line__track" [style.min-inline-size.rem]="fields().length * 2.85">
         <div class="number-line__rail" [class.dragging]="railDragging()" (pointerdown)="railDown($event)" (pointermove)="railMove($event)" (pointerup)="railUp($event)" (pointercancel)="railCancel($event)" (lostpointercapture)="railCancel($event)">
           <span class="number-line__trail" [style.width.%]="cursorPercent()" aria-hidden="true"></span>
           <span class="number-line__marker" [style.left.%]="cursorPercent()" [class.at-goal]="solved()" aria-hidden="true">◆</span>
           <input type="range" min="0" [max]="fields().length - 1" step="1" [value]="cursorIndex()" [disabled]="solved()"
-            aria-label="Spielstein verschieben" [attr.aria-valuetext]="'Feld ' + (cursorIndex() + 1) + ' von ' + fields().length"
+            aria-label="Spielstein verschieben, mit Eingabe landen" [attr.aria-valuetext]="'Feld ' + (cursorIndex() + 1) + ' von ' + fields().length"
             (input)="moveMarker($event)" (keydown.enter)="landMarker(); $event.preventDefault()">
         </div>
     <ul class="number-line__fields" aria-label="Zahlenstrahl" [style.grid-template-columns]="'repeat(' + fields().length + ', 1fr)'">
@@ -45,9 +45,4 @@
       </div>
     </div>
   </div>
-    @if (!solved()) { <div task-card-action class="number-line__controls">
-      <button type="button" class="number-line__land" [disabled]="cursorIndex()===0" (click)="stepMarker(-1)" aria-label="Ein Feld nach links">←</button>
-      <button type="button" class="number-line__land" (click)="landMarker()">Hier landen</button>
-      <button type="button" class="number-line__land" [disabled]="cursorIndex()===fields().length-1" (click)="stepMarker(1)" aria-label="Ein Feld nach rechts">→</button>
-    </div> }
 </qst-task-card>

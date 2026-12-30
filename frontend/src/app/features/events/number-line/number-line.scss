@@ -117,10 +117,5 @@
 .number-line__rail.dragging .number-line__marker,.number-line__rail.dragging .number-line__trail{transition:none;}
 .number-line__fields{touch-action:pan-x pan-y;}
 .number-line__field,.number-line__land{touch-action:manipulation;}
-.number-line__controls{display:flex;justify-content:center;gap:.55rem;flex-wrap:wrap;}
-.number-line__controls button{min-width:44px;margin-inline:0;}
-.number-line__controls button:disabled{opacity:.55;}
-
-.number-line__land {display:block;margin:.35rem auto 0;border:2px solid var(--look-line);background:var(--look-primary);color:var(--look-on-primary);border-radius:var(--look-radius);font:inherit;font-weight:bold;min-height:44px;padding:.4rem 1rem;cursor:pointer;}
 @keyframes marker-land {45%{translate:-50% -80%;scale:1.12;} }
 @media(prefers-reduced-motion:reduce){.number-line__trail,.number-line__marker{transition:none;animation:none;}}

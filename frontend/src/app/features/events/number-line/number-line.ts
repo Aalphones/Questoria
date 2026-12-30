@@ -48,7 +48,7 @@ export class NumberLine {
   private readonly sound = inject(GameSound);
   private readonly host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly railScroll=new EdgeDragScroll();
-  private railPointer:{id:number;source:HTMLElement;x:number;y:number;threshold:number}|null=null;
+  private railPointer:{id:number;source:HTMLElement;x:number;y:number;threshold:number;original:number|null}|null=null;
   protected readonly railDragging=signal(false);
   private readonly content = inject(ContentService);
   private readonly narration = inject(NarrationService);
@@ -129,7 +129,7 @@ export class NumberLine {
   protected railDown(event:PointerEvent):void {
     if(this.solved()||this.railPointer||!startPointer(event))return;
     const source=event.currentTarget as HTMLElement;
-    this.railPointer={id:event.pointerId,source,x:event.clientX,y:event.clientY,threshold:touchSlop(event.pointerType)};
+    this.railPointer={id:event.pointerId,source,x:event.clientX,y:event.clientY,threshold:touchSlop(event.pointerType),original:this.cursor()};
     if(!capturePointer(source,event.pointerId)){this.endRail();return;}
     this.moveRail({x:event.clientX,y:event.clientY});
   }
@@ -152,20 +152,20 @@ export class NumberLine {
     if(field)this.cursor.set(field.value);
   }
   protected railUp(event:PointerEvent):void {
-    if(this.railPointer?.id!==event.pointerId)return;
-    this.moveRail({x:event.clientX,y:event.clientY});this.endRail();
+    const pointer=this.railPointer;
+    if(pointer?.id!==event.pointerId)return;
+    const rect=pointer.source.getBoundingClientRect();
+    const valid=event.clientX>=rect.left&&event.clientX<=rect.right&&event.clientY>=rect.top-pointer.threshold&&event.clientY<=rect.bottom+pointer.threshold;
+    if(valid)this.moveRail({x:event.clientX,y:event.clientY});else this.cursor.set(pointer.original);
+    this.endRail();
+    if(valid)this.landMarker();
   }
   protected railCancel(event:PointerEvent):void{
-    if(this.railPointer?.id===event.pointerId)this.endRail();
+    if(this.railPointer?.id===event.pointerId){this.cursor.set(this.railPointer.original);this.endRail();}
   }
   private endRail():void{
     const p=this.railPointer;this.railPointer=null;this.railDragging.set(false);this.railScroll.stop();
     if(p)releasePointer(p.source,p.id);
-  }
-  protected stepMarker(direction:number):void{
-    if(this.solved()||this.railPointer!==null)return;
-    const fields=this.fields(),index=Math.max(0,Math.min(fields.length-1,this.cursorIndex()+direction));
-    this.cursor.set(fields[index].value);this.revealMarker();
   }
   private revealMarker():void{
     const scroll=this.host.querySelector<HTMLElement>('.number-line__scroll');

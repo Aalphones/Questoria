@@ -137,7 +137,6 @@ export class Platformer {
 
   /** Welche Gebäude helfen. Bleibt als zugeklappter Hinweis erreichbar. */
   protected readonly help = signal<string | null>(null);
-  protected readonly isHelpOpen = signal(false);
   protected readonly praised = signal<string | null>(null);
 
   /** Schirm und Laterne, wie sie im Atelier geflickt wurden. */
@@ -354,7 +353,6 @@ export class Platformer {
 
     if (text !== null) {
       this.help.set(text);
-      this.isHelpOpen.set(false);
     }
   }
 

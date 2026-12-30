@@ -6,7 +6,6 @@ import { EventContext } from '../../../models/event-runtime.types';
 import { GameSound } from '../../../services/game-sound.service';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
-import { MainButton } from '../../../ui/main-button/main-button';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { MISS_NOTICE } from '../../../ui/task-card/task-card.types';
 import { EpisodeRun } from '../../episode/episode-run';
@@ -22,7 +21,7 @@ import { KeypadKey, keypadKeys, keypadEdit,matchesAcceptedAnswer } from './text-
  */
 @Component({
   selector: 'qst-text-input',
-  imports: [MainButton, TaskCard],
+  imports: [TaskCard],
   templateUrl: './text-input.html',
   styleUrl: './text-input.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

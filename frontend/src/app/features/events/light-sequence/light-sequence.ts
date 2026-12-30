@@ -19,7 +19,6 @@ import { ContentService } from '../../../services/content.service';
 import { GameSound } from '../../../services/game-sound.service';
 import { NarrationService } from '../../../services/narration.service';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
-import { MainButton } from '../../../ui/main-button/main-button';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
@@ -46,7 +45,7 @@ interface LitSignal {
  */
 @Component({
   selector: 'qst-light-sequence',
-  imports: [TaskCard, MainButton, ImageSlot],
+  imports: [TaskCard, ImageSlot],
   templateUrl: './light-sequence.html',
   styleUrl: './light-sequence.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

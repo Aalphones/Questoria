@@ -12,26 +12,7 @@
     />
   }
   <div class="platformer__stock">
-    <button type="button" class="platformer__auto-toggle" [class.on]="inputMode.touchOverride()"
-      [attr.aria-pressed]="inputMode.touchOverride()" aria-label="Bildschirmtasten immer anzeigen"
-      title="Bildschirmtasten immer anzeigen" (click)="inputMode.toggleTouchControls(); returnFocus()">⌨</button>
     <qst-stock-bar #stockBar [items]="stock()" />
-    @if (assistAvailable()) {
-      <button type="button" class="platformer__auto-toggle" [class.on]="assistedRun().enabled || fingerMode()"
-        [attr.aria-pressed]="assistedRun().enabled || fingerMode()"
-        [attr.aria-label]="assistedRun().enabled ? 'Auto-Lauf: zu Tasten wechseln' : fingerMode() ? 'Fingersteuerung: zu Auto-Lauf wechseln' : 'Tasten: zu Fingersteuerung wechseln'"
-        title="Steuerung wechseln: Tasten, Finger, Auto-Lauf" (click)="toggleAssistMode()">
-        <span aria-hidden="true">{{ assistedRun().enabled ? (assistedRun().direction > 0 ? '→' : assistedRun().direction < 0 ? '←' : 'Ⅱ') : fingerMode() ? '☝' : '↔' }}</span>
-        <span class="platformer__toggle-label">{{ assistedRun().enabled ? 'Auto' : fingerMode() ? 'Finger' : 'Tasten' }}</span>
-      </button>
-    }
-    @if (help(); as text) {
-      <details #helpBox class="platformer__hud-details" [open]="isHelpOpen() && line() === null"
-        (toggle)="isHelpOpen.set(helpBox.open)">
-        <summary aria-label="Deine Stadt hilft – Vorteile anzeigen" title="Stadthilfe">✦</summary>
-        <p>{{ text }}</p>
-      </details>
-    }
     @if (availableSpells().length && !activeSpell()) {
       <details class="platformer__hud-details">
         <summary title="Zauber auswählen" aria-label="Zauber auswählen">✧ <span class="platformer__toggle-label">Zauber</span></summary>
@@ -42,6 +23,16 @@
         </div>
       </details>
     }
+    <details class="qst-mechanic-options platformer__local-options" #options>
+      <summary aria-label="Optionen">⚙</summary>
+      <div class="qst-mechanic-options__panel">
+        <button type="button" [attr.aria-pressed]="inputMode.touchOverride()" (click)="inputMode.toggleTouchControls(); options.open=false; returnFocus()">{{ inputMode.touchOverride() ? 'Bildschirmtasten automatisch' : 'Bildschirmtasten immer anzeigen' }}</button>
+        @if (assistAvailable()) {
+          <button type="button" [attr.aria-pressed]="assistedRun().enabled || fingerMode()" (click)="toggleAssistMode(); options.open=false">{{ assistedRun().enabled ? 'Zu Tasten wechseln' : fingerMode() ? 'Zu Auto-Lauf wechseln' : 'Zu Fingersteuerung wechseln' }}</button>
+        }
+        @if (help(); as text) { <p>{{ text }}</p> }
+      </div>
+    </details>
   </div>
 
   <div class="platformer__messages">

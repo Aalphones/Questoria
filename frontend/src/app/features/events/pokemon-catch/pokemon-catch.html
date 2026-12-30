@@ -49,8 +49,12 @@
     `touch-action` liegt im Stylesheet — ohne das scrollt der Browser die Seite,
     statt den Ball mitzunehmen.
   -->
-  <div
+  <button
     #ball
+    type="button"
+    aria-label="Ball werfen: wischen oder mit Eingabe gezielt werfen"
+    [attr.aria-disabled]="holding() || flying() || caught() || returning()"
+    (click)="$event.detail === 0 && throwBall()"
     class="pokemon-catch__ball"
     [class.pokemon-catch__ball--haelt]="holding()"
     [class.pokemon-catch__ball--return]="!holding() && !flying() && !caught() && returning()"
@@ -58,7 +62,7 @@
     (pointerdown)="onBallPointerDown($event)"
     (animationend)="onFlightEnd($event)"
   >
-    <div
+    <span
       class="pokemon-catch__ball-body"
       [class.pokemon-catch__ball-body--faengt]="caught()"
       [class.pokemon-catch__ball-body--flying]="flying()"
@@ -83,12 +87,12 @@
           (error)="markBlinkFailed()"
         />
       }
-    </div>
+    </span>
     @if (caught()) {
       <span class="pokemon-catch__capture-ripple" aria-hidden="true"></span>
       <span class="visually-hidden" role="status">{{ quality() }}</span>
     }
-  </div>
+  </button>
 </div>
 
 <footer class="pokemon-catch__footer">
@@ -103,14 +107,6 @@
     }
   </p>
 
-  @if (!caught()) {
-    <!--
-      Bewusst nicht gesperrt, solange ein Ball fliegt: ein gesperrter Knopf
-      verliert den Tastatur-Fokus, und das Kind käme nach dem ersten Wurf mit
-      der Leertaste nicht mehr weiter. Den zweiten Wurf hält der Zustand ab.
-    -->
-    <qst-main-button text="Ball werfen" (pressed)="throwBall()" />
-  }
 </footer>
 
 <qst-solved-transition [solved]="celebrated()" (completed)="finish()" />

@@ -6,7 +6,7 @@
   [notice]="notice()"
   (next)="finish()"
 >
-  <div class="multiple-choice" [class.has-prompt]="questionImageUrl()" [class.has-audio-only]="!questionImageUrl() && config().stimulus_sound_asset_id">
+  <div class="multiple-choice" [class.multi-select]="multi() && !solved()" [class.has-prompt]="questionImageUrl()" [class.has-audio-only]="!questionImageUrl() && config().stimulus_sound_asset_id">
     @if (questionImageUrl() || config().stimulus_sound_asset_id) {
       <div class="multiple-choice__prompt">
         @if (questionImageUrl(); as url) {
@@ -56,11 +56,11 @@
         </li>
       }
     </ul>
+    @if (multi() && !solved()) {
+      <button type="button" class="hear-option confirm multiple-choice__submit" [disabled]="selectionCount()===0" (click)="confirm()">✓ Auswahl prüfen ({{ selectionCount() }})</button>
+    }
   </div>
-  @if(multi() && !solved()){
-    <button task-card-action type="button" class="hear-option" [disabled]="selectionCount()===0" (click)="clearSelections()" aria-label="Auswahl leeren">↺</button>
-  }
-  @if(multi() && !solved()){
-    <button task-card-action type="button" class="hear-option confirm" [disabled]="selectionCount()===0" (click)="confirm()">Prüfen ({{ selectionCount() }})</button>
+  @if (multi() && !solved()) {
+    <details task-card-options class="qst-mechanic-options" #options><summary aria-label="Optionen">⚙</summary><div class="qst-mechanic-options__panel"><button type="button" [disabled]="selectionCount()===0" (click)="clearSelections(); options.open=false">Auswahl leeren</button></div></details>
   }
 </qst-task-card>

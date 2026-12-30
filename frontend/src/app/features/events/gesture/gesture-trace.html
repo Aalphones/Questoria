@@ -5,6 +5,17 @@
   } @else {
     <p role="status">Zauber gewirkt!</p>
   }
+    @if (!isDone()) {
+      <details class="qst-mechanic-options spell__options" #options>
+        <summary aria-label="Optionen">⚙</summary>
+        <div class="qst-mechanic-options__panel">
+          <button type="button" [attr.aria-pressed]="demonstration()" (click)="demonstration.set(!demonstration()); options.open=false">{{ demonstration() ? 'Vorführung stoppen' : 'Zauberstrich vorführen' }}</button>
+          @if (spell().guide === 'memory') { <button type="button" [attr.aria-pressed]="showHint()" (click)="showHint.set(!showHint()); options.open=false">{{ showHint() ? 'Vorlage verbergen' : 'Vorlage zeigen' }}</button> }
+          @if (spell().alternative !== false) { <button type="button" (click)="cast(); options.open=false">Zauber mit Hilfe wirken</button> }
+          @if (cancellable()) { <button type="button" (click)="cancelled.emit(); options.open=false">Zurück zum Spiel</button> }
+        </div>
+      </details>
+    }
   </header>
   @if (paths().length > 1) {
     <div class="spell__steps" aria-label="Zeichenfortschritt">
@@ -41,18 +52,4 @@
       }
     }
   </svg>
-  @if (!isDone()) {
-    <div class="spell__actions">
-      <button type="button" [attr.aria-label]="demonstration() ? 'Vorführung ausblenden' : 'Zauberstrich vorführen'" (click)="demonstration.set(!demonstration())">{{ demonstration() ? 'Stopp' : 'Vorführen' }}</button>
-      @if (spell().guide === 'memory') {
-        <button type="button" [attr.aria-label]="showHint() ? 'Vorlage verbergen' : 'Vorlage zeigen'" (click)="showHint.set(!showHint())">{{ showHint() ? 'Verbergen' : 'Vorlage' }}</button>
-      }
-      @if (spell().alternative !== false) {
-        <button type="button" aria-label="Zauber mit Hilfe wirken" (click)="cast()">Hilfe</button>
-      }
-      @if (cancellable()) {
-        <button type="button" aria-label="Zurück zum Spiel" (click)="cancelled.emit()">Zurück</button>
-      }
-    </div>
-  }
 </section>

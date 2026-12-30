@@ -7,7 +7,7 @@
   (next)="finish()"
 >
   <div class="word-match__board" [class.tap-only]="tapOnly()">
-    <div class="pair-progress"><span role="status" [attr.aria-label]="matchCount() + ' von ' + config().pairs.length + ' Paaren'">◆ {{ matchCount() }} / {{ config().pairs.length }}</span> <button type="button" class="tap-mode" [attr.aria-pressed]="tapOnly()" (click)="toggleTapOnly()">{{ tapOnly() ? '↔ Ziehen' : '☝ Tippen' }}</button></div>
+    <div class="pair-progress"><span role="status" [attr.aria-label]="matchCount() + ' von ' + config().pairs.length + ' Paaren'">◆ {{ matchCount() }} / {{ config().pairs.length }}</span> </div>
     <div class="word-match__rows">
       <ul class="word-match__row">
         @for (tile of imageTiles(); track tile.pairIndex; let position = $index) {
@@ -80,4 +80,5 @@
       </ul>
     </div>
   </div>
+  <details task-card-options class="qst-mechanic-options" #options><summary aria-label="Optionen">⚙</summary><div class="qst-mechanic-options__panel"><button type="button" [attr.aria-pressed]="tapOnly()" (click)="toggleTapOnly(); options.open=false">{{ tapOnly() ? 'Ziehen wieder aktivieren' : 'Nur antippen (ohne Ziehen)' }}</button></div></details>
 </qst-task-card>
