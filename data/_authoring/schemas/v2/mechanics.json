@@ -14,7 +14,8 @@
         "Rampen mit radius/impulse, Hindernisse mit radius/height/label, optional Tickperiode/active/phase. Drei-Sekunden-Startcountdown, 60-Hz-Fahrphysik unabhängig vom Rendering, Bremsen, Rückwärts, Drift, Grip, Trägheit, abseits der Straße langsamer, Strecke begrenzt. KI verwendet dieselben Bewegungs-/Kollisionsregeln, Autos untereinander weich/nicht blockierend.",
         "Tastatur (Pfeile/WASD/Leer-/Umschalttaste), Controller (Stick/Trigger), parallele Touch-Pedale und Analoglenkfeld. Linkshändig, sanfte Lenkung, weniger Details wählbar. Geschützte optionale Hintergrund-/Sprite-Schichten, Kamera folgt dem Auto, Mini-Map.",
         "Pause und Wiederaufnahme des Missionszustands, Wiederholung ohne Altbeute, reguläres Ziel liefert einmalige Missionsfortsetzung; persönliche Bestzeiten pro Fahrzeug/Release/Profil lokal auf dem Gerät. Keine öffentliche Rangliste.",
-        "Ein Training mit endlicher Runde bildet das Einführungsprofil. Cup, Fahrzeugkauf/Werkstatt, Ghost, Splitscreen, öffentliche Ranglisten, freier Tasten-Remapper und Gerätemessung sind nicht Teil dieses Eventtyps."
+        "Ein Training mit endlicher Runde bildet das Einführungsprofil. Cup, Fahrzeugkauf/Werkstatt, Ghost, Splitscreen, öffentliche Ranglisten, freier Tasten-Remapper und Gerätemessung sind nicht Teil dieses Eventtyps.",
+        "Optionale surface_zones (mud/ice/boost): tatsächliche Traktion, Drag, Tempo und Beschleunigung ändern sich bei Kontakt, dieselbe Physik auch für KI; sichtbar beschriftete Zonen. Originales Miniatur-Diorama, Reifen-/Driftspuren und zeitbasierte Kamera folgen der Fahrbewegung, kein Replay-Einfluss durch Rendering."
       ],
       "examples": {
         "gartenrennen": {
@@ -389,6 +390,157 @@
                           "y": 75,
                           "radius": 3,
                           "impulse": 4
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "garten_sprint": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "micro_rally",
+                    "config": {
+                      "id": "kurze_gartenrunde",
+                      "title": "Garten-Sprint",
+                      "mode": "race",
+                      "width": 100,
+                      "height": 75,
+                      "road_width": 10,
+                      "waypoints": [
+                        {
+                          "x": 15,
+                          "y": 22
+                        },
+                        {
+                          "x": 30,
+                          "y": 12
+                        },
+                        {
+                          "x": 70,
+                          "y": 12
+                        },
+                        {
+                          "x": 85,
+                          "y": 22
+                        },
+                        {
+                          "x": 85,
+                          "y": 53
+                        },
+                        {
+                          "x": 70,
+                          "y": 63
+                        },
+                        {
+                          "x": 30,
+                          "y": 63
+                        },
+                        {
+                          "x": 15,
+                          "y": 53
+                        }
+                      ],
+                      "laps": 2,
+                      "opponents": 3,
+                      "time_limit": 110,
+                      "theme": "garden",
+                      "vehicles": [
+                        {
+                          "id": "flitzer",
+                          "name": "Flitzer",
+                          "speed": 14,
+                          "acceleration": 8.8,
+                          "brake": 12,
+                          "steering": 2.7,
+                          "grip": 6.2,
+                          "mass": 0.9,
+                          "color": "#de633b"
+                        },
+                        {
+                          "id": "kurvenstar",
+                          "name": "Kurvenstar",
+                          "speed": 10.5,
+                          "acceleration": 7.5,
+                          "brake": 13,
+                          "steering": 3.4,
+                          "grip": 10,
+                          "mass": 0.85,
+                          "color": "#2678a2"
+                        },
+                        {
+                          "id": "kraftpaket",
+                          "name": "Kraftpaket",
+                          "speed": 11.5,
+                          "acceleration": 6.7,
+                          "brake": 12,
+                          "steering": 2.5,
+                          "grip": 8,
+                          "mass": 1.55,
+                          "color": "#38a66a"
+                        },
+                        {
+                          "id": "allround",
+                          "name": "Allrounder",
+                          "speed": 12.5,
+                          "acceleration": 7.5,
+                          "brake": 13,
+                          "steering": 3,
+                          "grip": 8.5,
+                          "mass": 1.1,
+                          "color": "#d4ad2a"
+                        }
+                      ],
+                      "ai_skill": 0.82,
+                      "obstacles": [
+                        {
+                          "x": 42,
+                          "y": 15,
+                          "radius": 1,
+                          "height": 1,
+                          "label": "Gießkanne",
+                          "period": 360,
+                          "active": 210,
+                          "phase": 20
+                        }
+                      ],
+                      "ramps": [
+                        {
+                          "x": 85,
+                          "y": 45,
+                          "radius": 2.1,
+                          "impulse": 3.2
+                        }
+                      ],
+                      "surface_zones": [
+                        {
+                          "x": 39,
+                          "y": 12,
+                          "radius": 2.8,
+                          "kind": "boost"
+                        },
+                        {
+                          "x": 61,
+                          "y": 12,
+                          "radius": 2.4,
+                          "kind": "ice"
+                        },
+                        {
+                          "x": 85,
+                          "y": 34,
+                          "radius": 2.6,
+                          "kind": "mud"
                         }
                       ]
                     }

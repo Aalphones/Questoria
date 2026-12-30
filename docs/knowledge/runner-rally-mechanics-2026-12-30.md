@@ -27,3 +27,7 @@ Offen: vollständig animierte individuelle Sprites für jede Pose in jeder Welt,
 - Eigene ursprüngliche Planung: [RC-Rennspiel-Konzept](../planning/2026-12-25_rc-rennspiel-konzept.md).
 
 Miniaturmaßstab entsteht durch den Kontrast zum erkennbar größeren Umfeld; Fahrtempo braucht lesbare Kurven, Reifen-/Driftbewegung, Reaktion auf Rampen und Hindernisse sowie eine mitlaufende Kamera. Eigene generische 2,5D-Diorama-Objekte, keine Kopien bekannter Rennstrecken.
+
+Umsetzung: drei erkennbare Original-Diorama-Materialien (Garten mit Pflanzen/Gießkanne; Werkbank mit Stift/Behältern/Holz; Hof mit Pflaster und Sitzbank), stabile Weltkulisse außerhalb des fahrbaren Korridors, perspektivische Kurvenränder und körperhaft gezeichnete Rampen, Reifenbewegung aus tatsächlich gefahrener Distanz, weltfeste Drift-/Schmutzspuren, zeitabhängige Hazard-Ringe, sichtbare Kontakte und geschwindigkeitsabhängige, an Sim-Ticks gekoppelte Mitfahrkamera. Vollbreite bleibt responsive. Optionale echte Schlamm-/Eis-/Boostzonen ändern Fahrphysik über denselben Kernel für Spieler und KI; alte Strecken ohne diese Felder verhalten sich unverändert. Ein kurzer Garten-Sprint mit 2 Runden ist als zusätzliche MCP-Variante enthalten (kein neuer Live-Content).
+
+Offen: vorgerenderte eigene Diorama-Sets und individuelle Modell-/Reifenframes, fein balancierte Fahrzeuge/Meisterschaften, Cup/Werkstatt/Ghost/Mehrspieler sowie reale Spielgefühl-/Geräte-/Performanceabnahme. Keine Behauptung, mit den kommerziellen Vorbildern gleichwertig zu sein.

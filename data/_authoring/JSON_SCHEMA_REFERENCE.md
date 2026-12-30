@@ -2243,6 +2243,16 @@ native Illustration, wenn keine eigenen Bilder vorliegen.
   `ramps`: x/y, radius 1–4, impulse 2–7. Sprungphysik beeinflusst
   Lenkung und Bodenhaftung; Streckenrand kann nicht übersprungen werden.
   `scenery`: x/y, size 1–16, sprite (Dekoration, kein Collider).
+  Optional `surface_zones`: bis zu 20 nicht überlappende Kreise mit
+  x/y, radius 1.2–5 (höchstens halbe Straßenbreite), kind
+  mud/ice/boost. Mittelpunkte auf der Fahrbahn. Schlamm bremst und mindert
+  Grip, Eis reduziert Traktion und Lenkhaftung, Boost verbessert
+  Beschleunigung und Tempo (absolute 18 m/s bleiben). Wirkt auch auf KI
+  und niemals in der Luft. Ohne Zonen unveränderte Fahrphysik.
+  Zonen sind im Miniatur-Diorama sichtbar und im HUD bezeichnet.
+  Reifenbewegung, Drift-/Schmutzspuren, Rampen und zeitabhängige Hindernisse
+  sowie geschwindigkeitsabhängige Kamera folgen dem Simulationszustand,
+  ohne Rückkopplung in die Physik. Bei Pause bleibt die Strecke stehen.
 - Touch-Analoglenkfeld und gleichzeitig bedienbare Pedale, Pfeiltasten /
   WASD, Leertaste für Drift, Controller-Stick/Trigger. Optionen:
   Linkshänder, sanfte Lenkung und reduzierte Bewegung/Details.

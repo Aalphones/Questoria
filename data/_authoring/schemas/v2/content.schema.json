@@ -13396,6 +13396,22 @@
             "courtyard"
           ]
         },
+        "surface_zones": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "properties": {
+              "x": {"type": "number", "minimum": 0, "maximum": 240},
+              "y": {"type": "number", "minimum": 0, "maximum": 240},
+              "radius": {"type": "number", "minimum": 1.2, "maximum": 5},
+              "kind": {"enum": ["mud", "ice", "boost"]}
+            },
+            "required": ["x", "y", "radius", "kind"],
+            "additionalProperties": false
+          }
+        },
         "target_ms": {
           "type": "integer",
           "minimum": 1000,

@@ -5,7 +5,7 @@
       <div class="hud">
         <span>Runde {{lap()}}/{{config().laps}}</span>
         @if(config().mode==='race'){<span>Rang {{position()}}/{{s.cars.length}}</span>}
-        <span>{{format(s.ticks)}}</span><span>{{speed()}} km/h</span><span>Tor {{nextGate()}}/{{track().gates.length}}</span>
+        <span>{{format(s.ticks)}}</span><span>{{speed()}} km/h</span>@if(surface()){<span class="surface">{{surface()}}</span>}<span>Tor {{nextGate()}}/{{track().gates.length}}</span>
       </div>
     }
   </header>

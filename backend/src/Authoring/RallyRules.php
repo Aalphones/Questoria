@@ -130,6 +130,16 @@ final class RallyRules
                 throw new DraftError('invalid_value', "$base/period", hint: 'Bei zyklischem Hindernis Aktivzeit und Phase im Periodenfenster halten.');
             }
         }
+        $zones = [];
+        foreach ($config['surface_zones'] ?? [] as $i => $zone) {
+            $base = "$path/surface_zones/$i";
+            if (!self::fits($config, $zone) || $zone['radius'] > min(5, $road / 2)
+                || self::trackDistance($points, $zone) > $road / 2 - 1
+                || array_any($zones, static fn (array $previous): bool => self::distance($previous, $zone) < $previous['radius'] + $zone['radius'])) {
+                throw new DraftError('invalid_position', $base, hint: 'Untergrundzone innerhalb der Fahrbahn platzieren und nicht überlappen lassen.');
+            }
+            $zones[] = $zone;
+        }
         foreach ($config['ramps'] ?? [] as $i => $ramp) {
             if (!self::fits($config, $ramp) || self::trackDistance($points, $ramp) > $road / 2 - 1) {
                 throw new DraftError('invalid_position', "$path/ramps/$i", hint: 'Rampe innerhalb der Fahrbahn.');

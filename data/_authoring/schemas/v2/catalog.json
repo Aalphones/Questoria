@@ -287,6 +287,7 @@
         "/events/*/config/heroes/*/equipment/*/item_id": "Vorhandenes Inventar-Item, das auf den Slot gelegt wird.",
         "/events/*/config/waypoints": "Micro Rally: 4–24 Punkte einer geschlossenen Meter-Strecke, keine Überschneidungen. Segmentmitten sind gerichtete Kontrolltore.",
         "/events/*/config/vehicles": "Micro Rally: 1–4 RC-Fahrzeuge, individuelle begrenzte Fahrwerte und optional geschützte Sprites.",
+        "/events/*/config/surface_zones": "Micro Rally: bis zu 20 kreisförmige Fahrbahn-Zonen {x,y,radius,kind}. mud = zäh, ice = wenig Grip, boost = Beschleunigung. Radius 1.2–5 m (höchstens halbe Fahrbahnbreite), Mittellinie innerhalb des Fahrbahnrands, Zonen überlappen nicht.",
         "/events/*/config/vehicles/*/sprite": "Optionales geschütztes Spielerfahrzeug-Bild (sprite).",
         "/events/*/config/obstacles/*/sprite": "Optionales geschütztes Hindernis-Bild (sprite).",
         "/events/*/config/scenery/*/sprite": "Optionales geschütztes Dekorations-Bild (sprite).",

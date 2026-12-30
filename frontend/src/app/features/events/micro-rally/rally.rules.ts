@@ -16,12 +16,15 @@ export interface Obstacle extends Point {
   readonly period?: number; readonly active?: number; readonly phase?: number; readonly sprite?: string;
 }
 export interface Ramp extends Point { readonly radius: number; readonly impulse: number }
+export type SurfaceKind = 'mud'|'ice'|'boost';
+export interface SurfaceZone extends Point { readonly radius:number; readonly kind:SurfaceKind }
 export interface Scenery extends Point { readonly sprite: string; readonly size: number }
 export interface RallyConfig {
   readonly id: string; readonly title: string; readonly mode: Mode; readonly width: number; readonly height: number;
   readonly road_width: number; readonly waypoints: readonly Point[]; readonly laps: number;
   readonly opponents: number; readonly time_limit: number; readonly vehicles: readonly Vehicle[];
   readonly obstacles?: readonly Obstacle[]; readonly ramps?: readonly Ramp[]; readonly scenery?: readonly Scenery[];
+  readonly surface_zones?: readonly SurfaceZone[];
   readonly background?: string; readonly theme?: 'garden' | 'workbench' | 'courtyard';
   readonly target_ms?: number; readonly ai_skill?: number;
 }
@@ -83,7 +86,7 @@ function inCourse(raw:unknown,width:number,height:number,margin=0):raw is Point 
 /** Reject degenerate, self-crossing and overlapping lanes; hazards cannot obstruct the gates. */
 export function isRallyConfig(raw:unknown):raw is RallyConfig {
   if(!object(raw))return false;
-  const {id,title,mode,width,height,road_width:road,waypoints,laps,opponents,time_limit:limit,vehicles,obstacles,ramps,scenery,theme,target_ms,ai_skill,background}=raw;
+  const {id,title,mode,width,height,road_width:road,waypoints,laps,opponents,time_limit:limit,vehicles,obstacles,ramps,scenery,theme,target_ms,ai_skill,background,surface_zones}=raw;
   if(!identifier(id)||!text(title)||!['training','time_trial','race'].some(m=>m===mode)||!integer(width,30,240)||!integer(height,30,240)||
      !finite(road,6,14)||!integer(laps,1,9)||!integer(opponents,0,3)||((mode==='race')!==(opponents>0))||
      !integer(limit,30,900)||!Array.isArray(waypoints)||waypoints.length<4||waypoints.length>24||
@@ -124,9 +127,25 @@ export function isRallyConfig(raw:unknown):raw is RallyConfig {
   if(ramps!==undefined&&(!Array.isArray(ramps)||ramps.length>16||ramps.some(r=>
     !object(r)||!inCourse(r,width,height)||!finite(r['radius'],1,4)||!finite(r['impulse'],2,7)||
     trackDistance(track,r)>road/2-1)))return false;
+  if(surface_zones!==undefined){
+    if(!Array.isArray(surface_zones)||surface_zones.length>20)return false;
+    const zones:SurfaceZone[]=[];
+    for(const z of surface_zones){
+      if(!object(z)||!inCourse(z,width,height)||!finite(z['radius'],1.2,Math.min(5,road/2))||
+        !['mud','ice','boost'].some(k=>k===z['kind'])||trackDistance(track,z)>road/2-1)return false;
+      const zone=z as unknown as SurfaceZone;
+      if(zones.some(other=>distance(other,zone)<other.radius+zone.radius))return false;
+      zones.push(zone);
+    }
+  }
   if(scenery!==undefined&&(!Array.isArray(scenery)||scenery.length>80||scenery.some(s=>
     !object(s)||!inCourse(s,width,height)||!text(s['sprite'],255)||!finite(s['size'],1,16))))return false;
   return true;
+}
+/** Authored surface zones feed the same driver physics for all cars. */
+export function surfaceAt(track:Track,point:Point):SurfaceKind|undefined{
+  const zone=track.config.surface_zones?.find(zone=>distance(zone,point)<=zone.radius);
+  return zone&&trackDistance(track,point)<=track.config.road_width/2?zone.kind:undefined;
 }
 export function hazardActive(o:Obstacle,tick:number):boolean {
   return o.period===undefined||(tick+(o.phase??0))%o.period<(o.active??o.period);
@@ -174,7 +193,9 @@ export function aiInput(track:Track,c:Car,vehicle:Vehicle,index:number):DriverIn
   const turn=dot(toward,track.gates[(next+1)%n].direction);
   const bendDistance=distance(c,b);
   const corner=turn<.9&&relative>0&&bendDistance<7;
-  const pace=corner?Math.min(desired,5.5+2.2*Math.max(0,turn)):desired;
+  const basePace=corner?Math.min(desired,5.5+2.2*Math.max(0,turn)):desired;
+  const surface=surfaceAt(track,c);
+  const pace=surface==='ice'?basePace*.65:surface==='mud'?Math.min(basePace,vehicle.speed*.57):basePace;
   const steer=clamp(error*1.6,-1,1);
   return {steer,throttle:speed<pace?1:0,brake:speed>pace+1.5?.7:0,drift:false};
 }
@@ -185,16 +206,18 @@ export function drive(track:Track,car:Car,v:Vehicle,input:DriverInput,tick:numbe
   const long=vx*fx+vy*fy, lateral=-vx*fy+vy*fx;
   const onRoad=trackDistance(track,car)<=track.config.road_width/2;
   const air=z>.08;
+  const surface=!air&&onRoad?surfaceAt(track,car):undefined;
   const throttle=clamp(input.throttle,0,1),brake=clamp(input.brake,0,1),steer=clamp(input.steer,-1,1);
-  const traction=(air?.22:onRoad?1:.55)*(input.drift?.45:1);
+  const traction=(air?.22:onRoad?1:.55)*(input.drift?.45:1)*(surface==='ice'?.34:surface==='mud'?.65:1);
   const steerFactor=clamp(Math.abs(long)/2.5,.18,1)*(long<-.1?-1:1);
-  angle=(angle+steer*v.steering*steerFactor*DT*(air?.3:1)+(TAU*2))%TAU;
+  angle=(angle+steer*v.steering*steerFactor*DT*(air?.3:surface==='ice'?.78:1)+(TAU*2))%TAU;
   fx=Math.cos(angle);fy=Math.sin(angle);
-  let speed=long + throttle*v.acceleration*DT*(air?.15:1);
+  let speed=long + throttle*v.acceleration*DT*(air?.15:surface==='mud'?.65:surface==='boost'?1.5:1);
+  if(surface==='boost'&&long>1&&brake===0)speed+=3*DT;
   if(brake>0)speed=speed>0?Math.max(0,speed-brake*v.brake*DT):Math.max(-3.5,speed-brake*v.acceleration*.45*DT);
-  speed*=1-DT*(onRoad?.55:1.9);
+  speed*=1-DT*(surface==='mud'?1.55:surface==='ice'?.32:surface==='boost'?.35:onRoad?.55:1.9);
   if(!throttle&&!brake)speed*=1-DT*.7;
-  const cap=v.speed*(onRoad?1:.44);
+  const cap=surface==='boost'?Math.min(18,v.speed*1.22):v.speed*(surface==='mud'?.57:onRoad?1:.44);
   speed=clamp(speed,-3.5,Math.max(cap,long-DT*v.brake));
   const slide=(lateral*Math.cos(angleDiff(angle,car.angle))-long*Math.sin(angleDiff(angle,car.angle)))*Math.max(0,1-v.grip*traction*DT);
   vx=fx*speed-fy*slide;vy=fy*speed+fx*slide;

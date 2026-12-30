@@ -8,7 +8,7 @@ import { ProfileService } from '../../../services/profile.service';
 import { EpisodeRun } from '../../episode/episode-run';
 import { StagePause } from '../../episode/stage-pause';
 import { clamp, DriverInput, lapsDone, makeTrack, RallyConfig, RallyInputBatch, RaceState, rank, restoreRace,
-  startRace, stepRace, TICK_MS } from './rally.rules';
+  startRace, stepRace, surfaceAt, TICK_MS } from './rally.rules';
 import { RallyRenderer } from './rally-render';
 
 const NEUTRAL:DriverInput={steer:0,throttle:0,brake:0,drift:false};
@@ -53,6 +53,10 @@ export class MicroRally {
   protected readonly notice=signal('');
   protected readonly position=computed(()=>{const s=this.state();return s?rank(this.track(),s):1});
   protected readonly lap=computed(()=>{const s=this.state();return s?Math.min(this.config().laps,lapsDone(this.track(),s.cars[0])+1):1});
+  protected readonly surface=computed(()=>{
+    const car=this.state()?.cars[0];if(!car||car.z>.08)return '';
+    const kind=surfaceAt(this.track(),car);return kind==='mud'?'MATSCH':kind==='ice'?'GLATT':kind==='boost'?'BOOST':'';
+  });
   protected readonly speed=computed(()=>{const c=this.state()?.cars[0];return c?Math.round(Math.hypot(c.vx,c.vy)*3.6):0});
   protected readonly nextGate=computed(()=>{const s=this.state();return s?s.cars[0].crossed%this.track().gates.length+1:1});
   protected readonly waiting=computed(()=>this.pending()||this.busy());
