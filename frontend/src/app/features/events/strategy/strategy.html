@@ -33,6 +33,7 @@
               <span class="entity-label">{{name(b.type)}}</span>@if(fortification(b.type)?.kind==='gate'){<span class="fort-state" [title]="b.open?'Tor offen':'Tor geschlossen'">{{b.open?'↔':'🔒'}}</span>}<span class="health"><i [style.width.%]="hp(b)"></i></span>
               @if(jobsFor(b);as job){@if(workersAt(b)<job.minimum){<span class="build-progress" aria-label="Personal fehlt">⚒</span>}}
                       @if(household(b);as home){<span class="home-badge" [class.unhappy]="home.happiness<50" [attr.aria-label]="home.residents+' Einwohner, Zufriedenheit '+home.happiness+' Prozent'">{{home.happiness>=75?'☺':home.happiness>=50?'•':'!'}} {{home.residents}}</span>}
+              @if(opponentHousehold(b);as home){<span class="home-badge" [class.unhappy]="home.happiness<50" aria-label="Siedlung des Gegners">♟ {{home.residents}}</span>}
               @if(b.ready>s.tick||b.training){<span class="build-progress">⏳</span>}
             </button>
           }
@@ -53,6 +54,7 @@
               <small>{{p.stalled?'Ⅱ':p.returning?'↶':'◈'}} {{p.amount}} {{resourceLabel(p.resource_id)}}</small>
             </span>
           }
+          @for(p of visibleOpponentCarriers();track p.id){<span class="logistics-carrier opponent-carrier" [class.waiting]="p.stalled" [style.left.%]="(p.x+.5)/config().columns*100" [style.top.%]="(p.y+.5)/config().rows*100" aria-label="Gegnerischer Warenträger">@if(carrierSprite();as src){<img [src]="src" alt="">}<small>◆ {{p.stalled?'Ⅱ':'↔'}}</small></span>}
           @for(r of idlePlanRoutes();track r.id){<span class="logistics-carrier waiting" [style.left.%]="(r.plan!.x!+.5)/config().columns*100" [style.top.%]="(r.plan!.y!+.5)/config().rows*100">@if(carrierSprite();as src){<img [src]="src" alt="">}<small>◷</small></span>}
           @if(config().management){<qst-management-map [config]="config()" [state]="s" [context]="context()" />}
           @for(w of s.operations?.workers??[];track w.id){@if(visiblePoint(w)&&!w.carriedBy){<span class="ops-map-worker" [style.left.%]="(w.x+.5)/config().columns*100" [style.top.%]="(w.y+.5)/config().rows*100" [attr.aria-label]="w.id">@if(operationsStaffSprite(w.id);as src){<img [src]="src" alt="">}@else{<small>♟</small>}@if(w.reservedBy){<b>▣</b>}</span>}}
@@ -87,7 +89,7 @@
         <div class="route-list">
           @for(p of routePlans();track p.id){<button class="plan-start" [disabled]="paused()" (click)="startPlan(p)">＋ @for(stop of p.stops;track $index){ {{siteName(stop.site)}} ↪ }</button>}
           @for(r of state()?.logistics?.routes??[];track r.id){
-            <div class="route-card"><span><strong>{{siteName(r.source)}} → {{siteName(r.target)}}</strong><small>◈ {{r.amount}} {{resourceLabel(r.resource_id)}} @if(r.plan){ · ↪ {{r.plan.leg+1}}/{{routePlanStops(r)}}}</small></span><i [attr.aria-label]="routeStatusLabel(r)" [title]="routeStatusLabel(r)">{{routeStatus(r)}}</i><button type="button" [disabled]="paused()" (click)="cancelRoute(r)" aria-label="Route abbrechen">×</button></div>
+            <div class="route-card"><span><strong>{{siteName(r.source)}} → {{siteName(r.target)}}</strong><small>◈ {{r.amount}} {{resourceLabel(r.resource_id)}} @if(r.reserve){ · ▣{{r.reserve}} }@if(r.fallbacks?.length){ · ↪{{r.fallbacks?.length}} } @if(r.plan){ · ↪ {{r.plan.leg+1}}/{{routePlanStops(r)}}}</small></span><i [attr.aria-label]="routeStatusLabel(r)" [title]="routeStatusLabel(r)">{{routeStatus(r)}}</i><button type="button" [disabled]="paused()" (click)="cancelRoute(r)" aria-label="Route abbrechen">×</button></div>
           }
           @empty{<p class="route-empty">⇄ Lager auf der Karte wählen</p>}
         </div>
@@ -155,7 +157,7 @@
             }
           </div>
           @if(siteStatus(b)!=='none'){<div class="recipe-status"><span>{{siteStatus(b)==='ingredients'?'◈ Zutaten fehlen':siteStatus(b)==='full'?'▣ Lager voll':siteStatus(b)==='workers'?'⚒ Personal fehlt':siteStatus(b)==='maintenance'?'◈ Unterhalt fehlt':'⚒ Produktion'}}</span><progress [value]="recipeRemaining(b)>0?recipeDuration(b)-recipeRemaining(b):0" [max]="recipeDuration(b)"></progress></div>}
-          @if(shipping();as ship){<div class="shipment-choice"><button (click)="adjustShipment(-1)" aria-label="Menge verringern">−</button><strong>◈ {{ship.amount}}</strong><button (click)="adjustShipment(1)" aria-label="Menge erhöhen">＋</button><button (click)="clearShipment()" aria-label="Route verwerfen">×</button><span>→ Ziellager</span></div>}
+          @if(shipping();as ship){<div class="shipment-choice"><button (click)="adjustShipment(-1)" aria-label="Menge verringern">−</button><strong>◈ {{ship.amount}}</strong><button (click)="adjustShipment(1)" aria-label="Menge erhöhen">＋</button><button (click)="clearShipment()" aria-label="Route verwerfen">×</button><span>→ Ziellager</span></div><div class="shipment-options"><button (click)="adjustReserve(-1)" aria-label="Mindestreserve verringern">−</button><small>▣ {{ship.reserve??0}}</small><button (click)="adjustReserve(1)" aria-label="Mindestreserve erhöhen">＋</button><button (click)="toggleFallback()" [attr.aria-pressed]="!!ship.fallback" [class.active]="ship.fallback" aria-label="Alternative Ziellager zulassen">↪ Ersatzlager</button></div>}
         }
         @if(b.side==='player'&&fortification(b.type);as fort){<div class="fort-controls">
           @if(fort.kind==='gate'){<button type="button" [disabled]="paused()||writing()||b.ready>(state()?.tick??0)" (click)="gate(b)">{{b.open?'Tor schließen':'Tor öffnen'}}</button>}

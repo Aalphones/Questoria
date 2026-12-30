@@ -2275,6 +2275,23 @@ KI-Befehle werden aus Regeln und Takt bei Wiederaufnahme erneut bestimmt.
 Beispiel `opponent_lab` kombiniert reale Wirtschafts- und Forschungs-KI mit
 einem 20s-Schutzziel. Kein Lobby-/Mehrspieler-Modus.
 
+`opponent.local` aktiviert die gleiche räumliche Wirtschaftsregel auch für
+den Gegner. `starting_routes`, `plans`, optional `max_carriers` beschreiben
+eigene gegnerische Startverbindungen; `starting_buildings.stock` ist bei
+Gegnergebäuden dann erlaubt. Beide Seiten nutzen dieselben Gebäude-/Rezept-/
+Wohn-/Jobkataloge, aber eigene Lager, Arbeitskräfte, Bewohner, Aufträge,
+Routen und Geld. Lieferungen entstehen aus echten Beständen, die KI ordnet
+Arbeit zu, erkennt lokale Bedarfsengpässe und verbindet erreichbare Lager.
+Marktpartner bleiben eine gemeinsame begrenzte Bilanz, kein doppelt geführter
+Vorrat. Beispiel `opponent_local_lab` zeigt autonomes Wohnen und Handeln.
+Gewöhnliche Routen können `reserve` (Mindestbestand am Quelllager) und
+`fallbacks` (bis 3 alternative eigene Ziellager) enthalten. Bei blockiertem
+oder ausgefallenem Ziel wird tatsächlicher freier Platz und Pfad geprüft,
+dann wechselt dieselbe Ladung und Reservierung zur Alternative. Bei keiner
+Alternative wartet bzw. kehrt die Fracht nach der bestehenden Verlustregel
+zurück. Die KI darf eigene Tore, Reparaturen, Formationen und atomare
+Maueraufträge mit tatsächlichen eigenen Kosten nutzen.
+
 `fortifications` ordnet einfeldrigen Gebäudetypen (`building`) Rollen
 wall/gate/ramp/tower/bridge zu. `build_on` erlaubt ausdrücklich
 angegebene Oberflächen (Standard Land, Brücke Wasser). Ein geschlossenes

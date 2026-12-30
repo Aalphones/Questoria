@@ -59,7 +59,7 @@ final class StrategyLogisticsRules
                 $starts[$site['id']] = $site['type'];
             }
             if (isset($site['stock'])) {
-                if (!$hasLogistics || $site['side'] !== 'player') {
+                if (!$hasLogistics || ($site['side'] !== 'player' && !isset($config['opponent']['local']))) {
                     throw new DraftError('invalid_definition', "$path/starting_buildings/$i/stock");
                 }
                 $fits($sum($site['stock'], "$path/starting_buildings/$i/stock"), $capacities[$site['type']], "$path/starting_buildings/$i/stock");
@@ -76,8 +76,13 @@ final class StrategyLogisticsRules
                 throw new DraftError('duplicate', $where);
             }
             $seen[$key] = true;
-            if ($r['amount'] > min($capacities[$starts[$r['source']]][$r['resource_id']] ?? 0, $capacities[$starts[$r['target']]][$r['resource_id']] ?? 0)) {
+            if ($r['amount'] + ($r['reserve'] ?? 0) > ($capacities[$starts[$r['source']]][$r['resource_id']] ?? 0) || $r['amount'] > ($capacities[$starts[$r['target']]][$r['resource_id']] ?? 0)) {
                 throw new DraftError('out_of_bounds', "$where/amount");
+            }
+            $fallbacks = $r['fallbacks'] ?? [];
+            if (count(array_unique($fallbacks)) !== count($fallbacks)) { throw new DraftError('duplicate', "$where/fallbacks"); }
+            foreach ($fallbacks as $key) {
+                if (!isset($starts[$key]) || $key === $r['source'] || $key === $r['target'] || ($capacities[$starts[$key]][$r['resource_id']] ?? 0) < $r['amount']) { throw new DraftError('invalid_definition', "$where/fallbacks"); }
             }
         }
         if ($goal['kind'] === 'delivery') {

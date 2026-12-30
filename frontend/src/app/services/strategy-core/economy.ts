@@ -42,11 +42,11 @@ export function isEconomyConfig(c:StrategyConfig):boolean{
   if(e.prices!==undefined&&(!list<OfferPricing>(e.prices,1,12,p=>{const o=c.civic!.offers.find(o=>o.id===p.offer),supplier=e.suppliers?.find(v=>v.id===p.supplier);return !!o&&!!supplier?.stock.find(r=>r.resource_id===o.resource_id&&r.capacity>=o.amount)&&int(p.min_price,1,o.price)&&int(p.max_price,o.price,c.resources.find(r=>r.id===c.civic!.currency)!.capacity);})||!unique(e.prices.map(p=>p.offer))))return false;
   return true;
 }
-export function jobFor(c:StrategyConfig,b:Structure):JobDefinition|undefined{return b.side==='player'?c.economy?.jobs?.find(j=>j.building===b.type):undefined;}
+export function jobFor(c:StrategyConfig,b:Structure):JobDefinition|undefined{return b.side==='player'||c.opponent?.local?c.economy?.jobs?.find(j=>j.building===b.type):undefined;}
 export function workforce(s:StrategyState):{total:number;assigned:number;free:number}{const total=Object.values(s.civic?.homes??{}).reduce((n,h)=>n+h.residents,0),assigned=Object.values(s.economy?.jobs??{}).reduce((n,j)=>n+j.workers,0);return {total,assigned,free:Math.max(0,total-assigned)};}
 export function initialEconomy(c:StrategyConfig,s:StrategyState):EconomyState{
   let free=workforce(s).total;const jobs:Record<string,JobState>={},tiers:Record<string,TierState>={},maintenance:Record<string,MaintenanceState>={};
-  for(const b of s.structures){const j=jobFor(c,b);if(j){const workers=Math.min(free,j.initial);jobs[b.id]={workers};free-=workers;}if(b.side==='player'&&c.economy?.tiers?.some(t=>t.building===b.type))tiers[b.id]={level:0,good:0,bad:0};const m=c.economy?.maintenance?.find(m=>m.building===b.type);if(b.side==='player'&&m)maintenance[b.id]={next:m.interval_ticks,paid:true};}
+  for(const b of s.structures){const j=b.side==='player'?jobFor(c,b):undefined;if(j){const workers=Math.min(free,j.initial);jobs[b.id]={workers};free-=workers;}if(b.side==='player'&&c.economy?.tiers?.some(t=>t.building===b.type))tiers[b.id]={level:0,good:0,bad:0};const m=c.economy?.maintenance?.find(m=>m.building===b.type);if(b.side==='player'&&m)maintenance[b.id]={next:m.interval_ticks,paid:true};}
   return {jobs,tiers,maintenance,suppliers:Object.fromEntries((c.economy?.suppliers??[]).map(v=>[v.id,{cash:v.cash,stock:Object.fromEntries(v.stock.map(r=>[r.resource_id,r.amount]))}]))};
 }
 export function assignWorkforce(c:StrategyConfig,s:StrategyState,cmd:WorkforceCommand):{ok:true;economy:EconomyState}|{ok:false;reason:string}{
@@ -55,14 +55,14 @@ export function assignWorkforce(c:StrategyConfig,s:StrategyState,cmd:WorkforceCo
   return {ok:true,economy:{...s.economy,jobs:{...s.economy.jobs,[cmd.site]:{workers:cmd.workers}}}};
 }
 export function economyWorkStatus(c:StrategyConfig,s:StrategyState,b:Structure,role:JobRole):'ready'|'workers'|'maintenance'{
-  if(!s.economy||b.side!=='player')return 'ready';
-  const j=jobFor(c,b);if(j?.roles.includes(role)&&(s.economy.jobs[b.id]?.workers??0)<j.minimum)return 'workers';
-  if(role!=='construction'&&s.economy.maintenance[b.id]?.paid===false)return 'maintenance';return 'ready';
+  const e=b.side==='player'?s.economy:s.opponentLocal?.economy;if(!e)return 'ready';
+  const j=jobFor(c,b);if(j?.roles.includes(role)&&(e.jobs[b.id]?.workers??0)<j.minimum)return 'workers';
+  if(role!=='construction'&&e.maintenance[b.id]?.paid===false)return 'maintenance';return 'ready';
 }
 export const canWork=(c:StrategyConfig,s:StrategyState,b:Structure,role:JobRole)=>economyWorkStatus(c,s,b,role)==='ready';
 export function carrierCapacity(c:StrategyConfig,s:StrategyState):number{
   const cap=c.logistics?.max_carriers??0;if(!s.economy||!c.economy?.jobs?.some(j=>j.roles.includes('transport')))return cap;
-  return Math.min(cap,s.structures.filter(b=>b.ready<=s.tick&&jobFor(c,b)?.roles.includes('transport')&&canWork(c,s,b,'transport')).reduce((n,b)=>n+(s.economy!.jobs[b.id]?.workers??0),0));
+  return Math.min(cap,s.structures.filter(b=>b.side==='player'&&b.ready<=s.tick&&jobFor(c,b)?.roles.includes('transport')&&canWork(c,s,b,'transport')).reduce((n,b)=>n+(s.economy!.jobs[b.id]?.workers??0),0));
 }
 /** Remove lost households/sites, release their jobs, and lay off deterministically if population fell. */
 export function reconcileEconomy(c:StrategyConfig,s:StrategyState):EconomyState|undefined{

@@ -9152,7 +9152,8 @@
         "Optional opponent: ausschließlich Solo-Gegner-KI mit eigenem Ressourcenkonto, echten gemeinsamen Bau-/Ausbildungs-/Forschungs-/Bewegungsbefehlen, Wiederaufbau, Prioritäten, Reserven und Reaktionsintervall; authorierte Marktangebote nutzen reale Partnervorräte. Kein Multiplayer. opponent_lab ist kurze Überlebensprobe.",
         "management optional v2: Geld in Cent, Zeit in gemeinsamen 50-ms-Ticks; keine Kampf-/Forschungspflicht. profiles definieren Bedürfnisse und Präferenzen, arrivals Gruppengröße/Ankunft, offers Standort/Treffpunkt, Kapazität/Schalter, Kosten, Ticket und Prozessschritte. Semantische Prüfung und grafisches Stations-/Kassenpanel; Management-Ziel served/revenue/arrived/contracts/satisfaction.",
         "Optionales management.analytics: Zeitfenster/Nachfrage, frei kaufbare Werbekampagnen, Reputation, 24 rollierende Perioden und statistischer Ankunfts-Rückstau nur für nicht reservierte, noch nicht zugelassene Gruppen. Aktive Gäste und Buchungen behalten Identität.",
-        "Optional operations: Rollen und Qualifikationen, reale Schichten und Mitarbeiterzuweisung, Einsatzaufträge, Kalender, priorisierte Netze, Stationsfahrzeuge und Lagertransfers, Filialbudget sowie begehbare Innenräume und versionierte Montageprodukte. Alle Referenzen auf vorhandene eigene Startgebäude; lokale Bestände über logistics, Kosten über globale currency. Betriebsziel operations wählt task, event oder product+amount, ohne Auswahl alle Aufgaben. Operations-Labor zeigt austauschbare Beispiele, keine Pflichtkampagne. Die Werkstatt nutzt assembly_composer und sichert Entwurf getrennt von Produktionsauftrag."
+        "Optional operations: Rollen und Qualifikationen, reale Schichten und Mitarbeiterzuweisung, Einsatzaufträge, Kalender, priorisierte Netze, Stationsfahrzeuge und Lagertransfers, Filialbudget sowie begehbare Innenräume und versionierte Montageprodukte. Alle Referenzen auf vorhandene eigene Startgebäude; lokale Bestände über logistics, Kosten über globale currency. Betriebsziel operations wählt task, event oder product+amount, ohne Auswahl alle Aufgaben. Operations-Labor zeigt austauschbare Beispiele, keine Pflichtkampagne. Die Werkstatt nutzt assembly_composer und sichert Entwurf getrennt von Produktionsauftrag.",
+        "Optional opponent.local: eigene physische Lager, Träger, Bedarf, Wohnviertel, Arbeitskräfte und bezahlter Unterhalt auf denselben Katalogen/Regeln; optionale eigene Start-Routen/Rundfahrten/Trägerlimit. AI steuert lokale Routen und tatsächlichen Markt, beide Seiten nutzen eine gemeinsame endliche Händlerbilanz. starting_buildings.stock auch für Gegner nur bei aktivem local. Routen können reserve und bis drei fallback eigene Ziellager setzen; bei gesperrtem Weg tatsächliche Reservierung umlegen. opponent_local_lab demonstriert eigenständige Versorgung."
       ],
       "examples": {
         "harbour": {
@@ -12959,6 +12960,435 @@
                             "price_limit": 7
                           }
                         ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "opponent_local_lab": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "gegner_lieferketten",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "strategy_simulation",
+                    "config": {
+                      "id": "labor_ki_lieferketten",
+                      "title": "Zwei Siedlungen",
+                      "instruction": "Beobachte: Die Nachbarn weisen Personal zu, beliefern ihre Häuser und kaufen Wasser selbstständig am Markt. Halte dein Lager.",
+                      "columns": 12,
+                      "rows": 6,
+                      "duration_ticks": 1000,
+                      "blocked": [],
+                      "resources": [
+                        {
+                          "id": "coin",
+                          "label": "Münzen",
+                          "initial": 0,
+                          "capacity": 40
+                        },
+                        {
+                          "id": "bread",
+                          "label": "Brot",
+                          "initial": 0,
+                          "capacity": 40
+                        },
+                        {
+                          "id": "water",
+                          "label": "Wasser",
+                          "initial": 0,
+                          "capacity": 40
+                        }
+                      ],
+                      "buildings": [
+                        {
+                          "id": "bakery",
+                          "label": "Bäckerei",
+                          "width": 1,
+                          "height": 1,
+                          "health": 40,
+                          "build_ticks": 20,
+                          "costs": [],
+                          "sprite_asset_id": "5d31b88f0dc1ea31e942343e7a3e647f.webp",
+                          "storage": [
+                            {
+                              "resource_id": "bread",
+                              "capacity": 12
+                            }
+                          ],
+                          "recipe": {
+                            "inputs": [],
+                            "outputs": [
+                              {
+                                "resource_id": "bread",
+                                "amount": 2
+                              }
+                            ],
+                            "duration_ticks": 20
+                          }
+                        },
+                        {
+                          "id": "market",
+                          "label": "Markt",
+                          "width": 1,
+                          "height": 1,
+                          "health": 40,
+                          "build_ticks": 20,
+                          "costs": [],
+                          "sprite_asset_id": "f3eb1f2d6ab3680fd6685678d22456e8.webp",
+                          "storage": [
+                            {
+                              "resource_id": "bread",
+                              "capacity": 12
+                            },
+                            {
+                              "resource_id": "water",
+                              "capacity": 12
+                            }
+                          ]
+                        },
+                        {
+                          "id": "house",
+                          "label": "Wohnhaus",
+                          "width": 1,
+                          "height": 1,
+                          "health": 40,
+                          "build_ticks": 20,
+                          "costs": [],
+                          "sprite_asset_id": "12fb9c06d177dd6e6f36aa643ae89e8f.webp",
+                          "storage": [
+                            {
+                              "resource_id": "bread",
+                              "capacity": 12
+                            },
+                            {
+                              "resource_id": "water",
+                              "capacity": 12
+                            }
+                          ]
+                        }
+                      ],
+                      "units": [
+                        {
+                          "id": "guard",
+                          "label": "Wache",
+                          "health": 18,
+                          "move_ticks": 5,
+                          "damage": 4,
+                          "range": 2,
+                          "attack_ticks": 12,
+                          "projectile_ticks": 4,
+                          "costs": [
+                            {
+                              "resource_id": "coin",
+                              "amount": 3
+                            }
+                          ],
+                          "train_ticks": 30
+                        }
+                      ],
+                      "starting_buildings": [
+                        {
+                          "id": "oven",
+                          "type": "bakery",
+                          "side": "player",
+                          "x": 1,
+                          "y": 2,
+                          "stock": [
+                            {
+                              "resource_id": "bread",
+                              "amount": 4
+                            }
+                          ]
+                        },
+                        {
+                          "id": "market",
+                          "type": "market",
+                          "side": "player",
+                          "x": 3,
+                          "y": 2
+                        },
+                        {
+                          "id": "house",
+                          "type": "house",
+                          "side": "player",
+                          "x": 5,
+                          "y": 2
+                        },
+                        {
+                          "id": "ai_oven",
+                          "type": "bakery",
+                          "side": "enemy",
+                          "x": 7,
+                          "y": 1,
+                          "stock": [
+                            {
+                              "resource_id": "bread",
+                              "amount": 4
+                            }
+                          ]
+                        },
+                        {
+                          "id": "ai_market",
+                          "type": "market",
+                          "side": "enemy",
+                          "x": 9,
+                          "y": 1
+                        },
+                        {
+                          "id": "ai_house",
+                          "type": "house",
+                          "side": "enemy",
+                          "x": 11,
+                          "y": 1
+                        }
+                      ],
+                      "starting_units": [],
+                      "logistics": {
+                        "step_ticks": 6,
+                        "max_carriers": 4,
+                        "carrier_sprite_asset_id": "085a22a19f62c7c98e5d4c59ea885350.webp",
+                        "starting_routes": [
+                          {
+                            "source": "oven",
+                            "target": "market",
+                            "resource_id": "bread",
+                            "amount": 2
+                          },
+                          {
+                            "source": "oven",
+                            "target": "house",
+                            "resource_id": "bread",
+                            "amount": 2
+                          },
+                          {
+                            "source": "market",
+                            "target": "house",
+                            "resource_id": "water",
+                            "amount": 2
+                          }
+                        ]
+                      },
+                      "protect": "house",
+                      "goal": {
+                        "kind": "population",
+                        "amount": 4
+                      },
+                      "civic": {
+                        "cycle_ticks": 200,
+                        "housing": [
+                          {
+                            "building": "house",
+                            "capacity": 6,
+                            "initial": 3,
+                            "needs": [
+                              {
+                                "resource_id": "bread",
+                                "amount": 1
+                              },
+                              {
+                                "resource_id": "water",
+                                "amount": 1
+                              }
+                            ]
+                          }
+                        ],
+                        "currency": "coin",
+                        "offers": [
+                          {
+                            "id": "bread_sale",
+                            "market": "market",
+                            "direction": "export",
+                            "resource_id": "bread",
+                            "amount": 2,
+                            "price": 4,
+                            "lots": 3
+                          },
+                          {
+                            "id": "water_buy",
+                            "market": "market",
+                            "direction": "import",
+                            "resource_id": "water",
+                            "amount": 8,
+                            "price": 5,
+                            "lots": 3
+                          }
+                        ]
+                      },
+                      "economy": {
+                        "jobs": [
+                          {
+                            "building": "bakery",
+                            "slots": 1,
+                            "minimum": 1,
+                            "initial": 0,
+                            "roles": [
+                              "recipe"
+                            ]
+                          },
+                          {
+                            "building": "market",
+                            "slots": 2,
+                            "minimum": 1,
+                            "initial": 2,
+                            "roles": [
+                              "transport",
+                              "service"
+                            ]
+                          }
+                        ],
+                        "tiers": [
+                          {
+                            "building": "house",
+                            "promotion_cycles": 1,
+                            "demotion_cycles": 2,
+                            "levels": [
+                              {
+                                "label": "Dorf",
+                                "capacity": 3,
+                                "needs": [
+                                  {
+                                    "resource_id": "bread",
+                                    "amount": 1
+                                  },
+                                  {
+                                    "resource_id": "water",
+                                    "amount": 1
+                                  }
+                                ],
+                                "tax": 1
+                              },
+                              {
+                                "label": "Bürger",
+                                "capacity": 6,
+                                "needs": [
+                                  {
+                                    "resource_id": "bread",
+                                    "amount": 1
+                                  },
+                                  {
+                                    "resource_id": "water",
+                                    "amount": 1
+                                  }
+                                ],
+                                "tax": 2,
+                                "services": [
+                                  "market_service"
+                                ]
+                              }
+                            ]
+                          }
+                        ],
+                        "services": [
+                          {
+                            "id": "market_service",
+                            "building": "market",
+                            "radius": 3
+                          }
+                        ],
+                        "maintenance": [
+                          {
+                            "building": "bakery",
+                            "interval_ticks": 180,
+                            "costs": [
+                              {
+                                "resource_id": "coin",
+                                "amount": 1
+                              }
+                            ]
+                          }
+                        ],
+                        "suppliers": [
+                          {
+                            "id": "bread_buyer",
+                            "label": "Kornhandel",
+                            "cash": 24,
+                            "cash_capacity": 40,
+                            "stock": [
+                              {
+                                "resource_id": "bread",
+                                "amount": 0,
+                                "capacity": 12
+                              }
+                            ]
+                          },
+                          {
+                            "id": "water_seller",
+                            "label": "Quellhandel",
+                            "cash": 0,
+                            "cash_capacity": 40,
+                            "stock": [
+                              {
+                                "resource_id": "water",
+                                "amount": 12,
+                                "capacity": 12
+                              }
+                            ]
+                          }
+                        ],
+                        "prices": [
+                          {
+                            "offer": "bread_sale",
+                            "supplier": "bread_buyer",
+                            "min_price": 4,
+                            "max_price": 6
+                          },
+                          {
+                            "offer": "water_buy",
+                            "supplier": "water_seller",
+                            "min_price": 5,
+                            "max_price": 7
+                          }
+                        ]
+                      },
+                      "scenario": {
+                        "goals": [
+                          {
+                            "id": "time",
+                            "label": "Lager halten",
+                            "kind": "time",
+                            "amount": 600
+                          },
+                          {
+                            "id": "safe",
+                            "label": "Lager erhalten",
+                            "kind": "alive",
+                            "entity": "house"
+                          },
+                          {
+                            "id": "win",
+                            "label": "Sieg",
+                            "kind": "all",
+                            "items": [
+                              "time",
+                              "safe"
+                            ]
+                          }
+                        ],
+                        "win": "win"
+                      },
+                      "opponent": {
+                        "initial": [],
+                        "reserve": [],
+                        "think_ticks": 4,
+                        "max_buildings": 3,
+                        "max_units": 0,
+                        "build_radius": 4,
+                        "risk": 20,
+                        "aggression": 0,
+                        "trade_offers": [
+                          "bread_sale",
+                          "water_buy"
+                        ],
+                        "local": {}
                       }
                     }
                   }

@@ -126,7 +126,7 @@ export class Strategy {
   protected readonly visibleLoot=computed(()=>this.config().development?.loot?.filter(l=>!this.state()?.development?.claimed.includes(l.id)&&this.visiblePoint(l))??[]);
 
   protected readonly routesOpen=signal(false);
-  protected readonly shipping=signal<{source:string;resource_id:string;amount:number}|null>(null);
+  protected readonly shipping=signal<{source:string;resource_id:string;amount:number;reserve?:number;fallback?:boolean}|null>(null);
   protected readonly globalHudResources=computed(()=>{
     const c=this.config();if(!c.logistics)return c.resources;
     const local=new Set(c.buildings.flatMap(b=>b.storage?.map(r=>r.resource_id)??[]));
@@ -470,7 +470,9 @@ export class Strategy {
   protected homeNeeds(b:Structure){return this.housingDetails(b)?.needs??[];}
   protected homeTier(b:Structure):string{const s=this.state();return s?tierLabel(this.config(),s,b):'';}
   protected hasServices(b:Structure):boolean{const s=this.state();return !s||housingServicesReady(this.config(),s,b);}
-  protected jobsFor(b:Structure){return jobFor(this.config(),b);}
+  protected jobsFor(b:Structure){return b.side==='player'?jobFor(this.config(),b):undefined;}
+  protected opponentHousehold(b:Structure){return b.side==='enemy'?this.state()?.opponentLocal?.civic?.homes[b.id]:undefined;}
+  protected visibleOpponentCarriers(){return this.state()?.opponentLocal?.logistics.carriers.filter(p=>this.visiblePoint(p))??[];}
   protected workersAt(b:Structure):number{return this.state()?.economy?.jobs[b.id]?.workers??0;}
   protected freeWorkers():number{const s=this.state();return s?workforce(s).free:0;}
   protected maintaining(b:Structure):boolean{return this.state()?.economy?.maintenance[b.id]?.paid!==false;}
@@ -502,8 +504,10 @@ export class Strategy {
   protected adjustShipment(delta:number):void{
     const ship=this.shipping(),b=this.selectedBuilding();if(!ship||!b)return;
     const max=this.storageFor(b).find(r=>r.resource_id===ship.resource_id)?.capacity??1;
-    this.shipping.set({...ship,amount:Math.max(1,Math.min(max,ship.amount+delta))});
+    this.shipping.set({...ship,amount:Math.max(1,Math.min(max-(ship.reserve??0),ship.amount+delta))});
   }
+  protected adjustReserve(delta:number):void{const ship=this.shipping(),b=this.selectedBuilding();if(!ship||!b)return;const max=this.storageFor(b).find(r=>r.resource_id===ship.resource_id)?.capacity??1;this.shipping.set({...ship,reserve:Math.max(0,Math.min(max-ship.amount,(ship.reserve??0)+delta))});}
+  protected toggleFallback():void{const ship=this.shipping();if(ship)this.shipping.set({...ship,fallback:!ship.fallback});}
   protected clearShipment():void{this.shipping.set(null);this.notice.set('');}
   protected cancelRoute(route:DeliveryRoute):void{
     const s=this.state();if(!s||this.paused())return;
@@ -550,7 +554,7 @@ export class Strategy {
     const shipping=this.shipping();
     if(shipping){
       if(!('ready' in hit)||hit.side!=='player'||hit.id===shipping.source||!this.storageFor(hit).some(r=>r.resource_id===shipping.resource_id&&r.capacity>=shipping.amount)){this.notice.set('Passendes Ziellager wählen');return;}
-      this.apply({kind:'route',seq:s.sequence+1,...shipping,target:hit.id});return;
+      const alternatives=shipping.fallback?s.structures.filter(b=>b.side==='player'&&b.id!==shipping.source&&b.id!==hit.id&&b.ready<=s.tick&&this.storageFor(b).some(r=>r.resource_id===shipping.resource_id&&r.capacity>=shipping.amount)).sort((a,b)=>Math.abs(a.x-hit.x)+Math.abs(a.y-hit.y)-Math.abs(b.x-hit.x)-Math.abs(b.y-hit.y)||a.id.localeCompare(b.id)).slice(0,3).map(b=>b.id):[];this.apply({kind:'route',seq:s.sequence+1,source:shipping.source,resource_id:shipping.resource_id,amount:shipping.amount,target:hit.id,...(shipping.reserve?{reserve:shipping.reserve}:{}),...(alternatives.length?{fallbacks:alternatives}:{})});return;
     }
     const selected=this.entity();
     if(selected&&'targetX' in selected&&selected.side==='player'&&hostile(s,selected.side,hit.side)){

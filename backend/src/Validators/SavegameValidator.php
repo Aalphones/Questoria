@@ -195,7 +195,7 @@ final class SavegameValidator
         $id = static fn (mixed $v): bool => is_string($v) && preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/D', $v) === 1
             && !in_array($v, ['constructor', 'prototype'], true);
         if (!is_array($value)
-            || array_diff(array_keys($value), ['version', 'definition', 'tick', 'sequence', 'nextId', 'phase', 'view', 'resources', 'structures', 'troops', 'bolts', 'history', 'research', 'logistics', 'civic', 'scenario', 'economy', 'development', 'opponent', 'enemyResources', 'management', 'operations', 'terrainRuntime']) !== []
+            || array_diff(array_keys($value), ['version', 'definition', 'tick', 'sequence', 'nextId', 'phase', 'view', 'resources', 'structures', 'troops', 'bolts', 'history', 'research', 'logistics', 'civic', 'scenario', 'economy', 'development', 'opponent', 'enemyResources', 'management', 'operations', 'terrainRuntime', 'opponentLocal']) !== []
             || ($value['version'] ?? null) !== 1 || !$id($value['definition'] ?? null)
             || !$int($value['tick'] ?? null, 0, 6000) || !$int($value['sequence'] ?? null, 0, 128)
             || !$int($value['nextId'] ?? null, 1, 1000000)
@@ -227,6 +227,13 @@ final class SavegameValidator
                 }
             }
         }
+        $routeOptions = static function (array $r, bool $cargo = false) use ($id, $int): bool {
+            if (isset($r['reserve']) && !$int($r['reserve'], 0, 100000)) { return false; }
+            if (!array_key_exists('fallbacks', $r)) { return true; }
+            $f = $r['fallbacks'];
+            return is_array($f) && array_is_list($f) && count($f) <= 3 && count(array_unique($f, SORT_REGULAR)) === count($f)
+                && array_all($f, static fn (mixed $k): bool => $id($k) && $k !== ($r['source'] ?? null) && $k !== ($r['target'] ?? null));
+        };
         $entities = static fn (mixed $v): bool => is_array($v) && array_is_list($v) && count($v) <= 40;
         if (!$entities($value['structures'] ?? null) || !$entities($value['troops'] ?? null)
             || count($value['structures']) + count($value['troops']) > 40
@@ -346,7 +353,7 @@ final class SavegameValidator
             foreach ($logistics['routes'] as $route) {
                 if (!is_array($route) || !$id($route['id'] ?? null) || isset($routes[$route['id']])
                     || !$id($route['source'] ?? null) || !$id($route['target'] ?? null) || $route['source'] === $route['target']
-                    || !$id($route['resource_id'] ?? null) || !$int($route['amount'] ?? null, 1, 100000)) {
+                    || !$id($route['resource_id'] ?? null) || !$int($route['amount'] ?? null, 1, 100000) || !$routeOptions($route)) {
                     $fail();
                 }
                 if (array_key_exists('plan', $route)) {
@@ -360,7 +367,7 @@ final class SavegameValidator
                     || !$id($cargo['route'] ?? null) || isset($cargoRoutes[$cargo['route']])
                     || !$id($cargo['source'] ?? null) || !$id($cargo['target'] ?? null) || !$id($cargo['resource_id'] ?? null)
                     || !$int($cargo['amount'] ?? null, 1, 100000) || !$int($cargo['x'] ?? null, 0, 19) || !$int($cargo['y'] ?? null, 0, 19)
-                    || !$int($cargo['nextMove'] ?? null, 0, 6200) || !is_bool($cargo['returning'] ?? null) || !is_bool($cargo['stalled'] ?? null)) {
+                    || !$int($cargo['nextMove'] ?? null, 0, 6200) || !is_bool($cargo['returning'] ?? null) || !is_bool($cargo['stalled'] ?? null) || !$routeOptions($cargo, true)) {
                     $fail();
                 }
                 $carriers[$cargo['id']] = $cargoRoutes[$cargo['route']] = true;
@@ -409,6 +416,20 @@ final class SavegameValidator
         if (array_key_exists('operations', $value) && !StrategyOperationsSave::valid($operations)) $fail();
         $management = $value['management'] ?? null;
         if (array_key_exists('management', $value) && !StrategyManagementSave::valid($management)) $fail();
+        if (array_key_exists('opponentLocal', $value)) {
+            $local = $value['opponentLocal'];
+            if (!isset($value['opponent'], $value['enemyResources']) || !is_array($local) || array_diff(array_keys($local), ['logistics', 'civic', 'economy']) !== [] || !is_array($local['logistics'] ?? null)
+                || (array_key_exists('economy', $local) && (!is_array($local['economy']) || ($local['economy']['suppliers'] ?? null) !== []))) { $fail(); }
+            // Reuse the exact existing bounded structural validator for the second actor.
+            // Do not validate a synthetic player command history or duplicate supplier money.
+            $projected = $value;
+            unset($projected['opponentLocal'], $projected['opponent'], $projected['enemyResources'], $projected['logistics'], $projected['civic'], $projected['economy']);
+            $projected['resources'] = $value['enemyResources'];
+            $projected['sequence'] = 0;
+            $projected['history'] = [];
+            foreach ($local as $key => $part) { $projected[$key] = $part; }
+            $this->strategyCheckpoint(json_encode($projected, JSON_THROW_ON_ERROR));
+        }
         foreach ($value['history'] as $index => $entry) {
             if (!is_array($entry) || (isset($entry['side']) && $entry['side'] !== 'player') || ($entry['seq'] ?? null) !== $index + 1
                 || !$int($entry['tick'] ?? null, 0, $value['tick'])
@@ -452,7 +473,7 @@ final class SavegameValidator
                 }
             } elseif ($kind === 'route' || $kind === 'cancel_route') {
                 if ($logistics === null || ($kind === 'route'
-                    ? !$id($entry['source'] ?? null) || !$id($entry['target'] ?? null) || !$id($entry['resource_id'] ?? null) || !$int($entry['amount'] ?? null, 1, 100000)
+                    ? !$id($entry['source'] ?? null) || !$id($entry['target'] ?? null) || !$id($entry['resource_id'] ?? null) || !$int($entry['amount'] ?? null, 1, 100000) || !$routeOptions($entry)
                     : !$id($entry['route'] ?? null))) {
                     $fail();
                 }

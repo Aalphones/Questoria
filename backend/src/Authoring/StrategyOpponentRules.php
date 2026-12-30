@@ -22,6 +22,23 @@ final class StrategyOpponentRules
                 if (!isset($resources[$key]) || $sum[$key] > $resources[$key]['capacity']) { throw new DraftError('invalid_definition', "$path/opponent/$part/$i"); }
             }
         }
+        if (isset($ai['local'])) {
+            if (!isset($config['logistics'])) { throw new DraftError('invalid_definition', "$path/opponent/local"); }
+            $projected = $config;
+            unset($projected['opponent']);
+            $projected['goal'] = ['kind' => 'defeat'];
+            foreach ($projected['starting_buildings'] as &$site) {
+                if ($site['side'] === 'player') { $site['side'] = 'enemy'; unset($site['stock']); }
+                else { $site['side'] = 'player'; }
+            }
+            unset($site);
+            $projected['logistics']['starting_routes'] = $ai['local']['starting_routes'] ?? [];
+            $projected['logistics']['max_carriers'] = $ai['local']['max_carriers'] ?? $projected['logistics']['max_carriers'];
+            if (isset($ai['local']['plans'])) { $projected['logistics']['plans'] = $ai['local']['plans']; }
+            else { unset($projected['logistics']['plans']); }
+            StrategyLogisticsRules::check($projected, "$path/opponent/local", $resources, $buildings);
+            StrategyEconomyRules::check($projected, "$path/opponent/local", $resources, $buildings);
+        }
         $faction = $config['development']['factions']['enemy'] ?? [];
         foreach (['building_targets' => [$buildings, 'buildings', 'max_buildings'], 'unit_targets' => [$units, 'units', 'max_units']] as $group => [$types, $allow, $limit]) {
             $seen = [];

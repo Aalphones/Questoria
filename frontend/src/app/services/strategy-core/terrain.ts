@@ -1,4 +1,4 @@
-import { canSee, hostile } from './development';
+import { canSee, hostile, factionUnlocked, factionTypeAllowed } from './development';
 import { isCombatConfig, allowedCombatTarget, terrainCanAttack, lineOfSight, combatReduction, combatHeightBonus, type TerrainCombat } from './terrain-combat';
 import type { Material } from '../../models/economy.types';
 import type { Cell } from './grid';
@@ -393,15 +393,15 @@ function formationOffset(index:number,pattern:FormationPattern,heading:Heading):
   const rotated=heading==='east'?{x:-y,y:x}:heading==='south'?{x:-x,y:-y}:heading==='west'?{x:y,y:-x}:{x,y};
   return rotated;
 }
-export function terrainOperationReason(c:StrategyConfig,s:StrategyState,u:Troop,action:TerrainOperation,p:Cell):string|null{
-  if(!inside(c,p)||c.blocked.some(b=>same(b,p))||scenarioCellBlocked(s,p)||isEmbarked(u)||u.side!=='player'||!action.units.includes(u.type)||!s.terrainRuntime)return 'terrain';
+export function terrainOperationReason(c:StrategyConfig,s:StrategyState,u:Troop,action:TerrainOperation,p:Cell,actor:'player'|'enemy'='player'):string|null{
+  if(!inside(c,p)||c.blocked.some(b=>same(b,p))||scenarioCellBlocked(s,p)||isEmbarked(u)||u.side!==actor||!action.units.includes(u.type)||!s.terrainRuntime)return 'terrain';
   const w=troopWidth(c,u.type),distance=Math.max(0,u.x-p.x,p.x-(u.x+w-1))+Math.max(0,u.y-p.y,p.y-(u.y+w-1));
   if(distance>action.range)return 'route';
   const current=effectiveTerrain(c,s,p);
   if(!action.from.includes(current.surface))return 'terrain';
   if(Object.entries(action.change).every(([k,v])=>current[k as keyof TerrainTile]===v))return 'already';
   if(s.terrainRuntime.temporary.some(q=>same(q,p)&&(q.until??0)>s.tick))return 'occupied';
-  if(structureAt(c,s,p)||s.troops.some(q=>terrainTroopOccupies(c,q,p))||s.logistics?.carriers.some(q=>same(q,p)))return 'occupied';
+  if(structureAt(c,s,p)||s.troops.some(q=>terrainTroopOccupies(c,q,p))||[...(s.logistics?.carriers??[]),...(s.opponentLocal?.logistics.carriers??[])].some(q=>same(q,p)))return 'occupied';
   const paid=debit(s.resources,action.costs,k=>c.resources.some(r=>r.id===k));
   return paid.ok?null:paid.error;
 }
@@ -414,13 +414,13 @@ export function readTerrainRuntime(value:unknown,tick:number,c?:StrategyConfig):
   }
   return !c||!!c.terrain?.operations?.length;
 }
-export function terrainCommand(c:StrategyConfig,s:StrategyState,cmd:TerrainCommand):Decision {
+export function terrainCommand(c:StrategyConfig,s:StrategyState,cmd:TerrainCommand,actor:'player'|'enemy'='player'):Decision {
   const deny=(reason:string):Decision=>({ok:false,reason});
   if(!c.terrain)return deny('unavailable');
   if(cmd.kind==='terrain_action'){
-    const actor=s.troops.find(u=>u.id===cmd.troop),action=c.terrain.operations?.find(o=>o.id===cmd.operation),runtime=s.terrainRuntime;
-    if(!actor||!action||!runtime)return deny('unavailable');
-    const problem=terrainOperationReason(c,s,actor,action,cmd);if(problem)return deny(problem);
+    const engineer=s.troops.find(u=>u.id===cmd.troop&&u.side===actor),action=c.terrain.operations?.find(o=>o.id===cmd.operation),runtime=s.terrainRuntime;
+    if(!engineer||!action||!runtime)return deny('unavailable');
+    const problem=terrainOperationReason(c,s,engineer,action,cmd,actor);if(problem)return deny(problem);
     const paid=debit(s.resources,action.costs,k=>c.resources.some(r=>r.id===k));if(!paid.ok)return deny(paid.error);
     const previous=runtime.permanent.find(p=>same(p,cmd));
     const patch:TerrainPatch={x:cmd.x,y:cmd.y,change:{...action.change}};
@@ -434,7 +434,7 @@ export function terrainCommand(c:StrategyConfig,s:StrategyState,cmd:TerrainComma
   }
   if(cmd.kind==='embark'||cmd.kind==='disembark'){
     if(!Array.isArray(cmd.passengers)||!cmd.passengers.length||cmd.passengers.length>12||new Set(cmd.passengers).size!==cmd.passengers.length)return deny('limit');
-    const carrier=s.troops.find(u=>u.id===cmd.carrier&&u.side==='player'),transport=carrier&&profileFor(c,carrier.type).transport;
+    const carrier=s.troops.find(u=>u.id===cmd.carrier&&u.side===actor),transport=carrier&&profileFor(c,carrier.type).transport;
     if(!carrier||!transport||isEmbarked(carrier))return deny('unavailable');
     let next={...s,troops:[...s.troops]};
     for(const id of cmd.passengers){
@@ -452,7 +452,7 @@ export function terrainCommand(c:StrategyConfig,s:StrategyState,cmd:TerrainComma
     return {ok:true,state:next};
   }
   if(cmd.kind==='waypoints'){
-    const u=s.troops.find(u=>u.id===cmd.troop&&u.side==='player'&&!isEmbarked(u));
+    const u=s.troops.find(u=>u.id===cmd.troop&&u.side===actor&&!isEmbarked(u));
     if(!u||!Array.isArray(cmd.points)||!cmd.points.length||cmd.points.length>8||typeof cmd.loop!=='boolean'||!cmd.points.every(p=>inside(c,p)&&levelValid(p)))return deny('route');
     let from=u;
     for(const point of [...cmd.points,...(cmd.loop?[cmd.points[0]]:[])]){
@@ -464,12 +464,12 @@ export function terrainCommand(c:StrategyConfig,s:StrategyState,cmd:TerrainComma
     return {ok:true,state:{...s,troops:s.troops.map(v=>v===u?{...first,waypointOrder:route}:v)}};
   }
   if(cmd.kind==='gate'||cmd.kind==='repair'){
-    const b=s.structures.find(b=>b.id===cmd.structure&&b.side==='player'&&b.ready<=s.tick);if(!b)return deny('unavailable');
+    const b=s.structures.find(b=>b.id===cmd.structure&&b.side===actor&&b.ready<=s.tick);if(!b)return deny('unavailable');
     const f=fortFor(c,b.type);if(!f)return deny('unavailable');
     if(cmd.kind==='gate'){
       if(f.kind!=='gate'||typeof cmd.open!=='boolean'||b.open===cmd.open)return deny('unavailable');
       if(!cmd.open&&s.troops.some(u=>terrainTroopOccupies(c,u,b)&&level(u)===0&&profileFor(c,u.type).kind==='land'))return deny('occupied');
-      if(!cmd.open&&s.logistics?.carriers.some(u=>same(u,b)))return deny('occupied');
+      if(!cmd.open&&[...(s.logistics?.carriers??[]),...(s.opponentLocal?.logistics.carriers??[])].some(u=>same(u,b)))return deny('occupied');
       return {ok:true,state:{...s,structures:s.structures.map(x=>x===b?{...x,open:cmd.open}:x)}};
     }
     const repair=f.repair,max=c.buildings.find(x=>x.id===b.type)!.health;
@@ -480,7 +480,7 @@ export function terrainCommand(c:StrategyConfig,s:StrategyState,cmd:TerrainComma
   }
   if(cmd.kind==='formation'){
     if(!Array.isArray(cmd.troops)||cmd.troops.length<1||cmd.troops.length>12||new Set(cmd.troops).size!==cmd.troops.length||!inside(c,cmd)||!levelValid(cmd)||(cmd.pattern!==undefined&&!(c.terrain.formations??patterns).includes(cmd.pattern))||(cmd.heading!==undefined&&!headings.includes(cmd.heading)))return deny('route');
-    const units=cmd.troops.map(id=>s.troops.find(u=>u.id===id&&u.side==='player'&&!isEmbarked(u)));
+    const units=cmd.troops.map(id=>s.troops.find(u=>u.id===id&&u.side===actor&&!isEmbarked(u)));
     if(units.some(u=>!u))return deny('unavailable');
     const points:NavCell[]=[];
     for(let y=0;y<c.rows;y++)for(let x=0;x<c.columns;x++)points.push({x,y,level:level(cmd)});
@@ -504,13 +504,13 @@ export function terrainCommand(c:StrategyConfig,s:StrategyState,cmd:TerrainComma
   const costs:Material[]=[],structures:Structure[]=[];
   for(const p of segments){
     const d=c.buildings.find(b=>b.id===p.type),f=fortFor(c,p.type);
-    if(!d||!f||!['wall','gate'].includes(f.kind)||!(d.requires_research??[]).every(r=>s.research?.completed.includes(r)))return deny('unavailable');
+    if(!d||!f||!['wall','gate'].includes(f.kind)||!factionTypeAllowed(c,actor,'building',d.id)||!factionUnlocked(c,s,actor,d.requires_research,d.requires_era))return deny('unavailable');
     if(!buildGround(c,p.type,p,s))return deny('terrain');
     if(structureAt(c,s,p)||s.troops.some(u=>terrainTroopOccupies(c,u,p)))return deny('occupied');
     costs.push(...d.costs);
     const id='spawn-'+(s.nextId+structures.length);
     if([...s.structures,...s.troops].some(e=>e.id===id))return deny('limit');
-    structures.push({id,type:d.id,side:'player',x:p.x,y:p.y,hp:d.health,ready:s.tick+d.build_ticks,nextProduction:s.tick+d.build_ticks+(d.interval_ticks??0),training:null,trainReady:0,...initialTerrainStructure(c,d.id)});
+    structures.push({id,type:d.id,side:actor,x:p.x,y:p.y,hp:d.health,ready:s.tick+d.build_ticks,nextProduction:s.tick+d.build_ticks+(d.interval_ticks??0),training:null,trainReady:0,...initialTerrainStructure(c,d.id)});
   }
   const paid=debit(s.resources,costs,k=>c.resources.some(r=>r.id===k));if(!paid.ok)return deny(paid.error);
   return {ok:true,state:{...s,structures:[...s.structures,...structures],resources:paid.resources,nextId:s.nextId+structures.length}};

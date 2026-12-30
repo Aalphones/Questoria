@@ -13,3 +13,5 @@
 .shipment-choice{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.2rem;font-size:.82rem}.shipment-choice span{width:100%;text-align:center}
 @media(orientation:portrait){.local-stores,.route-list{flex-direction:row;max-height:90px;overflow-x:auto}.stock-card{min-width:108px;flex-shrink:0}.route-card{min-width:160px;flex-shrink:0}.recipe-status{padding:0}.shipment-choice span{width:auto}.shipment-choice{gap:.15rem}}
 @media(prefers-reduced-motion:reduce){.logistics-carrier{transition:none}}
+
+.opponent-carrier small{background:#713c36;color:#fff4d7;border-color:#ffc3aa}.shipment-options{display:flex;align-items:center;gap:.2rem;flex-wrap:wrap;font-size:.75rem}.shipment-options button{min-height:44px;min-width:44px;border-radius:.5rem;background:#204940;color:#fff4d7;border:1px solid #9ed5ab;touch-action:manipulation}.shipment-options button.active{background:#c9e8a4;color:#163229}.shipment-options small{min-width:2.4rem;text-align:center}

@@ -1,3 +1,5 @@
+import {fortFor} from './terrain';
+import {isOpponentLocalConfig, localBuildPriority, opponentLocalProposals, type OpponentLocalConfig} from './opponent-local';
 import type {Material} from '../../models/economy.types';
 import type {DataObject} from '../../models/dynamic-data.types';
 import {aggregate} from '../material.rules';
@@ -9,7 +11,7 @@ import {contains,footprintAt,type Cell} from './grid';
 export interface OpponentTarget {type:string;count:number;priority:number}
 export interface OpponentConfig {
   initial:Material[]; reserve:Material[]; think_ticks:number; max_buildings:number;max_units:number;build_radius:number;
-  risk:number; aggression:number; building_targets?:OpponentTarget[];unit_targets?:OpponentTarget[];research_priority?:string[];trade_offers?:string[];
+  risk:number; aggression:number; building_targets?:OpponentTarget[];unit_targets?:OpponentTarget[];research_priority?:string[];trade_offers?:string[];local?:OpponentLocalConfig;
 }
 export interface OpponentState extends DataObject {nextThink:number;decisions:number;traded:Record<string,number>;lastAction:string|null}
 export interface OpponentTradeCommand extends DataObject {kind:'opponent_trade';seq:number;site:string;offer:string}
@@ -25,7 +27,7 @@ const targetTypes=(v:OpponentTarget[]|undefined,type:string)=>v?.find(x=>x.type=
 export function isOpponentConfig(c:StrategyConfig):boolean{
   const a=c.opponent;if(a===undefined)return true;if(!obj(a as unknown)||!c.starting_buildings.some(b=>b.side==='enemy'))return false;
   const amounts=(v:unknown)=>list<Material>(v,6,m=>known(c,m.resource_id)&&int(m.amount,0,100000))&&aggregate(v)!==null&&[...aggregate(v)!].every(([key,n])=>n<=c.resources.find(r=>r.id===key)!.capacity);
-  return amounts(a.initial)&&amounts(a.reserve)&&int(a.think_ticks,1,200)&&int(a.max_buildings,1,40)&&int(a.max_units,0,40)&&int(a.build_radius,1,20)&&int(a.risk,0,100)&&int(a.aggression,0,100)&&
+  return isOpponentLocalConfig(c)&&amounts(a.initial)&&amounts(a.reserve)&&int(a.think_ticks,1,200)&&int(a.max_buildings,1,40)&&int(a.max_units,0,40)&&int(a.build_radius,1,20)&&int(a.risk,0,100)&&int(a.aggression,0,100)&&
     (a.building_targets===undefined||list<OpponentTarget>(a.building_targets,12,t=>c.buildings.some(b=>b.id===t.type)&&factionTypeAllowed(c,'enemy','building',t.type)&&int(t.count,1,a.max_buildings)&&int(t.priority,1,100))&&unique(a.building_targets.map(t=>t.type)))&&
     (a.unit_targets===undefined||list<OpponentTarget>(a.unit_targets,12,t=>c.units.some(b=>b.id===t.type)&&factionTypeAllowed(c,'enemy','unit',t.type)&&int(t.count,1,a.max_units)&&int(t.priority,1,100))&&unique(a.unit_targets.map(t=>t.type)))&&
     (a.research_priority===undefined||Array.isArray(a.research_priority)&&(!a.research_priority.length||!!c.development)&&a.research_priority.length<=12&&unique(a.research_priority)&&a.research_priority.every(k=>c.research?.some(t=>t.id===k)&&(!c.development?.factions?.enemy?.research||c.development.factions.enemy.research.includes(k))))&&
@@ -58,7 +60,7 @@ function adjacentCandidates(c:StrategyConfig,s:StrategyState,target:Structure|Tr
  * and settles against the same finite suppliers as the player's local market. */
 export function opponentTrade(c:StrategyConfig,s:StrategyState,cmd:OpponentTradeCommand):Decision{
   const a=c.opponent,o=c.civic?.offers.find(o=>o.id===cmd.offer),state=s.opponent;const deny=(reason:string):Decision=>({ok:false,reason});
-  if(!a?.trade_offers?.includes(cmd.offer)||!o||!state||!s.enemyResources||!s.economy||!c.civic||!c.economy?.prices?.some(p=>p.offer===o.id))return deny('unavailable');
+  if(a?.local||!a?.trade_offers?.includes(cmd.offer)||!o||!state||!s.enemyResources||!s.economy||!c.civic||!c.economy?.prices?.some(p=>p.offer===o.id))return deny('unavailable');
   if(!s.structures.some(b=>enemy(b)&&b.id===cmd.site&&b.type===o.market&&b.ready<=s.tick)||(state.traded[o.id]??0)>=o.lots)return deny('unavailable');
   const blocked=supplierTradeReason(c,s,o);if(blocked)return deny(blocked);
   const cash=c.civic.currency,price=marketPrice(c,s,o),sign=o.direction==='import'?1:-1;const next={...s.enemyResources,[cash]:(s.enemyResources[cash]??0)-sign*price,[o.resource_id]:(s.enemyResources[o.resource_id]??0)+sign*o.amount};
@@ -70,7 +72,7 @@ interface Proposal {score:number;key:string;cmd:Command}
  * validated command entry point as the player, with an explicit AI actor. */
 export function advanceOpponent(c:StrategyConfig,s:StrategyState,apply:(s:StrategyState,cmd:Command)=>Decision):StrategyState{
   const a=c.opponent,ai=s.opponent;if(!a||!ai||!s.enemyResources||ai.nextThink>s.tick||s.phase!=='active')return s;
-  const next={...s,opponent:{...ai,nextThink:s.tick+a.think_ticks,lastAction:null}},seq=s.sequence+1,demand=desiredResources(c,s),proposals:Proposal[]=[];
+  const next={...s,opponent:{...ai,nextThink:s.tick+a.think_ticks,lastAction:null}},seq=s.sequence+1,demand=desiredResources(c,s),proposals:Proposal[]=opponentLocalProposals(c,s,seq);
   const buildings=s.structures.filter(enemy),units=s.troops.filter(enemy),visible=visibleEnemies(c,s),research=researchForSide(s,'enemy');const knownPositions=new Set([...s.structures,...s.troops].filter(e=>e.side==='player'&&canSee(c,s,'enemy',e)).map(e=>e.id));
   const need=(key:string)=>(demand.get(key)??0)>(s.enemyResources?.[key]??0);
   // Recovery takes precedence over expansion when a necessary producer was lost.
@@ -78,7 +80,7 @@ export function advanceOpponent(c:StrategyConfig,s:StrategyState,apply:(s:Strate
     for(const d of c.buildings){if(!factionTypeAllowed(c,'enemy','building',d.id)||!factionUnlocked(c,s,'enemy',d.requires_research,d.requires_era))continue;
       const count=friendlyCount(s,d.id,'building'),target=targetTypes(a.building_targets,d.id),producer=d.produces&&need(d.produces.resource_id),neededFacility=c.research?.some(t=>a.research_priority?.includes(t.id)&&!research?.completed.includes(t.id)&&t.facility===d.id),neededTrain=d.trains?.some(k=>a.max_units>friendlyCount(s,k,'unit')&&(!a.unit_targets?.length||targetTypes(a.unit_targets,k)));
       const recovery=!!d.produces&&!buildings.some(b=>c.buildings.find(q=>q.id===b.type)?.produces?.resource_id===d.produces!.resource_id);
-      let score=0;if(target&&count<target.count)score=Math.max(score,50+target.priority);if(recovery&&producer)score=Math.max(score,220);else if(producer&&count<2)score=Math.max(score,120);if(count===0&&(neededFacility||neededTrain))score=Math.max(score,100);if(!score||!budget(c,s,d.costs,recovery))continue;
+      let score=localBuildPriority(c,s,d.id);if(target&&count<target.count)score=Math.max(score,50+target.priority);if(recovery&&producer)score=Math.max(score,220);else if(producer&&count<2)score=Math.max(score,120);if(count===0&&(neededFacility||neededTrain))score=Math.max(score,100);if(!score||!budget(c,s,d.costs,recovery||score>=215))continue;
       for(const [index,p] of places.entries()){proposals.push({score:score-index/1000,key:'b:'+d.id+':'+index,cmd:{kind:'build',seq,type:d.id,...p}});}
     }
   }
@@ -86,10 +88,24 @@ export function advanceOpponent(c:StrategyConfig,s:StrategyState,apply:(s:Strate
     for(const b of buildings){if(b.ready>s.tick||b.training)continue;for(const type of c.buildings.find(d=>d.id===b.type)?.trains??[]){const d=c.units.find(u=>u.id===type)!;if(!factionTypeAllowed(c,'enemy','unit',d.id)||!factionUnlocked(c,s,'enemy',d.requires_research,d.requires_era))continue;const target=targetTypes(a.unit_targets,type),count=friendlyCount(s,type,'unit');if(a.unit_targets?.length&&(!target||count>=target.count))continue;const emergency=!!visible.length&&!units.length;if(!budget(c,s,d.costs,emergency))continue;proposals.push({score:emergency?210:65+(target?.priority??25),key:'t:'+b.id+':'+type,cmd:{kind:'train',seq,structure:b.id,type}});}}
   }
   for(const [index,type] of (a.research_priority??[]).entries()){const t=c.research?.find(t=>t.id===type);if(!t||advancedResearchAvailability(c,s,'enemy',t)||!budget(c,s,t.costs))continue;proposals.push({score:125-index,key:'r:'+type,cmd:{kind:'research',seq,type,side:'enemy'}});}
-  for(const id of a.trade_offers??[]){const o=c.civic?.offers.find(o=>o.id===id);if(!o||!c.civic||o.direction==='import'&&!need(o.resource_id)||o.direction==='export'&&!need(c.civic.currency))continue;
+  for(const id of a.local?[]:a.trade_offers??[]){const o=c.civic?.offers.find(o=>o.id===id);if(!o||!c.civic||o.direction==='import'&&!need(o.resource_id)||o.direction==='export'&&!need(c.civic.currency))continue;
     if(o.direction==='export'&&(s.enemyResources[o.resource_id]??0)-o.amount<(demand.get(o.resource_id)??0))continue;
     if(o.direction==='import'&&!budget(c,s,[{resource_id:c.civic.currency,amount:marketPrice(c,s,o)}]))continue;
     for(const b of buildings)if(b.ready<=s.tick&&b.type===o.market)proposals.push({score:145,key:'x:'+id+':'+b.id,cmd:{kind:'opponent_trade',seq,site:b.id,offer:o.id}});
+  }
+  // Terrain uses the same validated repair/gate/formation/atomic-wall commands and actor ledger.
+  if(c.terrain){
+    for(const b of buildings){const f=fortFor(c,b.type),d=c.buildings.find(d=>d.id===b.type);if(!f||!d||b.ready>s.tick)continue;
+      if(f.repair&&b.hp<d.health*.75&&budget(c,s,f.repair.costs,true))proposals.push({score:215,key:'repair:'+b.id,cmd:{kind:'repair',seq,structure:b.id}});
+      if(f.kind==='gate'){const threat=visible.some(e=>distance(e,b)<=2);if(threat&&b.open)proposals.push({score:240,key:'gate:'+b.id,cmd:{kind:'gate',seq,structure:b.id,open:false}});else if(!threat&&!b.open)proposals.push({score:125,key:'gate:'+b.id,cmd:{kind:'gate',seq,structure:b.id,open:true}});}
+    }
+    if(visible.length&&buildings.length<a.max_buildings){const base=buildings.find(b=>!fortFor(c,b.type))??buildings[0];if(base){const foe=[...visible].sort((a,b)=>distance(a,base)-distance(b,base))[0];const dx=Math.sign(foe.x-base.x),dy=Math.sign(foe.y-base.y),horizontal=Math.abs(foe.x-base.x)>=Math.abs(foe.y-base.y);
+      for(const f of c.terrain.fortifications.filter(f=>f.kind==='wall')){const def=c.buildings.find(d=>d.id===f.building),target=targetTypes(a.building_targets,f.building);if(!def||!target||!factionTypeAllowed(c,'enemy','building',f.building)||!factionUnlocked(c,s,'enemy',def.requires_research,def.requires_era))continue;const count=Math.min(3,target.count-friendlyCount(s,f.building,'building'),a.max_buildings-buildings.length);if(count<2)continue;
+        const segments=Array.from({length:count},(_,i)=>({type:f.building,x:base.x+(horizontal?dx*2:i-1),y:base.y+(horizontal?i-1:dy*2)}));if(!segments.every(p=>p.x>=0&&p.x<c.columns&&p.y>=0&&p.y<c.rows&&!occupiedTarget(c,s,p,knownPositions)))continue;
+        const costs=segments.flatMap(()=>def.costs);if(budget(c,s,costs,true))proposals.push({score:205,key:'wall:'+f.building,cmd:{kind:'fortify',seq,segments}});
+      }
+    }}
+    if(a.aggression>0&&visible.length&&units.filter(u=>u.x===u.targetX&&u.y===u.targetY).length>=2){const group=units.filter(u=>u.x===u.targetX&&u.y===u.targetY).slice(0,4);const target=visible[0],p=adjacentCandidates(c,s,target,group[0],knownPositions)[0];if(p)proposals.push({score:45+a.aggression/2,key:'formation:'+target.id,cmd:{kind:'formation',seq,troops:group.map(u=>u.id),...p}});}
   }
   // Tactics: wounded units retreat to a safe own building; healthy units pursue
   // only visible foes. When no foe is visible, explore reachable unseen frontier.
