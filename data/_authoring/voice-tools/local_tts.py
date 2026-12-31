@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -10,6 +11,7 @@ import numpy as np
 QWEN_MODEL = "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice"
 PIPER_VOICES = {"piper_thorsten": "de_DE-thorsten_cc0-medium", "piper_kerstin": "de_DE-kerstin-medium"}
 TOOLS = Path(__file__).resolve().parent
+TEMPO = 0.9  # Sprechtempo; unter 1.0 langsamer, Tonhöhe bleibt
 
 
 def local_snapshot(repo: str) -> Path:
@@ -71,6 +73,14 @@ def asr_ready() -> bool:
         return False
 
 
+def slow_down(samples: np.ndarray, rate: int) -> np.ndarray:
+    """Qwen3 hat keinen Tempo-Regler und Thorsten folgt ihm kaum, deshalb streckt FFmpeg die Aufnahme."""
+    raw = ["-f", "f32le", "-ar", str(rate), "-ac", "1"]
+    done = subprocess.run(["ffmpeg", "-v", "error", *raw, "-i", "pipe:0", "-filter:a", f"atempo={TEMPO}", *raw, "pipe:1"],
+                          input=samples.astype("<f4").tobytes(), capture_output=True, check=True)
+    return np.frombuffer(done.stdout, dtype="<f4").astype(np.float32)
+
+
 class QwenVoice:
     def __init__(self, voice: str):
         if voice != "qwen_serena" or not qwen_ready():
@@ -91,7 +101,7 @@ class QwenVoice:
     def synthesize(self, text: str, attempt: int) -> tuple[np.ndarray, int]:
         wavs, rate = self.model.generate_custom_voice(text=text, language="German", speaker="Serena",
             max_new_tokens=min(2048, max(180, 8 * len(text))), do_sample=attempt > 0, temperature=0.55)
-        return np.asarray(wavs[0], dtype=np.float32).reshape(-1), int(rate)
+        return slow_down(np.asarray(wavs[0], dtype=np.float32).reshape(-1), int(rate)), int(rate)
 
 
 class PiperVoice:
@@ -111,7 +121,7 @@ class PiperVoice:
         rate = chunks[0].sample_rate
         pause = np.zeros(round(rate * .20), dtype=np.float32)
         parts = [part for chunk in chunks for part in (chunk.audio_float_array, pause)]
-        return np.concatenate(parts[:-1]), int(rate)
+        return slow_down(np.concatenate(parts[:-1]), int(rate)), int(rate)
 
 
 def make_voice(engine: str, voice: str):
