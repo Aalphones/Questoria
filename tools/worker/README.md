@@ -192,3 +192,30 @@ funktionsfähigen lokalen API-Graphen samt Nodes, Modellen und Probe.
 
 Offline CPU-Tests: `python -m unittest discover -s data/_authoring/image-tools -p "test_region_edit.py"`
 und `php backend/bin/test-region-edit.php` (PHP 8.4 + GD + fileinfo).
+
+### Deckkraft-Qualitätstor für bewusst opake freigestellte Motive
+
+Bei einem neuen Sprite-, Icon- oder Prop-Auftrag, dessen Motiv wirklich
+undurchsichtig sein soll (z. B. Steinmauer oder Getreide), den exakten Tag
+`opaque-interior` setzen. Nicht bei Glas, Rauch, Geistern oder anderen bewusst
+transparenten Motiven; ein Geometrie-Referenzbild allein ist kein Grund für
+diese Prüfung. Die Prüfung kontrolliert das bereits formatierte Bild vor dem
+Upload: mindestens 2 % des sichtbaren Motivs mit Alpha >=230, und in einer hinreichend
+großen, vom Rand erodierten Innenfläche Median-Alpha >=245 sowie höchstens
+5 % unter Alpha 230. Sehr dünne Motive werden nicht an einer fehlenden
+Innenfläche gemessen. Keine automatische Alpha-Korrektur oder Änderung der
+Silhouette; echte Löcher werden weiterhin nicht pauschal gefüllt.
+
+Scheitert die Prüfung, ist der Auftrag nicht READY und wird nicht automatisch
+erneut gerendert. Der Worker bewahrt das Original-Rohbild, das beanstandete
+formatierte PNG und die kurze Diagnose unter `tmp/alpha-qa/job-<job-id>-image/`
+auf, ohne frühere Dateien desselben Jobs zu überschreiben. Der Cache ist auf
+7 Tage, 100 Fälle und 512 MiB begrenzt; das Original bleibt außerdem im
+zugeordneten ComfyUI-Output. Aus dem Rohbild kann lokal mit vorhandenem
+alternativem Freistellungsmodell (z. B. `cutout.py --model u2net`) nach
+Sichtprüfung eine bessere Fassung hergestellt werden, ohne erneut zu rendern.
+Neue Version erst nach Prüfung einbinden. Der Tag ändert weder Stadt-Footprint-
+Preflight noch Region-Edit-Komposition, die ihre eigene Prüfung haben.
+
+CPU-Prüfungen: `python -m unittest discover -s data/_authoring/image-tools -p "test_opaque_interior.py"`
+und `node tools/worker/alpha-qa-probe.mjs`.

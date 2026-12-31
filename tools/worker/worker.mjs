@@ -14,6 +14,7 @@ import { speechRoute, speechPython } from './speech-routes.mjs';
 import { speechCapabilities } from './speech-capabilities.mjs';
 import { beginRender, findRender, maySubmitRender, renderPrefix } from './render-ledger.mjs';
 import { configure, graphOf, referenceMegapixels, verify, workflows } from './workflows.mjs';
+import { checkOpaqueOutput, opaqueInteriorRequested } from './alpha-qa.mjs';
 
 const tmp = join(import.meta.dirname, 'tmp');
 const renderLedger = join(tmp, 'render-ledger');
@@ -152,6 +153,9 @@ async function image(call, job, dir, profile, report) {
   }
   const target = join(dir, 'image.' + extension);
   await run(python, [join(tools, 'format_assets.py'), cutout ? transparent : raw, '--kind', role, '--out', target, ...outputSizing], options);
+  if (cutout && opaqueInteriorRequested(input)) {
+    await checkOpaqueOutput(run,python,tools,options,raw,target,prefix,join(tmp,'alpha-qa'));
+  }
   return { bytes: await readFile(target), role, extension, mime: 'image/' + extension, model: origin };
 }
 
@@ -235,7 +239,7 @@ async function processNext(call, type, profile, report, capability) {
     let reason = step + '_' + (/^[a-zA-Z0-9_]+$/.test(code ?? '') ? code : 'failed');
     if (error instanceof ToolError) reason += ': ' + error.describe();
     // Wer den Auftrag stellt, muss lesen können, was am Motiv nicht passt.
-    if (code === 'sprite_preflight' || code === 'speech_mismatch') reason = (reason + ': ' + error.message).slice(0, 500);
+    if (code === 'sprite_preflight' || code === 'speech_mismatch' || code === 'alpha_qa') reason = (reason + ': ' + error.message).slice(0, 500);
     console.error('[3/3] ' + job.job_id + ' gescheitert (' + reason + ')');
     const known = ['out_of_memory', 'render_profile', 'sprite_preflight', 'audio_profile', 'audio_workflow_unavailable', 'audio_duration', 'audio_format', 'audio_timeout', 'audio_submit_uncertain', 'audio_silent_segment', 'audio_loop_seam', 'speech_unavailable', 'speech_mismatch','render_uncertain', 'backend_busy', 'backend_unreachable'];
     await report({ stage: 'error', job_id: job.job_id,
@@ -307,7 +311,7 @@ async function main() {
     if (Date.now() < retryTelemetryAfter) return;
     try {
       await call('report_worker', {
-        version: '1.1.5',
+        version: '1.1.6',
         platform: ['win32', 'linux', 'darwin'].includes(process.platform) ? process.platform : 'other',
         types: ['scene_compile', ...(availableSpeech.voices.length ? ['speech'] : []), 'image', ...Object.keys(availableAudio)],
         models: ['Krea2', 'Flux2', ...availableSpeech.models, 'scene', ...Object.keys(availableAudio).map(type => audioModels[type])],

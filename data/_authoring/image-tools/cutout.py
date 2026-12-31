@@ -316,6 +316,38 @@ def cut_out(
         print(f"  WARNUNG: Figur ist größtenteils durchscheinend — mit --model {FALLBACK_MODEL} wiederholen.")
 
 
+def opaque_interior_problem(image: Image.Image) -> str | None:
+    """Opt-in quality gate for a deliberately opaque object, never glass/fog.
+
+    No pixels are modified. A thin object can have no eroded interior; in
+    that case require a genuinely solid pixel but don't judge its edges.
+    """
+    import numpy as np
+    from scipy.ndimage import distance_transform_edt
+
+    if "A" not in image.getbands():
+        return "missing alpha channel"
+    alpha = np.asarray(image.getchannel("A"))
+    peak = int(alpha.max())
+    if peak < 230:
+        return f"no solid pixels (max alpha {peak}/255)"
+    # Exclude feathered contours and true holes from the interior statistic.
+    support = alpha >= 32
+    solid_share = np.count_nonzero(alpha >= 230) / np.count_nonzero(support)
+    if solid_share < 0.02:
+        return f"too few solid pixels ({100*solid_share:.1f}% of visible motif)"
+    radius = max(2, round(min(image.size) * 0.01))
+    distance = distance_transform_edt(np.pad(support, 1, constant_values=False))[1:-1, 1:-1]
+    core = alpha[distance > radius]
+    if core.size < max(64, round(np.count_nonzero(support) * 0.005)):
+        return None
+    median_alpha = float(np.median(core))
+    low_share = float(np.mean(core < 230))
+    if median_alpha < 245 or low_share > 0.05:
+        return f"opaque interior: median alpha {median_alpha:.0f}/255, {100*low_share:.1f}% below 230"
+    return None
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("sources", nargs="+", type=Path, help="Rohbilder mit flachem Hintergrund")
@@ -329,7 +361,20 @@ def main() -> int:
         action="store_true",
         help="durchscheinende Innenflächen so lassen, wie rembg sie liefert (z. B. bei einem Henkel)",
     )
+    parser.add_argument("--check-opaque", action="store_true",
+        help="Nur Deckkraftprüfung eines fertig freigestellten, bewusst opaken Motivs; kein Render/Freistellen")
     arguments = parser.parse_args()
+
+    if arguments.check_opaque:
+        if len(arguments.sources) != 1 or arguments.out is not None or arguments.out_dir is not None:
+            parser.error("--check-opaque braucht genau ein Bild ohne Ausgabeoptionen")
+        with Image.open(arguments.sources[0]) as image:
+            problem = opaque_interior_problem(image)
+        if problem:
+            print(problem)
+            return 3
+        print("opaque interior: OK")
+        return 0
 
     if arguments.out is None and arguments.out_dir is None:
         parser.error("--out oder --out-dir angeben")
