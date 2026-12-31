@@ -328,10 +328,6 @@ final readonly class AssetUploads
         if (strlen($bytes) > $remaining) {
             throw new DraftError('ASSET_LIMIT_EXCEEDED', '/bytes');
         }
-        $checked = AssetValidator::check($bytes, $mime, $role);
-        if (strlen($checked['bytes']) > $remaining) {
-            throw new DraftError('ASSET_LIMIT_EXCEEDED', '/bytes');
-        }
         $jobInput = null;
         if ($target['job'] !== null) {
             $meta['prompt_ref'] = $target['job'];
@@ -347,6 +343,26 @@ final readonly class AssetUploads
             if ($legacy !== false) {
                 $jobInput = json_decode($legacy, true, flags:JSON_THROW_ON_ERROR);
             }
+        }
+        $region = isset($jobInput['region_edit']);
+        if (in_array('conditioning', $meta['roles'], true) && ($role !== 'conditioning' || $meta['roles'] !== ['conditioning'])) {
+            throw new DraftError('invalid_region_mask', '/metadata/roles');
+        }
+        if ($region) {
+            // The lossless path is only for the leased job, never user metadata or imports.
+            $expected = ['answer_image'=>'answer','icon'=>'achievement'][$jobInput['role']] ?? $jobInput['role'];
+            if ($target['job'] === null || $mime !== 'image/png' || $role !== $expected || $meta['roles'] !== [$role]) {
+                throw new DraftError('invalid_region_output', '/mime');
+            }
+        }
+        $checked = AssetValidator::check($bytes, $mime, $role, $region);
+        if (strlen($checked['bytes']) > $remaining) throw new DraftError('ASSET_LIMIT_EXCEEDED', '/bytes');
+        unset($meta['region_edit_verified']);
+        if ($region) {
+            $requester = new Assets($this->access->jobRequester((int)$jobRow['user_id']));
+            [$source,$mask] = RegionEdit::assets($requester, $jobRow['world_id'], $jobRow['draft_id'], $jobInput['release_id'] ?? null, $jobInput['region_edit']);
+            RegionEdit::validate($source,$mask,$checked['bytes']);
+            $meta['region_edit_verified'] = true;
         }
         $meta = array_replace($meta, AssetKeywords::decoration($meta['roles'], $meta['tags'] ?? [], $meta['label'] ?? null, $jobInput));
         $result = $this->register($target, $meta, $checked);
@@ -372,7 +388,7 @@ final readonly class AssetUploads
         $sha = hash('sha256', $checked['bytes']);
         $details = $checked['metadata'] + [
             'mime' => $mime, 'size' => $size, 'usage' => $world, 'draft_id' => $draft,
-        ] + array_intersect_key($meta, array_flip(['tags', 'label', 'needs_keywords', 'style_id', 'prompt_ref', 'sprite_base']));
+        ] + array_intersect_key($meta, array_flip(['tags', 'label', 'needs_keywords', 'style_id', 'prompt_ref', 'sprite_base', 'region_edit_verified']));
         // Medien eines Beitragsentwurfs bleiben beim Mitwirkenden und gehören nur zu diesem Beitrag.
         $contribution = $draft === null ? null : $this->query('SELECT contribution_id FROM drafts WHERE draft_id = ?', [$draft])->fetchColumn();
         try {

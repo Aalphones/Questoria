@@ -151,3 +151,44 @@ wiederholt. Es werden keine freien Servertexte oder lokalen Pfade protokolliert.
 Der normale GPU-/Verfügbarkeits-Schutz für die Auftragsübernahme bleibt aktiv.
 
 Technischer, lokaler Test ohne Server/GPU: `node delivery-probe.mjs`.
+
+### Gezielte Bildänderung (Region Edit, Worker 1.1.5)
+
+Ein vorhandenes Bild aus derselben berechtigten Welt bzw. demselben Entwurf
+als Quelle verwenden. Separate deckende PNG-Maske mit identischen Abmessungen
+(Quelle und Maske jeweils höchstens 2 MP, Kanten höchstens 4096 px) über
+`prepare_asset_upload` / `finalize_asset_upload` mit **ausschließlich** Rolle
+`conditioning` und passenden Tags speichern. Schwarz schützt, Weiß erlaubt
+Änderungen. Keine Grauwerte, keine Transparenz, nicht vollständig weiß oder
+schwarz. Bei Poseänderung sowohl alte als auch neue Bein-/Armflächen abdecken.
+
+Auftrag: `request_asset_generation` mit `type: image`, gewünschter Rolle,
+Prompt und `region_edit: {source_asset_id, mask_asset_id}`. Keine zusätzlichen
+`references`, `render_size`, `output_size` oder `footprint`.
+Ungeeignete/ältere Worker nehmen solche Aufträge nicht an.
+Worker 1.1.5 prüft den vorhandenen Flux2-Ablauf und die benötigten Knoten;
+es werden keine neuen Modelle heruntergeladen oder GPU-Tests ausgelöst.
+
+Der Worker rendert **nur einen** quadratischen Ausschnitt mit Kontext und
+übernimmt danach ausschließlich Pixel der weißen Maske. Er hält das
+16-Pixel-Raster, Batch 1 und maximal 2.000.000 native Pixel ein. Bei transparenter
+Quelle muss die freigestellte Ausgabe exakt dieselbe Crop-Geometrie behalten;
+kein Trim, keine Skalierung der gesamten Figur. Das Serverergebnis wird im
+jobgebundenen PNG-Pfad dekodiert, kanonisiert und gegen die gespeicherte Quelle
+an allen geschützten Pixeln inklusive Alphakanal geprüft (GD-Dekodierauflösung).
+Abweichungen werden abgelehnt. Normale Bildaufträge behalten ihren
+bisherigen Speicherweg. Originalbilder bleiben eigene Assets.
+
+**Wichtig:** Das ist FLUX-Referenzbearbeitung mit deterministischer Nachmaske,
+kein echter Masken-Diffusions-, OpenPose-, Kontur- oder Depth-Controller.
+Die Posen/Objekte innerhalb der Maske müssen visuell geprüft werden. Der
+Prompt beschreibt die gewünschte Änderung; das Modell darf außerhalb
+anders rendern, diese Pixel werden niemals übernommen. Geometrisch
+verbindliche Strecken und Stadt-Footprints bleiben Engine-Daten: Führungsbilder
+aus ihrer Geometrie gehören künftig an einen lokal nachgewiesenen, festen
+Workflow mit expliziten Eingängen statt an beliebige ComfyUI-Graphen.
+Für echte Pose/Kontur/Inpaint-Steuerung benötigen wir zunächst den exportierten
+funktionsfähigen lokalen API-Graphen samt Nodes, Modellen und Probe.
+
+Offline CPU-Tests: `python -m unittest discover -s data/_authoring/image-tools -p "test_region_edit.py"`
+und `php backend/bin/test-region-edit.php` (PHP 8.4 + GD + fileinfo).

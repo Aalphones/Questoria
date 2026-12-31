@@ -30,7 +30,7 @@ final class AssetKeywords
         'map' => 'Karte', 'illustration' => 'Illustration', 'cover' => 'Titelbild', 'sprite' => 'Sprite',
         'background' => 'Hintergrund', 'answer' => 'Antwortbild', 'card' => 'Sammelkarte', 'prop' => 'Objekt',
         'level' => 'Levelbild', 'achievement' => 'Abzeichen', 'texture' => 'Textur', 'material' => 'Material',
-        'voice' => 'Stimme', 'music' => 'Musik', 'sfx' => 'Geräusch', 'model' => 'Modell', 'scene' => 'Szene',
+        'conditioning' => 'Steuermaske', 'voice' => 'Stimme', 'music' => 'Musik', 'sfx' => 'Geräusch', 'model' => 'Modell', 'scene' => 'Szene',
     ];
 
     public static function fold(string $value): string

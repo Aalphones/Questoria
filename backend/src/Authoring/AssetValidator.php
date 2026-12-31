@@ -21,11 +21,13 @@ final class AssetValidator
         'image' => ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'],
         'audio' => ['audio/mpeg', 'audio/ogg', 'audio/wav'],
         'model' => ['model/gltf-binary'],
+        'conditioning' => ['image/png'],
     ];
     private const ROLES = [
         'image' => ['map', 'illustration', 'cover', 'sprite', 'background', 'answer', 'card', 'prop', 'level', 'achievement', 'texture', 'material'],
         'audio' => ['voice', 'music', 'sfx'],
         'model' => ['model', 'scene'],
+        'conditioning' => ['conditioning'],
     ];
 
     public static function limits(): array
@@ -46,7 +48,7 @@ final class AssetValidator
                 if ($mime !== null && !in_array($mime, self::TYPES[$kind], true)) {
                     throw new DraftError('invalid_mime', '/mime');
                 }
-                return ['image' => 8, 'audio' => 10, 'model' => 20][$kind] * 1048576;
+                return ['image' => 8, 'audio' => 10, 'model' => 20, 'conditioning' => 8][$kind] * 1048576;
             }
         }
         throw new DraftError('invalid_role', '/role');
@@ -92,12 +94,14 @@ final class AssetValidator
         return function_exists('imagewebp') && (imagetypes() & IMG_WEBP) ? 'image/webp' : 'image/png';
     }
 
-    public static function check(string $bytes, string $declaredMime, string $role): array
+    public static function check(string $bytes, string $declaredMime, string $role, bool $regionOutput = false): array
     {
         $max = self::limit($role, $declaredMime);
+        if ($regionOutput && $declaredMime !== 'image/png') throw new DraftError('invalid_region_image', '/mime');
         if (strlen($bytes) > $max) {
             throw new DraftError('ASSET_LIMIT_EXCEEDED', '/bytes');
         }
+        if ($role === 'conditioning') RegionEdit::mask($bytes);
         $mime = self::detect($bytes);
         if ($mime !== $declaredMime || strlen($bytes) < 10) {
             throw new DraftError('invalid_media', '/mime');
@@ -112,6 +116,9 @@ final class AssetValidator
             if (!$info || $info['mime'] !== $mime || min($info[0], $info[1]) < 1 || max($info[0], $info[1]) > 4096) {
                 throw new DraftError('invalid_dimensions', '/bytes');
             }
+            if (($regionOutput || $role === 'conditioning') && $info[0]*$info[1] > 2000000) {
+                throw new DraftError('invalid_region_image', '/bytes');
+            }
             $metadata = ['width' => $info[0], 'height' => $info[1]];
             if (!function_exists('imagecreatefromstring')) {
                 throw new DraftError('decoder_unavailable', '/mime');
@@ -122,7 +129,7 @@ final class AssetValidator
             }
             imagepalettetotruecolor($image);
             imagesavealpha($image, true);
-            $mime = self::storedImageMime();
+            $mime = ($regionOutput || $role === 'conditioning') ? 'image/png' : self::storedImageMime();
             ob_start();
             try {
                 $ok = $mime === 'image/webp' ? imagewebp($image) : imagepng($image);

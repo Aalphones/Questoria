@@ -263,6 +263,16 @@ final readonly class Jobs
         if (trim($args['prompt']) === '' || str_contains($args['prompt'], "\0")) {
             throw new DraftError('invalid_prompt', '/prompt');
         }
+        if (isset($args['region_edit'])) {
+            if ($args['type'] !== 'image' || $input['references'] || isset($args['footprint']) || isset($args['render_size']) || isset($args['output_size'])) {
+                throw new DraftError('invalid_region_input', '/region_edit');
+            }
+            $edit = $args['region_edit'];
+            [$source, $mask] = RegionEdit::assets(new Assets($this->access), $world, $draft, $input['release_id'] ?? null, $edit, true);
+            RegionEdit::validate($source, $mask);
+            $input['region_edit'] = $edit;
+            $input['references'] = [$edit['source_asset_id'], $edit['mask_asset_id']];
+        }
         foreach ($input['references'] as $asset) {
             try {
                 if ($draft === null) {
@@ -443,6 +453,9 @@ final readonly class Jobs
         $types = array_unique($args['types']);
         $slots = implode(',', array_fill(0, count($types), '?'));
         $filter = ($args['without_references'] ?? false) ? " AND JSON_LENGTH(input, '$.references') = 0" : '';
+        if (!($args['region_edit_supported'] ?? false)) {
+            $filter .= " AND (j.type <> 'image' OR JSON_EXTRACT(input, '$.region_edit') IS NULL)";
+        }
         if (!($args['image_sizes'] ?? false)) {
             $filter .= " AND (j.type <> 'image' OR (JSON_EXTRACT(input, '$.render_size') IS NULL AND JSON_EXTRACT(input, '$.output_size') IS NULL AND JSON_UNQUOTE(JSON_EXTRACT(input, '$.role')) <> 'prop'))";
         }
@@ -506,6 +519,9 @@ final readonly class Jobs
                 if (($meta['draft_id'] ?? null) !== $job['draft_id'] || ($meta['prompt_ref'] ?? null) !== $job['job_id']
                     || !in_array($role, json_decode($row['roles'], true, flags: JSON_THROW_ON_ERROR), true)) {
                     throw new DraftError('not_found', '/asset_ids');
+                }
+                if (isset($input['region_edit']) && (count($args['asset_ids']) !== 1 || ($meta['region_edit_verified'] ?? false) !== true || $row['mime'] !== 'image/png')) {
+                    throw new DraftError('invalid_region_output', '/asset_ids');
                 }
                 if ($job['type'] === 'image' && isset($input['output_size']) &&
                     (($meta['width'] ?? null) !== $input['output_size']['width'] || ($meta['height'] ?? null) !== $input['output_size']['height'])) {

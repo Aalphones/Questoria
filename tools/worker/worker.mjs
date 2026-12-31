@@ -50,8 +50,12 @@ async function outOfMemory(prefix, output) {
 async function reference(call, { job_id, input }) {
   const id = input.references[0];
   const asset = await call('get_asset', { asset_id: id, job_id });
+  return uploadImage(Buffer.from(asset.preview, 'base64'), 'questoria-' + id);
+}
+
+async function uploadImage(bytes, filename) {
   const form = new FormData();
-  form.set('image', new Blob([Buffer.from(asset.preview, 'base64')]), 'questoria-' + id);
+  form.set('image', new Blob([bytes]), filename);
   form.set('overwrite', 'true');
   const response = await fetch('http://127.0.0.1:8188/upload/image', {
     method: 'POST', body: form, redirect: 'error', signal: AbortSignal.timeout(30000),
@@ -80,14 +84,34 @@ async function image(call, job, dir, profile, report) {
   const { input } = job;
   const { role, extension, cutout } = workflows[input.role];
   const graph = graphOf(input);
-  const source = input.references.length ? await reference(call, job) : undefined;
+  const tools = join(toolkit, 'image-tools');
+  const python = join(tools, '.venv/Scripts/python.exe');
+  const region = input.region_edit;
+  const sourcePath = join(dir, 'source-image');
+  const maskPath = join(dir, 'mask.png');
+  const planPath = join(dir, 'region.json');
+  const cropPath = join(dir, 'crop.png');
+  let regionPlan;
+  let source;
+  if (region) {
+    for (const [id,path] of [[region.source_asset_id,sourcePath],[region.mask_asset_id,maskPath]]) {
+      const asset = await call('get_asset',{asset_id:id,job_id:job.job_id});
+      await writeFile(path,Buffer.from(asset.preview,'base64'));
+    }
+    await run(python,[join(tools,'region_edit.py'),'prepare','--source',sourcePath,'--mask',maskPath,
+      '--plan',planPath,'--out',cropPath,'--guide-out',join(dir,'guide.png'),'--max-pixels',String(Math.min(profile.max_pixels,2000000))],options);
+    regionPlan = JSON.parse(await readFile(planPath,'utf8'));
+    source = await uploadImage(await readFile(cropPath),'questoria-region-'+job.job_id+'.png');
+  } else source = input.references.length ? await reference(call, job) : undefined;
   const workflow = await (await comfy('userdata/workflows%2F' + encodeURIComponent(graph.name) + '.json')).json();
   const prefix = renderPrefix(job.job_id, 'image');
   const file = join(dir, 'workflow.json');
-  const size = renderSize(profile, input.role, input.render_size);
+  const size = regionPlan ? {width:regionPlan.native_size,height:regionPlan.native_size} : renderSize(profile, input.role, input.render_size);
   const outputSizing = outputSizeArgs(input.output_size);
   if (input.footprint && outputSizing.length) throw new RenderError('image_size');
-  const configured = configure(workflow, input, 'Questoria/' + prefix, size, source);
+  // Region guide authorizes the final composite; Flux receives only the reference crop, not hard mask conditioning.
+  const renderInput = region ? {...input,prompt:input.prompt+' Keep the crop framing, scale, identity and unchanged surrounding details. Preserve the existing background and do not add objects.'} : input;
+  const configured = configure(workflow, renderInput, 'Questoria/' + prefix, size, source);
   verify(configured, profile.max_pixels);
   const model = configured.definitions.subgraphs.flatMap(group => group.nodes)
     .find(node => node.type === 'UnetLoaderGGUF')?.widgets_values[0];
@@ -104,9 +128,19 @@ async function image(call, job, dir, profile, report) {
   const raw = join(dir, 'raw.png');
   await writeFile(raw, new Uint8Array(await response.arrayBuffer()));
 
-  const tools = join(toolkit, 'image-tools');
-  const python = join(tools, '.venv/Scripts/python.exe');
   const origin = graph.name.split(' ')[0];
+  if (regionPlan) {
+    let edited = raw;
+    if (regionPlan.has_alpha) {
+      edited = join(dir,'region-cutout.png');
+      const {stdout} = await run(python,[join(tools,'cutout.py'),raw,'--out',edited,'--keep-holes'],options);
+      if (stdout.trim()) console.log(stdout.trim());
+    }
+    const target = join(dir,'region-edit.png');
+    await run(python,[join(tools,'region_edit.py'),'compose','--source',sourcePath,'--mask',maskPath,
+      '--plan',planPath,'--edited',edited,'--out',target],options);
+    return {bytes:await readFile(target),role,extension:'png',mime:'image/png',model:origin};
+  }
   // Ein Stadt-Sprite braucht seinen Bodenanker, ein Figuren-Sprite das feste Format.
   if (input.footprint) return citySprite(dir, raw, python, tools, input.footprint, origin);
   const transparent = join(dir, 'transparent.png');
@@ -156,7 +190,7 @@ async function speech(input, dir) {
 }
 
 async function processNext(call, type, profile, report, capability) {
-  const job = await call('claim_job', { types: [type], without_references: ['speech', 'music', 'sfx'].includes(type), ...(type === 'speech' ? {speech_voices: capability.voices} : {}), ...(type === 'image' ? {image_sizes: true} : {}), idempotency_key: randomUUID() });
+  const job = await call('claim_job', { types: [type], without_references: ['speech', 'music', 'sfx'].includes(type), ...(type === 'speech' ? {speech_voices: capability.voices} : {}), ...(type === 'image' ? {image_sizes: true, ...(capability?.regionEdit ? {region_edit_supported:true} : {})} : {}), idempotency_key: randomUUID() });
   if (!job.job_id) return;
   let dir;
   let step = 'generation';
@@ -242,6 +276,22 @@ async function activeProfile(report) {
   return profile;
 }
 
+async function regionEditAvailable(profile) {
+  try {
+    const tools = join(toolkit,'image-tools');
+    await run(join(tools,'.venv/Scripts/python.exe'),[join(tools,'region_edit.py'),'--help'],{...options,timeout:10000});
+    const input={role:'sprite',references:['source','mask'],style_sentence:'',prompt:'probe'};
+    const graph=graphOf(input);
+    const workflow=await (await comfy('userdata/workflows%2F'+encodeURIComponent(graph.name)+'.json')).json();
+    const nodes=await (await comfy('object_info')).json();
+    for (const type of ['UnetLoaderGGUF','CLIPLoader','VAELoader','ReferenceLatent','EmptyFlux2LatentImage','Flux2Scheduler']) {
+      if (!nodes[type]) return false;
+    }
+    verify(configure(workflow,input,'Questoria/region-probe',{width:512,height:512},'not-submitted.png'),Math.min(profile.max_pixels,2000000));
+    return true;
+  } catch { return false; }
+}
+
 async function main() {
   const call = await connect();
   // Bei älterem Server oder abgelaufenen Rechten bleibt das Rendern kompatibel.
@@ -252,15 +302,16 @@ async function main() {
   let lastSpeechCheck = 0;
   let audioStates = {};
   let audioNotice;
+  let regionEdit = false;
   const report = async (event) => {
     if (Date.now() < retryTelemetryAfter) return;
     try {
       await call('report_worker', {
-        version: '1.1.4',
+        version: '1.1.5',
         platform: ['win32', 'linux', 'darwin'].includes(process.platform) ? process.platform : 'other',
         types: ['scene_compile', ...(availableSpeech.voices.length ? ['speech'] : []), 'image', ...Object.keys(availableAudio)],
         models: ['Krea2', 'Flux2', ...availableSpeech.models, 'scene', ...Object.keys(availableAudio).map(type => audioModels[type])],
-        reference_images: true, alpha: true, image_sizes: true,
+        reference_images: true, alpha: true, image_sizes: true, region_edit_supported: regionEdit,
         ...audioStates,
         speech_voices: availableSpeech.voices,
         ...event,
@@ -293,10 +344,11 @@ async function main() {
           code: waiting > 0 ? 'backend_busy' : 'backend_unreachable', max_pixels: profile.max_pixels, batch: 1 });
         continue;
       }
+      if (type === 'image') regionEdit = await regionEditAvailable(profile);
       await report({ stage: 'idle', max_pixels: profile.max_pixels, batch: 1,
         ...(type !== 'scene_compile' ? { backend: waiting === undefined ? 'unavailable' : 'comfyui' } : {}) });
       try {
-        await processNext(call, type, profile, report, type === 'speech' ? availableSpeech : availableAudio[type]);
+        await processNext(call, type, profile, report, type === 'speech' ? availableSpeech : type === 'image' ? {regionEdit} : availableAudio[type]);
       } catch {
         console.error('[1/1] MCP für ' + type + ' nicht erreichbar oder Zugriff abgelehnt. Anmeldung prüfen.');
         await report({ stage: 'error', code: 'access_denied' });
