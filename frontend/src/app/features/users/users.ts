@@ -14,10 +14,11 @@ import { ImageSlot } from '../../ui/image-slot/image-slot';
 import { PageFrame } from '../../ui/page-frame/page-frame';
 import { CreateUserDialog } from './create-user-dialog/create-user-dialog';
 import { EditUserDialog } from './edit-user-dialog/edit-user-dialog';
+import { LearningSheet } from './learning-sheet/learning-sheet';
 
 @Component({
   selector: 'qst-users',
-  imports: [CreateUserDialog, DatePipe, EditUserDialog, ImageSlot, PageFrame],
+  imports: [CreateUserDialog, DatePipe, EditUserDialog, ImageSlot, LearningSheet, PageFrame],
   templateUrl: './users.html',
   styleUrl: './users.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

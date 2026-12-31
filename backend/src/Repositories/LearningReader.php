@@ -21,11 +21,12 @@ final readonly class LearningReader
     /** Regeln gelten profilweit, die Mission liest nur Ergebnisse ihrer Welt. Neueste zuerst. */
     public function state(int $profile, ?string $world = null): array
     {
+        $titles = $this->db->query('SELECT objective_id, title FROM learning_objectives')->fetchAll(PDO::FETCH_KEY_PAIR);
         $objectives = [];
         foreach ($this->query('SELECT objective_id, rule FROM learning_rules WHERE profile_id = ?', [$profile]) as $row) {
             $id = $row['objective_id'];
             $rule = $row['rule'] === 'auto' ? 'auto' : (int) $row['rule'];
-            $objectives[$id] = ['objective_id' => $id, 'recent' => [], 'rule' => $rule];
+            $objectives[$id] = ['objective_id' => $id, 'title' => $titles[$id] ?? null, 'recent' => [], 'rule' => $rule];
         }
         $rows = $this->query(
             'SELECT r.objectives, r.correct, r.retries, r.mode, r.stage, r.occurred_at' . self::RESULTS
@@ -38,7 +39,7 @@ final readonly class LearningReader
             unset($row['objectives']);
             $row['correct'] = (bool) $row['correct'];
             foreach ($ids as $id) {
-                $objectives[$id] ??= ['objective_id' => $id, 'recent' => [], 'rule' => 'auto'];
+                $objectives[$id] ??= ['objective_id' => $id, 'title' => $titles[$id] ?? null, 'recent' => [], 'rule' => 'auto'];
                 if (count($objectives[$id]['recent']) < 8) {
                     $objectives[$id]['recent'][] = $row;
                 }
@@ -46,6 +47,11 @@ final readonly class LearningReader
         }
 
         return ['objectives' => array_values($objectives)];
+    }
+
+    public function exists(int $profile): bool
+    {
+        return (bool) $this->query('SELECT 1 FROM player_profiles WHERE id = ?', [$profile])->fetchColumn();
     }
 
     public function setRule(int $profile, string $objective, string|int $rule, int $account): array

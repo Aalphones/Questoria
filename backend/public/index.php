@@ -120,6 +120,12 @@ $dispatcher = FastRoute\simpleDispatcher(static function (RouteCollector $routes
     $routes->addRoute('PATCH', '/api/admin/users/{id:[0-9]+}', [UserAdminController::class, 'update']);
     $routes->addRoute('PUT', '/api/admin/users/{id:[0-9]+}/password', [UserAdminController::class, 'password']);
     $routes->addRoute('DELETE', '/api/admin/users/{id:[0-9]+}', [UserAdminController::class, 'delete']);
+    $routes->addRoute('GET', '/api/admin/profiles/{profileId}/learning-state', [LearningController::class, 'adminState']);
+    $routes->addRoute(
+        'PUT',
+        '/api/admin/profiles/{profileId}/learning-rules/{objectiveId}',
+        [LearningController::class, 'adminRule'],
+    );
     $routes->addRoute('GET', '/api/account/apps', [AccountController::class, 'apps']);
     $routes->addRoute('PATCH', '/api/account/apps/{family}', [AccountController::class, 'permission']);
     $routes->addRoute('DELETE', '/api/account/apps/{family}', [AccountController::class, 'disconnect']);

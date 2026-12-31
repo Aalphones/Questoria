@@ -16,7 +16,7 @@
       <p role="status">{{ notice() }}</p>
       <ul class="users__list">
         @for (account of accounts(); track account.id) {
-          <li>
+          <li class="users__item">
             <button type="button" class="users__row" (click)="editDialog.open(account)">
               <qst-image-slot class="users__avatar" [src]="avatarUrl(account)"
                 [label]="account.display_name.charAt(0)" aria-hidden="true" />
@@ -36,6 +36,10 @@
                 {{ account.blocked ? 'Gesperrt' : roleLabels[account.role] }}
               </span>
             </button>
+            @if (account.profile_id !== null) {
+              <button type="button" class="users__learning" [attr.aria-label]="'Lernstand von ' + account.display_name"
+                (click)="learningSheet.open(account)">Lernstand</button>
+            }
           </li>
         } @empty {
           <li>Hier erscheinen die Konten, die du über „Neuer Nutzer“ anlegst.</li>
@@ -46,4 +50,5 @@
 
   <qst-create-user-dialog #createDialog (created)="update($event)" />
   <qst-edit-user-dialog #editDialog [authorScopes]="authorScopes()" (updated)="update($event)" (deleted)="remove($event)" />
+  <qst-learning-sheet #learningSheet />
 </qst-page-frame>

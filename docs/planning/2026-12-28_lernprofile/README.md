@@ -8,7 +8,7 @@ Ziel: Das Spiel wählt ohne KI leichtere oder schwerere Aufgaben und wiederholt 
 |---|---|---|---|
 | 11 | [Stufen und Lernstand speichern](phase-11-grundlage.md) | standard | complete |
 | 12 | [Das Spiel passt an](phase-12-anpassung.md) | heikel (Ziehung, Fortsetzen und Spielstand hängen untrennbar zusammen) | complete |
-| 13 | [Lernprofile sehen und steuern](phase-13-uebersicht.md) | standard | pending |
+| 13 | [Lernprofile sehen und steuern](phase-13-uebersicht.md) | standard | complete |
 | 14 | [Toolkit und Auslieferung](phase-14-auslieferung.md) | standard | pending |
 
 Jede Phase liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md) und [AGENTS.md](../../../AGENTS.md). A = `frontend/src/app`, B = `backend/src`, T = `data/_authoring`.
@@ -27,7 +27,8 @@ Von Sascha entschieden, geht Kontrakt und Phasendateien vor.
 **Abgleich 30.12.2026 mit `942ff53`.** Phase 11 erweitert das vorhandene Lernprotokoll und den Leitfaden aus Migration 052 mit der nächsten freien Migration nach den Aufgabensätzen. Phase 12 bindet Stufen und fällige Wiederholungen an denselben Lauf wie `taskSets`. Beim Fortsetzen bleiben Aufgaben, Reihenfolge und Teilantworten erhalten, auch bei geänderter Regel. Direktpartien ohne Missionspools sowie freie Aktionen ohne Lernziel beeinflussen die Anpassung nicht. Phase 13 unterscheidet im Lernstand Lesen, Hören und Hilfen und prüft die Rechte getrennt vom Bearbeiten fremder Welten. Phase 14 prüft das private Folgerelease der Lernwelt mit Stadtbeitrag und bereits vorhandenen Spielständen.
 
 - Pool-Eintrag (Schema v2, optional): `stage` 1 (leicht), 2 (mittel, Vorgabe), 3 (schwer); `help_text` und `help_audio_path`.
-- `GET /api/profiles/{profileId}/learning-state?world_id=…` → `{"objectives": [{"objective_id", "recent": [{"correct", "retries", "mode", "stage", "occurred_at"}], "rule": "auto"|1|2|3}]}`, höchstens 8 Ergebnisse je Lernziel, ohne solche mit `audio_failed`. Das Backend liest nur, es wertet nicht (Critical Rule 8).
+- `GET /api/profiles/{profileId}/learning-state?world_id=…` → `{"objectives": [{"objective_id", "title", "recent": [{"correct", "retries", "mode", "stage", "occurred_at"}], "rule": "auto"|1|2|3}]}`, höchstens 8 Ergebnisse je Lernziel, ohne solche mit `audio_failed`. Das Backend liest nur, es wertet nicht (Critical Rule 8).
+- Betreiber-Routen mit Sitzungsprüfung, Nichtbetreiber erhalten 404: `GET /api/admin/profiles/{profileId}/learning-state` liefert den weltübergreifenden Stand, `PUT /api/admin/profiles/{profileId}/learning-rules/{objectiveId}` mit `{"rule": "auto"|1|2|3}` setzt die Regel. Die Stufe rechnet der Browser mit `stageFor`.
 - `learning_results` bekommt `stage`. Neue Tabelle `learning_rules`: PK `(profile_id, objective_id)`, `rule`, `updated_by`, `updated_at`, Cascade am Profil.
 - MCP: `get_learner_profile(profile_id)` (`learning:read`), `set_learning_rule(profile_id, objective_id, rule)` (`learning:write`), Zugriff über `Access::learner`.
 
@@ -62,5 +63,7 @@ Von Sascha entschieden, geht Kontrakt und Phasendateien vor.
 ## Commits
 
 ## Deviations from plan
+
+- Phase 13: `learning-state` liefert zusätzlich `title`; die Betreiber-Routen liegen unter `/api/admin/profiles/{profileId}/…`.
 
 ## Follow-ups

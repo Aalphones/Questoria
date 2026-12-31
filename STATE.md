@@ -10,7 +10,9 @@
 
 **Phasen 11 und 12 lokal abgeschlossen (30.12.2026).** Lernstufen, Wiederholungen und Hilfen bleiben an den Missionslauf gebunden. Migration 060 auf einer Wegwerf-Datenbank mit MySQL 8.4, PHP- und Frontend-Lint, Build und die drei Stufenproben erfolgreich. Nicht ausgeliefert. Profilzugriff, Fortsetzen und Hilfen im Spiel bleiben ungeprüft.
 
-**Aktiver Plan:** [Lernprofile](docs/planning/2026-12-28_lernprofile/README.md). Als Nächstes folgt die Lernstand-Seite (13), dann „Alles ist hörbar“ (15) aus [Schwesterwelten](docs/planning/2026-12-28_schwesterwelten/README.md), danach Toolkit, Auslieferung und Planabschluss (14). Beispiel- und Probewelten, Lexoria, Numeria und die sechs neuen Eventtypen entfallen.
+**Phase 13 lokal abgeschlossen (31.12.2026).** Die Nutzerseite hat je Profil ein Lernstand-Blatt mit Stufe, letzten Antworten und Auswahl automatisch, leicht, mittel oder schwer; Betreiber-Routen lesen und setzen die Regel, Nichtbetreiber erhalten 404. Lint, Build und Proben gegen eine Wegwerf-Datenbank mit MySQL 8.4 erfolgreich. Nicht ausgeliefert. Tastatur und 390 px Breite im Browser ungeprüft.
+
+**Aktiver Plan:** [Schwesterwelten](docs/planning/2026-12-28_schwesterwelten/README.md) Phase 15 „Alles ist hörbar“, danach [Lernprofile](docs/planning/2026-12-28_lernprofile/README.md) Phase 14 Toolkit, Auslieferung und Planabschluss. Beispiel- und Probewelten, Lexoria, Numeria und die sechs neuen Eventtypen entfallen.
 
 **Nachtatelier, Kapitel 1 archiviert (30.12.2026):** [Plan](docs/archive/2026-12/2026-12-22_nachtatelier-kapitel-1/README.md) und [offene Follow-ups](docs/archive/2026-12/2026-12-22_nachtatelier-kapitel-1/README.md#follow-ups). Phase 6 ist seit 29.12.2026 fertig. Release `53a588fecc91d3a5df4da761e82fae1d` (privat) brachte Stimmen, Musik und Geräusche, ungehört übernommen; aktiv ist der Nachfolger `dcbe1bbe943e9ca9eb9aa7d01e8cf9e4` ([Report-Back](docs/archive/2026-12/2026-12-22_nachtatelier-kapitel-1/phase-6-klang.md#report-back)). Phase 7: veröffentlicht, Abnahme einschließlich Audio/Toolkit offen; Sascha spielt selbst auf Prod.
 

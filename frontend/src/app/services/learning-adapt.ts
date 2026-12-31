@@ -6,14 +6,14 @@ export interface Adaptation {
   readonly due: readonly string[];
 }
 
-interface Recent {
+export interface Recent {
   readonly stage: Stage;
   readonly correct: boolean;
   readonly retries: number;
   readonly mode: 'read' | 'heard' | 'assisted';
 }
 
-interface Objective {
+export interface Objective {
   readonly objective_id: string;
   readonly recent: readonly Recent[];
   readonly rule: Stage | 'auto';

@@ -1,0 +1,76 @@
+@use '../user-dialog';
+
+@include user-dialog.styles('learning-sheet');
+
+.learning-sheet {
+  &__list {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__objective {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  &__objective + &__objective {
+    padding-block-start: var(--space-3);
+    border-block-start: var(--border-width-base-cell) solid var(--color-divider);
+  }
+
+  &__title {
+    margin: 0;
+    font-size: var(--font-size-card-title);
+  }
+
+  &__results {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  &__stage {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-control);
+  }
+
+  &__answers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__answer {
+    padding: var(--space-1) var(--space-2);
+    border: var(--border-width-base-cell) solid var(--color-answer-correct-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-answer-correct-surface);
+    font-size: var(--font-size-detail);
+  }
+
+  &__answer--wrong {
+    border-color: var(--color-answer-wrong-border);
+    background: var(--color-answer-wrong-surface);
+  }
+
+  &__empty {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-control);
+  }
+
+  &__rule {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  &__rule select {
+    inline-size: auto;
+  }
+}

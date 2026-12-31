@@ -1,0 +1,55 @@
+<dialog #dialog class="learning-sheet" aria-labelledby="learning-sheet-title" (close)="clear()">
+  <header class="dialog-header">
+    <h2 #heading id="learning-sheet-title" tabindex="-1">
+      Lernstand von <bdi>{{ user()?.display_name }}</bdi>
+    </h2>
+    <qst-round-button icon="close" label="Schließen" [disabled]="busy() !== null" (pressed)="dialog.close()" />
+  </header>
+
+  @if (loading()) {
+    <p role="status">Lernstand wird geladen …</p>
+  } @else if (error()) {
+    <p role="alert">{{ error() }}</p>
+    <button type="button" (click)="reload()">Erneut laden</button>
+  } @else if (objectives().length === 0) {
+    <p>Noch keine Lernaufgaben gespielt.</p>
+  } @else {
+    <ul class="learning-sheet__list">
+      @for (objective of objectives(); track objective.objective_id) {
+        <li class="learning-sheet__objective">
+          <h3 class="learning-sheet__title">{{ title(objective) }}</h3>
+          <div class="learning-sheet__results">
+            <span class="learning-sheet__stage">Aktuelle Stufe: {{ stageLabels[stage(objective)] }}</span>
+            @if (objective.recent.length > 0) {
+              <ul class="learning-sheet__answers" aria-label="Letzte Antworten, neueste zuerst">
+                @for (answer of objective.recent; track $index) {
+                  <li class="learning-sheet__answer" [class.learning-sheet__answer--wrong]="!answer.correct">
+                    <span aria-hidden="true">{{ answer.correct ? '✓' : '✗' }}</span>
+                    <span class="visually-hidden">{{ answer.correct ? 'Richtig' : 'Falsch' }},</span>
+                    {{ modeLabel(answer.mode) }}@if (answer.retries > 0) {, {{ answer.retries }}× wiederholt}
+                  </li>
+                }
+              </ul>
+            } @else {
+              <span class="learning-sheet__empty">Noch keine Antworten.</span>
+            }
+          </div>
+          <div class="learning-sheet__rule">
+            <label [for]="'learning-rule-' + objective.objective_id">Stufe</label>
+            <select #ruleSelect [id]="'learning-rule-' + objective.objective_id" [disabled]="busy() !== null"
+              [value]="objective.rule" (change)="saveRule(objective, ruleSelect)">
+              <option value="auto">automatisch</option>
+              <option value="1">leicht</option>
+              <option value="2">mittel</option>
+              <option value="3">schwer</option>
+            </select>
+            <qst-info-hint topic="Automatisch" text="Automatisch: Das Spiel wählt nach den letzten Antworten." />
+          </div>
+        </li>
+      }
+    </ul>
+  }
+
+  <p role="status">{{ busy() !== null ? 'Wird gespeichert …' : notice() }}</p>
+  @if (ruleError()) { <p role="alert">{{ ruleError() }}</p> }
+</dialog>

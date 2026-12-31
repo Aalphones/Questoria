@@ -27,6 +27,13 @@
     list-style: none;
   }
 
+  &__item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
   button {
     min-block-size: var(--size-touch-target);
     padding: var(--space-2) var(--space-4);
@@ -67,6 +74,11 @@
     border-color: var(--color-text-muted);
   }
 
+  button.users__learning {
+    border-radius: var(--radius-card);
+    white-space: nowrap;
+  }
+
   &__avatar {
     inline-size: var(--size-touch-target);
     aspect-ratio: 1;
@@ -105,8 +117,16 @@
 }
 
 @container (inline-size < 32rem) {
+  .users__item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .users button.users__row {
     grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .users button.users__learning {
+    justify-self: start;
   }
 
   .users__login,

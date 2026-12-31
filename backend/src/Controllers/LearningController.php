@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Auth\Scopes;
+use App\Authoring\DraftError;
 use App\Authoring\TaskSets;
 use App\Database\Connection;
 use App\Exceptions\ApiException;
@@ -15,7 +17,7 @@ use App\Validators\LearningResultsValidator;
 use DomainException;
 use Respect\Validation\Validator;
 
-/** Speichert, was der Browser je bewerteter Aufgabe meldet. Ausgewertet wird hier nichts (ADR-067). */
+/** Speichert, was der Browser je bewerteter Aufgabe meldet, und liefert Lernstände. Ausgewertet wird hier nichts (ADR-067). */
 final class LearningController
 {
     private readonly ProfileRepository $profiles;
@@ -51,6 +53,46 @@ final class LearningController
         }
 
         return (new LearningReader(Connection::pdo()))->state($profile, $world);
+    }
+
+    /** Betreiber-Routen: lesen den weltübergreifenden Stand eines beliebigen Profils. */
+    public function adminState(string $profileId): array
+    {
+        $profile = $this->requireOperatorProfile((int) $profileId);
+
+        return (new LearningReader(Connection::pdo()))->state($profile);
+    }
+
+    /** Betreiber-Routen: legen die Stufe eines Lernziels fest oder schalten auf Automatik. */
+    public function adminRule(string $profileId, string $objectiveId): array
+    {
+        $profile = $this->requireOperatorProfile((int) $profileId);
+        if (!preg_match('/^[a-z0-9_]{3,80}$/D', $objectiveId)) {
+            throw new ApiException(422, 'Ungültiges Lernziel');
+        }
+        $rule = RequestBody::json()['rule'] ?? null;
+        if (!in_array($rule, ['auto', 1, 2, 3], true)) {
+            throw new ApiException(422, 'Ungültige Stufe');
+        }
+        try {
+            return (new LearningReader(Connection::pdo()))
+                ->setRule($profile, $objectiveId, $rule, (int) $this->authenticatedUser['id']);
+        } catch (DraftError) {
+            throw new ApiException(422, 'Lernziel nicht gefunden');
+        }
+    }
+
+    private function requireOperatorProfile(int $profileId): int
+    {
+        // Vor dem Lesen der Eingabe, damit Nichtbetreiber immer 404 erhalten.
+        if (!Scopes::isOperator((int) $this->authenticatedUser['id'])) {
+            throw new ApiException(404, 'Nicht gefunden');
+        }
+        if (!(new LearningReader(Connection::pdo()))->exists($profileId)) {
+            throw new ApiException(404, 'Profil nicht gefunden');
+        }
+
+        return $profileId;
     }
 
     public function activeSets(string $profileId): array

@@ -4,6 +4,7 @@ import { Observable, map } from 'rxjs';
 
 import type { AssignableRole, AuthUser } from '../models/auth.types';
 import { apiError, errorStatus } from './api-error';
+import type { Objective, Stage } from './learning-adapt';
 
 export interface ManagedUser extends AuthUser {
   readonly profile_id: number | null;
@@ -20,6 +21,17 @@ export interface UserList {
   readonly users: ManagedUser[];
   /** Alle Rechte der Rolle Autor. Nur sie lassen sich je Konto abschalten. */
   readonly author_scopes: readonly string[];
+}
+
+export type LearningRule = Stage | 'auto';
+
+/** Ein Lernziel mit seinem weltübergreifenden Stand für ein Profil. */
+export interface LearningObjective extends Objective {
+  readonly title: string | null;
+}
+
+interface LearningState {
+  readonly objectives: readonly LearningObjective[];
 }
 
 interface NewUser {
@@ -64,6 +76,17 @@ export class UserAdminService {
 
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${USERS_URL}/${id}`);
+  }
+
+  learningState(profileId: number): Observable<readonly LearningObjective[]> {
+    return this.http.get<LearningState>(`/api/admin/profiles/${profileId}/learning-state`)
+      .pipe(map(({ objectives }) => objectives));
+  }
+
+  setLearningRule(profileId: number, objectiveId: string, rule: LearningRule): Observable<LearningRule> {
+    return this.http.put<{ rule: LearningRule }>(
+      `/api/admin/profiles/${profileId}/learning-rules/${encodeURIComponent(objectiveId)}`, { rule },
+    ).pipe(map(({ rule: saved }) => saved));
   }
 }
 
