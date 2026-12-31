@@ -11,6 +11,7 @@ import { loadProfile, profileFile, RenderError, renderSize, outputSizeArgs } fro
 import { scene } from './scene.mjs';
 import { audio, audioCapabilities, audioModels } from './audio.mjs';
 import { speechRoute, speechPython } from './speech-routes.mjs';
+import { phonemeFailure } from './phoneme-diagnostics.mjs';
 import { speechCapabilities } from './speech-capabilities.mjs';
 import { beginRender, findRender, maySubmitRender, renderPrefix } from './render-ledger.mjs';
 import { configure, graphOf, referenceMegapixels, verify, workflows } from './workflows.mjs';
@@ -207,12 +208,18 @@ async function speech(input, dir) {
     await run(python, command, { ...options, env: {...options.env, HF_HUB_OFFLINE:'1', TRANSFORMERS_OFFLINE:'1'} });
   } catch (error) {
     // Code 3: jeder Versuch hatte fehlende, falsche oder zusätzliche Wörter.
+    if (route.phoneme) {
+      const failure=phonemeFailure(error);
+      throw new RenderError(failure.code, failure.reason);
+    }
     if (error.code === 4) throw new RenderError('speech_unavailable');
-    if (route.phoneme) throw new RenderError('phoneme_candidate_qa', String(error.stderr??'').trim().slice(0,120));
     if (error.code !== 3) throw error;
     throw new RenderError('speech_mismatch', /abgewiesen: (.*)/.exec(String(error.stderr))?.[1].trim() ?? '');
   }
-  if(route.phoneme)return {bytes:await readFile(target),role:'phoneme_candidate',extension:'wav',mime:'audio/wav',model:'qwen3-phoneme'};
+  if(route.phoneme){
+    try{return {bytes:await readFile(target),role:'phoneme_candidate',extension:'wav',mime:'audio/wav',model:'qwen3-phoneme'};}
+    catch{throw new RenderError('phoneme_runtime','runtime_output_missing');}
+  }
   return { bytes: await readFile(target), role: 'voice', extension: 'mp3', mime: 'audio/mpeg', model: route.engine };
 }
 
@@ -254,7 +261,7 @@ async function processNext(call, type, profile, report, capability) {
     // Speichermangel und Profilverstöße bleiben beim nächsten Versuch gleich, also kein neuer Versuch.
     // An audio render may already exist after a network/upload error. Never automatically regenerate it.
     const retryable = step === 'delivery' ? retryDelivery(error)
-      : step === 'checkpoint' || code === 'delivery_checkpoint_invalid' ? false
+      : step === 'checkpoint' || code === 'delivery_checkpoint_invalid' || job.input?.speech_mode === 'phoneme' ? false
         : ['image', 'music', 'sfx'].includes(type)
           ? ['backend_busy', 'backend_unreachable'].includes(code)
           : !(error instanceof ToolError || error instanceof RenderError)
@@ -262,9 +269,9 @@ async function processNext(call, type, profile, report, capability) {
     let reason = step + '_' + (/^[a-zA-Z0-9_]+$/.test(code ?? '') ? code : 'failed');
     if (error instanceof ToolError) reason += ': ' + error.describe();
     // Wer den Auftrag stellt, muss lesen können, was am Motiv nicht passt.
-    if (code === 'sprite_preflight' || code === 'speech_mismatch' || code === 'phoneme_candidate_qa' || code === 'alpha_qa' || code === 'sheet_qa') reason = (reason + ': ' + error.message).slice(0, 500);
+    if (code === 'sprite_preflight' || code === 'speech_mismatch' || code === 'phoneme_candidate_qa' || code === 'phoneme_runtime' || code === 'alpha_qa' || code === 'sheet_qa') reason = (reason + ': ' + error.message).slice(0, 500);
     console.error('[3/3] ' + job.job_id + ' gescheitert (' + reason + ')');
-    const known = ['out_of_memory', 'render_profile', 'sprite_preflight', 'audio_profile', 'audio_workflow_unavailable', 'audio_duration', 'audio_format', 'audio_timeout', 'audio_submit_uncertain', 'audio_silent_segment', 'audio_loop_seam', 'speech_unavailable', 'speech_mismatch','phoneme_candidate_qa','render_uncertain', 'backend_busy', 'backend_unreachable'];
+    const known = ['out_of_memory', 'render_profile', 'sprite_preflight', 'audio_profile', 'audio_workflow_unavailable', 'audio_duration', 'audio_format', 'audio_timeout', 'audio_submit_uncertain', 'audio_silent_segment', 'audio_loop_seam', 'speech_unavailable', 'speech_mismatch','phoneme_candidate_qa','phoneme_runtime','render_uncertain', 'backend_busy', 'backend_unreachable'];
     await report({ stage: 'error', job_id: job.job_id,
       code: known.includes(code) ? code : step === 'delivery' ? 'delivery_failed' : 'generation_failed' });
     await call('fail_job', { job_id: job.job_id, reason, retryable });
@@ -337,7 +344,7 @@ async function main() {
     if (Date.now() < retryTelemetryAfter) return;
     try {
       await call('report_worker', {
-        version: '1.1.9',
+        version: '1.1.10',
         platform: ['win32', 'linux', 'darwin'].includes(process.platform) ? process.platform : 'other',
         types: ['scene_compile', ...(availableSpeech.voices.length ? ['speech'] : []), 'image', ...Object.keys(availableAudio)],
         models: ['Krea2', 'Flux2', ...availableSpeech.models, 'scene', ...Object.keys(availableAudio).map(type => audioModels[type])],

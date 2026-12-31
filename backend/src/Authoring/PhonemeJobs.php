@@ -96,6 +96,6 @@ final class PhonemeJobs
         if ($low < $high * .25 || $rms < .012 || $peak < 1000 || $hot / $n > .001 || !$core || $quiet / count($core) > .12 || $longest > 1) {
             throw new DraftError('invalid_phoneme_signal', '/bytes');
         }
-        return ['duration_ms' => (int)round($n / 24),'rms' => round($rms, 5),'peak' => round($peak / 32768,5),'silent_windows' => $quiet,'phoneme_review' => 'unverified'];
+        return ['duration_ms' => (int)round($n / 24),'rms' => round($rms, 5),'peak' => round($peak / 32768, 5),'silent_windows' => $quiet,'phoneme_review' => 'unverified'];
     }
 }
