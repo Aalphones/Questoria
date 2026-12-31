@@ -14,7 +14,8 @@ import { speechRoute, speechPython } from './speech-routes.mjs';
 import { speechCapabilities } from './speech-capabilities.mjs';
 import { beginRender, findRender, maySubmitRender, renderPrefix } from './render-ledger.mjs';
 import { configure, graphOf, referenceMegapixels, verify, workflows } from './workflows.mjs';
-import { checkOpaqueOutput, opaqueInteriorRequested } from './alpha-qa.mjs';
+import { checkOpaqueOutput, opaqueInteriorRequested, preserveQA } from './alpha-qa.mjs';
+import { recoverDiagnostic } from './diagnostic.mjs';
 import { prepareSheet, splitSheet, sheetPrompt } from './sprite-sheet.mjs';
 
 const tmp = join(import.meta.dirname, 'tmp');
@@ -149,7 +150,14 @@ async function image(call, job, dir, profile, report) {
     return {bytes:await readFile(target),role,extension:'png',mime:'image/png',model:origin};
   }
   // Ein Stadt-Sprite braucht seinen Bodenanker, ein Figuren-Sprite das feste Format.
-  if (input.footprint) return citySprite(dir, raw, python, tools, input.footprint, origin);
+  if (input.footprint) {
+    try {
+      return await citySprite(dir, raw, python, tools, input.footprint, origin);
+    } catch (error) {
+      if (error.code === 'sprite_preflight') await preserveQA(join(tmp, 'alpha-qa'), prefix, raw, null, 'sprite_preflight').catch(() => {});
+      throw error;
+    }
+  }
   const transparent = join(dir, 'transparent.png');
   if (cutout) {
     const { stdout } = await run(python, [join(tools, 'cutout.py'), raw, '--out', transparent], options);
@@ -157,10 +165,17 @@ async function image(call, job, dir, profile, report) {
     // Nicht still verwerfen und nicht automatisch erneut auf der GPU rendern.
     if (stdout.trim()) console.log(stdout.trim());
   }
-  const target = join(dir, 'image.' + extension);
+  let target = join(dir, 'image.' + extension);
   await run(python, [join(tools, 'format_assets.py'), cutout ? transparent : raw, '--kind', role, '--out', target, ...outputSizing], options);
   if (cutout && opaqueInteriorRequested(input)) {
-    await checkOpaqueOutput(run,python,tools,options,raw,target,prefix,join(tmp,'alpha-qa'));
+    target = await checkOpaqueOutput(run,python,tools,options,raw,target,prefix,join(tmp,'alpha-qa'),async()=>{
+      const fallbackTransparent=join(dir,'fallback-transparent.png');
+      const fallbackTarget=join(dir,'fallback-image.'+extension);
+      const {stdout}=await run(python,[join(tools,'cutout.py'),raw,'--out',fallbackTransparent,'--cached-cpu'],options);
+      if (stdout.trim()) console.log(stdout.trim());
+      await run(python,[join(tools,'format_assets.py'),fallbackTransparent,'--kind',role,'--out',fallbackTarget,...outputSizing],options);
+      return fallbackTarget;
+    });
   }
   return { bytes: await readFile(target), role, extension, mime: 'image/' + extension, model: origin };
 }
@@ -307,6 +322,7 @@ async function main() {
   // Bei älterem Server oder abgelaufenen Rechten bleibt das Rendern kompatibel.
   // Nur feste Daten werden gesendet, nie console/stdout, Fehlermeldungen, Prompts oder Verzeichnisse.
   let retryTelemetryAfter = 0;
+  let retryDiagnosticsAfter = 0;
   let availableAudio = {};
   let availableSpeech = {voices: [], models: []};
   let lastSpeechCheck = 0;
@@ -319,7 +335,7 @@ async function main() {
     if (Date.now() < retryTelemetryAfter) return;
     try {
       await call('report_worker', {
-        version: '1.1.7',
+        version: '1.1.8',
         platform: ['win32', 'linux', 'darwin'].includes(process.platform) ? process.platform : 'other',
         types: ['scene_compile', ...(availableSpeech.voices.length ? ['speech'] : []), 'image', ...Object.keys(availableAudio)],
         models: ['Krea2', 'Flux2', ...availableSpeech.models, 'scene', ...Object.keys(availableAudio).map(type => audioModels[type])],
@@ -334,6 +350,14 @@ async function main() {
   };
   await mkdir(tmp, { recursive: true });
   for (;;) {
+    // UI/model availability and paused rendering do not prevent CPU-only diagnostic retrieval.
+    if (Date.now() >= retryDiagnosticsAfter) {
+      try {
+        await recoverDiagnostic(call, join(tmp, 'alpha-qa'));
+      } catch {
+        retryDiagnosticsAfter = Date.now() + 300000;
+      }
+    }
     await deliveryCache.prune().catch(() => {});
     if (Date.now() - lastSpeechCheck > 300000) {
       availableSpeech = await speechCapabilities(run, join(toolkit, 'voice-tools'));

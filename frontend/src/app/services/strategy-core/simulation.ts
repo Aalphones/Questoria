@@ -24,7 +24,7 @@ import {advanceScenario, initialScenario, isScenarioConfig, readScenario, scenar
 import {advanceEconomy, assignWorkforce, canWork, initialEconomy, isEconomyConfig, readEconomy, reconcileEconomy, type EconomyConfig, type EconomyState, type WorkforceCommand} from './economy';
 import {advancedCommand, factionUnlocked, factionTypeAllowed, resolvedModernType, isDevelopmentConfig, initialDevelopment, updateFog, advanceDevelopment, advancedResearchAvailability, researchForSide, heroDamage, heroHit, dropDefeated, shieldDamage, effectiveMoveTicks, stunned, hostile, canSee, isAdvancedCommand, readDevelopment, type AdvancedCommand, type DevelopmentConfig, type DevelopmentState, type StrategySide} from './development';
 import { initialCombatUnit, magazineReady, shotAmmo, splashTargets, terrainCanAttack, allowedCombatTarget } from './terrain-combat';
-import { advanceTerrain, profileFor, buildGround, canOccupy, initialTerrainStructure, isTerrainConfig, movementRoute, terrainApproachTargets, terrainCommand, terrainDamage, terrainDestination, terrainMove, needsTerrainMove, terrainDistance, terrainTroopOccupies, troopFootprint, isEmbarked, syncPassengers, nextWaypoint, resolveCollapse, resolveCarrierCollapse, scenarioCellBlocked, towerFire, initialTerrainRuntime, readTerrainRuntime, validTerrainRecord, validTerrainSpawn, type StrategyTerrain, type TerrainCommand, type Level, type WaypointOrder, type TerrainRuntime } from './terrain';
+import { advanceTerrain, profileFor, buildGround, canOccupy, initialTerrainStructure, isTerrainConfig, isTerrainArt, movementRoute, terrainApproachTargets, terrainCommand, terrainDamage, terrainDestination, terrainMove, needsTerrainMove, terrainDistance, terrainTroopOccupies, troopFootprint, isEmbarked, syncPassengers, nextWaypoint, resolveCollapse, resolveCarrierCollapse, scenarioCellBlocked, towerFire, initialTerrainRuntime, readTerrainRuntime, validTerrainRecord, validTerrainSpawn, type StrategyTerrain, type TerrainArt, type TerrainCommand, type Level, type WaypointOrder, type TerrainRuntime } from './terrain';
 import {actionsLeft, atPlanningTick, isStrategyFlow, type StrategyFlow} from './session';
 import {advanceCivic, initialCivic, isCivicConfig, population, readCivic, tradeCommand, type CivicConfig, type CivicState, type TradeCommand} from './civic';
 import { advanceAutomaticTrade, advanceLogistics, initialLogistics, isLogisticsConfig, logisticsCommand, readLogistics, recordProduction, validRouteOptions, type LogisticsConfig, type LogisticsState, type LogisticsCommand, type LocalRecipe, type LocalStorage } from './logistics';
@@ -53,7 +53,7 @@ export type ResearchJob=DataObject & {id:string;remaining:number;paused?:boolean
 export interface ResearchState extends DataObject {completed:string[];queue:ResearchJob[]}
 export interface StrategySpawn { id: string; type: string; side: StrategySide; x: number; y: number; stock?:Material[];rotation?:BuildingRotation }
 export interface StrategyConfig {
-  factions?:FactionConfig;flow?:StrategyFlow; sandbox?:boolean; scale?:'large'; moba?:MobaConfig; control_art?:ControlArt;
+  factions?:FactionConfig;flow?:StrategyFlow; sandbox?:boolean; scale?:'large'; moba?:MobaConfig; control_art?:ControlArt; terrain_art?:TerrainArt;
   id: string; title: string; instruction: string; columns: number; rows: number; duration_ticks: number;
   blocked: Cell[]; resources: StrategyResource[]; buildings: StrategyBuilding[]; units: StrategyUnit[];
   starting_buildings: StrategySpawn[]; starting_units: StrategySpawn[]; research?:StrategyResearch[]; logistics?:LogisticsConfig; civic?:CivicConfig; scenario?:ScenarioDefinition; economy?:EconomyConfig; development?:DevelopmentConfig; terrain?:StrategyTerrain;opponent?:OpponentConfig; tactics?:TacticsConfig;management?:ManagementConfig;operations?:OperationsConfig;
@@ -107,7 +107,7 @@ export function isStrategyConfig(value: unknown): value is StrategyConfig {
   const c=value as unknown as StrategyConfig;
   const large=isLarge(c);if(c.scale!==undefined&&c.scale!=='large'||large&&!largeCompatible(c))return false;
   const mapMax=large?LARGE_MAP:20;
-  if(!isControlArt(c.control_art))return false;
+  if(!isControlArt(c.control_art)||!isTerrainArt(c.terrain_art))return false;
   if(c.flow!==undefined&&!isStrategyFlow(c.flow)||c.sandbox!==undefined&&typeof c.sandbox!=='boolean')return false;
   if (!authoredId(c.id)||!text(c.title)||!text(c.instruction)||!integer(c.columns,4,mapMax)||!integer(c.rows,4,mapMax)||!integer(c.duration_ticks,100,large?12000:6000)) return false;
   if (!rows<Cell>(c.blocked,0,large?LARGE_BLOCKED:200,p=>onMap(c,p))||new Set(c.blocked.map(p=>p.x+':'+p.y)).size!==c.blocked.length) return false;

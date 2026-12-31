@@ -2,6 +2,7 @@
 @use 'styles/tokens';
 @use 'styles/motion';
 @use 'styles/game-options';
+@use 'styles/play-feedback';
 
 // Reihenfolge statt Spezifitätsgewicht — spätere Ebenen gewinnen.
 @layer base, layout;

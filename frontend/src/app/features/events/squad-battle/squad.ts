@@ -36,6 +36,8 @@ export class SquadBattle {
  protected readonly selectedHeroId=signal<string|null>(null);
  protected readonly pickedHeroId=signal<string|null>(null);
  protected readonly message=signal('');
+ protected readonly recentUpgrade=signal<string|null>(null);
+ private upgradeFeedbackTimer?:ReturnType<typeof setTimeout>;
  protected readonly submitting=signal(false);
  protected readonly fast=signal(false);
  protected readonly optionsOpen=signal(false);
@@ -119,6 +121,7 @@ export class SquadBattle {
   inject(DestroyRef).onDestroy(()=>{
     this.document.removeEventListener('visibilitychange',wake);win?.removeEventListener('blur',blur);win?.removeEventListener('focus',wake);
     this.host.removeEventListener('keydown',keyboard);
+    clearTimeout(this.upgradeFeedbackTimer);
   });
  }
  private save(s:Session){this.stored.set(JSON.stringify(s));}
@@ -132,7 +135,12 @@ export class SquadBattle {
  protected unequip(h:Hero,slot:string){this.applyPurchase({hero:h.id,kind:'unequip',slot});}
  private applyPurchase(p:Purchase){const s=this.session(),world=this.run.rosterProgress(),c=this.config();if(!s||!this.preparing())return;
   const purchases=[...s.purchases,p];
-  if(prepare(c,world?.heroRosters?.[c.roster_id],world?.resources??{},world?.items??{},purchases,s.team))this.save({...s,purchases});
+  if(prepare(c,world?.heroRosters?.[c.roster_id],world?.resources??{},world?.items??{},purchases,s.team)){
+    this.save({...s,purchases});
+    this.recentUpgrade.set(p.hero);clearTimeout(this.upgradeFeedbackTimer);
+    this.upgradeFeedbackTimer=setTimeout(()=>this.recentUpgrade.set(null),520);
+    this.sound.play('collect');pulseHaptic(18,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);
+  }
   else this.message.set('Die Voraussetzungen oder Materialien fehlen.');
  }
  protected begin(){const s=this.session();if(s&&this.prep()){this.message.set('');this.preparing.set(false);this.save({...s,started:true,moves:[],queued:[]});}}

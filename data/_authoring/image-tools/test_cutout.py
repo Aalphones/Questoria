@@ -1,5 +1,6 @@
 """CPU regression tests for cutout topology, genuine details and QA-only masks."""
 import io
+import os
 import sys
 import tempfile
 import unittest
@@ -11,7 +12,7 @@ from unittest.mock import patch
 from PIL import Image, ImageDraw
 
 from cutout import (
-    MAX_PATCH_PERCENT, count_opaque_key_patches, cut_out,
+    MAX_PATCH_PERCENT, cached_cpu_session, count_opaque_key_patches, cut_out,
     fill_translucent_patches, verified_border_key,
 )
 
@@ -31,6 +32,39 @@ def hole(source, cut, rect, rgb, alpha, original_alpha=255):
 
 
 class CutoutRegression(unittest.TestCase):
+    def test_cached_cpu_missing_before_import(self):
+        with tempfile.TemporaryDirectory() as home, patch.dict(os.environ, {"U2NET_HOME": home}):
+            with patch.dict(sys.modules, {"rembg.sessions.u2net": None}):
+                with self.assertRaises(FileNotFoundError):
+                    cached_cpu_session()
+
+    def test_cached_cpu_overrides_downloader_and_selects_cpu(self):
+        class FakeSession:
+            @classmethod
+            def download_models(cls, *args, **kwargs):
+                raise AssertionError("original downloader must never execute")
+
+            def __init__(self, model, options, *args, providers=None, **kwargs):
+                self.model = model
+                self.providers = providers
+                self.path = self.download_models(*args, **kwargs)
+                if Path(self.path).read_bytes() == b"corrupt":
+                    raise RuntimeError("local ONNX parse error")
+
+        fake = {"rembg.sessions.u2net": SimpleNamespace(U2netSession=FakeSession),
+                "onnxruntime": SimpleNamespace(SessionOptions=lambda: object())}
+        with tempfile.TemporaryDirectory() as home, patch.dict(os.environ, {"U2NET_HOME": home}), patch.dict(sys.modules, fake):
+            model = Path(home) / "u2net.onnx"
+            model.write_bytes(b"synthetic model")
+            session = cached_cpu_session()
+            self.assertEqual(session.providers, ["CPUExecutionProvider"])
+            self.assertEqual(session.model, "u2net")
+            self.assertEqual(Path(session.path), model)
+            model.write_bytes(b"corrupt")
+            with self.assertRaisesRegex(RuntimeError, "local ONNX parse error"):
+                cached_cpu_session()
+            self.assertEqual(model.read_bytes(), b"corrupt")
+
     def repair(self, source, cut):
         diagnostics = {}
         result = fill_translucent_patches(cut, source, MAX_PATCH_PERCENT,

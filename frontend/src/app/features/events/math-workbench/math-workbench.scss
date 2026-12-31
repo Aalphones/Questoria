@@ -81,3 +81,33 @@ button[aria-pressed='true'],.selected{border-color:var(--look-primary);box-shado
 .quantity h3 button {font:inherit;width:100%;min-height:44px;background:transparent;border:0;}
 .quantity h3 button[aria-pressed=true] {outline:2px solid currentColor;border-radius:.4rem;}
 .instrument-controls input[type=range] {width:100%;}
+
+/* Identical pictured stock: the objects themselves are the controls. Both areas
+   are drop targets, with no persistent outlines or empty worksheet cells. */
+.workbench.pictured-stock{display:block;background:transparent;padding:.25rem;color:var(--look-on-paper);overflow:hidden}
+.collection{height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);gap:.25rem;min-height:0}
+.collection-zone{display:grid;grid-template-columns:repeat(var(--collection-cols),minmax(44px,1fr));grid-auto-rows:minmax(44px,1fr);align-content:center;justify-items:center;align-items:center;gap:.2rem;min-height:0;min-width:0;overflow:auto;padding:.35rem;border-radius:1rem}
+.collection-zone--gathered{background:radial-gradient(ellipse at center,#ffe7a52e,transparent 70%)}
+.collection-target{background-color:#ffe7a533;box-shadow:inset 0 0 1.5rem #ffecad55}
+button.collection-item{background:none;border:0;box-shadow:none;padding:.1rem;width:min(100%,4.5rem);height:100%;max-height:4.5rem;min-height:44px;touch-action:none;cursor:grab}
+button.collection-item:disabled{opacity:1;cursor:default}
+.collection-item span,.collection-item img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.collection-item img{filter:drop-shadow(0 .15rem .2rem #172a3d8c);animation:piece-land .2s ease-out}
+.collection-item:active{scale:.93}
+.collection-count{justify-self:center;align-self:center;display:flex;align-items:center;gap:.25rem;min-height:44px;padding:.2rem .7rem;border-radius:2rem;color:#fff4d8;background:#243648b8;font-size:clamp(1.25rem,4cqw,2rem);text-shadow:0 1px 2px #172a3d}
+.collection-count img{width:2rem;height:2rem;object-fit:contain}
+.tap-only .collection-item{touch-action:manipulation}
+@media (orientation:landscape) and (min-width:600px){.collection{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-items:stretch}}
+@media(prefers-reduced-motion:reduce){.collection-item img{animation:none}}
+
+
+.workbench:not(.grid-mode){background:transparent;border:0}
+.workbench.grid-mode{background:transparent;border:0}
+.workbench-meter{background:transparent}
+.quantity{border:0;background:transparent}
+.art-quantity .token{background:none;border:0;box-shadow:none}
+.art-quantity .token:not(.filled){border:1px dashed #ffeed475;background:#ffe5a120}
+.art-quantity .token img{max-height:4rem;filter:drop-shadow(0 .15rem .18rem #20314266)}
+.grid-mode .palette button,.grid-mode .cell,.reserve{background-image:var(--look-ui-button,none);background-size:100% 100%;background-repeat:no-repeat;background-color:var(--look-ui-button-underlay,var(--look-paper));border-color:var(--look-ui-button-underlay,var(--look-line));color:var(--look-ui-button-ink,var(--look-on-paper))}
+.grid-mode .cell.locked{opacity:.8}
+.grid-mode .palette button.selected,.grid-mode .cell:not(.locked):focus-visible{outline:2px solid var(--look-primary);box-shadow:none}

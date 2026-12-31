@@ -50,6 +50,7 @@ export class Runner {
   protected readonly state = signal<RunnerState | null>(null);
   protected readonly feedback = signal('');
   protected readonly currentModule=computed(()=>{const s=this.state();return s?activeModule(this.compiledConfig(),s):undefined;});
+  protected readonly currentModuleArt=computed(()=>{const id=this.currentModule()?.sprite,src=id?this.content.assetUrl(this.context(),id):null;return src&&!this.failedControlArt().has(src)?src:null;});
   protected readonly progress = computed(() => Math.floor((this.state()?.distance ?? 0) / this.compiledConfig().length));
   protected readonly remaining = computed(() => Math.max(0, Math.ceil(this.compiledConfig().length-(this.state()?.distance??0)/100)));
   private commands: Command[] = [];

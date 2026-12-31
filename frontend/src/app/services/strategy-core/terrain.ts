@@ -13,6 +13,18 @@ import { debit } from './ledger';
 import type { StrategyConfig, StrategyState, Structure, Troop, Decision } from './simulation';
 
 export type Surface = 'land'|'water'|'rock';
+/** Optional art only; terrain geometry, blocked cells and pathfinding stay authoritative. */
+export type TerrainArt = Partial<Record<Surface|'blocked',string>>;
+export function isTerrainArt(value:unknown):value is TerrainArt|undefined {
+  if(value===undefined)return true;
+  if(!value||typeof value!=='object'||Array.isArray(value))return false;
+  const entries=Object.entries(value);
+  return entries.length>0&&entries.every(([key,id])=>['land','water','rock','blocked'].includes(key)&&typeof id==='string'&&/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.(png|webp|jpe?g|avif)$/i.test(id));
+}
+export function terrainArtAsset(art:TerrainArt|undefined,tile:Pick<TerrainTile,'surface'|'sprite_asset_id'>,blocked:boolean):string|undefined {
+  return tile.sprite_asset_id??(blocked?art?.blocked??art?.rock:art?.[tile.surface]);
+}
+
 export type Movement = 'land'|'water'|'air'|'underground';
 export type Level = 0|1;
 export interface NavCell extends Cell {level?:Level}

@@ -41,12 +41,35 @@ final class VariantRules
             if (!is_array($c['ui_skin'])) {
                 throw new DraftError('invalid_value', "$path/ui_skin");
             }
-            if ($kind === 'measuring_tool' && !in_array($c['instrument'] ?? '', ['ruler', 'timeline'], true)) {
-                throw new DraftError('invalid_value', "$path/ui_skin", hint: 'Die Messskalen-Hülle ist für Lineal und Zeitstrahl vorgesehen.');
+            if ($kind === 'measuring_tool' && isset($c['ui_skin']['preset']) && !in_array($c['instrument'] ?? '', ['ruler', 'timeline'], true)) {
+                throw new DraftError('invalid_value', "$path/ui_skin", hint: 'Die Holzskalen-Vorlage ist für Lineal und Zeitstrahl vorgesehen; andere Instrumente verwenden eine passende frame_asset_id.');
             }
             $keys = array_column($c['ui_skin']['keycaps'] ?? [], 'key');
             if (count($keys) !== count(array_unique($keys))) {
                 throw new DraftError('duplicate', "$path/ui_skin/keycaps", hint: 'Eine bestimmte Taste nur einmal zuordnen; mehrere freie Varianten ohne key sind erlaubt.');
+            }
+        }
+        if ($kind === 'measuring_tool') {
+            $vessel = in_array($c['instrument'] ?? '', ['fill','thermometer'], true);
+            $frame = isset($c['ui_skin']['frame_asset_id']);
+            $window = $c['instrument_window'] ?? null;
+            if (($vessel && $frame && $window === null) || ($window !== null && (!$vessel || !$frame))) {
+                throw new DraftError('invalid_value', "$path/instrument_window", hint: 'Messgefäss-Rahmen benötigen eine registrierte innere Messöffnung.');
+            }
+            if ($window !== null) {
+                if (!is_array($window) || array_diff(array_keys($window), ['x','y','w','h','aspect']) !== []) {
+                    throw new DraftError('invalid_value', "$path/instrument_window");
+                }
+                foreach (['x','y','w','h'] as $name) {
+                    $v = $window[$name] ?? null;
+                    if ((!is_int($v) && !is_float($v)) || !is_finite((float)$v) || $v < (in_array($name, ['w','h'], true) ? .15 : 0) || $v > 1) {
+                        throw new DraftError('invalid_value', "$path/instrument_window/$name");
+                    }
+                }
+                $aspect = $window['aspect'] ?? .5;
+                if ((!is_int($aspect) && !is_float($aspect)) || !is_finite((float)$aspect) || $aspect < .2 || $aspect > 1.5 || $window['x'] + $window['w'] > 1 || $window['y'] + $window['h'] > 1) {
+                    throw new DraftError('invalid_value', "$path/instrument_window");
+                }
             }
         }
         if (isset($c['correct_index']) && !is_array($c['correct_index']) && !isset($c['options']['$bind']) && $c['correct_index'] >= count($c['options'])) {

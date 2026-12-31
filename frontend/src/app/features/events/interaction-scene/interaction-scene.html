@@ -95,6 +95,7 @@
     @if (notice()) { <p class="scene-notice" role="status">{{ notice() }}</p> }
   </div>
   <div class="dock">
+  @if (tools().length > 1 || config().mode === 'free') {
   <div class="tool-rail">
     @if (tools().length>4) { <button type="button" class="rail-scroll" (click)="scrollTools(toolsRail,-1)" aria-label="Weitere Werkzeuge zurück">‹</button> }
     <nav #toolsRail class="tool-list" aria-label="Werkzeuge">
@@ -109,8 +110,9 @@
   </nav>
     @if (tools().length>4) { <button type="button" class="rail-scroll" (click)="scrollTools(toolsRail,1)" aria-label="Weitere Werkzeuge vor">›</button> }
   </div>
+  }
   <div class="scene-controls">
-  @if (config().mode !== 'guided') {
+  @if (showActionChoices()) {
     <nav class="choices" aria-label="Mögliche Aufgaben">
       @for (item of choices(); track item.id) {
         <button type="button" [attr.aria-pressed]="action()?.id === item.id" (click)="choose(item)">{{ item.label }}</button>
@@ -132,7 +134,7 @@
     </div>
   }
   <footer>
-    @if(action();as active){<progress [value]="progress(active)" max="100" [attr.aria-label]="active.label"></progress>}
+    @if(action();as active){@if(active.gesture!=='tap'){<progress [value]="progress(active)" max="100" [attr.aria-label]="active.label"></progress>}}
     @if(config().mode==='free'){<button type="button" (click)="end()">Fertig</button>}
   </footer>
   </div>

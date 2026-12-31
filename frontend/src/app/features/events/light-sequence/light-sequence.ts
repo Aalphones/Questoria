@@ -17,7 +17,6 @@ import type { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { GameSound } from '../../../services/game-sound.service';
 import { NarrationService } from '../../../services/narration.service';
-import { ImageSlot } from '../../../ui/image-slot/image-slot';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
@@ -44,7 +43,7 @@ interface LitSignal {
  */
 @Component({
   selector: 'qst-light-sequence',
-  imports: [TaskCard, ImageSlot],
+  imports: [TaskCard],
   templateUrl: './light-sequence.html',
   styleUrl: './light-sequence.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -71,7 +70,7 @@ export class LightSequence {
   private questionDone = false;
   /** Richtig getippte Lichter der laufenden Länge, nach dem Neuladen wieder null. */
   private readonly entered = signal(0);
-  private readonly feedback = signal<'miss' | 'longer' | null>(null);
+  protected readonly feedback = signal<'miss' | 'longer' | null>(null);
   protected readonly lit = signal<LitSignal | null>(null);
   /** Das eben getippte Signal. Ein kurzer Fingertipp zeigt `:active` kaum. */
   protected readonly pressed = signal<readonly string[]>([]);
@@ -177,6 +176,23 @@ export class LightSequence {
     });
   }
 
+  private readonly failedImages = signal<ReadonlySet<string>>(new Set());
+
+  protected signalImage(view: LightSignalView): string | undefined {
+    return view.image && !this.failedImages().has(view.image) ? view.image : undefined;
+  }
+
+  protected markImageFailed(image: string): void {
+    this.failedImages.update(images => new Set([...images, image]));
+  }
+
+  protected showSignalCaption(view: LightSignalView): boolean {
+    if (this.signalImage(view) || (this.scenePads() && view.height !== undefined)) return false;
+    // Color and shape are already visible. Keep names only when the fallback
+    // represents something else (such as note names or an unpictured sound).
+    return !/^(?:gold(?:en)?|gelb|orange|rot|rosa|pink|lila|violett|blau|grün|türkis|braun|weiß|schwarz|grau|kreis|dreieck|quadrat|raute|sechseck|diamond|circle|triangle|square|hexagon)$/iu.test(view.label.trim());
+  }
+
   protected imageUrl(image: string): string {
     return this.content.assetUrl(this.context(), image);
   }
@@ -198,24 +214,30 @@ export class LightSequence {
     this.light(0);
   }
 
-  protected pointerPad(event: PointerEvent, view:LightSignalView):void {
-    if(event.button !== 0) return;
-    if(view.hit_shape && this.useHitShape()){
-      const shape=(event.currentTarget as HTMLElement).querySelector('.light-sequence__light');
-      const area=shape?.getBoundingClientRect();
-      if(!area||!area.width||!area.height||!hitPad(view,(event.clientX-area.left)*100/area.width,(event.clientY-area.top)*100/area.height))return;
-    }
-    this.tap(view);
+  private withinPad(event: MouseEvent, view: LightSignalView): boolean {
+    if (!view.hit_shape || !this.useHitShape()) return true;
+    const shape = (event.currentTarget as HTMLElement).querySelector('.light-sequence__light');
+    const area = shape?.getBoundingClientRect();
+    return !!area?.width && !!area.height &&
+      hitPad(view, (event.clientX - area.left) * 100 / area.width, (event.clientY - area.top) * 100 / area.height);
   }
-  protected keyboardPad(event: MouseEvent, view:LightSignalView):void {
-    if(event.detail === 0) this.tap(view);
+
+  protected pointerPad(event: PointerEvent, view: LightSignalView): void {
+    // Count taps are discrete native clicks, so touch and assistive activation
+    // use exactly one path. Rhythm/instrument pads still sound on pointerdown.
+    if (!this.countMode() && event.button === 0 && this.withinPad(event, view)) this.tap(view);
   }
+
+  protected keyboardPad(event: MouseEvent, view: LightSignalView): void {
+    if (event.detail === 0 || (this.countMode() && this.withinPad(event, view))) this.tap(view);
+  }
+
   protected tap(view: LightSignalView): void {
     if (this.locked()) return;
     if(this.playingRecording()) { clearTimeout(this.timer); this.playingRecording.set(false); }
     this.playPad(view);this.haptic(10);
     if(this.free()) {if(this.recordingStart===null)this.recordingStart=performance.now(); if(this.recorded().length<64) this.recorded.update(r=>[...r,{id:view.id,at:performance.now()-(this.recordingStart??0)}]);return;}
-    if(this.countMode()) {this.taps.update(n=>Math.min(64,n+1));return;}
+    if(this.countMode()) {this.feedback.set(null);this.taps.update(n=>Math.min(64,n+1));return;}
     if (this.isRepeat()) this.repeat(view.id);
     else if(this.guided()) this.guide(view.id);
     else this.fill(view.id);
@@ -234,9 +256,9 @@ export class LightSequence {
     });
   }
 
-  protected undoTap():void {this.taps.update(n=>Math.max(0,n-1));}
+  protected undoTap():void {if(this.solved()) return; this.feedback.set(null);this.taps.update(n=>Math.max(0,n-1));}
   protected checkTapCount():void {
-    if(!this.countMode() || this.solved()) return;
+    if(!this.countMode() || this.solved() || this.taps()===0) return;
     if(this.answers().length===0) this.answers.set(Array.from({length:this.taps()},()=>this.signals()[0].id));
     if(this.taps()===this.config().sequence.length) this.reached.set(this.taps());
     else {this.mistakes.update(n=>n+1);this.feedback.set('miss');}

@@ -13,7 +13,7 @@
       <div class="number-line__track" [class.illustrated]="frameArt()" [attr.data-ink]="ink()" [style.--learning-frame-image]="frameArt()" [style.min-inline-size.rem]="fields().length * 3.1 + 3">
         <div class="number-line__rail" [class.dragging]="railDragging()" (pointerdown)="railDown($event)" (pointermove)="railMove($event)" (pointerup)="railUp($event)" (pointercancel)="railCancel($event)" (lostpointercapture)="railCancel($event)">
           <span class="number-line__trail" [style.width.%]="cursorPercent()" aria-hidden="true"></span>
-          <span class="number-line__marker" [style.left.%]="cursorPercent()" [class.at-goal]="solved()" aria-hidden="true">◆</span>
+          <span class="number-line__marker" [style.left.%]="cursorPercent()" [class.at-goal]="solved()" [class.at-wrong]="markerWrong()" aria-hidden="true">◆</span>
           <input type="range" min="0" [max]="fields().length - 1" step="1" [value]="cursorIndex()" [disabled]="solved()"
             aria-label="Spielstein verschieben, mit Eingabe landen" [attr.aria-valuetext]="'Feld ' + (cursorIndex() + 1) + ' von ' + fields().length"
             (input)="moveMarker($event)" (keydown.enter)="landMarker(); $event.preventDefault()" (keydown.space)="landMarker(); $event.preventDefault()">

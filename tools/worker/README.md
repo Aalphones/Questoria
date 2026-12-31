@@ -303,3 +303,9 @@ Render: `sprite_sheet.py split --config plan.json --source raw.png --out neuer-a
 Der optionale lokale Schalter `--already-alpha` ist ausschließlich für
 vorher bereits freigestellte RGBA-Raster gedacht; der Worker verwendet ihn
 niemals für reguläre Renderaufträge.
+
+### Private Rohbild-Diagnose (Worker 1.1.8)
+
+Bei einem eigenen fehlgeschlagenen Bildauftrag mit Alpha-, Animationsraster- oder Stadt-Sprite-QA kann der Betreiber per MCP `request_job_diagnostic` mit der `job_id` das lokal erhaltene Original anfordern. Danach `get_job_diagnostic` mit derselben ID aufrufen: `pending`/`claimed` bedeutet Übertragung ausstehend, `ready` liefert das unveränderte PNG als Bild, `unavailable` bedeutet keine passende lokale Datei mehr oder ein ungültiges Bild. Die Diagnose ist kein Welt-Asset und wird nicht veröffentlicht. Der Worker prüft sie vor ComfyUI und unabhängig von pausierten Renderaufträgen; sie löst keinen neuen Render aus. Nur `tmp/alpha-qa/job-<job_id>-image/raw.png` (höchstens 7 Tage alt, 8 MiB und 2 MP) wird übertragen. Maximal fünf private Diagnosen je Betreiber für je 24 Stunden; die abgelaufenen Daten werden bei Diagnoseoperationen dieses Kontos gelöscht. Server zuerst aktualisieren, anschließend Worker neu starten. Ohne aktualisierten Server wartet der Worker nach einem fehlgeschlagenen Diagnose-Poll fünf Minuten, bevor er ihn wiederholt.
+
+Beim Fehlschlagen der undurchsichtigen Innenflächenprüfung versucht der Worker vor dem Abbruch eine alternative, bereits lokal zwischengespeicherte CPU-Freistellungsvariante. Keine Modell-Downloads und kein zusätzlicher GPU-Render. Nur eine ebenfalls geprüfte Variante wird als Asset zugestellt.

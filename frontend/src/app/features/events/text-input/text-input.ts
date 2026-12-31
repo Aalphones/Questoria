@@ -26,7 +26,7 @@ import { KeypadKey, keypadKeys, keypadEdit,matchesAcceptedAnswer } from './text-
   selector: 'qst-text-input',
   imports: [TaskCard],
   templateUrl: './text-input.html',
-  styleUrl: './text-input.scss',
+  styleUrls: ['./text-input.scss', './text-input-art.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TextInput {

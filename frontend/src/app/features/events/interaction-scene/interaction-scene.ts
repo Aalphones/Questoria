@@ -44,6 +44,15 @@ export class InteractionScene {
   protected readonly currentTool = computed(() => this.tools().find(t => t.id === this.selected()) ??
     this.tools().find(t=>t.id===this.action()?.tool) ?? this.tools()[0]);
   protected readonly choices = computed(() => this.config().actions.filter(a => available(this.config(), this.state(), a)));
+  protected readonly showActionChoices = computed(() => {
+    const choices=this.choices(), mode=this.config().mode;
+    if(mode==='guided' || choices.length<2)return false;
+    if(mode==='free' || this.tools().length>1)return true;
+    // Direct disjoint targets need no duplicate selector. Overlapping actions
+    // still require an explicit choice, since a single hit cannot distinguish them.
+    return choices.some((a,i)=>choices.slice(i+1).some(b=>a.zone.x<b.zone.x+b.zone.width &&
+      b.zone.x<a.zone.x+a.zone.width && a.zone.y<b.zone.y+b.zone.height && b.zone.y<a.zone.y+a.zone.height));
+  });
   protected readonly chosenAction = signal('');
   protected readonly action = computed(() => this.choices().find(a => a.id === this.chosenAction()) ?? this.choices()[0]);
   protected readonly complete = computed(() => solved(this.config(), this.state()));

@@ -7,7 +7,7 @@
   (next)="finish()"
 >
   <div class="light-sequence" [class.performing]="playingRecording()" [class.completed]="solved() && !free()" tabindex="0" (keydown)="tapKey($event)">
-    <div class="sequence-meter" [class.listen-mode]="phase() === 'Hören & merken'">
+    <div class="sequence-meter" [class.listen-mode]="phase() === 'Hören & merken'" [class.miss]="feedback() === 'miss'">
       @if (free()) {
         <span role="status">{{ playingRecording() ? '▶' : '♪' }} {{ recordCount() }}</span>
       } @else if(countMode()) {
@@ -16,7 +16,7 @@
         <span role="status">{{ progress() }} / {{ progressTotal() }}</span>
         <span aria-hidden="true">{{ phase() === 'Hören & merken' ? '◉' : phase() === 'Du spielst' ? '☝' : '◇' }}</span><span class="visually-hidden">{{ phase() }}</span>
       }
-      @if(countMode() && !solved()){<button type="button" class="pad-toggle" (click)="checkTapCount()">✓ Anzahl prüfen</button>}
+      @if(feedback() === 'miss'){<span aria-hidden="true">✕</span>}
       @if(free()){<button type="button" class="pad-toggle" [disabled]="recordCount()===0 || playingRecording()" (click)="replayRecording()" aria-label="Eigene Klänge wiedergeben">▶</button>}
     </div>
     @if (!free() && !countMode()) {
@@ -29,11 +29,11 @@
           @if (place.signal; as view) {
             <span
               [class]="'light-sequence__light light-sequence__light--' + view.shape"
-              [class.light-sequence__light--cutout]="view.image" [style.--signal-color]="view.color"
+              [class.light-sequence__light--cutout]="!!signalImage(view)" [style.--signal-color]="view.color"
               aria-hidden="true"
             >
-              @if (view.image; as image) {
-                <qst-image-slot [src]="imageUrl(image)" [label]="view.label" fit="contain" />
+              @if (signalImage(view); as image) {
+                <img class="light-sequence__art" [src]="imageUrl(image)" alt="" draggable="false" (error)="markImageFailed(image)">
               } @else {
                 <span class="light-sequence__shape"></span>
               }
@@ -46,13 +46,13 @@
     }
 
     <div class="sound-stage">
-    <div class="light-sequence__signals" [class.instrument]="scenePads()" [class.pad-bank]="instrument()&&padBank()" [style.--pad-count]="signals().length" role="group" aria-label="Klangflächen">
+    <div class="light-sequence__signals" [class.instrument]="scenePads()" [class.pad-bank]="instrument()&&padBank()" [class.many-pads]="signals().length > 6" [style.--pad-count]="signals().length" role="group" aria-label="Klangflächen">
       @if(scenePads() && config().instrument_background; as background){<img class="instrument-image" [src]="imageUrl(background)" alt="">}
       @for (view of signals(); track view.id) {
         <button
           type="button"
           class="light-sequence__signal"
-          [class.image-pad]="!!view.image && !instrument()"
+          [class.image-pad]="!!signalImage(view)"
           [attr.aria-label]="view.label"
           [class.light-sequence__signal--lit]="lit()?.id === view.id || showHint()===view.id"
           [class.light-sequence__signal--pressed]="pressed().includes(view.id)"
@@ -68,11 +68,11 @@
           <span
             [style.clip-path]="useHitShape() ? view.clip : null"
             [class]="'light-sequence__light light-sequence__light--' + view.shape"
-            [class.light-sequence__light--cutout]="view.image" [style.--signal-color]="view.color"
+            [class.light-sequence__light--cutout]="!!signalImage(view)" [style.--signal-color]="view.color"
             aria-hidden="true"
           >
-            @if (view.image; as image) {
-              <qst-image-slot [src]="imageUrl(image)" [label]="view.label" fit="contain" />
+            @if (signalImage(view); as image) {
+              <img class="light-sequence__art" [src]="imageUrl(image)" alt="" draggable="false" (error)="markImageFailed(image)">
             } @else {
               <span class="light-sequence__shape"></span>
             }
@@ -82,7 +82,7 @@
               }
             }
           </span>
-          <span class="light-sequence__label">{{ view.label }}</span>
+          @if (showSignalCaption(view)) {<span class="light-sequence__label">{{ view.label }}</span>}
         </button>
       }
     </div>
@@ -91,12 +91,17 @@
     <p class="visually-hidden" aria-live="assertive">{{ announcement() || notice() }}</p>
   </div>
 
-  @if (instrument() || (isRepeat() || guided() || countMode()) && !solved() || free()) {
+  @if (countMode() && !solved()) {
+    <div task-card-action class="count-actions">
+      <button type="button" class="pad-toggle" aria-label="Letzten Schlag zurücknehmen" [disabled]="taps() === 0" (click)="undoTap()">↶</button>
+      <button type="button" class="pad-toggle count-check" aria-label="Anzahl prüfen" [disabled]="taps() === 0" (click)="checkTapCount()">✓</button>
+    </div>
+  }
+  @if (instrument() || (isRepeat() || guided()) && !solved() || free()) {
     <details task-card-options class="qst-mechanic-options" #options><summary aria-label="Optionen">⚙</summary><div class="qst-mechanic-options__panel">
       @if (instrument()) { <button type="button" [attr.aria-pressed]="padBank()" (click)="togglePadBank(); options.open=false">{{ padBank() ? 'Instrument anzeigen' : 'Große Pads anzeigen' }}</button> }
       @if ((isRepeat() || guided()) && !solved()) { <button type="button" [disabled]="locked()" (click)="show(); options.open=false">Folge erneut hören / zeigen</button> }
       @if (guided() && !solved()) { <button type="button" (click)="slower(); options.open=false">Tempo wechseln</button> }
-      @if (countMode() && !solved()) { <button type="button" [disabled]="taps()===0" (click)="undoTap(); options.open=false">Letzten Ton zurücknehmen</button> }
       @if (free()) { <button type="button" [disabled]="recordCount()===0" (click)="clearRecording(); options.open=false">Aufnahme leeren</button> }
     </div></details>
   }

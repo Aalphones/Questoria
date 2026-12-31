@@ -9557,6 +9557,30 @@
                 "stitch",
                 "double"
               ]
+            },
+            "ui_art": {
+              "type": "object",
+              "properties": {
+                "button_surface": {"$ref": "#/$defs/learning_raster"},
+                "panel_frame": {"$ref": "#/$defs/learning_raster"},
+                "caption_surface": {"$ref": "#/$defs/learning_raster"},
+                "card_back": {"$ref": "#/$defs/learning_raster"},
+                "booster_pack": {"$ref": "#/$defs/learning_raster"},
+                "mix_vessel": {"$ref": "#/$defs/learning_raster"},
+                "mix_stirrer": {"$ref": "#/$defs/learning_raster"}
+              },
+              "minProperties": 1,
+              "additionalProperties": false
+            },
+            "ui_art_ink": {
+              "type": "object",
+              "properties": {
+                "button": {"enum": ["dark", "light"]},
+                "panel": {"enum": ["dark", "light"]},
+                "caption": {"enum": ["dark", "light"]}
+              },
+              "minProperties": 1,
+              "additionalProperties": false
             }
           },
           "required": [
@@ -18575,6 +18599,18 @@
           "maxItems": 20
         },
         "ui_skin": {"$ref":"#/$defs/learning_frame_skin"},
+        "instrument_window": {
+          "type":"object",
+          "properties":{
+            "x":{"type":"number","minimum":0,"maximum":1},
+            "y":{"type":"number","minimum":0,"maximum":1},
+            "w":{"type":"number","minimum":0.15,"maximum":1},
+            "h":{"type":"number","minimum":0.15,"maximum":1},
+            "aspect":{"type":"number","minimum":0.2,"maximum":1.5}
+          },
+          "required":["x","y","w","h"],
+          "additionalProperties":false
+        },
         "calendar_start": {
           "type": "string",
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
@@ -22805,6 +22841,17 @@
       "type": "object",
       "properties": {
         "control_art": {"$ref": "#/$defs/control_art"},
+        "terrain_art": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "land": {"type":"string","pattern":"^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\\.(png|webp|jpe?g|avif)$"},
+            "water": {"type":"string","pattern":"^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\\.(png|webp|jpe?g|avif)$"},
+            "rock": {"type":"string","pattern":"^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\\.(png|webp|jpe?g|avif)$"},
+            "blocked": {"type":"string","pattern":"^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\\.(png|webp|jpe?g|avif)$"}
+          }
+        },
         "moba": {
           "type": "object", "additionalProperties": false,
           "required": ["player_hero", "enemy_core", "heroes", "lanes", "wave_ticks", "wave_size", "respawn_ticks"],
@@ -26061,6 +26108,16 @@
     "lane_tower_config": {
       "type": "object",
       "properties": {
+        "tile_art": {
+          "type":"object","minProperties":1,"additionalProperties":false,
+          "properties":{
+            "land":{"$ref":"#/$defs/learning_raster"},
+            "water":{"$ref":"#/$defs/learning_raster"},
+            "blocked":{"$ref":"#/$defs/learning_raster"},
+            "guard":{"$ref":"#/$defs/learning_raster"},
+            "resource":{"$ref":"#/$defs/learning_raster"}
+          }
+        },
         "title": {
           "type": "string",
           "minLength": 1,
@@ -26749,6 +26806,9 @@
     "hill_climb_config": {
       "type": "object",
       "properties": {
+        "terrain_texture": {"$ref":"#/$defs/runner_material"},
+        "coin_sprite_asset_id": {"$ref":"#/$defs/learning_raster"},
+        "goal_sprite_asset_id": {"$ref":"#/$defs/learning_raster"},
         "control_art": {"$ref": "#/$defs/control_art"},
         "stability": {"enum": ["balanced", "challenging", "forgiving"]},
         "sound_profile": {"$ref": "#/$defs/vehicle_sound_profile"},

@@ -25,3 +25,7 @@
 
 .ammo-badge{position:absolute;left:2%;top:0;background:#102e27df;color:#f4df9c;border-radius:.25rem;font-size:.7rem;padding:.1rem .25rem;z-index:5}
 .ammo-badge.empty{color:#f4a88f}
+
+/* Authored terrain photographs/painted surfaces replace default clinic-like tile gradients. */
+.tile[style*="url("]:not(:hover):not(:focus-visible){filter:none}
+.map-board.large-map.terrain-art-board{background-size:100% 100%,12.5% 12.5%;background-repeat:no-repeat,repeat}

@@ -109,6 +109,11 @@ export class Memory {
     return this.isMatched(card) || this.open().some((openCard: MemoryCard) => openCard.id === card.id);
   }
 
+  protected pictureOnly(card: MemoryCard): boolean {
+    const pair = this.config().pairs[card.pairNumber-1];
+    return !!card.image && !!pair?.first_image && pair.first_image === (pair.second_image ?? pair.first_image) &&
+      (pair.second ?? pair.first) === pair.first;
+  }
   protected cardLabel(card: MemoryCard, position: number): string {
     if (!this.isOpen(card)) return `Karte ${position + 1}, verdeckt`;
     const face = card.text || 'Bild';

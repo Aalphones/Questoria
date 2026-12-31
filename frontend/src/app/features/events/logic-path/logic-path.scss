@@ -44,3 +44,8 @@ button:disabled { opacity: .7; cursor: default; }
 @container(min-width:32rem) and(max-height:20rem){.logic.robot-mode{grid-template-columns:minmax(0,3fr) minmax(7rem,1fr);grid-template-rows:auto minmax(0,1fr);}.robot-mode .logic-stage{grid-column:1;grid-row:1/3;}.robot-mode .robot-status{grid-column:2;grid-row:1;}.robot-mode .command-list{grid-column:2;grid-row:2;flex-wrap:wrap;align-content:start;overflow:auto;}}
 
 button:not(:disabled):active:not([aria-disabled="true"]){filter:brightness(.92);}
+
+
+.logic{background-color:transparent;border-radius:0;background-size:cover;background-position:center}
+.command-list{background:transparent}
+.command-list button,.command-key,.logic-run{background-image:var(--look-ui-button,none);background-size:100% 100%;background-repeat:no-repeat;background-color:var(--look-ui-button-underlay,var(--look-paper));border-color:var(--look-ui-button-underlay,var(--look-line));color:var(--look-ui-button-ink,var(--look-on-paper))}

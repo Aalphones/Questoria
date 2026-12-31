@@ -19,6 +19,7 @@ export const ICON_PATHS = {
   map: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14',
   build: 'M12 5v14M5 12h14',
   road: 'M8 4L4 20M16 4l4 16M12 4v3M12 10.5v3M12 17v3',
+  brush: 'M9 15l9-10 2 2-10 9M9 15c-3-1-5 2-5 5 3 0 6-1 6-4',
   erase: 'M9 20h11M4.5 14.5l9-9.5 6 5.5L11 20H9z',
   check: 'M5 13l5 5 9-11',
   lock: 'M6 11h12v9H6zM8 11V8a4 4 0 018 0v3',

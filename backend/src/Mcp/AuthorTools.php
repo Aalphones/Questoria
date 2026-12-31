@@ -72,6 +72,8 @@ final readonly class AuthorTools
             'get_agent_guide' => 'role scopes topics workflows development topic text',
             'get_worker_status' => 'items queue events measured_at',
             'report_worker' => 'worker_id',
+            'request_job_diagnostic', 'get_job_diagnostic', 'append_job_diagnostic' => 'job_id status expires_at bytes sha256',
+            'claim_job_diagnostic' => 'job_id lease_token',
             'list_worlds', 'list_content', 'search_assets', 'list_releases', 'list_jobs', 'list_world_shares',
             'get_city_overview' => 'items next_cursor',
             'get_world_access' => 'world_id role visibility policy_revision share_count blocked block_reason',

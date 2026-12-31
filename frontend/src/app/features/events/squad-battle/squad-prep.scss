@@ -12,3 +12,5 @@
 @media(max-height:390px) and (orientation:landscape){.preparation{grid-template-rows:auto minmax(3.1rem,21%) minmax(0,1fr) auto}.formation-hero small{display:none}.prep-head{min-height:44px}}
 
 .roster-pick.picked{outline:2px solid #ffe494;outline-offset:-3px}.pick-marker{position:absolute;top:.2rem;left:.3rem;color:#ffe494;font-weight:bold}.prep-detail summary{min-height:44px;display:flex;align-items:center}.formation-preview .formation-hero{min-width:44px;min-height:44px}
+
+.roster-pick.upgraded{border-color:#ffe6a1;box-shadow:0 0 .45rem #ffd7769c}.roster-pick.upgraded img{animation:roster-upgrade .48s ease-out}@keyframes roster-upgrade{0%,100%{transform:none;filter:none}35%{transform:scale(1.09);filter:brightness(1.28)}}@media(prefers-reduced-motion:reduce){.roster-pick.upgraded img{animation:none}}

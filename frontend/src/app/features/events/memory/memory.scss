@@ -135,3 +135,21 @@
 .memory__pairs span{inline-size:1.45rem;block-size:1.45rem;}
 
 button:not(:disabled):active:not([aria-disabled="true"]){filter:brightness(.92);}
+
+
+.memory__back{
+  background-image:var(--look-ui-card-back,repeating-linear-gradient(45deg,transparent 0 15px,color-mix(in srgb,var(--look-on-primary) 12%,transparent) 15px 17px));
+  background-size:contain;background-position:center;background-repeat:no-repeat;
+  background-color:var(--look-ui-card-back-underlay,var(--look-primary));border-color:var(--look-ui-card-back-underlay,var(--look-line));
+  color:var(--look-ui-card-back-ink,var(--look-on-primary));
+}
+.memory__card--image-only .memory__face{grid-template-rows:minmax(0,1fr);padding:.2rem}
+.memory__face{background-image:var(--look-ui-panel,none);background-size:100% 100%;background-repeat:no-repeat;background-position:center;background-color:var(--look-ui-panel-underlay,var(--look-paper));color:var(--look-ui-panel-ink,var(--look-on-paper))}
+.memory__card--image-only .memory__face{background-image:none;background-color:transparent;filter:drop-shadow(0 .2rem .2rem #20314288)}
+.memory__card--matched .memory__face{box-shadow:none;filter:drop-shadow(0 0 .45rem #9ce4ae)}
+
+
+/* The two revealed mismatched cards give a small, non-colour-only nudge before flipping back. */
+.memory__card--mismatch .memory__face{animation:memory-mismatch .27s .12s ease-in-out;filter:drop-shadow(0 0 .25rem #de8072)}
+@keyframes memory-mismatch{25%,75%{translate:-.14rem 0}50%{translate:.14rem 0}}
+@media(prefers-reduced-motion:reduce){.memory__card--mismatch .memory__face{animation:none}}

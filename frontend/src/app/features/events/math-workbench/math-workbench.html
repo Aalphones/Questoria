@@ -24,8 +24,37 @@
       }
     </div></details>
   }
-  <div class="workbench" [class.tap-only]="tapOnly()" [class.quantity-mode]="quantity()" [class.grid-mode]="grid()" [class.instrument-mode]="tool()">
+  <div class="workbench" [class.tap-only]="tapOnly()" [class.quantity-mode]="quantity()" [class.pictured-stock]="picturedStock()" [class.grid-mode]="grid()" [class.instrument-mode]="tool()" [class.instrument-art]="!!frameArt()" [style.--instrument-art]="frameArt()" [attr.data-instrument-ink]="ink()" [class.registered-window]="!!tool()?.instrument_window"
+    [style.--aperture-x]="tool()?.instrument_window?.x" [style.--aperture-y]="tool()?.instrument_window?.y"
+    [style.--aperture-w]="tool()?.instrument_window?.w" [style.--aperture-h]="tool()?.instrument_window?.h"
+    [style.--vessel-aspect]="tool()?.instrument_window?.aspect ?? .5">
     @if (quantity(); as q) {
+      @if (picturedStock()) {
+        <div class="collection" [style.--collection-cols]="q.groups[0].columns ?? 5">
+          <section class="collection-zone collection-zone--stock" data-quantity-group="-1"
+            [class.collection-target]="carrying()?.target===-1 && carrying()?.source!==-1" aria-label="Vorrat">
+            @for (slot of indexes(reserve() ?? 0); track slot) {
+              <button type="button" class="collection-item" [disabled]="solved()" [attr.aria-label]="q.groups[0].label + ': eins sammeln'"
+                (pointerdown)="tokenDown($event,-1,slot)" (pointermove)="tokenMove($event)" (pointerup)="tokenUp($event)" (pointercancel)="cancelToken($event)" (lostpointercapture)="cancelToken($event)" (click)="tokenTap($event,-1,slot)">
+                <span data-drag-art><img [src]="asset(q.groups[0].image!)" alt="" draggable="false" /></span>
+              </button>
+            }
+          </section>
+          <div class="collection-count" role="status" [attr.aria-label]="values()[0] + ' gesammelt'">
+            <img [src]="asset(q.groups[0].image!)" alt="" />
+            @if(q.show_values !== false) { <strong>{{ values()[0] }}</strong> }
+          </div>
+          <section class="collection-zone collection-zone--gathered" data-quantity-group="0"
+            [class.collection-target]="carrying()?.target===0 && carrying()?.source!==0" aria-label="Gesammelt">
+            @for (slot of indexes(values()[0]); track slot) {
+              <button type="button" class="collection-item" [disabled]="solved()" [attr.aria-label]="q.groups[0].label + ': eins zurücklegen'"
+                (pointerdown)="tokenDown($event,0,slot)" (pointermove)="tokenMove($event)" (pointerup)="tokenUp($event)" (pointercancel)="cancelToken($event)" (lostpointercapture)="cancelToken($event)" (click)="tokenTap($event,0,slot)">
+                <span data-drag-art><img [src]="asset(q.groups[0].image!)" alt="" draggable="false" /></span>
+              </button>
+            }
+          </section>
+        </div>
+      } @else {
       <div class="workbench-meter" role="status">
         @if (reserve() !== null) {
           <button type="button" class="reserve" data-quantity-group="-1" [class.selected]="selectedGroup()===-1" [class.drop-ready]="dropReady(-1)" [class.drop-hover]="carrying()?.target===-1 && carrying()?.source!==-1"
@@ -36,10 +65,10 @@
       </div>
       <div class="groups">
         @for (group of q.groups; track $index; let i = $index) {
-          <section class="quantity" [attr.data-quantity-group]="i" [class.selected]="selectedGroup() === i" [class.drop-hover]="carrying()?.target === i && carrying()?.source !== i" [class.drop-ready]="dropReady(i)">
+          <section class="quantity" [class.art-quantity]="!!group.image" [attr.data-quantity-group]="i" [class.selected]="selectedGroup() === i" [class.drop-hover]="carrying()?.target === i && carrying()?.source !== i" [class.drop-ready]="dropReady(i)">
             <h3>@if (q.groups.length > 1) { <button type="button" [disabled]="solved()" [attr.aria-pressed]="selectedGroup() === i" (click)="chooseGroup(i)">{{ group.label }} @if(q.show_values !== false){ <span>{{ values()[i] }}</span> }</button> } @else { {{ group.label }} @if (q.show_values !== false) { <span>{{ values()[i] }}</span> } }</h3>
             <div class="tokens" [style.grid-template-columns]="'repeat(' + (group.columns ?? 5) + ', minmax(2.75rem, 1fr))'">
-              @for (slot of indexes(group.capacity); track slot) {
+              @for (slot of indexes(group.image && values()[i]<group.capacity ? values()[i]+1 : group.capacity); track slot) {
                 <button class="token" type="button" [class.filled]="slot < values()[i]"
                   [disabled]="solved()" (pointerdown)="tokenDown($event, i, slot)" (pointermove)="tokenMove($event)" (pointerup)="tokenUp($event)" (pointercancel)="cancelToken($event)" (lostpointercapture)="cancelToken($event)"
                   [attr.aria-label]="group.label + ': ' + (slot < values()[i] ? 'Stück entfernen' : 'Stück hinzufügen')"
@@ -56,6 +85,7 @@
           </section>
         }
       </div>
+      }
     }
     @if (grid(); as g) {
       <div class="grid-tools">
@@ -148,7 +178,7 @@
         }
         @case ('thermometer') {
           <div class="vessel-scale">
-            <div class="vessel thermometer direct-scale" (pointerdown)="scaleDown($event,true)" (pointermove)="scaleMove($event,true)" (pointerup)="scaleRelease($event,true)" (pointercancel)="dialEnd($event)" (lostpointercapture)="dialEnd($event)" role="slider" tabindex="0" aria-label="Temperatur" [attr.aria-valuemin]="t.min" [attr.aria-valuemax]="t.max" [attr.aria-valuenow]="amount()" [attr.aria-valuetext]="format(amount())" (keydown.arrowup)="instrumentStep(1);$event.preventDefault()" (keydown.arrowdown)="instrumentStep(-1);$event.preventDefault()" (keydown.arrowright)="instrumentStep(1);$event.preventDefault()" (keydown.arrowleft)="instrumentStep(-1);$event.preventDefault()"><div [style.height.%]="rulerPercent(amount())"></div></div>
+            <div class="vessel-frame"><div class="vessel thermometer direct-scale" (pointerdown)="scaleDown($event,true)" (pointermove)="scaleMove($event,true)" (pointerup)="scaleRelease($event,true)" (pointercancel)="dialEnd($event)" (lostpointercapture)="dialEnd($event)" role="slider" tabindex="0" aria-label="Temperatur" [attr.aria-valuemin]="t.min" [attr.aria-valuemax]="t.max" [attr.aria-valuenow]="amount()" [attr.aria-valuetext]="format(amount())" (keydown.arrowup)="instrumentStep(1);$event.preventDefault()" (keydown.arrowdown)="instrumentStep(-1);$event.preventDefault()" (keydown.arrowright)="instrumentStep(1);$event.preventDefault()" (keydown.arrowleft)="instrumentStep(-1);$event.preventDefault()"><div [style.height.%]="rulerPercent(amount())"></div></div></div>
             <div class="scale-labels">
               @for (tick of ticks(); track tick) { <span [class.edge-tick]="$first || $last" [style.bottom.%]="rulerPercent(tick)">{{ format(tick) }}</span> }
             </div>
@@ -157,10 +187,10 @@
         @case ('fill') {
           <div class="fill-station">
             <div class="vessel-scale">
-              <div class="vessel fill-vessel" data-fill-target data-piece-target [class.pouring]="pouring()" [class.drop-hover]="overVessel() || movingPiece()?.over">
+              <div class="vessel-frame" data-fill-target data-piece-target><div class="vessel fill-vessel" data-fill-target data-piece-target [class.pouring]="pouring()" [class.drop-hover]="overVessel() || movingPiece()?.over">
                 <div class="liquid" [style.height.%]="rulerPercent(amount())"></div>
                 @if (pouring()) { <i class="water-stream" aria-hidden="true"></i> }
-              </div>
+              </div></div>
               <div class="scale-labels">
                 @for (tick of ticks(); track tick) { <span [class.edge-tick]="$first || $last" [style.bottom.%]="rulerPercent(tick)">{{ format(tick) }}</span> }
               </div>
@@ -207,10 +237,9 @@
       @if (t.denominations?.length) {
         <div class="palette">
           @for (piece of t.denominations; track $index) {
-            <div class="piece">
-              @if (piece.image) { <img [src]="asset(piece.image)" alt="" /> }
+            <div class="piece" [class.art-piece]="!!piece.image">
               <button type="button" class="denomination" [disabled]="solved() || amount() + piece.value > t.max || values()[$index] >= 100" (pointerdown)="pieceDown($event,$index)" (pointermove)="pieceMove($event)" (pointerup)="pieceUp($event)" (pointercancel)="cancelPiece($event)" (lostpointercapture)="cancelPiece($event)" (click)="pieceTap($event,$index)" [attr.aria-label]="piece.label + ' hinzufügen'">
-                {{ piece.label }}
+                @if(piece.image){<span data-drag-art><img [src]="asset(piece.image)" alt="" draggable="false" /></span>}<span>{{ piece.label }}</span>
               </button><span [attr.aria-label]="values()[$index] + ' Stück'">×{{ values()[$index] }}</span>
               <button type="button" [disabled]="solved() || values()[$index] === 0" (click)="adjustPiece($index, -1)" [attr.aria-label]="piece.label + ' entfernen'">−</button>
               <div class="deposited" aria-hidden="true">

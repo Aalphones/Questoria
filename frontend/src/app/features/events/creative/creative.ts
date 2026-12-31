@@ -9,6 +9,7 @@ import { NarrationService } from '../../../services/narration.service';
 import { StagePause } from '../../episode/stage-pause';
 import { EpisodeRun } from '../../episode/episode-run';
 import { TaskCard } from '../../../ui/task-card/task-card';
+import { Icon } from '../../../ui/icon/icon';
 import { questionAudioUrlOf } from '../question-audio';
 import { PointerInput, inRect, touchSlop } from '../assembly/pointer-input';
 import { lifted,scrollRail,railHorizontal,railIntent } from '../assembly/palette-drag';
@@ -22,7 +23,7 @@ type Tool = 'brush' | 'erase' | 'fill' | 'sticker' | 'move' | 'mix';
 
 @Component({
   selector: 'qst-creative',
-  imports: [TaskCard],
+  imports: [TaskCard, Icon],
   templateUrl: './creative.html',
   styleUrl: './creative.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,6 +40,7 @@ export class Creative implements OnInit {
   private readonly run = inject(EpisodeRun);
   private readonly finish = this.run.bindFinish(() => this.context().output);
   private readonly destroy = inject(DestroyRef);
+  protected readonly canvasAspect = signal(1);
   protected readonly audio = computed(() => questionAudioUrlOf(this.content, this.context(), this.config().question_audio_path));
   protected readonly question = computed(() => this.narration.textFor(this.config().question, undefined));
   protected readonly frames = signal<readonly Artwork[]>([emptyArtwork()]);
@@ -187,6 +189,17 @@ export class Creative implements OnInit {
       this.config().mode === 'collage' ? 'sticker' : 'brush');
     this.frames.set(Array.from({ length: this.config().frames ?? 1 }, emptyArtwork));
     this.load();
+    // Free drawing on illustrated paper follows its real aspect, while authored
+    // region/sticker coordinates in other modes retain their existing square.
+    if (this.config().mode === 'free' && this.config().background && !this.config().regions?.length) {
+      const image = new Image();
+      image.onload = () => {
+        const ratio = image.naturalWidth / image.naturalHeight;
+        if (Number.isFinite(ratio) && ratio >= .5 && ratio <= 2) this.canvasAspect.set(ratio);
+      };
+      image.src = this.url(this.config().background!);
+      this.destroy.onDestroy(() => { image.onload = null; });
+    }
     if (this.scored()) {
       // The persisted, validated attempt is authoritative for scored modes.
       const fills = Object.fromEntries(Object.entries(this.placements()).filter(([id, color]) =>

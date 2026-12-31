@@ -24,8 +24,8 @@
         type="button"
         class="memory__card"
         [class.memory__card--open]="isOpen(card)"
-        [class.memory__card--matched]="isMatched(card)"
-        [class.memory__card--picture]="!!card.image"
+        [class.memory__card--matched]="isMatched(card)" [class.memory__card--mismatch]="comparing() && isOpen(card)"
+        [class.memory__card--picture]="!!card.image" [class.memory__card--image-only]="pictureOnly(card)"
         [attr.aria-label]="cardLabel(card, position)"
         [attr.aria-disabled]="(isMatched(card) || (comparing() && !isOpen(card))) || null"
         [tabindex]="activePosition() === position ? 0 : -1"
@@ -39,7 +39,7 @@
             <qst-image-slot [src]="imageUrl(image)" label="Bild" fit="contain" />
           }
           @if (card.sound_asset_id) { <span aria-hidden="true">♪</span> @if (!narration.soundOn() && !card.image && !card.text) { <span>Symbol {{ card.pairNumber }}</span> } }
-          @if (card.text) {
+          @if (card.text && !pictureOnly(card)) {
             <span class="memory__text">{{ card.text }}</span>
           }
           @if (isMatched(card)) {

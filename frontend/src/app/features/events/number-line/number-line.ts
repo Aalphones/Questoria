@@ -66,6 +66,7 @@ export class NumberLine {
   private readonly foundValue = signal<number | null>(null);
   /** Das zuletzt falsch getippte Feld, solange die Rückmeldung steht. */
   private readonly wrongValue = signal<number | null>(null);
+  protected readonly markerWrong=computed(()=>this.wrongValue()!==null);
   private readonly mistakeCount = signal(0);
 
   private wrongTimeout: ReturnType<typeof setTimeout> | undefined;

@@ -447,6 +447,17 @@ export interface Economy {
 }
 
 /** Farben, Schrift und Kanten, mit denen eine Welt den gemeinsamen Rahmen einkleidet. */
+/** Reusable, theme-specific raster surfaces; each field is a protected sprite asset. */
+export interface WorldUiArt {
+  readonly button_surface?: string;
+  readonly panel_frame?: string;
+  readonly caption_surface?: string;
+  readonly card_back?: string;
+  readonly booster_pack?: string;
+  readonly mix_vessel?: string;
+  readonly mix_stirrer?: string;
+}
+
 export interface WorldLook {
   /** Farben als `#rrggbb`. Die Schriftfarbe darauf rechnet `world-look.rules.ts` aus. */
   readonly ground: string;
@@ -456,6 +467,8 @@ export interface WorldLook {
   readonly title_font: 'figtree' | 'caprasimo';
   readonly corner: 'sharp' | 'soft' | 'round';
   readonly seam: 'none' | 'stitch' | 'double';
+  readonly ui_art?: WorldUiArt;
+  readonly ui_art_ink?: Readonly<Partial<Record<'button'|'panel'|'caption','dark'|'light'>>>;
 }
 
 export interface WorldConfig {

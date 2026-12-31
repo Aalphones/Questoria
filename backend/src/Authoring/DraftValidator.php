@@ -88,6 +88,12 @@ final readonly class DraftValidator
                         array_push($warnings, ...TaskChecks::check($pool, "/data_pool/$id", false));
                     }
                     try {
+                        array_push($warnings, ...VisualReadiness::check($definitions));
+                    } catch (\Throwable) {
+                        // The visual inventory is advisory, never a release gate or an aesthetic certification.
+                        $warnings[] = ['code' => 'visual_check_unavailable', 'path' => '/', 'message' => 'Grafische Ersatzdarstellungen konnten nicht vollständig geprüft werden.'];
+                    }
+                    try {
                         ProgressionValidator::release($objects, $world);
                     } catch (DraftError $error) {
                         // Nur ein Hinweis: Vorschau und Beiträge gehen auch ohne Stadtbeitrag.
@@ -232,8 +238,26 @@ final readonly class DraftValidator
                 }
                 continue;
             }
+            // World theme kit: protected reusable artwork, not arbitrary external URLs.
+            if ($kind === 'world' && $key === 'ui_art' && str_ends_with($path, '/look') && is_array($value)) {
+                foreach ($value as $surface => $assetId) {
+                    if (is_string($assetId)) {
+                        yield ["$pointer/$surface", $assetId, 'sprite'];
+                    }
+                }
+                continue;
+            }
+            // Shared visual-only strategy surface textures; same protected background role as map material.
+            if ($key === 'terrain_art' && is_array($value)) {
+                foreach ($value as $surface => $assetId) {
+                    if (is_string($assetId)) {
+                        yield ["$pointer/$surface", $assetId, 'background'];
+                    }
+                }
+                continue;
+            }
             // Configurable HUD raster assets use the same sprite role as game art.
-            if ($key === 'control_art' && is_array($value)) {
+            if (in_array($key, ['control_art', 'tile_art'], true) && is_array($value)) {
                 foreach ($value as $control => $assetId) {
                     if (is_string($assetId)) {
                         yield ["$pointer/$control", $assetId, 'sprite'];
@@ -275,9 +299,9 @@ final readonly class DraftValidator
                 'atelier_asset_id', 'background_asset_id', 'wardrobe_background' => 'background',
                 'node_icon_asset_id', 'question_image' => 'illustration',
                 'ground_asset_id', 'road_asset_id', 'paving_asset_id', 'water_asset_id', 'shore_asset_id', 'surface_asset_id' => 'texture',
-                'texture_asset_id' => preg_match('~/(?:ground_texture|road_texture|edge_texture|ramp_texture|side_texture)$~D', $path) && ($data['role'] ?? null) === 'background' ? 'background' : 'texture',
+                'texture_asset_id' => preg_match('~/(?:ground_texture|road_texture|edge_texture|ramp_texture|side_texture|terrain_texture)$~D', $path) && ($data['role'] ?? null) === 'background' ? 'background' : 'texture',
                 'music_asset_id' => 'music',
-                'container_image', 'container_front', 'frame_asset_id', 'ruin_sprite_asset_id', 'still_asset_id', 'detail_asset_id', 'player_sprite', 'projectile_sprite_asset_id', 'impact_sprite_asset_id', 'vehicle_asset_id', 'carrier_sprite_asset_id' => 'sprite',
+                'coin_sprite_asset_id', 'goal_sprite_asset_id', 'container_image', 'container_front', 'frame_asset_id', 'ruin_sprite_asset_id', 'still_asset_id', 'detail_asset_id', 'player_sprite', 'projectile_sprite_asset_id', 'impact_sprite_asset_id', 'vehicle_asset_id', 'carrier_sprite_asset_id' => 'sprite',
                 'sound_asset_id', 'prompt_sound_asset_id', 'turn_sound_asset_id', 'stimulus_sound_asset_id', 'first_sound_asset_id', 'second_sound_asset_id', 'loop_asset_id', 'step_asset_id', 'brake_asset_id', 'landing_asset_id', 'crash_asset_id', 'impact_sound_asset_id' => 'sfx',
                 'instrument_background' => 'background',
                 'audio_path', 'intro_audio_path', 'question_audio_path', 'description_audio_path' => 'voice',

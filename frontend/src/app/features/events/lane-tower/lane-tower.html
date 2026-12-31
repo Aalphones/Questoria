@@ -3,7 +3,7 @@
     <header class="tower-hud" [attr.inert]="settingsOpen()?'':null">
       <h2 class="visually-hidden">{{config().title}}</h2>
       <div #supplyHud class="supply" [attr.aria-label]="config().resource_label+': '+s.supply">
-        <span class="energy-orb" aria-hidden="true">✦</span><strong>{{s.supply}}</strong>
+        <span class="energy-orb" aria-hidden="true">@if(tileArt('resource');as art){<img [src]="art" alt="" (error)="tileArtFailed(art)">}@else{✦}</span><strong>{{s.supply}}</strong>
         @if(config().collect_supply&&s.pending){<button class="collect-token" (click)="gather()" [attr.aria-label]="s.pending+' einsammeln'">+{{s.pending}}</button>}
       </div>
       <div class="wave-hud" [attr.aria-label]="'Welle '+wave()+' von '+config().waves.length">
@@ -19,11 +19,14 @@
       <div class="board" [style.background-image]="config().background?'url('+url(config().background!)+')':null">
         @for(lane of lanes();track lane){
           <div class="lane-strip" [class.warning]="warning(lane)" [style.--lane]="lane+1" aria-hidden="true"></div>
-          <div class="guard" [class.spent]="!s.guards[lane]" [style.--lane]="lane+1" [attr.aria-label]="'Bahn '+(lane+1)+(s.guards[lane]?' geschützt':' Schutz verbraucht')"><span aria-hidden="true">{{s.guards[lane]?'⛨':'◇'}}</span></div>
+          <div class="guard" [class.spent]="!s.guards[lane]" [style.--lane]="lane+1" [attr.aria-label]="'Bahn '+(lane+1)+(s.guards[lane]?' geschützt':' Schutz verbraucht')"><span aria-hidden="true">@if(tileArt('guard');as art){<img [src]="art" alt="" (error)="tileArtFailed(art)">}@else{ {{s.guards[lane]?'⛨':'◇'}} }</span></div>
           @for(depth of depths();track depth){
             <button type="button" class="tile" [class.staggered]="(lane+depth)%2===1" [class.water]="ground(lane,depth)==='water'" [class.blocked]="ground(lane,depth)==='blocked'" [class.placeable]="canPlace(lane,depth)" [class.drop-ok]="hoverTile()===lane+':'+depth&&canPlace(lane,depth)" [class.drop-no]="hoverTile()===lane+':'+depth&&!canPlace(lane,depth)" [class.remove-mode]="shovel()&&units(lane,depth).length"
               [style.--lane]="lane+1" [style.--column]="depth+2" [style.--portrait-row]="config().depth-depth"
               [disabled]="!canInteract()" [attr.data-tower-tile]="lane+':'+depth" [attr.aria-label]="cellLabel(lane,depth)" (pointerdown)="tilePointerDown($event)" (click)="tileClick($event,lane,depth)">
+              @if(tileArt(ground(lane,depth)==='water'?'water':ground(lane,depth)==='blocked'?'blocked':'land');as art){
+                <img class="terrain-art" [src]="art" alt="" draggable="false" (error)="tileArtFailed(art)">
+              }
               @for(p of units(lane,depth);track p.type){
                 @let d=config().defenders[p.type];
                 <span class="unit" [attr.data-role]="d.role" [class.support]="d.role==='support'" [title]="d.label">

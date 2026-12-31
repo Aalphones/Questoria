@@ -40,9 +40,11 @@ export class Attention {
   protected readonly optionsOpen=signal(false);
   protected readonly helpOpen=signal(false);
   protected optionsChanged(event:Event):void{const open=(event.target as HTMLDetailsElement).open;this.optionsOpen.set(open);if(!open)this.helpOpen.set(false);}
+  protected readonly roundFeedback=signal(false);
+  private roundFeedbackMs=0;
   protected readonly goMode=computed(()=>this.config().mode==='go_no_go');
   protected readonly canonicalOnly=computed(()=>this.goMode()&&this.config().rounds.every(r=>canonicalSignal(this.config(),r,r.items[0])!==null));
-  protected readonly interactionBlocked=computed(()=>this.paused()||this.hidden()||this.optionsOpen()||(this.goMode()&&(!this.clockRunning()||this.narration.spokenLine()!==null)));
+  protected readonly interactionBlocked=computed(()=>this.paused()||this.hidden()||this.optionsOpen()||this.roundFeedback()||(this.goMode()&&(!this.clockRunning()||this.narration.spokenLine()!==null)));
   protected readonly slow = signal(false);
   protected readonly calmMode=signal(false);
   protected toggleCalm():void {this.calmMode.update(v=>!v);}
@@ -66,7 +68,7 @@ export class Attention {
   private missTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly round = computed(() => this.config().rounds[Math.min(this.roundIndex(), this.config().rounds.length - 1)]);
   protected readonly visibleItems = computed(() => this.round().items.filter((_, index) => this.visible(index)));
-  protected readonly motionStopped = computed(() => this.interactionBlocked() || this.calmMode() || (this.round().duration_ms !== undefined && this.elapsedMs() >= (this.round().duration_ms ?? Infinity)));
+  protected readonly motionStopped = computed(() => (this.interactionBlocked()&&!this.roundFeedback()) || this.paused() || this.hidden() || this.optionsOpen() || this.calmMode() || (this.round().duration_ms !== undefined && this.elapsedMs() >= (this.round().duration_ms ?? Infinity)));
   protected readonly averageMs = computed(() => {
     const times = this.responseTimes();
     return times.length ? Math.round(times.reduce((sum, item) => sum + item, 0) / times.length) : null;
@@ -85,6 +87,10 @@ export class Attention {
     const visibility=()=>{this.hidden.set(this.document.hidden);this.lastTick=performance.now();if(this.document.hidden){this.suppressTap=true;this.releaseTarget();}};
     this.document.addEventListener('visibilitychange',visibility);
     effect(()=>{const paused=this.paused(),spoken=this.narration.spokenLine(),options=this.optionsOpen();untracked(()=>{this.lastTick=performance.now();if(paused||spoken!==null||options){this.suppressTap=true;this.releaseTarget();}});});
+    // A resumed save can contain the final correct selection while a short
+    // visual reward was visible. Re-enter the same bounded feedback phase,
+    // never require a second tap or add the answer again.
+    effect(()=>{const target=this.roundTargetCount(),count=this.selected().length;if(!this.solved()&&target>0&&count===target&&!this.roundFeedback())untracked(()=>this.beginRoundFeedback());});
     const tick = setInterval(() => this.tick(), 50);
     inject(DestroyRef).onDestroy(() => { this.document.removeEventListener('visibilitychange',visibility);clearTimeout(this.missTimer); clearInterval(tick);this.releaseTarget(); });
   }
@@ -102,7 +108,9 @@ export class Attention {
     const now = performance.now();
     const delta = Math.min(250, Math.max(0, now - this.lastTick));
     this.lastTick = now;
-    if (!this.clockRunning() || this.solved() || this.paused() || this.document.hidden || this.optionsOpen() || this.narration.spokenLine()!==null) return;
+    if (!this.clockRunning() || this.solved() || this.paused() || this.document.hidden || this.optionsOpen()) return;
+    if(this.roundFeedback()){this.roundFeedbackMs+=delta;if(this.roundFeedbackMs>=320)this.nextRound();return;}
+    if(this.narration.spokenLine()!==null)return;
     const old=this.elapsedMs(),result=advanceAttentionClock(this.config(),this.round(),{elapsed:old,dwell:this.dwellMs},delta,true,this.showAll(),this.targetPointer!==null,this.slow());
     this.elapsedMs.set(result.clock.elapsed);this.dwellMs=result.clock.dwell;
     if (this.round().duration_ms && this.elapsedMs() >= (this.round().duration_ms ?? 0)) this.showAll.set(true);
@@ -118,6 +126,7 @@ export class Attention {
     // Deliberate reset abandons trial progress but must never erase mistakes
     // for the existing scored outcome or replayed assistance flag.
     this.optionsOpen.set(false);this.suppressTap=true;this.releaseTarget();clearTimeout(this.missTimer);this.missedId.set(null);
+    this.roundFeedback.set(false);this.roundFeedbackMs=0;
     this.roundIndex.set(0);this.selected.set([]);this.answers.set([]);this.hint.set(false);this.showAll.set(false);
     this.elapsedMs.set(0);this.dwellMs=0;this.responseStarted=0;this.responseTimes.set([]);this.notice.set(null);
     this.startAfterQuestion();
@@ -179,7 +188,7 @@ export class Attention {
     this.recordResponse();
     this.selected.update(ids => [...ids, item.id]); this.answers.update(ids => [...ids, item.id]);
     this.notice.set(this.goMode()?null:'Richtig!'); this.sound.play('gate_right');this.haptic(24);
-    if (this.selected().length === expected(this.config(), this.round()).length) this.nextRound();
+    if (this.selected().length === expected(this.config(), this.round()).length) this.beginRoundFeedback();
   }
   protected assist(): void {
     this.optionsOpen.set(false);this.showEverything(); this.hint.set(true); this.mistakes.update(n => n + 1); this.narration.markAssisted();
@@ -194,7 +203,12 @@ export class Attention {
     if(this.goMode()){this.dwellMs=0;this.lastTick=performance.now();}
     this.notice.set(this.goMode()?(this.canonicalOnly()?'STOPP – nicht tippen.':'Noch einmal.'):'Schau auf die Regel. Probiere es noch einmal.');
   }
+  private beginRoundFeedback():void{
+    if(this.roundFeedback())return;
+    this.roundFeedbackMs=0;this.roundFeedback.set(true);
+  }
   private nextRound(): void {
+    this.roundFeedback.set(false);this.roundFeedbackMs=0;
     this.releaseTarget();
     clearTimeout(this.missTimer);this.missedId.set(null);this.dwellMs=0;
     this.roundIndex.update(n => n + 1); this.selected.set([]); this.hint.set(false);

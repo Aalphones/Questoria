@@ -99,3 +99,24 @@ button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
 .stage--single:not(:has(.stage__chest)) .stage__symbol {
   height:100%;max-height:100%;min-height:0;width:100%;object-fit:contain;align-self:stretch;
 }
+
+/* Optional genuine foil pack and card back. Same native tear/flip controls and animation.
+   Pack art has a 2:3 aspect and a top seal occupying the first 14%. */
+.pack__wrapper {
+  background-image:var(--look-ui-booster,linear-gradient(110deg,#275d86,#b6dce1 29%,#235c87 42%,#77b3c2 67%,#1d4565));
+  background-size:100% 100%;background-position:center;background-repeat:no-repeat;
+  border-width:var(--look-ui-booster-border,3px);clip-path:var(--look-ui-booster-clip,none);
+  >* {opacity:var(--look-ui-booster-placeholder,1);}
+}
+.pack__seal {
+  background-image:var(--look-ui-booster,linear-gradient(110deg,#275d86,#b6dce1 29%,#235c87 42%,#77b3c2 67%,#1d4565));
+  background-size:100% 714.286%;background-position:top center;background-repeat:no-repeat;
+  border-width:var(--look-ui-booster-border,3px);
+}
+.stage__back {
+  background-image:var(--look-ui-card-back,linear-gradient(150deg,#14394d,#235d73,#102d3e));
+  background-size:100% 100%;background-position:center;background-repeat:no-repeat;
+  color:var(--look-ui-card-back-ink,#f5ce70);border-width:var(--look-ui-card-back-border,4px);
+}
+/* Reward artwork floats on its original scene instead of in redundant beige tiles. */
+.stage__tiles li:has(img) {border:0;background:transparent;box-shadow:none;filter:drop-shadow(0 .25rem .4rem #0005);}

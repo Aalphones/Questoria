@@ -60,6 +60,8 @@ export interface GridConfig extends MathQuestion {
 }
 export interface InstrumentConfig extends MathQuestion {
   ui_skin?:LearningUiSkin;
+  /** Normalisierte innere Messöffnung eines eigens freigestellten Rahmens. */
+  instrument_window?: {x:number;y:number;w:number;h:number;aspect?:number};
   instrument: 'clock' | 'timeline' | 'calendar' | 'balance' | 'ruler' | 'thermometer' | 'fill' | 'cash';
   min: number;
   max: number;
@@ -75,6 +77,12 @@ export interface InstrumentConfig extends MathQuestion {
   measure?: number;
   piece_solution?: readonly number[];
   calendar_start?: string;
+}
+export function validInstrumentWindow(value:unknown):value is NonNullable<InstrumentConfig['instrument_window']>{
+  if(!value||typeof value!=='object'||Array.isArray(value))return false;
+  const r=value as NonNullable<InstrumentConfig['instrument_window']>;
+  const inRange=(n:unknown,min:number,max:number)=>typeof n==='number'&&Number.isFinite(n)&&n>=min&&n<=max;
+  return Object.keys(r).every(k=>['x','y','w','h','aspect'].includes(k))&&inRange(r.x,0,1)&&inRange(r.y,0,1)&&inRange(r.w,.15,1)&&inRange(r.h,.15,1)&&r.x+r.w<=1&&r.y+r.h<=1&&inRange(r.aspect??.5,.2,1.5);
 }
 export type MathConfig = QuantityConfig | GridConfig | InstrumentConfig;
 
@@ -210,7 +218,9 @@ export function isGridConfig(value: unknown): value is GridConfig {
 export function isInstrumentConfig(value: unknown): value is InstrumentConfig {
   if (!hasQuestion(value)) return false;
   const config = value as unknown as InstrumentConfig;
-  if(!validLearningSkin(config.ui_skin)||(config.ui_skin!==undefined&&!['ruler','timeline'].includes(config.instrument)))return false;
+  if(!validLearningSkin(config.ui_skin)||(config.ui_skin?.preset!==undefined&&!['ruler','timeline'].includes(config.instrument)))return false;
+  const vessel=['fill','thermometer'].includes(config.instrument), frame=!!config.ui_skin?.frame_asset_id, window=config.instrument_window;
+  if((vessel&&frame&&!window)||(window!==undefined&&(!vessel||!frame||!validInstrumentWindow(window))))return false;
   if (!['clock','timeline','calendar','balance','ruler','thermometer','fill','cash'].includes(config.instrument) ||
     !whole(config.min, -1000000, 1000000) || !whole(config.max, config.min + 1, 1000000) ||
     !whole(config.increment, 1, config.max - config.min) || !whole(config.scale ?? 1, 1, 1000) ||

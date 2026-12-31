@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {initialStrategy,isStrategyConfig,advanceStrategy,restoreStrategy} from '../../frontend/src/app/services/strategy-core/simulation';
+import {terrainArtAsset,isTerrainArt} from '../../frontend/src/app/services/strategy-core/terrain';
+import {largeOverviewSvg} from '../../frontend/src/app/services/strategy-core/large-battlefield';
+const original=JSON.parse(fs.readFileSync('tools/strategy/fixture.json','utf8'));
+const art={land:'grass.webp',water:'water.webp',rock:'stone.webp',blocked:'barrier.webp'};
+const config={...original,terrain_art:art};
+assert(isStrategyConfig(original));assert(isStrategyConfig(config));
+for(const bad of [{land:'https://example.com/grass.webp'},{land:'a.svg'},{wrong:'grass.webp'},[],{},null])assert(!isTerrainArt(bad));
+assert.equal(terrainArtAsset(art,{surface:'land'},false),'grass.webp');
+assert.equal(terrainArtAsset(art,{surface:'water'},false),'water.webp');
+assert.equal(terrainArtAsset(art,{surface:'rock'},false),'stone.webp');
+assert.equal(terrainArtAsset(art,{surface:'land'},true),'barrier.webp');
+assert.equal(terrainArtAsset({rock:'stone.webp'},{surface:'land'},true),'stone.webp');
+assert.equal(terrainArtAsset(art,{surface:'land',sprite_asset_id:'specially-authored.webp'},true),'specially-authored.webp');
+assert.equal(terrainArtAsset(undefined,{surface:'land'},true),undefined);
+let before=initialStrategy(original),after=initialStrategy(config);
+assert.deepEqual(before,after);
+for(let i=0;i<80;i++){before=advanceStrategy(original,before);after=advanceStrategy(config,after);assert.deepEqual(after,before);}
+assert.deepEqual(restoreStrategy(config,JSON.stringify(before)),before);
+const old=decodeURIComponent(largeOverviewSvg(4,4,[{x:1,y:0}],[{x:2,y:0,surface:'water'}],'7000'));
+const themed=decodeURIComponent(largeOverviewSvg(4,4,[{x:1,y:0}],[{x:2,y:0,surface:'water'}],'7000',true));
+assert(old.includes('fill="#647e54"'));assert(!themed.includes('fill="#647e54"'));
+for(const color of ['#17292c','#397f94','#3d5656'])assert(themed.includes(color),'themed overview must preserve fog, water and blocked tactical color');
+console.log('PASS terrain fallback/override, protected raster IDs, fog/obstacle overview, deterministic 80 ticks and existing save replay');

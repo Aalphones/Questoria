@@ -1,9 +1,9 @@
 <section class="spell" [class.spell--cast]="isDone()">
   <header class="spell__heading"><h2>{{ spell().label }}</h2>
   @if (!isDone()) {
-    <p role="status" class="spell__hint">{{ failed() ? 'Fast! Noch einmal.' : spell().guide === 'memory' && !guideVisible() ? 'Erinnere dich an die Form.' : 'Am Lichtpunkt starten.' }}</p>
+    <p role="status" class="spell__hint">{{ failed() ? 'Fast! Noch einmal.' : spell().guide === 'memory' && !guideVisible() ? 'Erinnere dich an die Form.' : '' }}</p>
   } @else {
-    <p role="status">Zauber gewirkt!</p>
+    <p role="status" class="visually-hidden">Zauber gewirkt!</p>
   }
     @if (!isDone()) {
       <details class="qst-mechanic-options spell__options" #options>

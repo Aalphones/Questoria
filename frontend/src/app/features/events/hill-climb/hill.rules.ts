@@ -16,6 +16,9 @@ export interface HillConfig {
   readonly vehicle_asset_id?:string;
   readonly vehicle_animation?:{readonly run:readonly {readonly sprite:string}[];readonly jump?:{readonly sprite:string};readonly ground_anchor?:number;};
   readonly background_asset_id?:string;
+  readonly terrain_texture?:{readonly texture_asset_id:string;readonly role?:'texture'|'background';readonly meters:number};
+  readonly coin_sprite_asset_id?:string;
+  readonly goal_sprite_asset_id?:string;
   readonly vehicle_label?:string;
   readonly sound_profile?:VehicleSoundProfile;
   readonly music_asset_id?:string;
@@ -64,6 +67,8 @@ const int=(v:unknown,min:number,max:number):v is number=>finite(v,min,max)&&Numb
 function record(v:unknown):v is Record<string,unknown>{return !!v&&typeof v==='object'&&!Array.isArray(v);}
 function part(v:unknown):v is HillPart{return v==='engine'||v==='tires'||v==='nitro';}
 function asset(v:unknown):boolean{return v===undefined||typeof v==='string'&&v.length>0&&v.length<=200;}
+const raster=(v:unknown):boolean=>typeof v==='string'&&v.length<=255&&/^[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:png|webp|jpe?g)$/.test(v);
+function terrainArt(v:unknown):boolean{return v===undefined||record(v)&&Object.keys(v).every(k=>['texture_asset_id','role','meters'].includes(k))&&raster(v['texture_asset_id'])&&finite(v['meters'],.5,24)&&(v['role']===undefined||v['role']==='texture'||v['role']==='background');}
 function animation(v:unknown):boolean {
   if(v===undefined)return true;
   const frame=(f:unknown):boolean=>record(f)&&typeof f['sprite']==='string'&&asset(f['sprite'])&&Object.keys(f).length===1;
@@ -81,6 +86,7 @@ export function isHillConfig(raw:unknown):raw is HillConfig {
     (raw['initial_coins']!==undefined&&!int(raw['initial_coins'],0,HILL_MAX_COINS))||
     (raw['max_ticks']!==undefined&&!int(raw['max_ticks'],600,10800))||
     !asset(raw['music_asset_id'])||!asset(raw['vehicle_asset_id'])||!asset(raw['background_asset_id'])||!animation(raw['vehicle_animation'])||
+    !terrainArt(raw['terrain_texture'])||raw['coin_sprite_asset_id']!==undefined&&!raster(raw['coin_sprite_asset_id'])||raw['goal_sprite_asset_id']!==undefined&&!raster(raw['goal_sprite_asset_id'])||
     !optionalLabel(raw['vehicle_label'])||!optionalLabel(raw['gas_label'])||!optionalLabel(raw['boost_label'])||
     raw['mode']!==undefined&&raw['mode']!=='distance'&&raw['mode']!=='endless'||
     raw['sound_profile']!==undefined&&!isVehicleSoundProfile(raw['sound_profile'])||

@@ -48,3 +48,5 @@ button:active {transform:translateY(2px);box-shadow:none;}button:focus-visible {
 .runner:has(.single-boost) .gesture-hint{max-width:65%;}
 
 .controls button,.single-boost{background-size:100% 100%;background-repeat:no-repeat;background-position:center;}.control-art{display:block;width:clamp(25px,7vw,48px);height:clamp(25px,7vw,48px);object-fit:contain;pointer-events:none;margin:auto;}
+
+.pill.module{display:inline-flex;align-items:center;justify-content:center;min-width:1.55rem;}.module-art{width:1.35rem;height:1.35rem;object-fit:contain;pointer-events:none;}

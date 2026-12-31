@@ -54,12 +54,12 @@
   <div class="workspace">
     @if (!mixer()) {
       <div class="art-area">
-      <svg #canvas class="canvas" [class.drop-ready]="paletteGhost()?.valid" viewBox="0 0 100 100" role="img" aria-label="Dein Kunstwerk. Pfeile bewegen den Cursor, Umschalt und Pfeile malen, Enter setzt Werkzeug." data-board-canvas [attr.aria-disabled]="readOnly() ? true : null" [attr.tabindex]="readOnly() ? -1 : 0" (keydown)="keyboard($event)" (keyup)="keyReleased($event)" (blur)="cancelKeyboard()"
+      <svg #canvas class="canvas" [style.--canvas-ratio]="canvasAspect()" [attr.preserveAspectRatio]="canvasAspect() !== 1 ? 'none' : 'xMidYMid meet'" [class.drop-ready]="paletteGhost()?.valid" viewBox="0 0 100 100" role="img" aria-label="Dein Kunstwerk. Pfeile bewegen den Cursor, Umschalt und Pfeile malen, Enter setzt Werkzeug." data-board-canvas [attr.aria-disabled]="readOnly() ? true : null" [attr.tabindex]="readOnly() ? -1 : 0" (keydown)="keyboard($event)" (keyup)="keyReleased($event)" (blur)="cancelKeyboard()"
         (pointerdown)="start($event)" (pointermove)="move($event)" (pointerup)="end($event)" (pointerleave)="leave()"
         (pointercancel)="cancel($event)" (lostpointercapture)="cancel($event)">
         <rect width="100" height="100" fill="#fffffa" />
         @if (config().background; as name) {
-          <image [attr.href]="url(name)" width="100" height="100" preserveAspectRatio="xMidYMid meet" />
+          <image [attr.href]="url(name)" width="100" height="100" [attr.preserveAspectRatio]="canvasAspect() !== 1 ? 'none' : 'xMidYMid meet'" />
         }
         @for (region of config().regions ?? []; track region.id) {
           <polygon [attr.points]="points(region.points)" [attr.fill]="art().fills[region.id] ? hex(art().fills[region.id]) : '#fffdf5b0'" [class.painted]="!!art().fills[region.id]"
@@ -120,7 +120,7 @@
         <div class="ingredients" aria-label="Farben im Topf">
           @for (i of [0,1]; track i) {
             <div [class.filled]="ingredients()[i]" [style.--pigment]="ingredients()[i] ? hex(ingredients()[i]) : '#e5e2d7'">
-              <i></i><span>{{ ingredients()[i] ? label(ingredients()[i]) : 'Farbe ' + (i+1) }}</span>
+              <i></i><span class="sr-only">{{ ingredients()[i] ? label(ingredients()[i]) : 'Farbe ' + (i+1) }}</span>
             </div>
             @if (i===0) { <b>+</b> }
           }
@@ -132,7 +132,7 @@
           (pointercancel)="stopMix($event)" (lostpointercapture)="stopMix($event)">
           <div class="paint-liquid"></div>
           @if (ingredients().length === 2) { <div class="stir-stick"></div> }
-          <span aria-live="polite">{{ mixed() ? label(mixed()) : ingredients().length === 2 ? 'Rühren!' : 'Farbtopf' }}</span>
+          <span aria-live="polite" [class.sr-only]="!mixed()">{{ mixed() ? label(mixed()) : ingredients().length === 2 ? 'Rühren!' : 'Farbtopf' }}</span>
         </div>
         @if (ingredients().length === 2) {
           <progress [value]="mixProgress()" max="100" aria-label="Mischfortschritt"></progress>
@@ -158,8 +158,8 @@
         </div>
         @if (config().mode !== 'mix' && !scored()) {
           <div class="toolbar" aria-label="Werkzeuge" role="group">
-            <button type="button" (click)="setTool('brush')" [class.selected]="tool() === 'brush'" [disabled]="readOnly()" aria-label="Pinsel" title="Pinsel">🖌</button>
-            <button type="button" (click)="setTool('erase')" [class.selected]="tool() === 'erase'" [disabled]="readOnly()" aria-label="Radierer" title="Radierer">▱</button>
+            <button type="button" (click)="setTool('brush')" [class.selected]="tool() === 'brush'" [disabled]="readOnly()" aria-label="Pinsel" title="Pinsel"><qst-icon name="brush" /></button>
+            <button type="button" (click)="setTool('erase')" [class.selected]="tool() === 'erase'" [disabled]="readOnly()" aria-label="Radierer" title="Radierer"><qst-icon name="erase" /></button>
             @if (config().regions?.length) {
               <button type="button" (click)="setTool('fill')" [class.selected]="tool() === 'fill'" [disabled]="readOnly()" aria-label="Füllen" title="Füllen">◩</button>
             }

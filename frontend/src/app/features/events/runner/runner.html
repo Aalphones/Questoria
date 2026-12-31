@@ -7,7 +7,7 @@
       <div class="headline"><h2>{{compiledConfig().title}}</h2><span class="mode">{{compiledConfig().profile==='flight'?'FLUG':compiledConfig().profile==='troop'?'TRUPP':'LAUF'}}</span></div>
       <div class="stats">
         <span class="pill health" aria-label="Lebenspunkte">♥ {{player.health}} / {{compiledConfig().health}}</span>
-        @if(compiledConfig().profile==='troop'){<span class="pill team" aria-label="Truppgröße">♟ <b>{{player.troop}}</b></span>@if(currentModule();as module){<span class="pill team module" [attr.aria-label]="'Truppmodul: '+module.label" [title]="module.label">✦ {{module.label}}</span>}<span class="pill score">✦ {{player.enemies}} @if(compiledConfig().required_enemies){/ {{compiledConfig().required_enemies}}}</span>}
+        @if(compiledConfig().profile==='troop'){<span class="pill team" aria-label="Truppgröße">♟ <b>{{player.troop}}</b></span>@if(currentModule();as module){<span class="pill team module" [attr.aria-label]="'Truppmodul: '+module.label" [title]="module.label">@if(currentModuleArt();as art){<img class="module-art" [src]="art" alt="" draggable="false" (error)="controlArtFailed(art)">}@else{✦}</span>}<span class="pill score">✦ {{player.enemies}} @if(compiledConfig().required_enemies){/ {{compiledConfig().required_enemies}}}</span>}
         <span class="pill coins">◆ <b>{{player.pickups}}</b> @if(compiledConfig().required_collect){ / {{compiledConfig().required_collect}} }</span>
         <span class="pill distance" aria-label="Reststrecke">{{remaining()}} m</span>
       </div>

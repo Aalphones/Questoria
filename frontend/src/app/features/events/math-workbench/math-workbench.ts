@@ -19,7 +19,7 @@ import {
   selector: 'qst-math-workbench',
   imports: [TaskCard],
   templateUrl: './math-workbench.html',
-  styleUrls: ['./math-workbench.scss', './math-instruments.scss'],
+  styleUrls: ['./math-workbench.scss', './math-instruments.scss', './math-instrument-art.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MathWorkbench {
@@ -34,6 +34,11 @@ export class MathWorkbench {
   readonly config = input.required<MathConfig>();
   readonly context = input.required<EventContext>();
   protected readonly quantity = computed(() => isQuantity(this.config()) ? this.config() as QuantityConfig : null);
+  /** A finite stock of identical pictured objects is a collection scene, not an empty worksheet. */
+  protected readonly picturedStock = computed(() => {
+    const q=this.quantity();
+    return !!q && q.groups.length===1 && !!q.groups[0].image && q.inventory!==undefined && q.inventory<=40 && q.groups[0].capacity<=40 && (q.groups[0].weight??1)===1 && (q.weight_scale??1)===1;
+  });
   protected readonly grid = computed(() => isGrid(this.config()) ? this.config() as GridConfig : null);
   protected readonly tool = computed(() => isInstrument(this.config()) ? this.config() as InstrumentConfig : null);
   private readonly saved = signal<readonly number[] | null>(null);
@@ -292,6 +297,7 @@ export class MathWorkbench {
   }
   protected tokenTap(event: MouseEvent, index: number, slot: number): void {
     if (this.physicalClickBlocked(event)||event.detail>0&&this.suppressTokenClick) { this.suppressTokenClick = false; return; }
+    if(this.picturedStock()){this.adjustGroup(0,index===-1 ? 1 : -1);return;}
     if(index===-1 || this.selectedGroup()!==null){this.chooseGroup(index);return;}
     this.adjustGroup(index, slot < this.values()[index] ? -1 : 1);
   }

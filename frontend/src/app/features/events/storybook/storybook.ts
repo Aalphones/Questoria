@@ -159,9 +159,9 @@ export class Storybook {
     this.run.trackInteraction({ pageIndex: this.pageIndex, segmentIndex: this.segmentIndex });
     afterNextRender(() => {
       this.auto.set(this.config().auto ?? true);
-      if(!this.cinematic())this.textVisible.set(this.config().captions ?? this.voice.mode()!=='listen');
+      // Read-along text is visible from the start, independently of narration and camera motion.
+      this.textVisible.set(this.config().captions ?? true);
       if(this.cinematic()){
-        this.textVisible.set(this.config().captions ?? false);
         const musicId=this.config().music_asset_id;
         this.music.enterCinematic(musicId ? this.url(musicId) : null,this.config().music_volume ?? .65);
         const element=this.pageElement()?.nativeElement;

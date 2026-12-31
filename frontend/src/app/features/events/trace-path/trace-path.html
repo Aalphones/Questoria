@@ -11,7 +11,7 @@
   }
   <div class="workspace">
     <div class="trace-area">
-    <svg class="surface" [class.surface--complete]="solved() && !free()" viewBox="0 0 100 100" role="img" aria-label="Zeichenfläche. Pfeile bewegen den Cursor, Umschalt und Pfeile zeichnen." [attr.data-board-canvas]="config().mode==='connect' ? null : ''"
+    <svg class="surface" [class.surface--complete]="solved() && !free()" [class.surface--scene]="config().mode === 'trace'" viewBox="0 0 100 100" role="img" aria-label="Zeichenfläche. Pfeile bewegen den Cursor, Umschalt und Pfeile zeichnen." [attr.data-board-canvas]="config().mode==='connect' ? null : ''"
       [attr.aria-disabled]="solved() && !free() ? true : null" [attr.tabindex]="(solved() && !free()) || config().mode==='connect' ? -1 : 0"
       (keydown)="keyboard($event)" (keyup)="released($event)" (blur)="cancelKeyboard()"
       (pointerdown)="begin($event)" (pointermove)="move($event)" (pointerup)="end($event)"
@@ -53,7 +53,7 @@
       @if (keyboardMode()) { <circle [attr.cx]="keyboardPoint()[0]*100" [attr.cy]="keyboardPoint()[1]*100" r="2" fill="none" stroke="#264c58" stroke-width=".8" /> }
     </svg>
     </div>
-    <div class="toolbar">
+    <div class="toolbar" [class.toolbar--scene]="config().mode === 'trace' && config().strokes.length === 1 && time() === null && !alternatePoints()">
       @if (!free()) {
         <div class="trace-progress"><strong class="sr-only">{{ matched().length }} / {{ config().strokes.length }} Striche</strong>
           <div class="stroke-lamps">@for (path of config().strokes; track $index) {

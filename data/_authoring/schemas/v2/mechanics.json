@@ -7884,7 +7884,7 @@
       ],
       "notes": [
         "Auto standardmäßig wahr. Bei Tonwechsel endet vorherige Stimme; Text bleibt sichtbar. Reduzierte Bewegung ersetzt Drehen durch Einblendung.",
-        "presentation: cinematic = bildschirmfüllende Bildfolge, optionale Untertitel (Standard aus), integrierte Sprecherstimme, optionale music_asset_id mit music_volume 0–1 (Musik wird während Sprache leiser). Kamera pro Seite: start/end jeweils normierter Bildfokus x/y 0–1, zoom 1–3, duration_ms 500–120000 als Mindestdauer; bei längerer Stimme wartet der Film. transition cut/fade/dissolve, transition_ms 100–5000. Reduzierte Bewegung deaktiviert Kamerafahrt und Übergang. Bestehende Buchseiten bleiben unverändert.",
+        "presentation: cinematic = bildschirmfüllende Bildfolge, mitlesbarer Text ab Beginn jeder gesprochenen Zeile (captions standardmäßig wahr; ausdrücklich false blendet ihn während funktionierender Sprache aus), integrierte Sprecherstimme, optionale music_asset_id mit music_volume 0–1 (Musik wird während Sprache leiser). Kamera pro Seite: start/end jeweils normierter Bildfokus x/y 0–1, zoom 1–3, duration_ms 500–120000 als Mindestdauer; bei längerer Stimme wartet der Film. transition cut/fade/dissolve, transition_ms 100–5000. Reduzierte Bewegung deaktiviert Kamerafahrt und Übergang. Bestehende Buchseiten bleiben unverändert.",
         "Einfache Kamera-Presets: camera_preset static, slow_pan_left/right/up/down, gentle_zoom_in/out. Explizites camera.start/end hat Vorrang. Pro Sprite-Layer optional motion_preset static/float/bob/sway/slide_in_left/slide_in_right/fade_in/gentle_glow, motion_ms (200–20000), motion_delay_ms (0–60000); parallax_depth -1 bis 1 (0 Bildplane, positive Vordergrund, negative Ferne). Keine Skalierung des Sprites; Bewegungen an Shot-Zeit gebunden, Pause und reduzierte Bewegung respektiert.",
         "Für bildhafte Flugbewegungen motion_preset fly_path + flight.to: {x,y} (Bildprozente 0–100), flight.from optional (Standard Layer-Anker), flight.control optional für einen Bézier-Bogen; motion_ms Standard 1600, motion_delay_ms Standard 0. Optional flight.vanish_on_arrival, flight.sound_asset_id (Start-SFX), flight.impact {effect: sparkle/ring/burst, duration_ms 300–3000 Standard 850, sound_asset_id (Ankunft-SFX)}. Keine zusätzliche Effektgrafik nötig. Shot wartet auch bei kürzerer duration_ms mindestens bis Ankunft/Effekt-Ende. Pause stoppt laufende Cue-SFX, Fortsetzen wiederholt sie nicht; Replay oder erneut betretene Seite setzt die Cues neu auf. Reduzierte Bewegung zeigt ruhenden Endzustand und sanften stationären Effekt."
       ],
@@ -8014,7 +8014,7 @@
                         }
                       ],
                       "presentation": "cinematic",
-                      "captions": false
+                      "captions": true
                     }
                   }
                 ]
@@ -9455,6 +9455,7 @@
         "Lokale Träger mit carrier_sprite_asset_id, Gebäude mit sprite_asset_id, jeweils echte passende Weltmedien (sprite). logistics_lab verweist auf wiederverwendbare Nachtatelier-Medien; vor Veröffentlichung im Zielkontext kopieren und ggf. IDs ersetzen. Keine Pflicht für andere Strategieprofile.",
         "Optional civic: cycle_ticks, housing mit Gebäudetyp, Bewohnerkapazität und Bedarf je Einwohner, currency und begrenzte Marktangebote (import/export) mit lokalen Lagerwaren, Preis und Loskontingent. Ziel population zählt tatsächliche Einwohner. civic_lab kombiniert echte Lieferwege, Verkauf, Einkauf und Wachstum.",
         "Optional economy: echte Arbeitskräfte, gestufter lokaler Bedarf, Dienste, Abgaben, Unterhalt, begrenzte Handelspartner mit Bestand/Kasse und Preisgrenzen. logistics.plans schrittweise Rundfahrt (reserve, wait_ticks), track_production erfasst fertiggestellte Mengen. economy_lab demonstriert den integrierten Aufbau.",
+        "terrain_art optional: Rasterbild-IDs mit Rolle background für land, water, rock und blocked. Überschreibt nur sichtbare Standardflächen (auch bei Karten ohne terrain-Modul), nicht Spielfeld-Geometrie, Nebel, Grenzen oder Wege. Einzelne terrain.tiles[].sprite_asset_id haben Vorrang. Kartenübersicht zeigt weiterhin taktische Farben und Sichtgrenzen.",
         "Optional terrain: Rasteroberflächen, Höhe, Baugrund und Tunnel; Land/Wasser/Luft/Untergrund, bidirektionale passages. Fortifications je Gebäudetyp: Mauer, Tor, Rampe, Turm, Brücke; Mauerlinie atomar, Reparatur, optionale Turmbesatzung, getrennte begehbare Oberseiten. crossing_lab zeigt alle Bewegungsarten und die Brücke. Tordurchgang beeinflusst lokale Warenwege.",
         "Optionale reine VFX je units[].projectile_visual und terrain.fortifications[].weapon.projectile_visual: style arrow/lob (elliptische Kurve), straight, beam, pulse oder melee (Figur bewegt sich, kein Geschoss). Freie Sprite-/SFX-IDs, trail glow/lightning, spin, returns (nur optisch), area ring/lightning/burst mit Radius/Warnzeit/Dauer. Schaden, Treffer, Flugzeit und Sichtregeln bleiben unabhängig. Bei fehlendem Sprite nur Licht-Effekte; melee hat kein Geschoss-Sprite.",
         "Optional opponent: ausschließlich Solo-Gegner-KI mit eigenem Ressourcenkonto, echten gemeinsamen Bau-/Ausbildungs-/Forschungs-/Bewegungsbefehlen, Wiederaufbau, Prioritäten, Reserven und Reaktionsintervall; authorierte Marktangebote nutzen reale Partnervorräte. Kein Multiplayer. opponent_lab ist kurze Überlebensprobe.",
@@ -16897,7 +16898,8 @@
         "Alle Zeiten in 100-ms-Takten; Zeilen und Tiefen sind nullbasiert. Gegner kommen von der größten Tiefe zum Ziel bei 0. speed = Einheiten (1/100 Feld) pro Takt.",
         "Vorrat wird standardmäßig automatisch gesammelt und durch sichtbare Ressourcentokens quittiert; manuelle Abholung bleibt per collect_supply: true für bestehende oder bewusst so gestaltete Welten verfügbar. Planung vor Beginn mit Rückerstattung. Platzierung, Nachladung und Wirkung hängen vom Figurentyp ab; Schützen treffen den nächsten Gegner Richtung Ziel, Impuls trifft den Umkreis einmal.",
         "Unterlagen ermöglichen Wasserfelder; blockierte Felder sind nie bebaubar. Letzte Abwehr je Bahn ist einmalig. Niederlage: kostenloser Retry, keine Belohnung oder Stadtverluste. Pause, halbes Tempo und Hochformat sind unabhängig vom Zustand.",
-        "Maximal 240 Gegner pro Event, 20 Wellen, streng ansteigende Startzeiten. Mindestens eine anfänglich verfügbare offensive Figur; keine fremden Markenmotive. Optional eigene sprites und Hintergrund mit passenden Rollen."
+        "Maximal 240 Gegner pro Event, 20 Wellen, streng ansteigende Startzeiten. Mindestens eine anfänglich verfügbare offensive Figur; keine fremden Markenmotive. Optional eigene sprites und Hintergrund mit passenden Rollen.",
+        "Optional tile_art: echte thematische Rasterflächen land, water, blocked (sprite) sowie guard und resource. Raster, Platzierung und Wirkungen bleiben unverändert; echte Motive statt Standardgradienten verwenden."
       ],
       "examples": {
         "minimal": {
@@ -17133,7 +17135,8 @@
         "garage_id ist ein stabiler Spieler-Garage-Schlüssel innerhalb der Welt. Motor/Reifen/Nitro sind abstrahierte Leistungswerte; upgrade_labels, vehicle_label, gas_label, boost_label und vehicle_kind mount/wheeled gestalten die Oberfläche. initial_upgrades statt Pflichtkauf in einer einzelnen Mission; initial_coins nur bei neuer Garage.",
         "mode distance ist für Abenteuer-Missionen, endless nur in single_game. Upgrades und gesammelte Münzen werden aus dem Eingabe-Replay geprüft; kein frei gesetzter Münzstand.",
         "Optional sound_profile analog Micro Rally direkt in der Bergfahrt-Konfiguration; echte Motorlast bei Steigung, Hufschlag-Frequenz nach Geschwindigkeit, keine Hufe im Sprung. Optionale music_asset_id. Nur echte SFX/ Musik-Assets des Releases referenzieren.",
-        "vehicle_animation.run (1–12 sprite-Frames) animiert echte Radbewegung oder Beine anhand der zurückgelegten Strecke; jump optional, ground_anchor setzt den gemeinsamen Bodenkontakt 0.5–1."
+        "vehicle_animation.run (1–12 sprite-Frames) animiert echte Radbewegung oder Beine anhand der zurückgelegten Strecke; jump optional, ground_anchor setzt den gemeinsamen Bodenkontakt 0.5–1.",
+        "Optional terrain_texture (Kachel in Weltmetern, texture oder role=background) für echten Boden entlang der vorhandenen Strecke; coin_sprite_asset_id und goal_sprite_asset_id für thematische Sammel- und Zielmotive. Rein visuell, keine Änderung der Fahrphysik."
       ],
       "examples": {
         "minimal": {

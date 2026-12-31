@@ -11,6 +11,8 @@ import { CitySceneService } from '../../../services/city-scene.service';
 import { leaveText } from '../../../services/city-view.rules';
 import { claimableCityIds, idleCityProduction } from '../../../services/city-collection.rules';
 import { GameSound } from '../../../services/game-sound.service';
+import { pulseHaptic } from '../../../services/haptics';
+import { InputModeService } from '../../../services/input-mode.service';
 import { ProgressService } from '../../../services/progress.service';
 import type { CityCanvas } from '../canvas/city-canvas';
 import type { CityMessage } from '../city.types';
@@ -47,6 +49,7 @@ export class CityFeedback {
   private readonly achievements = inject(AchievementService);
   private readonly progress = inject(ProgressService);
   private readonly sound = inject(GameSound);
+  private readonly inputMode = inject(InputModeService);
   private readonly window = inject(DOCUMENT).defaultView;
 
   /** Die Karte meldet sich an, sobald sie steht. */
@@ -114,6 +117,11 @@ export class CityFeedback {
             result.flatMap((e) => (e.type === 'collected' ? [e.instanceId] : [])),
           ).size;
         }
+      }
+      // A sweep/collect-all is one intentional gesture, not a series of buzzes for every world.
+      if (collected > 0) {
+        this.sound.play('collect');
+        this.pulse(20);
       }
       if (all && !failed) {
         const message =
@@ -242,6 +250,7 @@ export class CityFeedback {
       .filter((line: string | null) => line !== null)
       .join(' ');
     this.show(worldId, effects);
+    if (!duringHarvest && !silent && effects.length > 0) this.pulse(16);
     const isMoment =
       earned.length > 0 || effects.some(({ type }: WorldEffect) => type === 'landmark_restored');
     if (text !== '' && (!silent || isMoment)) {
@@ -253,8 +262,11 @@ export class CityFeedback {
     return effects;
   }
 
+  private pulse(ms: number): void {
+    pulseHaptic(ms, this.inputMode.mode() === 'gamepad' ? this.inputMode.gamepad() : undefined);
+  }
+
   private show(worldId: string, effects: readonly WorldEffect[]): void {
-    if (effects.some((e) => e.type === 'collected')) this.sound.play('collect');
     for (const entry of effects) {
       switch (entry.type) {
         case 'building_constructed':
@@ -270,6 +282,14 @@ export class CityFeedback {
         case 'building_placed':
         case 'roads_laid':
           this.sound.play('build');
+          break;
+        case 'building_moved':
+        case 'building_stored':
+        case 'building_removed':
+        case 'buildings_stored':
+        case 'city_rearranged':
+        case 'roads_removed':
+          this.sound.play('tap');
           break;
       }
     }

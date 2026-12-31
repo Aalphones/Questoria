@@ -153,7 +153,7 @@
 .hear-option:disabled,.confirm:disabled {opacity:.55;}
 .multiple-choice__answer:not(:disabled):active {transform:scale(.97);}
 .multiple-choice__answer--correct .multiple-choice__label,.multiple-choice__answer--correct .multiple-choice__image{animation:answer-reward .45s ease-out;}
-.multiple-choice__answer--wrong .multiple-choice__label{animation:answer-reject .32s ease;}
+.multiple-choice__answer--wrong .multiple-choice__label,.multiple-choice__answer--wrong .multiple-choice__image{animation:answer-reject .32s ease;}
 @keyframes answer-reward {45%{transform:translateY(-.25rem) scale(1.05);}}
 @keyframes answer-reject {30%,70%{translate:-.2rem 0;}50%{translate:.2rem 0;}}
 
@@ -203,3 +203,14 @@ button:not(:disabled):active:not([aria-disabled="true"]){filter:brightness(.92);
 @container(max-width:30rem) and (min-height:22rem){
   .multiple-choice__options[data-count="4"]{--tracks:4;--rows:2;}
 }
+
+/* Short numeric answers with supplied art are real keycaps, never a stretched
+   generic button underneath transparent themed artwork. */
+.multiple-choice__options--keycaps .multiple-choice__answer:not(.multiple-choice__answer--image){
+  width:min(100%,5.5rem);min-height:44px;aspect-ratio:1;justify-self:center;align-self:center;
+  background-color:transparent;background-size:contain;background-position:center;
+  border:0;border-radius:0;box-shadow:none;font-size:clamp(1.3rem,4cqw,2.1rem);padding:.35rem;
+}
+
+
+.multiple-choice__options:not(.multiple-choice__options--keycaps) .multiple-choice__answer:not(.multiple-choice__answer--image){background-image:var(--answer-art,var(--look-ui-button,none));background-color:var(--look-ui-button-underlay,var(--look-surface));box-shadow:0 .2rem .25rem var(--look-ui-button-underlay,#0003);color:var(--look-ui-button-ink,var(--look-on-surface))}

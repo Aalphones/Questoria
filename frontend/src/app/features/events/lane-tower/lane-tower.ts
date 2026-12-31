@@ -188,6 +188,12 @@ export class LaneTower {
     if(amount>0)this.launchIncome(amount,null);
   }
   protected ground(lane:number,depth:number){return terrain(this.config(),lane,depth);}
+  protected tileArt(kind:'land'|'water'|'blocked'|'guard'|'resource'):string|null{
+    const id=this.config().tile_art?.[kind],src=id?this.url(id):null;
+    return src&&!this.failedTileArt().has(src)?src:null;
+  }
+  private readonly failedTileArt=signal<ReadonlySet<string>>(new Set());
+  protected tileArtFailed(src:string):void{this.failedTileArt.update(old=>old.has(src)?old:new Set([...old,src]));}
   protected units(lane:number,depth:number){return this.state()?.placed.filter(p=>p.lane===lane&&p.depth===depth)??[];}
   protected laneEnemies(lane:number){return this.state()?.enemies.filter(e=>e.lane===lane)??[];}
   protected shots(lane:number){return this.state()?.projectiles?.filter(p=>p.lane===lane)??[];}

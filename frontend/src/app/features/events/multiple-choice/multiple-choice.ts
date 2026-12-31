@@ -92,6 +92,7 @@ export class MultipleChoice {
   /** Nur der erste Tipp entscheidet über den Stern (`correctFirstTry`). */
   private readonly firstPick = signal<number | null>(null);
   protected readonly answerArt=computed(()=>frameImage(this.config().ui_skin,id=>this.content.assetUrl(this.context(),id)));
+  protected readonly numericAnswers=computed(()=>this.config().options.every(o=>!o.image&&/^\d{1,3}$/.test(o.label.trim())));
   protected readonly answerInk=computed(()=>skinInk(this.config().ui_skin));
   protected readonly multi = computed(() => this.config().correct_indices !== undefined);
   protected readonly selectionCount = computed(()=>this.pickedIndexes().length);

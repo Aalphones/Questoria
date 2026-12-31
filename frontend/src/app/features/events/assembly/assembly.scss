@@ -129,28 +129,6 @@ button:disabled { cursor: default; }
 
 .compact-sequence .tray,.compact-sequence .piece {touch-action:pan-x;}
 
-/* A registered image composition uses the scene, not an administrative grid. */
-.composition {gap:.4rem;padding:0}
-.composition .scroll-board,.composition .board,.composition .tray-shell {background-color:transparent;box-shadow:none;border:0;border-radius:0}
-.composition .board {background-size:100% 100%}
-.composition .tray {display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.45rem;padding:.2rem;height:100%}
-.composition .piece {width:100%;height:auto;min-height:56px;max-height:6rem;flex:0 0 auto;aspect-ratio:1.45;border:0;background:#ffffff0b;box-shadow:none;padding:.2rem}
-.composition .piece.selected {outline:2px solid #ffd783;background:#ffdd9c26;box-shadow:none}
-.composition .stock-pictures {display:flex;align-items:center;justify-content:center;width:100%;height:100%;pointer-events:none}
-.composition .stock-pictures img {max-width:65%;min-width:0;object-fit:contain;}
-.composition .stock-pictures img+img {margin-left:-13%}
-.composition .cursor {display:none}
-.composition .board:focus-visible .cursor,.composition .board[data-gamepad-focus] .cursor {display:block}
-.composition .bake {min-height:44px;padding:.4rem 1rem;border:1px solid #facc78;background:linear-gradient(#ffdf9a,#da8642);color:#4b2517;box-shadow:0 3px #8f4e28;font-weight:700}
-.composition .bake span {font-size:1.4rem}
-.composition.workspace--done .build-area {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
-.composition.workspace--done .scroll-board {width:min(100%,100cqh)}
-.warm-composition.workspace--done .board::after {background:radial-gradient(ellipse at center,#ffd07344,#b64d1788);background-size:100% 100%;animation:composition-heat 1.25s ease-in-out both}
-@keyframes composition-heat {0%,100%{opacity:0}45%{opacity:.9}}
-@media(orientation:portrait),(max-width:680px){
-  .composition .build-area {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
-  .composition .tray {flex-direction:row;justify-content:safe center;min-height:5rem;height:5rem;max-height:5rem;overflow-x:auto}
-  .composition .scroll-board {width:min(100%,calc(100cqh - 5.5rem))}
-  .composition .piece {width:5.5rem;height:4.5rem;flex:0 0 5.5rem}
-}
-@media(prefers-reduced-motion:reduce){.warm-composition.workspace--done .board::after{animation:none;opacity:0}}
+
+.compact-sequence .piece,.compact-sequence .placed span:not(.crop),.workspace--segment .segment-tile{background-image:var(--look-ui-button,none);background-size:100% 100%;background-repeat:no-repeat;background-color:var(--look-ui-button-underlay,var(--look-paper));border-color:var(--look-ui-button-underlay,var(--look-line));color:var(--look-ui-button-ink,var(--look-on-paper));box-shadow:none}
+.compact-sequence .piece.selected{outline:2px solid var(--look-primary)}

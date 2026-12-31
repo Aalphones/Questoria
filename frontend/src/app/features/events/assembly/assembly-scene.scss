@@ -1,0 +1,40 @@
+/* A registered image composition uses the scene, not an administrative grid. */
+.composition {gap:.4rem;padding:0}
+.composition .scroll-board,.composition .board,.composition .tray-shell {background-color:transparent;box-shadow:none;border:0;border-radius:0}
+.composition .board {background-size:100% 100%}
+.composition .tray {display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.45rem;padding:.2rem;height:100%}
+.composition .piece {width:100%;height:auto;min-height:56px;max-height:6rem;flex:0 0 auto;aspect-ratio:1.45;border:0;background:#ffffff0b;box-shadow:none;padding:.2rem}
+.composition .piece.selected {outline:2px solid #ffd783;background:#ffdd9c26;box-shadow:none}
+.composition .stock-pictures {display:flex;align-items:center;justify-content:center;width:100%;height:100%;pointer-events:none}
+.composition .stock-pictures img {max-width:65%;min-width:0;object-fit:contain;}
+.composition .stock-pictures img+img {margin-left:-13%}
+.composition .cursor {display:none}
+.composition .board:focus-visible .cursor,.composition .board[data-gamepad-focus] .cursor {display:block}
+.composition .bake {min-height:44px;padding:.4rem 1rem;border:1px solid #facc78;background:linear-gradient(#ffdf9a,#da8642);color:#4b2517;box-shadow:0 3px #8f4e28;font-weight:700}
+.composition .bake span {font-size:1.4rem}
+.composition.workspace--done .build-area {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.composition.workspace--done .scroll-board {width:min(100%,100cqh)}
+.warm-composition.workspace--done .board::after {background:radial-gradient(ellipse at center,#ffd07344,#b64d1788);background-size:100% 100%;animation:composition-heat 1.25s ease-in-out both}
+@keyframes composition-heat {0%,100%{opacity:0}45%{opacity:.9}}
+@media(orientation:portrait),(max-width:680px){
+  .composition .build-area {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  .composition .tray {flex-direction:row;justify-content:safe center;min-height:5rem;height:5rem;max-height:5rem;overflow-x:auto}
+  .composition .scroll-board {width:min(100%,calc(100cqh - 5.5rem))}
+  .composition .piece {width:5.5rem;height:4.5rem;flex:0 0 5.5rem}
+}
+@media(prefers-reduced-motion:reduce){.warm-composition.workspace--done .board::after{animation:none;opacity:0}}
+
+/* A photographic puzzle retains the authored picture geometry. The imagery,
+   not a second beige card or toolbar, provides its visual surface. */
+.photo-grid .scroll-board,.photo-grid .board,.photo-grid .tray-shell{background-color:transparent;border:0;box-shadow:none}
+.photo-grid .board{background-color:#14233333}
+.photo-grid .reference{opacity:.42}
+.photo-grid .slot{border:1px dashed #fff8;background:transparent;box-shadow:none}
+.photo-grid .slot.guided{border:1px solid #fff9;background:transparent;box-shadow:none}
+.photo-grid .slot.invisible{border-color:transparent}
+.photo-grid .slot.snapping{border:2px solid #9afac8;background:#9afac822;box-shadow:0 0 .4rem #c7ffdb}
+.photo-grid .piece{background:transparent;border:0;border-radius:.2rem;padding:.1rem;box-shadow:none;aspect-ratio:var(--photo-piece-ratio,1)}
+.photo-grid .piece.selected{outline:2px solid #ffdc8c;outline-offset:1px;background:transparent;box-shadow:none}
+.photo-grid .piece .crop{filter:drop-shadow(0 .13rem .15rem #172a3d88)}
+.photo-grid .tray-shell .tray{padding:.15rem;gap:.35rem}
+@media(orientation:portrait),(max-width:680px){.photo-grid .piece{height:3.5rem;width:auto;min-width:44px;flex:0 0 auto}}

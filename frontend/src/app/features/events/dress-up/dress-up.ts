@@ -5,6 +5,7 @@ import type { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { GameSound } from '../../../services/game-sound.service';
 import { pulseHaptic } from '../../../services/haptics';
+import { InputModeService } from '../../../services/input-mode.service';
 import { NarrationService } from '../../../services/narration.service';
 import { EpisodeRun } from '../../episode/episode-run';
 import { StagePause } from '../../episode/stage-pause';
@@ -24,6 +25,7 @@ export class DressUp {
   readonly context=input.required<EventContext>();
   private readonly content=inject(ContentService);
   private readonly sound=inject(GameSound);
+  private readonly inputMode=inject(InputModeService);
   private readonly narration=inject(NarrationService);
   private readonly run=inject(EpisodeRun);
   private readonly pause=inject(StagePause);
@@ -125,10 +127,11 @@ export class DressUp {
       const recipe=resolveMotion(motion,this.context().motionCatalog);
       clearTimeout(this.returningTimer);
       this.returningTimer=setTimeout(()=>{this.inserted.set(null);this.reactionMotion.set(undefined);},Math.max(400,recipe?.duration_ms??0));
-      this.sound.play('collect');pulseHaptic(18);}
+      this.sound.play('collect');this.pulse(18);}
     this.selected.set(null);
   }
-  protected remove(id:string):void {if(this.pause.isOpen()||this.done)return;this.stored.set(this.worn().filter(i=>i!==id));this.selected.set(null);pulseHaptic(10);}
+  private pulse(ms:number):void{pulseHaptic(ms,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);}
+  protected remove(id:string):void {if(this.pause.isOpen()||this.done||!this.worn().includes(id))return;this.stored.set(this.worn().filter(i=>i!==id));this.selected.set(null);this.sound.play('tap');this.pulse(10);}
   protected reset():void {if(this.pause.isOpen()||this.done)return;this.cancel();this.selected.set(null);this.stored.set([...restoreOutfit(this.config(),null)]);}
   protected scrollClothes=scrollRail;
   protected start(event:PointerEvent,item:Garment):void{
@@ -171,6 +174,6 @@ export class DressUp {
   protected end():void{
     if(this.done||this.pause.isOpen()||!this.canFinish())return;
     this.done=true;this.cancel();this.narration.stop();
-    this.sound.play('gate_right');pulseHaptic(24);this.finish({kind:'story'});
+    this.sound.play('gate_right');this.pulse(24);this.finish({kind:'story'});
   }
 }

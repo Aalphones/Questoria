@@ -1,3 +1,5 @@
+@use 'frame';
+
 // One visual convention for optional local controls. Place the disclosure in
 // the mechanic's upper-right HUD slot; never put the optional panel in flow
 // beneath the scene. The native summary remains keyboard and touch operable.
@@ -56,4 +58,20 @@
 :where([data-game-surface],qst-task-card) .qst-mechanic-options__panel button {
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+// Existing disclosure and opened menu use the same world kit; never add a persistent frame.
+:where([data-game-surface],qst-task-card) .qst-mechanic-options > summary {
+  @include frame.art(var(--look-ui-button,none),12px);
+  background-color:var(--look-ui-button-underlay,var(--look-paper,#fff4dc));
+  color:var(--look-ui-button-ink,var(--look-on-paper,#173442));
+}
+:where([data-game-surface],qst-task-card) .qst-mechanic-options[open] > summary {
+  background-color:var(--look-ui-button-underlay,var(--look-primary,#f8c46a));
+  color:var(--look-ui-button-ink,var(--look-on-primary,#10282b));
+}
+:where([data-game-surface],qst-task-card) .qst-mechanic-options__panel {
+  @include frame.art(var(--look-ui-panel,none),24px);
+  background-color:var(--look-ui-panel-underlay,var(--look-paper,#fff4dc));
+  color:var(--look-ui-panel-ink,var(--look-on-paper,#173442));
 }

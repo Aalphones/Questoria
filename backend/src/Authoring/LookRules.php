@@ -18,7 +18,7 @@ final class LookRules
     private const SURFACES = ['ground', 'surface', 'primary', 'paper'];
 
     /**
-     * @param array<string, string> $look nach dem Schema geprüftes Weltkleid
+     * @param array<string, mixed> $look nach dem Schema geprüftes Weltkleid
      * @return list<DraftError> ein Fehler je Fläche ohne lesbare Schrift
      */
     public static function check(array $look, string $path): array

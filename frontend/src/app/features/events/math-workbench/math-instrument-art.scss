@@ -1,0 +1,27 @@
+/* Actual instrument art replaces noninteractive shell only; computed hands,
+   graduations and fill-level geometry remain the original interactive layers. */
+.instrument-art .clock{background:var(--instrument-art) center / contain no-repeat;border:0;box-shadow:none}
+.instrument-art .clock svg>circle:first-child{fill:transparent;stroke:none}
+.instrument-art[data-instrument-ink="dark"] .clock text{fill:#273b3f}
+.instrument-art[data-instrument-ink="dark"] .clock line{stroke:#273b3f}
+.instrument-art[data-instrument-ink="light"] .clock text{fill:#f4f4dd}
+.instrument-art[data-instrument-ink="light"] .clock line{stroke:#f4f4dd}
+.instrument-art .clock line.active-hand{stroke:var(--look-primary)}
+.instrument-art .stand{background:var(--instrument-art) center top / contain no-repeat;width:clamp(5rem,28cqw,14rem);height:clamp(4rem,34cqh,10rem);border:0}
+/* The authored aperture is the actual interactive liquid rectangle; the
+ * surrounding decorative shell never changes a measurement or its scale. */
+.vessel-frame{display:contents}
+.registered-window .vessel-scale{height:min(100%,calc(34cqw / var(--vessel-aspect,.5)));align-items:stretch}
+.registered-window .fill-station .vessel-scale{height:min(100%,calc(34cqw / var(--vessel-aspect,.5)))}
+.registered-window .vessel-frame{display:block;position:relative;isolation:isolate;height:100%;aspect-ratio:var(--vessel-aspect,.5);width:auto;flex:0 0 auto}
+.registered-window .vessel-frame::after{content:"";position:absolute;inset:0;background:var(--instrument-art) center / 100% 100% no-repeat;z-index:2;pointer-events:none}
+.registered-window .vessel{position:absolute;left:calc(var(--aperture-x)*100%);top:calc(var(--aperture-y)*100%);width:calc(var(--aperture-w)*100%);height:calc(var(--aperture-h)*100%);background:transparent;border:0;border-radius:0}
+.registered-window .vessel>div{margin-inline:0;width:100%}
+.registered-window .scale-labels{top:calc(var(--aperture-y)*100%);height:calc(var(--aperture-h)*100%)}
+.instrument-art .till{background:var(--instrument-art) center / 100% 100% no-repeat;border:0}
+.calendar button,.scale-object-actions button,.piece .denomination,.drain{background-image:var(--look-ui-button,none);background-size:100% 100%;background-repeat:no-repeat;background-color:var(--look-ui-button-underlay,var(--look-paper));border-color:var(--look-ui-button-underlay,var(--look-line));color:var(--look-ui-button-ink,var(--look-on-paper))}
+.calendar button[aria-pressed="true"]{filter:drop-shadow(0 0 .35rem #ffcd80);outline:2px solid var(--look-primary)}
+.instrument-mode .art-piece{border:0}
+.art-piece .denomination{display:grid;place-items:center;position:relative;background:none;border:0;min-width:4rem;min-height:4rem;color:var(--look-on-paper)}
+.art-piece .denomination>span[data-drag-art]{width:3.3rem;height:3.3rem;display:block}
+.art-piece .denomination img{width:100%;height:100%;max-width:none;object-fit:contain;filter:drop-shadow(0 .15rem .15rem #20314266);pointer-events:none}

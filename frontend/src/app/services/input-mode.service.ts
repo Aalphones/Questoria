@@ -1,4 +1,5 @@
 import { DestroyRef, Injectable, NgZone, inject, signal } from '@angular/core';
+import { setHapticTouch } from './haptics';
 
 export type InputMode = 'touch' | 'keyboard' | 'gamepad';
 export type InputDevice = 'touch' | 'mouse' | 'keyboard' | 'gamepad';
@@ -75,6 +76,7 @@ export class InputModeService {
     return readGamepads().find(pad=>identity(pad)===this.active)??null;
   }
   private select(device: InputDevice): void {
+    setHapticTouch(device==='touch');
     if(device!=='gamepad')this.previous=device;
     this.deviceState.set(device);
     this.modeState.set(device==='mouse'?'keyboard':device);

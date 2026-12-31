@@ -109,3 +109,6 @@ footer button {touch-action:manipulation;}
 .scene-key-target:focus-visible,.scene-key-target[data-gamepad-focus]{outline:3px solid #fff4af;background:#22494a49;color:#fff4af;border-radius:.5rem;}
 .scene-key-target:focus-visible span,.scene-key-target[data-gamepad-focus] span{font-size:1.75rem;text-shadow:0 0 3px #102e33;}
 @media (orientation:landscape) and (max-height:540px){.tool-list button{touch-action:pan-y;}}
+
+/* With only one selected tool, apply it directly to the picture; progress and keyboard targets stay available. */
+.dock:not(:has(.tool-rail, .choices, .values, footer > *)) {display:none;}

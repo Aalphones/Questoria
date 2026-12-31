@@ -226,3 +226,20 @@
   :host.cinematic .dialog__cinema-caption {max-height:35cqh;padding:.3rem .65rem;font-size:1rem;}
   .dialog__controls--cinema {gap:.25rem;padding:.2rem;}
 }
+
+:host.cinematic .dialog__cinema-caption {
+  @include frame.art(var(--look-ui-caption,none),20px);
+  background-color:var(--look-ui-caption-underlay,#071d2cbd);
+  color:var(--look-ui-caption-ink,#fff9e6);
+  strong {color:var(--look-ui-caption-ink,#ffd793);}
+}
+.dialog__bubble {
+  @include frame.art(var(--look-ui-caption,none),20px);
+  background-color:var(--look-ui-caption-underlay,var(--look-paper));color:var(--look-ui-caption-ink,var(--look-on-paper));
+}
+.dialog__controls--cinema .dialog__nav {
+  @include frame.art(var(--look-ui-button,none),14px);
+  background-color:var(--look-ui-button-underlay,var(--look-surface));color:var(--look-ui-button-ink,var(--look-on-surface));
+}
+.dialog__controls--cinema .dialog__nav--next { background-color:var(--look-ui-button-underlay,var(--look-primary));color:var(--look-ui-button-ink,var(--look-on-primary)); }
+.dialog__controls--cinema .dialog__auto.on {background-color:var(--look-ui-button-underlay,#34755f);color:var(--look-ui-button-ink,#fff4b7);}

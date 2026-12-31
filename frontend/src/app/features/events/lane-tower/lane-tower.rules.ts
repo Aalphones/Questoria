@@ -22,6 +22,7 @@ export interface LaneTowerConfig {
   terrain?: { lane: number; depth: number; kind: 'water' | 'blocked' }[];
   defenders: Defender[]; enemies: Enemy[]; waves: Wave[];
   background?: string;
+  tile_art?: Partial<Record<'land'|'water'|'blocked'|'guard'|'resource',string>>;
 }
 type Phase = 'planning' | 'running' | 'won' | 'lost';
 export interface Placed extends DataObject {
@@ -51,12 +52,14 @@ const id = (v: unknown): v is string => typeof v==='string' && /^[a-zA-Z0-9_][a-
 const optionalAsset = (v: unknown) => v === undefined || (typeof v==='string' && /^[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:png|webp|jpe?g|gif|avif|svg|mp3|ogg|wav|m4a|glb)$/.test(v));
 export function isLaneTowerConfig(value: unknown): value is LaneTowerConfig {
   if (!row(value) || !keys(value, ['title','instruction','lanes','depth','initial_supply','supply_interval','supply_amount',
-    'resource_label','collect_supply','lives','last_defense','terrain','defenders','enemies','waves','background'])) return false;
+    'resource_label','collect_supply','lives','last_defense','terrain','defenders','enemies','waves','background','tile_art'])) return false;
   const c = value as unknown as LaneTowerConfig;
   if (!label(c.title) || !label(c.instruction) || !label(c.resource_label) || !int(c.lanes, 2, 6) ||
       !int(c.depth, 3, 10) || !int(c.initial_supply, 0, 100000) || !int(c.supply_interval, 1, 600) ||
       !int(c.supply_amount, 1, 1000) || !int(c.lives, 1, 20) || typeof c.last_defense !== 'boolean' ||
       (c.collect_supply !== undefined && typeof c.collect_supply !== 'boolean') || !optionalAsset(c.background)) return false;
+  if(c.tile_art!==undefined&&(!row(c.tile_art)||!keys(c.tile_art,['land','water','blocked','guard','resource'])||Object.keys(c.tile_art).length===0||
+    !Object.values(c.tile_art).every(v=>typeof v==='string'&&v.length<=255&&/^[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:png|webp|jpe?g)$/.test(v))))return false;
   if (!Array.isArray(c.defenders) || c.defenders.length < 1 || c.defenders.length > 10 ||
       !Array.isArray(c.enemies) || c.enemies.length < 1 || c.enemies.length > 10 ||
       !Array.isArray(c.waves) || c.waves.length < 1 || c.waves.length > 20) return false;

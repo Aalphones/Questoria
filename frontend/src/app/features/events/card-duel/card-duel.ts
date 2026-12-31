@@ -1,6 +1,7 @@
 import { CardFoil } from '../../../ui/card-foil/card-foil';
 import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { pulseHaptic } from '../../../services/haptics';
+import { GameSound } from '../../../services/game-sound.service';
 import { InputModeService } from '../../../services/input-mode.service';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, effect, inject, input, output, signal, untracked } from '@angular/core';
@@ -39,6 +40,7 @@ export class CardDuel {
   private readonly replay=computed(()=>this.externalReplay()??this.saved());
   private readonly host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly content=inject(ContentService);
+  private readonly sound=inject(GameSound);
   private readonly inputMode=inject(InputModeService);
   private readonly run=inject(EpisodeRun, {optional:true});
   private readonly pause=inject(StagePause, {optional:true});
@@ -241,6 +243,12 @@ export class CardDuel {
     this.announcement.set((frame.actor===null?'':frame.actor===0?'Du: ':'Gegner: ')+frame.text+(extras.length?' · '+extras.join(' · '):''));
     this.shown.set(next);
     const marked=Object.keys(fx).length>0||gone.length>0||!!this.moment();
+    // Sound follows the actual revealed/replayed move, never an illegal drop or restored history.
+    if(marked){
+      const gain=frame.move.kind==='charge'||frame.move.kind==='quest'||Object.values(fx).some(v=>v.kind==='energy'||v.kind==='evolve'||v.kind==='boost');
+      this.sound.play(gain?'collect':'tap');
+    }
+
     this.timer=setTimeout(()=>this.nextFrame(),reduceMotion?15:marked?430:frame.actor===1?225:170);
   }
   protected effectText(id:string):string{

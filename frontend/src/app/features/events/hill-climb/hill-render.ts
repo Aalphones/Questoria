@@ -6,6 +6,10 @@ export class HillRenderer {
   private width=0;private height=0;
   private vehicle?:HTMLImageElement;
   private background?:HTMLImageElement;
+  private terrain?:HTMLImageElement;
+  private terrainPattern?:CanvasPattern;
+  private coin?:HTMLImageElement;
+  private goalArt?:HTMLImageElement;
   private readonly runFrames:readonly HTMLImageElement[];
   private readonly jumpFrame?:HTMLImageElement;
   private readonly reducedMotion=typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -16,7 +20,10 @@ export class HillRenderer {
     const jump=config.vehicle_animation?.jump;
     if(jump)this.jumpFrame=img(jump.sprite);
     if(config.vehicle_asset_id)this.vehicle=img(config.vehicle_asset_id);
-    if(config.background_asset_id){this.background=new Image();this.background.src=asset(config.background_asset_id);}
+    if(config.background_asset_id)this.background=img(config.background_asset_id);
+    if(config.terrain_texture)this.terrain=img(config.terrain_texture.texture_asset_id);
+    if(config.coin_sprite_asset_id)this.coin=img(config.coin_sprite_asset_id);
+    if(config.goal_sprite_asset_id)this.goalArt=img(config.goal_sprite_asset_id);
   }
   reset():void{this.cameraY=null;}
   private resize():void{
@@ -56,10 +63,23 @@ export class HillRenderer {
     for(let x=start;x<=end;x+=.28)ctx.lineTo(sx(x),sy(hillGround(this.config,x)));
     ctx.lineTo(sx(end),h+10);ctx.closePath();
     const soil=ctx.createLinearGradient(0,base-40,0,h);soil.addColorStop(0,'#b18c4f');soil.addColorStop(1,'#70523b');ctx.fillStyle=soil;ctx.fill();
+    // Author-provided soil repeats in stable world metres, never in screen-space strips.
+    // The existing authoritative terrain path is the clip and collision geometry stays unchanged.
+    const texture=this.terrain,material=this.config.terrain_texture;
+    let textured=false;
+    if(material&&this.ready(texture)&&typeof DOMMatrix!=='undefined'){
+      this.terrainPattern??=ctx.createPattern(texture,'repeat')??undefined;
+      const pattern=this.terrainPattern;
+      if(pattern&&typeof pattern.setTransform==='function'){
+        const scale=material.meters*px/texture.naturalWidth;
+        pattern.setTransform(new DOMMatrix().translate(sx(0),sy(0)).scale(scale));
+        ctx.save();ctx.clip();ctx.fillStyle=pattern;ctx.fillRect(0,0,w,h);ctx.restore();textured=true;
+      }
+    }
     ctx.beginPath();for(let x=start;x<=end;x+=.28){const y=sy(hillGround(this.config,x));if(x===start)ctx.moveTo(sx(x),y);else ctx.lineTo(sx(x),y);}
     ctx.strokeStyle='#4f713b';ctx.lineWidth=Math.max(6,px*.3);ctx.lineJoin='round';ctx.stroke();ctx.strokeStyle='#a1bd64';ctx.lineWidth=Math.max(3,px*.11);ctx.stroke();
     // Deterministic grasses, pebbles and fence posts move with the actual ground.
-    for(let i=Math.floor(start);i<=end;i++){
+    if(!textured)for(let i=Math.floor(start);i<=end;i++){
       const n=(Math.sin(i*37.27)*43758.54)%1,random=Math.abs(n);
       const x=i+.4,y=hillGround(this.config,x);
       if(i%4===0){
@@ -70,13 +90,18 @@ export class HillRenderer {
     }
     for(const coin of hillCoinsNear(this.config,start,end))if(!state.claimed.includes(coin.id)){
       const cy=hillGround(this.config,coin.x)+coin.y;const spin=Math.max(.35,Math.abs(Math.cos(state.ticks*.085+coin.id*.7)));
-      ctx.save();ctx.translate(sx(coin.x),sy(cy));ctx.scale(spin,1);ctx.fillStyle='#704c25';ctx.beginPath();ctx.arc(0,0,px*.33,0,Math.PI*2);ctx.fill();
+      ctx.save();ctx.translate(sx(coin.x),sy(cy));ctx.scale(spin,1);
+      if(this.ready(this.coin)){this.drawArt(this.coin,0,0,px*.72,px*.72,false);ctx.restore();continue;}
+      ctx.fillStyle='#704c25';ctx.beginPath();ctx.arc(0,0,px*.33,0,Math.PI*2);ctx.fill();
       ctx.fillStyle='#ffc94e';ctx.beginPath();ctx.arc(0,-px*.03,px*.27,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff0a0';ctx.lineWidth=px*.05;ctx.stroke();
       ctx.fillStyle='#be8729';ctx.fillRect(-px*.035,-px*.19,px*.07,px*.32);ctx.restore();
     }
     if(this.config.mode!=='endless'&&this.config.goal>=start&&this.config.goal<=end){
-      const x=sx(this.config.goal),y=sy(hillGround(this.config,this.config.goal));ctx.fillStyle='#5e4639';ctx.fillRect(x-px*.05,y-px*3,px*.10,px*3);
-      for(let col=0;col<4;col++)for(let row=0;row<3;row++){ctx.fillStyle=(col+row)%2?'#314743':'#fff8df';ctx.fillRect(x+col*px*.23,y-px*3+row*px*.23,px*.24,px*.24);}
+      const x=sx(this.config.goal),y=sy(hillGround(this.config,this.config.goal));
+      if(this.ready(this.goalArt))this.drawArt(this.goalArt,x,y,px*2.7,px*3.2,true);
+      else{ctx.fillStyle='#5e4639';ctx.fillRect(x-px*.05,y-px*3,px*.10,px*3);
+        for(let col=0;col<4;col++)for(let row=0;row<3;row++){ctx.fillStyle=(col+row)%2?'#314743':'#fff8df';ctx.fillRect(x+col*px*.23,y-px*3+row*px*.23,px*.24,px*.24);}}
+
     }
     if(state.boost){ctx.strokeStyle='#ffe5ad';ctx.lineCap='round';for(let i=0;i<7;i++){const f=(state.ticks+i*7)%25/25,dx=(1+f*3)*px;ctx.globalAlpha=(1-f)*.8;ctx.lineWidth=px*.08*(1-f);ctx.beginPath();ctx.moveTo(sx(state.x)-dx,sy(state.y)+(i-3)*px*.18);ctx.lineTo(sx(state.x)-dx-px*.6,sy(state.y)+(i-3)*px*.18);ctx.stroke();}ctx.globalAlpha=1;}
     ctx.save();ctx.translate(sx(state.x),sy(state.y));ctx.rotate(-state.angle);ctx.scale(px,px);
@@ -99,6 +124,11 @@ export class HillRenderer {
     }else if(this.config.vehicle_kind==='mount')this.mount(state);
     else this.tractor(state);
     ctx.restore();
+  }
+  private ready(im:HTMLImageElement|undefined):im is HTMLImageElement{return !!im&&im.complete&&im.naturalWidth>0&&im.naturalHeight>0;}
+  private drawArt(im:HTMLImageElement,x:number,y:number,maxW:number,maxH:number,baseline:boolean):void{
+    const fit=Math.min(maxW/im.naturalWidth,maxH/im.naturalHeight),w=im.naturalWidth*fit,h=im.naturalHeight*fit;
+    this.ctx.drawImage(im,x-w/2,y-(baseline?h:h/2),w,h);
   }
   private landscape(w:number,h:number,camera:number,parallax:number,color:string,base:number,amplitude:number):void{
     const c=this.ctx;c.beginPath();c.moveTo(0,h);for(let x=0;x<=w+10;x+=10){

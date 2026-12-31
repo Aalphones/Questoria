@@ -39,3 +39,15 @@ button:focus-visible{outline:2px solid #fff3bd;outline-offset:-2px}button:disabl
 @keyframes impact{from{transform:translate(-50%,-50%) scale(.55);opacity:1}to{transform:translate(-50%,-50%) scale(1.9);opacity:0}}
 .warning-marker{position:absolute;right:4px;top:50%;transform:translateY(-50%) rotate(180deg);font-size:2rem;color:#ffdd7f;text-shadow:0 0 8px #fbe0ac;animation:warn .7s ease infinite alternate}
 @keyframes warn{to{opacity:.3}}
+
+/* Real authored raster tiles are under the accessible interaction/placement outline.
+   The original terrain colour remains as the safe fallback while media loads. */
+.terrain-art{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:0;}
+.tile:has(.terrain-art) .unit{z-index:1;}
+.tile:has(.terrain-art)::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:2;border:1px solid #24463e44;}
+.tile:has(.terrain-art).placeable::after{border:2px solid #fbed9a;}
+.tile:has(.terrain-art).drop-ok::after{border:4px solid #baff8c;background:#cfe69644;}
+.tile:has(.terrain-art).drop-no::after{border:4px solid #f7a087;background:#a34e4366;}
+.tile:has(.terrain-art).remove-mode::after{border:2px solid #ffae8b;}
+.guard>span:has(img),.energy-orb:has(img){background:none;border:0;box-shadow:none;}
+.guard img,.energy-orb img{width:100%;height:100%;object-fit:contain;pointer-events:none;}

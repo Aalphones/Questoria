@@ -75,3 +75,11 @@
     font-size: var(--font-size-frame-way);
   }
 }
+
+.main-button,.main-button--side {
+  @include frame.art(var(--look-ui-button,none));
+  background-color:var(--look-ui-button-underlay,var(--look-primary));
+  color:var(--look-ui-button-ink,var(--look-on-primary));
+  &::after { opacity:var(--look-ui-button-seam,1); }
+}
+.main-button--side {background-color:var(--look-ui-button-underlay,var(--look-surface));color:var(--look-ui-button-ink,var(--look-on-surface));}

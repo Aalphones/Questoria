@@ -25,6 +25,7 @@ import { DevelopmentService } from '../../services/development.service';
 import { GameStateService } from '../../services/game-state.service';
 import { MusicService } from '../../services/music.service';
 import { NarrationService } from '../../services/narration.service';
+import { hapticsAvailable, hapticsEnabled, setHapticsEnabled } from '../../services/haptics';
 import { offersLevelChoice } from '../../services/progress.rules';
 import { ProgressService } from '../../services/progress.service';
 import type { ResetOutcome } from '../../services/save-sync.service';
@@ -82,6 +83,10 @@ export class GameMenu {
     });
   }
 
+
+  protected readonly tactileAvailable=hapticsAvailable;
+  protected readonly tactile=signal(hapticsEnabled());
+  protected toggleTactile():void { this.tactile.update(value=>!value);setHapticsEnabled(this.tactile()); }
 
   /** Ohne Welt, also auf der Galaxie, entfallen die Wege. */
   readonly world = input<WorldContext | null>(null);

@@ -17,7 +17,7 @@
       @if (embedded || (config().allow_incomplete && mayStore)) { <button type="button" (click)="saveDraft()">Entwurf speichern</button> }
     </div></details>
   }
-  <div class="workspace" [class.compact-sequence]="compactSequence()" [class.composition]="!!composition()" [class.warm-composition]="warming()" [class.workspace--done]="done()" [class.workspace--segment]="segment()">
+  <div class="workspace" [class.compact-sequence]="compactSequence()" [class.photo-grid]="config().mode==='grid' && !!config().illustration" [class.composition]="!!composition()" [class.warm-composition]="warming()" [class.workspace--done]="done()" [class.workspace--segment]="segment()">
     @if (projectMessage(); as message) { <p class="project-message" role="status">{{ message }}</p> }
     @if (segment()) {
       <div class="segment-row" aria-label="Zeichen trennen">
@@ -88,7 +88,7 @@
         @if (tray().length>4) { <button type="button" class="rail-scroll" (click)="scrollTray(pieceRail,-1)" aria-label="Teileablage zurück">‹</button> }
       <div #pieceRail class="tray" role="group" aria-label="Teileablage">
         @for (item of tray(); track item.id) {
-          <button type="button" class="piece" [class.selected]="selected() === item.id" [disabled]="done()"
+          <button type="button" class="piece" [class.selected]="selected() === item.id" [style.--photo-piece-ratio]="displayRatio()*(item.w ?? .16)/(item.h ?? .19)" [disabled]="done()"
             [attr.aria-pressed]="selected() === item.id" [attr.aria-label]="composition() ? item.label + ', noch ' + count(item) : item.label"
             (click)="clickPart(item,$event)" (pointerdown)="startDrag($event,item)" (pointermove)="dragMove($event)"
             (pointerup)="endDrag($event)" (pointercancel)="cancelDrag($event)" (lostpointercapture)="cancelDrag($event)">

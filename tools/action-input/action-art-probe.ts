@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {hillGarage,readyHill,stepHill,isHillConfig} from '../../frontend/src/app/features/events/hill-climb/hill.rules';
+import {HillRenderer} from '../../frontend/src/app/features/events/hill-climb/hill-render';
+import {advance,initialState,isLaneTowerConfig,place,schedule} from '../../frontend/src/app/features/events/lane-tower/lane-tower.rules';
+const mechanics=JSON.parse(readFileSync('data/_authoring/schemas/v2/mechanics.json','utf8')).mechanics;
+const hill={question:'Test',garage_id:'test',track:[{x:0,y:0},{x:40,y:0}],goal:20,coins:[{x:18,y:1,value:1}]};
+const authoredHill={...hill,terrain_texture:{texture_asset_id:'earth.webp',role:'background' as const,meters:4},coin_sprite_asset_id:'coin.png',goal_sprite_asset_id:'goal.png'};
+assert(isHillConfig(hill));assert(isHillConfig(authoredHill));
+for(const bad of [{terrain_texture:{texture_asset_id:'bad.svg',meters:4}},{terrain_texture:{texture_asset_id:'earth.webp',meters:0}},{terrain_texture:{texture_asset_id:'earth.webp',role:'sprite',meters:4}},{coin_sprite_asset_id:'bad.svg'},{goal_sprite_asset_id:'bad.mp3'}])assert(!isHillConfig({...hill,...bad}));
+const garage=hillGarage(hill),state=readyHill(hill,garage),input={gas:true,brake:false,nitro:false};
+assert.deepEqual(stepHill(hill,garage,state,input),stepHill(authoredHill,garage,state,input));
+const patternCalls:{x:number;y:number;s:number}[]=[],drawCalls:string[]=[],clips:number[]=[];
+class Matrix{x=0;y=0;s=1;translate(x:number,y:number){this.x=x;this.y=y;return this}scale(s:number){this.s=s;return this}}
+class Img{src='';complete=true;naturalWidth=128;naturalHeight=128}
+Object.assign(globalThis,{window:{devicePixelRatio:1},Image:Img,DOMMatrix:Matrix,matchMedia:()=>({matches:false})});
+let patterns=0;const grad={addColorStop:()=>{}};
+const context=new Proxy({createLinearGradient:()=>grad,createPattern:()=>{patterns++;return{setTransform:(m:Matrix)=>patternCalls.push({x:m.x,y:m.y,s:m.s})}},drawImage:(im:Img)=>drawCalls.push(im.src),clip:()=>clips.push(1)}, {get:(target,key)=>key in target?Reflect.get(target,key):()=>{},set:(target,key,value)=>Reflect.set(target,key,value)});
+const canvas={clientWidth:360,clientHeight:420,width:0,height:0,getContext:()=>context} as unknown as HTMLCanvasElement;
+const renderer=new HillRenderer(canvas,authoredHill,id=>id);
+renderer.draw({...state,x:15,y:1,ticks:1});renderer.draw({...state,x:16,y:1,ticks:2});
+assert.equal(patterns,1);assert.equal(clips.length,2);assert.equal(patternCalls.length,2);
+assert.equal(patternCalls[1].x-patternCalls[0].x,-20);assert.equal(patternCalls[0].s,80/128);
+assert(drawCalls.includes('coin.png'));assert(drawCalls.includes('goal.png'));
+const tower=mechanics.lane_tower.examples[Object.keys(mechanics.lane_tower.examples)[0]].operations[0].definition.events[0].config;
+const authoredTower={...tower,tile_art:{land:'grass.webp',water:'water.webp',blocked:'rock.png',guard:'shield.png',resource:'gold.png'}};
+assert(isLaneTowerConfig(tower));assert(isLaneTowerConfig(authoredTower));
+for(const bad of [{},{land:'bad.svg'},{none:'asset.png'},{water:3}])assert(!isLaneTowerConfig({...tower,tile_art:bad}));
+const original=place(tower,initialState(tower),0,0,0),authored=place(authoredTower,initialState(authoredTower),0,0,0);
+assert.deepEqual(original,authored);assert.deepEqual(advance(tower,{...original,phase:'running'},schedule(tower)),advance(authoredTower,{...authored,phase:'running'},schedule(authoredTower)));
+console.log('Action art strict raster guards, stable world-anchored terrain pattern cached, actual coin/goal rendering, unchanged hill and lane-tower simulation PASS');

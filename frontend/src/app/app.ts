@@ -4,6 +4,7 @@ import { ChangeDetectionStrategy, Component, afterNextRender, DestroyRef, inject
 import { Router, RouterOutlet } from '@angular/router';
 
 import { suppressPlayBrowserGesture } from './ui/play-browser-gesture';
+import { attachPlayFeedback } from './ui/play-feedback';
 import { DraftPreviewService } from './services/draft-preview.service';
 import { GameSound } from './services/game-sound.service';
 import { MusicService } from './services/music.service';
@@ -37,6 +38,7 @@ export class App {
     inject(GameSound);
     const input=inject(InputModeService),router=inject(Router),host=inject(ElementRef<HTMLElement>),destroy=inject(DestroyRef);
     afterNextRender(()=>{
+      destroy.onDestroy(attachPlayFeedback(host.nativeElement));
       const stage=(host.nativeElement as HTMLElement).querySelector<HTMLElement>('main.stage');
       if(!stage)return;
       const detach=new BoardNavigation(stage,false,{blocked:()=>input.mode()!=='gamepad'||!!document.querySelector('dialog:modal')||

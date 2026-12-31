@@ -1,6 +1,6 @@
 <qst-task-card tag="Aufgabe · Weg und Verbindungen" [question]="question()" [questionAudioUrl]="questionAudio()"
   [notice]="notice()" [solved]="solved()" (next)="finish()">
-  <section class="logic" [class.robot-mode]="robot()">
+  <section class="logic" [class.robot-mode]="robot()" [style.background-image]="config().background ? 'url(' + url(config().background!) + ')' : null">
     @if (robot(); as r) {
       <div class="logic-stage">
       <div class="grid robot-grid" [style.--columns]="r.board[0].length" [style.--rows]="r.board.length" [style.grid-template-columns]="'repeat(' + r.board[0].length + ', 1fr)'">

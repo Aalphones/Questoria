@@ -24,6 +24,7 @@ Beispiele:
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from collections import deque
 from pathlib import Path
@@ -238,6 +239,25 @@ def count_opaque_key_patches(cut_image: Image.Image, source_image: Image.Image) 
         and sum(pixels[x, y] >= SOLID_THRESHOLD for x, y in patch) / len(patch) >= MIN_BORDER_AGREEMENT
     )
 
+def cached_cpu_session():
+    """Only reuse the installed u2net ONNX model. Never invoke a downloader."""
+    home = Path(os.environ.get("U2NET_HOME") or Path.home() / ".u2net").expanduser()
+    model = home / "u2net.onnx"
+    if not model.is_file() or model.stat().st_size == 0:
+        raise FileNotFoundError("cached u2net.onnx is unavailable")
+    # Override the session's downloader itself, not just its download URL or
+    # checksum preferences: a corrupt cache must fail locally in ONNX Runtime.
+    from rembg.sessions.u2net import U2netSession
+    from onnxruntime import SessionOptions
+
+    class CachedU2netSession(U2netSession):
+        @classmethod
+        def download_models(cls, *args, **kwargs):
+            return str(model)
+
+    return CachedU2netSession(FALLBACK_MODEL, SessionOptions(), providers=["CPUExecutionProvider"])
+
+
 def cut_out(
     source_path: Path,
     target_path: Path,
@@ -355,7 +375,7 @@ def main() -> int:
     parser.add_argument("sources", nargs="+", type=Path, help="Rohbilder mit flachem Hintergrund")
     parser.add_argument("--out", type=Path, help="Zieldatei (nur bei genau einer Quelle)")
     parser.add_argument("--out-dir", type=Path, help="Zielordner, Dateiname bleibt")
-    parser.add_argument("--model", default=DEFAULT_MODEL, help=f"rembg-Modell (Standard: {DEFAULT_MODEL})")
+    parser.add_argument("--model", default=None, help=f"rembg-Modell (Standard: {DEFAULT_MODEL})")
     parser.add_argument("--trim", action="store_true", help="auf den sichtbaren Inhalt zuschneiden")
     parser.add_argument("--margin", type=int, default=4, help="Rand beim Zuschneiden in %% (Standard: 4)")
     parser.add_argument(
@@ -365,7 +385,12 @@ def main() -> int:
     )
     parser.add_argument("--check-opaque", action="store_true",
         help="Nur Deckkraftprüfung eines fertig freigestellten, bewusst opaken Motivs; kein Render/Freistellen")
+    parser.add_argument("--cached-cpu", action="store_true",
+        help="Nur bereits lokal vorhandenes u2net.onnx auf CPU nutzen; kein Download")
     arguments = parser.parse_args()
+    if arguments.cached_cpu and (arguments.check_opaque or arguments.model not in (None, FALLBACK_MODEL)):
+        parser.error("--cached-cpu ist ausschließlich eine lokale u2net-Freistellung")
+    arguments.model = arguments.model or (FALLBACK_MODEL if arguments.cached_cpu else DEFAULT_MODEL)
 
     if arguments.check_opaque:
         if len(arguments.sources) != 1 or arguments.out is not None or arguments.out_dir is not None:
@@ -383,6 +408,13 @@ def main() -> int:
     if arguments.out is not None and len(arguments.sources) > 1:
         parser.error("--out geht nur mit genau einer Quelle, sonst --out-dir nutzen")
 
+    session = None
+    if arguments.cached_cpu:
+        try:
+            session = cached_cpu_session()
+        except Exception:
+            print("  Cached CPU u2net konnte nicht geladen werden; kein Download.", file=sys.stderr)
+            return 1
     print(f"Modell: {arguments.model}")
 
     for source_path in arguments.sources:
@@ -402,6 +434,7 @@ def main() -> int:
             arguments.trim,
             arguments.margin,
             arguments.keep_holes,
+            session=session,
         )
 
     return 0

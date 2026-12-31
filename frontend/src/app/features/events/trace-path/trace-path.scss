@@ -71,3 +71,11 @@ button { min-width:44px;min-height:44px;touch-action:manipulation; }
 .toolbar:empty {display:none;}
 .trace-progress {width:min(35%,12rem);}
 .points {flex:1 0 100%;max-height:48px;flex-wrap:nowrap;overflow-x:auto;touch-action:pan-x;}
+
+/* A tracing gesture belongs to the story scene, not an opaque worksheet. Other drawing modes keep paper. */
+.surface.surface--scene {background:transparent;border:0;box-shadow:none;border-radius:0;}
+.surface--scene .guide {stroke:#e6b45e;stroke-dasharray:1.6 2.4;filter:drop-shadow(0 0 1px #543216);}
+.surface--scene .current,.surface--scene .complete {stroke:#ffe8a6;filter:drop-shadow(0 0 1.5px #d98b27) drop-shadow(0 0 .45px #543216);}
+.surface--scene .current--near {stroke:#fff8ce;}
+.surface--scene .drawing-tip {fill:#fff6cd;stroke:#b77a24;}
+.toolbar--scene {display:none;}

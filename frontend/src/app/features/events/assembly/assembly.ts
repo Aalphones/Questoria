@@ -20,7 +20,7 @@ export const ASSEMBLY_EMBEDDED=new InjectionToken<boolean>('assemblyEmbedded');
 
 @Component({
   selector: 'qst-assembly', imports: [TaskCard], changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './assembly.html', styleUrl: './assembly.scss', host: { class: 'episode-stage-fill' },
+  templateUrl: './assembly.html', styleUrls: ['./assembly.scss', './assembly-scene.scss'], host: { class: 'episode-stage-fill' },
 })
 export class Assembly {
   readonly config = input.required<BoardConfig>();

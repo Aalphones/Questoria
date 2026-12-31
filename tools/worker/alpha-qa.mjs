@@ -27,9 +27,9 @@ export async function preserveQA(qaRoot,prefix,raw,target,reason) {
   }
   const dir=join(qaRoot,prefix);
   const existing=await stat(dir).then(info=>info.isDirectory(),()=>false);
-  if (!existing && (count>=maxEntries || bytes+(await stat(raw)).size+(await stat(target)).size>maxBytes)) return false;
+  if (!existing && (count>=maxEntries || bytes+(await stat(raw)).size+(target ? (await stat(target)).size : 0)>maxBytes)) return false;
   await mkdir(dir,{recursive:true,mode:0o700});
-  for (const [source,name] of [[raw,'raw.png'],[target,'candidate.png']]) {
+  for (const [source,name] of [[raw,'raw.png'],...(target ? [[target,'candidate.png']] : [])]) {
     const destination=join(dir,name);
     if (await stat(destination).then(info=>info.isFile(),()=>false)) continue;
     if (bytes+(await stat(source)).size>maxBytes) return false;
@@ -48,9 +48,10 @@ export const opaqueInteriorRequested = input => Array.isArray(input.tags) && inp
 
 // No new GPU submission. Preserve just the raw image, failed candidate and
 // numeric diagnostic, not prompts, references, or a full temporary directory.
-export async function checkOpaqueOutput(run, python, tools, options, raw, target, prefix, qaRoot) {
+export async function checkOpaqueOutput(run, python, tools, options, raw, target, prefix, qaRoot, alternate = null) {
   try {
     await run(python,[join(tools,'cutout.py'),target,'--check-opaque'],options);
+    return target;
   } catch (error) {
     if (error.code !== 3) throw error;
     if (!prefixPattern.test(prefix)) throw new RenderError('alpha_qa','invalid job prefix');
@@ -63,6 +64,18 @@ export async function checkOpaqueOutput(run, python, tools, options, raw, target
       saved = await preserveQA(qaRoot,prefix,raw,target,reason);
     } catch {
       // The exact original also remains in the ComfyUI render ledger/output.
+    }
+    // One bounded CPU-only alternate from the unchanged raw. Its failure
+    // must not replace the first diagnostic or the original saved candidate.
+    if (alternate) {
+      try {
+        const fallback = await alternate();
+        if (typeof fallback !== 'string' || fallback === raw || fallback === target) throw new Error('invalid alternate');
+        await run(python,[join(tools,'cutout.py'),fallback,'--check-opaque'],options);
+        return fallback;
+      } catch {
+        // Missing/corrupt cache, formatter error or rejected opacity: fail closed.
+      }
     }
     throw new RenderError('alpha_qa',reason+(saved ? '; raw and candidate preserved locally' : '; original remains in ComfyUI output'));
   }

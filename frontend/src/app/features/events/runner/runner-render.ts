@@ -1,4 +1,4 @@
-import { activeModule, gateCount, pieceLabel, troopCombat, enemyHealth, type Piece, type RunnerConfig, type RunnerFrameMedia, type RunnerState } from './runner.rules';
+import { gateCount, pieceLabel, troopCombat, enemyHealth, type Piece, type RunnerConfig, type RunnerFrameMedia, type RunnerState } from './runner.rules';
 import { RunnerProjection, type ProjectionPoint, type RunnerFrame } from './runner-projection';
 import { RunnerGround } from './runner-ground';
 
@@ -28,6 +28,7 @@ export class RunnerRenderer{
   private readonly images=new Map<string,HTMLImageElement>();
   private readonly ground=new RunnerGround();
   private readonly collectedPieces=new Set<string>();
+  private pickupEffects:{row:number;piece:Piece;tick:number|null}[]=[];
   private combatTicks=-1;
   private combatDamage:Readonly<Record<string,number>>={};
   private impacts:{key:number;tick:number}[]=[];
@@ -35,9 +36,13 @@ export class RunnerRenderer{
   dispose():void{this.images.clear();this.clearCollects()}
   private collectKey(row:number,piece:Piece):string{return row+':'+piece.lane+':'+(piece.altitude??1)}
   retireCollected(row:number,piece:Piece):void{
-    if(['pickup','ring','ally','module'].includes(piece.kind))this.collectedPieces.add(this.collectKey(row,piece));
+    const key=this.collectKey(row,piece);
+    if(!['pickup','ring','ally','module'].includes(piece.kind)||this.collectedPieces.has(key))return;
+    this.collectedPieces.add(key);
+    this.pickupEffects.push({row,piece,tick:null});
+    if(this.pickupEffects.length>24)this.pickupEffects.shift();
   }
-  clearCollects():void{this.collectedPieces.clear()}
+  clearCollects():void{this.collectedPieces.clear();this.pickupEffects=[]}
   private image(id:string|undefined):HTMLImageElement|null{
     if(!id)return null;
     let image=this.images.get(id);
@@ -131,12 +136,40 @@ export class RunnerRenderer{
       else{g.save();g.globalAlpha*=visibility;item.draw();g.restore();}
     });
     this.player(g,p,s,f,moving,reduced);
+    this.contactFeedback(g,p,s,f,reduced);
     if(c.profile==='flight'&&s.boost>0&&!reduced){
       for(let i=0;i<13;i++){
         const angle=(i/13)*tau,phase=(hash(i)+f.distance*.19)%1;
         const x=w/2+Math.cos(angle)*w*phase*.75,y=h*.50+Math.sin(angle)*h*phase*.6;
         line(g,{x,y},{x:x+Math.cos(angle)*35,y:y+Math.sin(angle)*35},2,'#d7faff90');
       }
+    }
+  }
+  private contactFeedback(g:CanvasRenderingContext2D,p:RunnerProjection,s:RunnerState,f:RunnerFrame,reduced:boolean):void{
+    const h=p.bodyHeight,c=p.config,player=p.at(f.distance,f.lane,f.altitude);
+    const lift=c.profile==='flight'?0:f.jump*h*1.22;
+    if(reduced)this.pickupEffects=[];
+    else{
+      for(const effect of this.pickupEffects)effect.tick??=s.ticks;
+      this.pickupEffects=this.pickupEffects.filter(effect=>s.ticks-(effect.tick??s.ticks)>=0&&s.ticks-(effect.tick??s.ticks)<7);
+      for(const effect of this.pickupEffects){
+        const row=c.rows[effect.row];if(!row)continue;
+        const age=(s.ticks-(effect.tick??s.ticks))/7,ease=1-(1-age)*(1-age);
+        const from=p.at(Math.max(row.at,f.distance-h/160),effect.piece.lane,effect.piece.altitude??1);
+        const targetY=player.y-h*.55-lift;
+        const x=from.x+(player.x-from.x)*ease,y=from.y-h*.30+(targetY-from.y+h*.30)*ease-h*.18*Math.sin(Math.PI*age);
+        const module=c.troop_modules?.loadouts.find(m=>m.id===effect.piece.module_id),art=this.image(effect.piece.sprite??module?.sprite);
+        g.save();g.globalAlpha=(1-age)*.9;
+        if(art)this.fit(g,art,x,y+h*.17,h*(.50-.30*age),h*.55);
+        const r=h*(.12+age*.24);g.strokeStyle='#ffe2a1';g.lineWidth=Math.max(1.5,h*.025);
+        g.beginPath();g.ellipse(x,y,r,r*.75,0,0,tau);g.stroke();g.restore();
+      }
+    }
+    // Existing invulnerability is a useful visible state for every profile, not a flashing overlay.
+    if(s.protection>0&&c.profile!=='ground'){
+      const rx=h*(c.profile==='troop'?.82:.66),ry=h*(c.profile==='troop'?.46:.54);
+      g.save();g.globalAlpha=.72;g.strokeStyle='#f8c56d';g.lineWidth=Math.max(2,h*.021);
+      g.beginPath();g.ellipse(player.x,player.y-h*.18-lift,rx,ry,0,0,tau);g.stroke();g.restore();
     }
   }
   private backdrop(g:CanvasRenderingContext2D,p:RunnerProjection):void{
@@ -393,7 +426,6 @@ export class RunnerRenderer{
         if(firePose||pose||heroArt)this.fit(g,(firePose||pose||heroArt)!,x,y,size,size*.78);else this.person(g,x,y,size,moving?f.stride+i*.53:0,0,0,'#e3bd67',null);
         if(firing&&row===0){oval(g,x,y-size*.72,size*.13,size*.13,'#75e4ff99');oval(g,x,y-size*.72,size*.055,size*.055,'#edffff')}
       }
-      this.label(g,String(s.troop)+' im Trupp'+(activeModule(c,s)?' · '+activeModule(c,s)!.label:''),ground.x,ground.y+h*.19,Math.max(110,p.nearLane*.9),17,'#ffefa1');
       return;
     }
     const lift=f.jump*h*1.22;

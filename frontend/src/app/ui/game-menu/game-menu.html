@@ -61,6 +61,11 @@
         Vorlesen
         <span class="game-menu__state" aria-hidden="true"></span>
       </button>
+      @if (tactileAvailable()) {
+        <button type="button" class="game-menu__row" role="switch" [attr.aria-checked]="tactile()" (click)="toggleTactile()">
+          Vibration <span class="game-menu__state" aria-hidden="true"></span>
+        </button>
+      }
       <a class="game-menu__row" routerLink="/profile" (click)="close()">
         Mein Profil
         <qst-icon class="game-menu__arrow" name="next" />

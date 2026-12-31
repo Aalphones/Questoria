@@ -1,3 +1,5 @@
+@use '../../../styles/frame';
+
 :host {
   --size-frame-touch: 44px;
   display: flex;
@@ -53,4 +55,10 @@
     overflow-wrap: anywhere;
     line-height: 1.25;
   }
+}
+
+:host {
+  @include frame.art(var(--look-ui-caption,none),20px);
+  background-color:var(--look-ui-caption-underlay,var(--look-paper));
+  color:var(--look-ui-caption-ink,var(--look-on-paper));
 }
