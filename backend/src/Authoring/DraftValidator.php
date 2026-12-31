@@ -235,9 +235,13 @@ final readonly class DraftValidator
             // Strategy poses contain directional frame lists rather than named asset fields.
             if ($key === 'sprite_animation' && is_array($value)) {
                 foreach ($value as $motion => $facings) {
-                    if (!is_array($facings)) { continue; }
+                    if (!is_array($facings)) {
+                        continue;
+                    }
                     foreach ($facings as $facing => $frames) {
-                        if (!is_array($frames)) { continue; }
+                        if (!is_array($frames)) {
+                            continue;
+                        }
                         foreach ($frames as $index => $assetId) {
                             if (is_string($assetId)) {
                                 yield ["$pointer/$motion/$facing/$index", $assetId, 'sprite'];

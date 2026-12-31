@@ -76,7 +76,8 @@ final class StrategyMobaRules
         }
         $dist = static function (array $p, array $b) use ($buildings): int {
             $d = $buildings[$b['type']];
-            $w = $d['width']; $h = $d['height'];
+            $w = $d['width'];
+            $h = $d['height'];
             if (in_array($b['rotation'] ?? 0, [90, 270], true)) {
                 [$w, $h] = [$h, $w];
             }
@@ -93,8 +94,10 @@ final class StrategyMobaRules
                     $towerIds[$tower] = true;
                 }
             }
-            $a = $lane['minion']; $b = $lane['enemy_minion'] ?? $a;
-            $own = [$a, ...($lane['minions'] ?? [])]; $other = [$b, ...($lane['enemy_minions'] ?? (isset($lane['enemy_minion']) ? [] : ($lane['minions'] ?? [])))];
+            $a = $lane['minion'];
+            $b = $lane['enemy_minion'] ?? $a;
+            $own = [$a, ...($lane['minions'] ?? [])];
+            $other = [$b, ...($lane['enemy_minions'] ?? (isset($lane['enemy_minion']) ? [] : ($lane['minions'] ?? [])))];
             $types = array_unique([...$own, ...$other]);
             if (array_any($types, static fn (string $type): bool => !isset($units[$type]) || isset($heroTypes[$type]))) {
                 $deny("lanes/$i/minion", 'Wellen verwenden keine Heldenentwicklung und nur vorhandene Einheitentypen.');
@@ -123,9 +126,12 @@ final class StrategyMobaRules
             }
             $passives[$p['unit']] = true;
         }
-        $campIds = []; $campPoints = [];
+        $campIds = [];
+        $campPoints = [];
         foreach ($m['camps'] ?? [] as $i => $camp) {
-            $p = $camp['point']; $key = $p['x'] . ',' . $p['y']; $id = $camp['id'];
+            $p = $camp['point'];
+            $key = $p['x'] . ',' . $p['y'];
+            $id = $camp['id'];
             if (isset($structures[$id]) || isset($starts[$id]) || isset($campIds[$id]) || isset($campPoints[$key]) || str_starts_with($id, 'spawn-') || in_array($id, ['constructor', 'prototype'], true)
                 || !isset($units[$camp['unit']]) || isset($heroTypes[$camp['unit']]) || $p['x'] >= $config['columns'] || $p['y'] >= $config['rows']
                 || array_any($config['blocked'], static fn (array $q): bool => $q['x'] === $p['x'] && $q['y'] === $p['y']) || !StrategyTerrainRules::unitGround($config, $camp['unit'], $p)
@@ -133,7 +139,8 @@ final class StrategyMobaRules
                 || isset($camp['reward_gold']) && !isset($m['gold'])) {
                 $deny("camps/$i", 'Neutrales Lager mit eindeutiger ID, freiem Feld, eigenem Einheitentyp und gültiger Belohnung vorsehen.');
             }
-            $campIds[$id] = true; $campPoints[$key] = true;
+            $campIds[$id] = true;
+            $campPoints[$key] = true;
         }
         if (isset($m['gold'])) {
             $g = $m['gold'];
