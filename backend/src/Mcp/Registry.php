@@ -124,7 +124,7 @@ final readonly class Registry
 
             try {
                 if ($tool->scope === 'draft:write') {
-                    self::checkSource($args, '', self::gesturePaths($tool->name, $args));
+                    self::checkSource($args, '', self::typedPaths($tool->name, $args));
                 }
                 $result = ($tool->handler)($args);
                 \App\Development\WorkerTelemetry::observe($this->grant, $tool->name, $args, $result);
@@ -154,21 +154,26 @@ final readonly class Registry
         return ToolResult::error('UNKNOWN_CAPABILITY', 'Unbekanntes Werkzeug.', 'tools/list abrufen.');
     }
 
-    /** Nur die im Missionsschema definierten Zeichenpfade sind keine Dateiquellen. */
-    private static function gesturePaths(string $tool, array $args): array
+    /** Ausschließlich im Content-Schema definierte Zeichen- und Kartenpfade sind keine Dateiquellen. */
+    private static function typedPaths(string $tool, array $args): array
     {
-        $definitions = [];
+        $missions = [];
+        $worlds = [];
         if ($tool === 'upsert_mission') {
-            $definitions['/definition'] = $args['definition'];
+            $missions['/definition'] = $args['definition'];
+        } elseif ($tool === 'create_world') {
+            $worlds['/definition'] = $args['definition'];
         } elseif ($tool === 'apply_changes') {
             foreach ($args['operations'] as $i => $operation) {
                 if ($operation['op'] === 'upsert_mission') {
-                    $definitions["/operations/$i/definition"] = $operation['definition'];
+                    $missions["/operations/$i/definition"] = $operation['definition'];
+                } elseif (in_array($operation['op'], ['create_world', 'upgrade_world'], true)) {
+                    $worlds["/operations/$i/definition"] = $operation['definition'];
                 }
             }
         }
         $paths = [];
-        foreach ($definitions as $prefix => $definition) {
+        foreach ($missions as $prefix => $definition) {
             $events = $definition['events'] ?? null;
             if (!is_array($events) || !array_is_list($events)) {
                 continue;
@@ -179,21 +184,44 @@ final readonly class Registry
                 }
                 $configPath = "$prefix/events/$j/config";
                 if (($event['type'] ?? null) === 'gesture') {
-                    $paths["$configPath/path"] = true;
+                    $paths["$configPath/path"] = 'gesture';
                 } elseif (($event['type'] ?? null) === 'platformer') {
                     $spells = $event['config']['spells'] ?? null;
                     if (is_array($spells) && array_is_list($spells)) {
                         foreach ($spells as $k => $spell) {
                             if (is_array($spell)) {
-                                $paths["$configPath/spells/$k/path"] = true;
+                                $paths["$configPath/spells/$k/path"] = 'gesture';
                             }
                         }
                     }
+                } elseif (($event['type'] ?? null) === 'strategy_simulation') {
+                    self::markMobaPaths($paths, $event['config'] ?? null, $configPath);
                 }
+            }
+        }
+        foreach ($worlds as $prefix => $definition) {
+            if (($definition['single_game']['kind'] ?? null) === 'strategy_simulation') {
+                self::markMobaPaths($paths, $definition['single_game']['config'] ?? null, "$prefix/single_game/config");
             }
         }
 
         return $paths;
+    }
+
+    private static function markMobaPaths(array &$paths, mixed $config, string $configPath): void
+    {
+        if (!is_array($config) || !is_array($config['moba'] ?? null)) {
+            return;
+        }
+        $lanes = $config['moba']['lanes'] ?? null;
+        if (!is_array($lanes) || !array_is_list($lanes) || count($lanes) < 1 || count($lanes) > 3) {
+            return;
+        }
+        foreach ($lanes as $k => $lane) {
+            if (is_array($lane)) {
+                $paths["$configPath/moba/lanes/$k/path"] = 'strategy';
+            }
+        }
     }
 
     private static function isGesturePath(mixed $value): bool
@@ -204,17 +232,30 @@ final readonly class Registry
                     && is_finite((float) $coordinate) && $coordinate >= 0 && $coordinate <= 1));
     }
 
-    private static function checkSource(array $args, string $path, array $gesturePaths): void
+    private static function isStrategyPath(mixed $value): bool
+    {
+        // Kartenkoordinaten, niemals Strings, Dateipfade oder weitere Schlüssel.
+        return is_array($value) && array_is_list($value) && count($value) >= 2 && count($value) <= 32
+            && array_all($value, static fn ($point) => is_array($point) && count($point) === 2
+                && is_int($point['x'] ?? null) && is_int($point['y'] ?? null)
+                && $point['x'] >= 0 && $point['x'] <= 127 && $point['y'] >= 0 && $point['y'] <= 127);
+    }
+
+    private static function checkSource(array $args, string $path, array $typedPaths): void
     {
         foreach ($args as $key => $value) {
             $pointer = $path . '/' . strtr((string) $key, ['~' => '~0', '/' => '~1']);
             if (in_array($key, ['owner_id', 'file_path'], true)
-                || ($key === 'path' && (!isset($gesturePaths[$pointer]) || !self::isGesturePath($value)))
+                || ($key === 'path' && !match ($typedPaths[$pointer] ?? null) {
+                    'gesture' => self::isGesturePath($value),
+                    'strategy' => self::isStrategyPath($value),
+                    default => false,
+                })
                 || (is_string($value) && preg_match('~^(?:[a-zA-Z]:[\\\\/]|[\\\\/]|\.\.?[\\\\/]|file:)~i', $value))) {
                 throw new \App\Authoring\DraftError('invalid_source', $pointer);
             }
             if (is_array($value)) {
-                self::checkSource($value, $pointer, $gesturePaths);
+                self::checkSource($value, $pointer, $typedPaths);
             }
         }
     }
