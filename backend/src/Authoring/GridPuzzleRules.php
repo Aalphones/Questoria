@@ -33,7 +33,9 @@ final class GridPuzzleRules
                     $fail('palette/label_layout');
                 }
                 foreach (['x' => [.1, .9], 'y' => [.1, .9], 'scale' => [.55, 1.4]] as $key => [$lo, $hi]) {
-                    if (!array_key_exists($key, $layout)) continue;
+                    if (!array_key_exists($key, $layout)) {
+                        continue;
+                    }
                     $v = $layout[$key];
                     if ((!is_int($v) && !is_float($v)) || !is_finite((float) $v) || $v < $lo || $v > $hi) {
                         $fail('palette/label_layout/'.$key);

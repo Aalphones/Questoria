@@ -234,6 +234,9 @@ final readonly class AssetVersions
             $meta = $item;
             $meta['metadata'] = json_decode($item['metadata'], true, flags:JSON_THROW_ON_ERROR);
             $meta['roles'] = json_decode($item['roles'], true, flags:JSON_THROW_ON_ERROR);
+            if (in_array(PhonemeJobs::ROLE, $meta['roles'], true)) {
+                throw new DraftError('phoneme_unreviewed', '/asset_id');
+            }
             Assets::bytes($meta);
             self::insert($db, $id, $family, $number, $parent, null, $preview, $ref, $credit, $note);
             $result = self::owned($db, $id, $this->access->accountId);

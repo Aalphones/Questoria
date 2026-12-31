@@ -92,6 +92,9 @@ final readonly class AssetUploads
             if ($target['job'] !== null) {
                 $lease = $this->access->leasedMediaJob($target['job'], $this->grant['family'], true);
                 AudioJobs::checkOutput($lease['type'], $args['role'], $args['mime']);
+                PhonemeJobs::checkRole(json_decode($lease['input'], true, flags:JSON_THROW_ON_ERROR), $args['role'], $args['mime']);
+            } else {
+                PhonemeJobs::checkRole(null, $args['role'], $args['mime']);
             }
             if ($args['bytes'] < 1 || $args['bytes'] > min($max, self::remaining($target['owner']))) {
                 throw new DraftError('ASSET_LIMIT_EXCEEDED', '/bytes');
@@ -344,6 +347,10 @@ final readonly class AssetUploads
                 $jobInput = json_decode($legacy, true, flags:JSON_THROW_ON_ERROR);
             }
         }
+        PhonemeJobs::checkRole($target['job'] !== null ? $jobInput : null, $role, $mime, $meta['roles']);
+        if (PhonemeJobs::isCandidate($jobInput ?? []) && ($target['job'] === null || $target['draft'] === null || $meta['origin'] !== 'generated:qwen3-phoneme' || $meta['license'] !== 'own')) {
+            throw new DraftError('invalid_phoneme_asset', '/metadata');
+        }
         $region = isset($jobInput['region_edit']);
         if (in_array('conditioning', $meta['roles'], true) && ($role !== 'conditioning' || $meta['roles'] !== ['conditioning'])) {
             throw new DraftError('invalid_region_mask', '/metadata/roles');
@@ -367,6 +374,9 @@ final readonly class AssetUploads
             $meta['region_edit_verified'] = true;
         }
         $meta = array_replace($meta, AssetKeywords::decoration($meta['roles'], $meta['tags'] ?? [], $meta['label'] ?? null, $jobInput));
+        if (PhonemeJobs::isCandidate($jobInput ?? [])) {
+            $checked['metadata']['phoneme_id'] = $jobInput['phoneme_id'];
+        }
         $result = $this->register($target, $meta, $checked);
         if ($upload !== null) {
             $this->query("UPDATE asset_uploads SET status = 'finalized' WHERE upload_id = ?", [$upload]);

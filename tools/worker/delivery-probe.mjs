@@ -72,3 +72,14 @@ try {
   assert.equal(retryDelivery(new ToolError('finalize_asset_upload',{code:'invalid_image_size'})),false);
   console.log('Delivery checkpoint, retry, batch, identity, SHA, expiry, quota and sanitized diagnostics: OK');
 } finally { await rm(root,{recursive:true,force:true}); }
+// Candidate delivery is intentionally NOT ready; normal completion cannot be used to approve it.
+const candidateJob={job_id:'e'.repeat(32),type:'speech',input:{speech_mode:'phoneme',role:'phoneme_candidate',tags:[]}};
+const preview={bytes:Buffer.from('test only'),role:'phoneme_candidate',extension:'wav',mime:'audio/wav',model:'qwen3-phoneme'};
+const candidateCall=status=>async(name,args)=>{
+ if(name==='prepare_asset_upload'){assert.equal(args.role,'phoneme_candidate');return {upload_id:'candidate',inline_limit:1000};}
+ if(name==='finalize_asset_upload'){assert.deepEqual(args.metadata.roles,['phoneme_candidate']);assert.equal(args.metadata.origin,'generated:qwen3-phoneme');return {asset_id:args.metadata.asset_id};}
+ if(name==='complete_job')return {status};throw Error('unexpected');
+};
+assert.equal((await deliver(candidateCall('review'),()=>assert.fail(),candidateJob,preview)).status,'review');
+await assert.rejects(deliver(candidateCall('ready'),()=>assert.fail(),candidateJob,preview),e=>e.code==='invalid_response');
+console.log('PASS candidate delivery requires review, not ready.');

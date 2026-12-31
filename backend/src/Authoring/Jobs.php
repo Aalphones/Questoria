@@ -33,14 +33,16 @@ final readonly class Jobs
     private string $family;
     private bool $canReview;
     private bool $operator;
+    private bool $humanReview;
 
-    public function __construct(array $grant, ?Access $access = null)
+    public function __construct(array $grant, ?Access $access = null, bool $humanReview = false)
     {
         $this->db = Connection::pdo();
         $this->access = $access ?? Access::mcp($grant);
         $this->user = $this->access->accountId;
         $this->family = $grant['family'];
         $this->operator = Scopes::isOperator($this->access->actorId);
+        $this->humanReview = $humanReview;
         $this->canReview = in_array('development:approve', $grant['scopes'], true) && $this->operator;
     }
 
@@ -49,7 +51,7 @@ final readonly class Jobs
         if (!Scopes::isOperator($account)) {
             throw new DraftError('forbidden', '/job_id');
         }
-        return new self(['user_id' => $account, 'scopes' => ['content:read', 'development:approve'], 'family' => '']);
+        return new self(['user_id' => $account, 'scopes' => ['content:read', 'development:approve'], 'family' => ''], humanReview: true);
     }
 
     private function query(string $sql, array $params): PDOStatement
@@ -249,6 +251,13 @@ final readonly class Jobs
         $revision = $draft === null ? null : (int) $this->query('SELECT revision FROM drafts WHERE draft_id = ?', [$draft])->fetchColumn();
         $isAudio = in_array($args['type'], AudioJobs::TYPES, true);
         $input = $isAudio ? AudioJobs::input($args) : ['role' => $args['role'], 'prompt' => $args['prompt'], 'references' => $args['references'] ?? []];
+        if (isset($args['speech_mode']) || isset($args['phoneme_id']) || ($args['role'] ?? '') === PhonemeJobs::ROLE) {
+            $input += PhonemeJobs::input($args, $this->operator && $this->user === $this->access->actorId, $draft);
+            $this->access->ownWorld($world);
+            if ($this->access->draftAssets($world, $draft) !== null) {
+                throw new DraftError('invalid_phoneme_input', '/draft_id');
+            }
+        }
         $input += ImageSizing::input($args);
         $input += SpriteSheet::input($args);
         $keywords = AssetKeywords::decoration([$args['role']], $args['tags'] ?? [], $args['label'] ?? null, $input);
@@ -317,7 +326,7 @@ final readonly class Jobs
                 $input['footprint'] = $args['footprint'];
             }
         } elseif (!$isAudio) {
-            if ($args['role'] !== 'voice') {
+            if ($args['role'] !== (PhonemeJobs::isCandidate($input) ? PhonemeJobs::ROLE : 'voice')) {
                 throw new DraftError('invalid_role', '/role');
             }
             $voice = SpeechVoices::canonical($args['voice'] ?? '');
@@ -361,6 +370,9 @@ final readonly class Jobs
         unset($row['result']);
         $row['input'] = json_decode($row['input'], true, flags: JSON_THROW_ON_ERROR);
         $row['actions'] = $this->canReview ? self::decisions($row['status']) : [];
+        if ($this->humanReview && $row['status'] === 'review' && PhonemeJobs::isCandidate($row['input'])) {
+            $row['actions'] = ['approve_phoneme','reject_phoneme'];
+        }
         return $row;
     }
 
@@ -405,6 +417,9 @@ final readonly class Jobs
         $job = $this->get($args['job_id']);
         $action = $args['action'];
         $note = trim($args['note'] ?? '');
+        if (in_array($action, ['approve_phoneme','reject_phoneme'], true)) {
+            return $this->reviewPhoneme($job, $action, $note, $args['sha256'] ?? '');
+        }
         if (mb_strlen($note) > Proposals::NOTE_LENGTH) {
             throw new DraftError('invalid_reason', '/note');
         }
@@ -452,11 +467,75 @@ final readonly class Jobs
         return $this->describe($this->get($job['job_id']));
     }
 
+    /** Only the authenticated operator web UI can preview/approve the exact reviewed candidate. */
+    public function phonemePreview(string $id): array
+    {
+        if (!$this->humanReview || !$this->canReview) {
+            throw new DraftError('forbidden', '/job_id');
+        }
+        $this->db->beginTransaction();
+        try {
+            $job = $this->get($id);
+            [$asset,$meta,$bytes] = $this->reviewablePhoneme($job);
+            return ['job_id' => $id,'phoneme_id' => $meta['phoneme_id'],'sha256' => $asset['sha256'],'audio_base64' => base64_encode($bytes),'metrics' => PhonemeJobs::metrics($bytes)];
+        } finally {
+            $this->db->rollBack();
+        }
+    }
+
+    private function reviewablePhoneme(array $job): array
+    {
+        $input = json_decode($job['input'], true, flags:JSON_THROW_ON_ERROR);
+        $ids = json_decode($job['result'] ?? '[]', true, flags:JSON_THROW_ON_ERROR);
+        if (!$this->humanReview || $job['status'] !== 'review' || $job['lease_until'] !== null || $job['type'] !== 'speech'
+            || (int)$job['user_id'] !== $this->access->actorId || $job['draft_id'] === null || !PhonemeJobs::isCandidate($input) || count($ids) !== 1) {
+            throw new DraftError('invalid_transition', '/job_id');
+        }
+        $asset = $this->asset($job['world_id'], $ids[0]);
+        $meta = json_decode($asset['metadata'] ?? '{}', true, flags:JSON_THROW_ON_ERROR);
+        if (!$asset || json_decode($asset['roles'], true, flags:JSON_THROW_ON_ERROR) !== [PhonemeJobs::ROLE] || $asset['origin'] !== 'generated:qwen3-phoneme'
+            || $asset['license'] !== 'own' || ($meta['prompt_ref'] ?? null) !== $job['job_id'] || ($meta['draft_id'] ?? null) !== $job['draft_id']
+            || ($meta['phoneme_id'] ?? null) !== $input['phoneme_id'] || ($meta['phoneme_review'] ?? null) !== 'unverified') {
+            throw new DraftError('invalid_phoneme_asset', '/asset_ids');
+        }
+        $asset['metadata'] = $meta;
+        $asset['asset_id'] = $ids[0];
+        $bytes = Assets::bytes($asset);
+        PhonemeJobs::metrics($bytes);
+        return [$asset,$meta,$bytes];
+    }
+
+    private function reviewPhoneme(array $job, string $action, string $note, string $sha): array
+    {
+        [$asset,$meta] = $this->reviewablePhoneme($job);
+        if (!hash_equals($asset['sha256'], $sha) || $note === '' || mb_strlen($note) > 500) {
+            throw new DraftError('invalid_phoneme_review', '/sha256');
+        }
+        $approved = $action === 'approve_phoneme';
+        if ($approved) {
+            if ($this->access->operatorJobDraft($job['draft_id']) !== $job['world_id']) {
+                throw new DraftError('invalid_transition', '/job_id');
+            }
+            $meta['phoneme_review'] = 'approved';
+            $meta['phoneme_review_sha256'] = $sha;
+            $meta['phoneme_review_by'] = $this->access->actorId;
+            $meta['phoneme_review_at'] = $this->query('SELECT UTC_TIMESTAMP(6)', [])->fetchColumn();
+            $meta['tags'] = array_values(array_unique(array_merge(['phoneme-approved','phoneme-'.$meta['phoneme_id']], array_slice($meta['tags'] ?? [], 0, 30))));
+            $this->query('UPDATE world_assets SET roles=?, metadata=? WHERE asset_id=? AND world_id=? AND owner_id=?', [json_encode(['voice'], JSON_THROW_ON_ERROR),json_encode($meta, JSON_THROW_ON_ERROR),$asset['asset_id'],$job['world_id'],$this->user]);
+        }
+        $this->query('UPDATE jobs SET status=?,error=?,updated_at=UTC_TIMESTAMP(6) WHERE job_id=?', [$approved ? 'ready' : 'cancelled',$approved ? null : 'phoneme_review_rejected',$job['job_id']]);
+        $this->query('INSERT INTO job_events (job_id,user_id,kind,note,created_at) VALUES (?,?,?,?,UTC_TIMESTAMP(6))', [$job['job_id'],$this->access->actorId,$action,$note]);
+        return $this->describe($this->get($job['job_id']));
+    }
+
     private function claim(array $args): array
     {
         $types = array_unique($args['types']);
         $slots = implode(',', array_fill(0, count($types), '?'));
         $filter = ($args['without_references'] ?? false) ? " AND JSON_LENGTH(input, '$.references') = 0" : '';
+        if (!($args['phoneme_supported'] ?? false)) {
+            $filter .= " AND (j.type <> 'speech' OR JSON_EXTRACT(input, '$.speech_mode') IS NULL)";
+        }
         if (!($args['sprite_sheet_supported'] ?? false)) {
             $filter .= " AND (j.type <> 'image' OR JSON_EXTRACT(input, '$.sprite_sheet') IS NULL)";
         }
@@ -555,7 +634,14 @@ final readonly class Jobs
                 }
                 $manifest = Generators::manifest($input, $args['result'] ?? [], $meta['triangles'] ?? 0);
             }
-            $status = 'ready';
+            if (PhonemeJobs::isCandidate($input)) {
+                if (count($args['asset_ids']) !== 1 || json_decode($row['roles'], true, flags:JSON_THROW_ON_ERROR) !== [PhonemeJobs::ROLE]
+                    || $row['mime'] !== 'audio/wav' || $row['origin'] !== 'generated:qwen3-phoneme' || $row['license'] !== 'own'
+                    || ($meta['phoneme_id'] ?? null) !== $input['phoneme_id'] || ($meta['phoneme_review'] ?? null) !== 'unverified') {
+                    throw new DraftError('invalid_phoneme_asset', '/asset_ids');
+                }
+            }
+            $status = PhonemeJobs::isCandidate($input) ? 'review' : 'ready';
             $result = json_encode($args['asset_ids'], JSON_THROW_ON_ERROR);
         } else {
             $error = trim($args['reason']);

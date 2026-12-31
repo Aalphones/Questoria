@@ -104,6 +104,23 @@ class QwenVoice:
         return slow_down(np.asarray(wavs[0], dtype=np.float32).reshape(-1), int(rate)), int(rate)
 
 
+    def synthesize_phoneme(self, text: str, phoneme: str) -> tuple[np.ndarray, int]:
+        # Upstream Qwen3-TTS explicitly ignores instruct on the installed 0.6B CustomVoice.
+        # Only pass it on a locally configured 1.7B model whose actual API accepts it.
+        from inspect import signature
+        from generate_phoneme import PROMPTS
+        if PROMPTS.get(phoneme) != text:
+            raise ValueError("non-curated phoneme text")
+        generate = self.model.generate_custom_voice
+        kwargs = {}
+        size = getattr(getattr(self.model, 'model', None), 'tts_model_size', None)
+        if size == '1b7' and 'instruct' in signature(generate).parameters:
+            kwargs['instruct'] = 'Nur den einen deutschen Laut gleichmäßig und durchgehend halten, ohne Buchstabennamen, Silbenpausen, Zusatzwörter oder Wiederholung.'
+        wavs, rate = generate(text=text, language='German', speaker='Serena', max_new_tokens=180,
+                               do_sample=False, **kwargs)
+        return np.asarray(wavs[0], dtype=np.float32).reshape(-1), int(rate)
+
+
 class PiperVoice:
     def __init__(self, voice: str):
         if voice not in PIPER_VOICES or not piper_ready(voice):

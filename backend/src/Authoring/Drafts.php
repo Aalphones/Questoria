@@ -133,10 +133,40 @@ final readonly class Drafts
                 [$world, $draft, $world],
             )->fetchColumn();
             $root = $root === false ? [] : json_decode($root, true, flags: JSON_THROW_ON_ERROR);
+            $allowed = $this->contributionKinds($draft);
+            foreach ($operations as $operation) {
+                if (($operation['op'] ?? null) === 'upgrade_world' && is_array($operation['definition'] ?? null)
+                    && array_key_exists('replace_embedded_area', $operation['definition'])) {
+                    $path = '/operations/0/definition/replace_embedded_area';
+                    if (count($operations) !== 1 || array_keys($operation['definition']) !== ['replace_embedded_area']
+                        || array_key_exists('local_id', $operation) || array_key_exists('kind', $operation)) {
+                        throw new DraftError('invalid_operation', $path, hint: 'Kartenersatz ist eine einzelne, eigenständige Änderung.');
+                    }
+                    if ($allowed !== null || !$this->query(
+                        "SELECT w.world_id FROM worlds w JOIN drafts d ON d.world_id = w.world_id
+                         WHERE d.draft_id = ? AND w.world_id = ? AND d.created_by = w.owner_id AND w.owner_id = ?
+                         AND d.base_release_id IS NULL AND w.status = 'reserved' AND w.active_release_id IS NULL
+                         AND NOT EXISTS (SELECT 1 FROM world_releases r WHERE r.world_id = w.world_id) FOR UPDATE",
+                        [$draft, $world, $this->access->accountId],
+                    )->fetchColumn()) {
+                        throw new DraftError('embedded_area_published', $path, hint: 'Nur eine nie veröffentlichte eigene Welt ohne Basisrelease ist zulässig.');
+                    }
+                    $objects = $this->query(
+                        'SELECT kind, object_id, definition FROM draft_objects WHERE world_id = ? AND draft_id = ?',
+                        [$world, $draft],
+                    )->fetchAll();
+                    $definitions = [];
+                    foreach ($objects as $object) {
+                        $definitions[$object['kind']][$object['object_id']] = json_decode($object['definition'], true, flags: JSON_THROW_ON_ERROR);
+                    }
+                    $root = EmbeddedAreaReplacement::replace($root, $operation['definition']['replace_embedded_area'], $definitions, $path);
+                    // DraftBatch prüft das vollständige neue Weltdokument wie jedes upgrade_world.
+                    $operations[0]['definition'] = [];
+                }
+            }
             $batch = new DraftBatch($world, $operations, $root);
             // Karten aus create_world liegen im Weltobjekt; ein Gebietsobjekt gleicher ID ersetzt sie.
             $embedded = array_column($root['maps'] ?? [], 'id');
-            $allowed = $this->contributionKinds($draft);
             $ids = [];
             foreach ($batch->entries() as [$kind, $id, $definition, $path, $create, $slug, $upgrade]) {
                 $create = $create || ($kind === 'area' && in_array($id, $embedded, true));

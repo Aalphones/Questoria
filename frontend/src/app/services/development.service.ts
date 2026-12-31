@@ -11,6 +11,8 @@ import type {
   MediaDuplicateReport,
   MediaJob,
   MediaJobAction,
+  MediaJobStatus,
+  PhonemePreview,
   Page,
   ProposalAction,
   ProposalPage,
@@ -72,17 +74,19 @@ export class DevelopmentService {
       .pipe(map(({ job }) => job));
   }
 
-  mediaJobs(status: JobStatus, cursor: string | null): Observable<Page<MediaJob>> {
+  mediaJobs(status: MediaJobStatus, cursor: string | null): Observable<Page<MediaJob>> {
     const params: Record<string, string> = { area: 'assets', status };
     if (cursor !== null) params['cursor'] = cursor;
 
     return this.http.get<Page<MediaJob>>(JOBS_URL, { params });
   }
 
-  decideMediaJob(id: string, action: MediaJobAction, note: string): Observable<unknown> {
+  phonemePreview(id:string):Observable<PhonemePreview>{return this.http.get<PhonemePreview>(`${JOBS_URL}/${encodeURIComponent(id)}/phoneme`);}
+
+  decideMediaJob(id: string, action: MediaJobAction, note: string, sha256?:string): Observable<unknown> {
     const url = `${JOBS_URL}/${encodeURIComponent(id)}/decision`;
 
-    return this.http.post(url, { action, note }, { params: { area: 'assets' } });
+    return this.http.post(url, { action, note, ...(sha256?{sha256}:{}) }, { params: { area: 'assets' } });
   }
 
   inspectMediaDuplicate(asset: string, keep: string): Observable<MediaDuplicateReport> {

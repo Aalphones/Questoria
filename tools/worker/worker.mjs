@@ -201,21 +201,23 @@ async function speech(input, dir) {
   const route = speechRoute(input);
   if (!route) throw new RenderError('speech_unavailable');
   const python = speechPython(tools,route.env);
-  const target = join(dir, 'voice.mp3');
+  const target = join(dir, route.phoneme?'candidate.wav':'voice.mp3');
   try {
-    await run(python, [join(tools, 'generate_line.py'), '--engine', route.engine,
-      '--voice=' + route.voice, '--text=' + input.prompt, '--out', target], { ...options, env: {...options.env, HF_HUB_OFFLINE:'1', TRANSFORMERS_OFFLINE:'1'} });
+    const command=route.phoneme?[join(tools,'generate_phoneme.py'),'--phoneme='+input.phoneme_id,'--text='+input.prompt,'--out',target]:[join(tools, 'generate_line.py'), '--engine', route.engine,'--voice=' + route.voice, '--text=' + input.prompt, '--out', target];
+    await run(python, command, { ...options, env: {...options.env, HF_HUB_OFFLINE:'1', TRANSFORMERS_OFFLINE:'1'} });
   } catch (error) {
     // Code 3: jeder Versuch hatte fehlende, falsche oder zusätzliche Wörter.
     if (error.code === 4) throw new RenderError('speech_unavailable');
+    if (route.phoneme) throw new RenderError('phoneme_candidate_qa', String(error.stderr??'').trim().slice(0,120));
     if (error.code !== 3) throw error;
     throw new RenderError('speech_mismatch', /abgewiesen: (.*)/.exec(String(error.stderr))?.[1].trim() ?? '');
   }
+  if(route.phoneme)return {bytes:await readFile(target),role:'phoneme_candidate',extension:'wav',mime:'audio/wav',model:'qwen3-phoneme'};
   return { bytes: await readFile(target), role: 'voice', extension: 'mp3', mime: 'audio/mpeg', model: route.engine };
 }
 
 async function processNext(call, type, profile, report, capability) {
-  const job = await call('claim_job', { types: [type], without_references: ['speech', 'music', 'sfx'].includes(type), ...(type === 'speech' ? {speech_voices: capability.voices} : {}), ...(type === 'image' ? {image_sizes: true, ...(capability?.regionEdit ? {region_edit_supported:true} : {}), ...(capability?.spriteSheet ? {sprite_sheet_supported:true} : {})} : {}), idempotency_key: randomUUID() });
+  const job = await call('claim_job', { types: [type], without_references: ['speech', 'music', 'sfx'].includes(type), ...(type === 'speech' ? {speech_voices: capability.voices, phoneme_supported:capability.voices.includes('qwen_serena')} : {}), ...(type === 'image' ? {image_sizes: true, ...(capability?.regionEdit ? {region_edit_supported:true} : {}), ...(capability?.spriteSheet ? {sprite_sheet_supported:true} : {})} : {}), idempotency_key: randomUUID() });
   if (!job.job_id) return;
   let dir;
   let step = 'generation';
@@ -260,9 +262,9 @@ async function processNext(call, type, profile, report, capability) {
     let reason = step + '_' + (/^[a-zA-Z0-9_]+$/.test(code ?? '') ? code : 'failed');
     if (error instanceof ToolError) reason += ': ' + error.describe();
     // Wer den Auftrag stellt, muss lesen können, was am Motiv nicht passt.
-    if (code === 'sprite_preflight' || code === 'speech_mismatch' || code === 'alpha_qa' || code === 'sheet_qa') reason = (reason + ': ' + error.message).slice(0, 500);
+    if (code === 'sprite_preflight' || code === 'speech_mismatch' || code === 'phoneme_candidate_qa' || code === 'alpha_qa' || code === 'sheet_qa') reason = (reason + ': ' + error.message).slice(0, 500);
     console.error('[3/3] ' + job.job_id + ' gescheitert (' + reason + ')');
-    const known = ['out_of_memory', 'render_profile', 'sprite_preflight', 'audio_profile', 'audio_workflow_unavailable', 'audio_duration', 'audio_format', 'audio_timeout', 'audio_submit_uncertain', 'audio_silent_segment', 'audio_loop_seam', 'speech_unavailable', 'speech_mismatch','render_uncertain', 'backend_busy', 'backend_unreachable'];
+    const known = ['out_of_memory', 'render_profile', 'sprite_preflight', 'audio_profile', 'audio_workflow_unavailable', 'audio_duration', 'audio_format', 'audio_timeout', 'audio_submit_uncertain', 'audio_silent_segment', 'audio_loop_seam', 'speech_unavailable', 'speech_mismatch','phoneme_candidate_qa','render_uncertain', 'backend_busy', 'backend_unreachable'];
     await report({ stage: 'error', job_id: job.job_id,
       code: known.includes(code) ? code : step === 'delivery' ? 'delivery_failed' : 'generation_failed' });
     await call('fail_job', { job_id: job.job_id, reason, retryable });
@@ -335,13 +337,13 @@ async function main() {
     if (Date.now() < retryTelemetryAfter) return;
     try {
       await call('report_worker', {
-        version: '1.1.8',
+        version: '1.1.9',
         platform: ['win32', 'linux', 'darwin'].includes(process.platform) ? process.platform : 'other',
         types: ['scene_compile', ...(availableSpeech.voices.length ? ['speech'] : []), 'image', ...Object.keys(availableAudio)],
         models: ['Krea2', 'Flux2', ...availableSpeech.models, 'scene', ...Object.keys(availableAudio).map(type => audioModels[type])],
         reference_images: true, alpha: true, image_sizes: true, region_edit_supported: regionEdit, sprite_sheet_supported: spriteSheet,
         ...audioStates,
-        speech_voices: availableSpeech.voices,
+        speech_voices: availableSpeech.voices, phoneme_supported:availableSpeech.voices.includes('qwen_serena'),
         ...event,
       });
     } catch {

@@ -5,14 +5,16 @@ export type JobType = DevelopmentType | 'image' | 'speech' | 'scene_compile' | '
 
 export type JobStatus = 'pending' | 'claimed' | 'ready' | 'blocked' | 'failed' | 'cancelled';
 export type JobAction = 'release' | 'block' | 'unblock' | 'reopen' | 'cancel';
-export type MediaJobAction = 'reopen' | 'cancel';
+export type MediaJobStatus=JobStatus|'review';
+export type MediaJobAction = 'reopen' | 'cancel' | 'approve_phoneme' | 'reject_phoneme';
+export interface PhonemePreview {readonly job_id:string;readonly phoneme_id:string;readonly sha256:string;readonly audio_base64:string;readonly metrics:{readonly duration_ms:number;readonly rms:number;readonly peak:number;readonly silent_windows:number};}
 
 export interface MediaJob {
   readonly job_id: string;
   readonly draft_id: string;
   readonly type: Exclude<JobType, DevelopmentType>;
-  readonly status: JobStatus;
-  readonly input: { readonly role: string; readonly prompt?: string; readonly duration_seconds?: number; readonly bpm?: number };
+  readonly status: MediaJobStatus;
+  readonly input: { readonly speech_mode?:'phoneme';readonly phoneme_id?:string;readonly role: string; readonly prompt?: string; readonly duration_seconds?: number; readonly bpm?: number };
   readonly attempts: number;
   readonly error: string | null;
   readonly actions: readonly MediaJobAction[];

@@ -22,12 +22,14 @@ final class AssetValidator
         'audio' => ['audio/mpeg', 'audio/ogg', 'audio/wav'],
         'model' => ['model/gltf-binary'],
         'conditioning' => ['image/png'],
+        'phoneme' => ['audio/wav'],
     ];
     private const ROLES = [
         'image' => ['map', 'illustration', 'cover', 'sprite', 'background', 'answer', 'card', 'prop', 'level', 'achievement', 'texture', 'material'],
         'audio' => ['voice', 'music', 'sfx'],
         'model' => ['model', 'scene'],
         'conditioning' => ['conditioning'],
+        'phoneme' => [PhonemeJobs::ROLE],
     ];
 
     public static function limits(): array
@@ -47,6 +49,9 @@ final class AssetValidator
             if (in_array($role, $roles, true)) {
                 if ($mime !== null && !in_array($mime, self::TYPES[$kind], true)) {
                     throw new DraftError('invalid_mime', '/mime');
+                }
+                if ($kind === 'phoneme') {
+                    return PhonemeJobs::MAX_BYTES;
                 }
                 return ['image' => 8, 'audio' => 10, 'model' => 20, 'conditioning' => 8][$kind] * 1048576;
             }
@@ -110,7 +115,7 @@ final class AssetValidator
         if ($mime !== $declaredMime || strlen($bytes) < 10) {
             throw new DraftError('invalid_media', '/mime');
         }
-        $metadata = [];
+        $metadata = $role === PhonemeJobs::ROLE ? PhonemeJobs::metrics($bytes) : [];
         if ($mime === 'image/svg+xml') {
             $bytes = SvgGeometry::clean($bytes);
         } elseif ($mime === 'model/gltf-binary') {

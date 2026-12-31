@@ -76,7 +76,7 @@ final readonly class DevelopmentController
             if (self::query('area', ['development', 'assets']) === 'assets') {
                 return Jobs::forOperator($this->accountId)->run('list_jobs', [
                     'cursor' => self::query('cursor'),
-                    'status' => self::query('status', ['pending', 'claimed', 'ready', 'failed', 'cancelled']),
+                    'status' => self::query('status', ['pending', 'claimed', 'ready', 'failed', 'cancelled', 'review']),
                 ]);
             }
             return $this->board->list(
@@ -103,6 +103,14 @@ final readonly class DevelopmentController
         });
     }
 
+    public function phonemePreview(string $id): array
+    {
+        return self::guard(function () use ($id): array {
+            $this->requireOperator();
+            return Jobs::forOperator($this->accountId)->phonemePreview($id);
+        });
+    }
+
     public function decideJob(string $id): array
     {
         return self::guard(function () use ($id): array {
@@ -110,14 +118,18 @@ final readonly class DevelopmentController
             $body = RequestBody::json();
             $action = $body['action'] ?? null;
             $note = $body['note'] ?? null;
-            if (!is_string($action) || !isset(Board::DECISIONS[$action]) || !($note === null || is_string($note))) {
+            $media = self::query('area', ['development', 'assets']) === 'assets';
+            $phoneme = $media && in_array($action, ['approve_phoneme','reject_phoneme'], true);
+            if (!is_string($action) || (!isset(Board::DECISIONS[$action]) && !$phoneme) || !($note === null || is_string($note))
+                || ($phoneme && (!is_string($body['sha256'] ?? null) || !preg_match('/^[a-f0-9]{64}$/D', $body['sha256'])))) {
                 throw new ApiException(422, 'Ungültige Entscheidung');
             }
-            if (self::query('area', ['development', 'assets']) === 'assets') {
+            if ($media) {
                 return ['job' => Jobs::forOperator($this->accountId)->run('review_job', [
                     'job_id' => $id,
                     'action' => $action,
                     'note' => $note,
+                    ...($phoneme ? ['sha256' => $body['sha256']] : []),
                 ])];
             }
             $this->board->decide($id, $action, $note);

@@ -31,9 +31,17 @@
       @for (asset of job.asset_ids; track asset) {
         <p>Medium <code>{{ asset }}</code></p>
       }
+      @if(job.status==='review'&&job.input.speech_mode==='phoneme'){
+        <p>Ungeprüfte Lautprobe: {{job.input.phoneme_id}}</p>
+        <button type="button" (click)="listen(job)">Lautprobe laden</button>
+        @if(candidate();as sample){@if(sample.job_id===job.job_id){
+          <audio controls preload="none" [src]="'data:audio/wav;base64,'+sample.audio_base64" (ended)="heard.set(true)" aria-label="Ungeprüfte Lautprobe"></audio>
+          <p>{{sample.metrics.duration_ms}} ms · technische Signalprüfung bestanden, Lautqualität nicht automatisch geprüft.</p>
+        }}
+      }
       @for (action of job.actions; track action) {
-        <button type="button" [disabled]="loading()" (click)="decide(job, action)">
-          {{ action === 'cancel' ? 'Auftrag abbrechen' : 'Erneut anstoßen' }}
+        <button type="button" [disabled]="loading() || ((action==='approve_phoneme'||action==='reject_phoneme') && (!heard()||candidate()?.job_id!==job.job_id))" (click)="decide(job, action)">
+          {{ actionText(action) }}
         </button>
       }
     </li>

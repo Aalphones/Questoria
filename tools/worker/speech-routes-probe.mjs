@@ -17,3 +17,8 @@ const run = async (exe,args) => {
 assert.deepEqual(await speechCapabilities(run,'/tools'),{voices:['qwen_serena','piper_thorsten'],models:['Qwen3-TTS','Piper']});
 assert(routes.every(([exe,route])=>!exe.includes('orpheus')&&route!=='orpheus'));
 console.log('Speech routes and offline availability: OK');
+const phoneme={engine:'qwen3',voice:'qwen_serena',role:'phoneme_candidate',speech_mode:'phoneme',phoneme_id:'m',prompt:'Mmmmmm'};
+assert.equal(speechRoute(phoneme).phoneme,true);
+for(const bad of [{prompt:'Mama'},{role:'voice'},{phoneme_id:'constructor'},{voice:'piper_thorsten'},{engine:'piper'},{speech_mode:undefined}])assert.equal(speechRoute({...phoneme,...bad}),null);
+assert.equal(speechRoute({engine:'qwen3',voice:'qwen_serena'}).phoneme,undefined);
+console.log('PASS candidate-only routing; lexical route unchanged');

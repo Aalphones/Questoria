@@ -43,6 +43,6 @@ export async function deliver(call, put, job, files) {
   }
   const args={job_id,asset_ids:ids,result:files[0].result,idempotency_key:randomUUID()};
   const completed=await uncertainRetry(()=>call('complete_job',args));
-  if(completed.status!=='ready') throw new ToolError('complete_job',{code:'invalid_response'});
+  if(completed.status!==(job.input?.speech_mode==='phoneme'?'review':'ready')) throw new ToolError('complete_job',{code:'invalid_response'});
   return completed;
 }

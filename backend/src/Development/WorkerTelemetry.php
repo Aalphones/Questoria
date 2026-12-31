@@ -19,7 +19,7 @@ final readonly class WorkerTelemetry
 {
     public const TYPES = ['image', 'speech', 'scene_compile', 'music', 'sfx', 'plan', 'implement', 'content', 'asset'];
     public const STAGES = ['heartbeat', 'idle', 'paused', 'render', 'postprocess', 'upload', 'error', 'busy'];
-    public const CODES = ['out_of_memory', 'render_profile', 'sprite_preflight', 'audio_profile', 'audio_workflow_unavailable', 'audio_duration', 'audio_format', 'audio_timeout', 'audio_submit_uncertain', 'render_uncertain', 'audio_silent_segment', 'audio_loop_seam', 'speech_unavailable', 'speech_mismatch', 'backend_unreachable', 'backend_busy',
+    public const CODES = ['out_of_memory', 'render_profile', 'sprite_preflight', 'audio_profile', 'audio_workflow_unavailable', 'audio_duration', 'audio_format', 'audio_timeout', 'audio_submit_uncertain', 'render_uncertain', 'audio_silent_segment', 'audio_loop_seam', 'speech_unavailable', 'speech_mismatch', 'phoneme_candidate_qa', 'backend_unreachable', 'backend_busy',
         'generation_failed', 'delivery_failed', 'access_denied', 'rate_limited', 'lease_expired', 'unknown'];
     public const MODELS = ['Krea2', 'Flux2', 'Kokoro', 'Qwen3-TTS', 'Piper', 'scene', 'ACE-Step1.5', 'StableAudio3'];
     public const PLATFORMS = ['win32', 'linux', 'darwin', 'other'];
@@ -105,8 +105,9 @@ final readonly class WorkerTelemetry
                 $state['status'] = $tool === 'fail_job' ? 'error' : ($jobs ? 'busy' : 'idle');
                 $state['stage'] = $tool;
                 $event['level'] = $tool === 'fail_job' ? 'error' : 'info';
-                $event['result'] = $tool === 'complete_job' ? 'ready'
+                $event['result'] = $tool === 'complete_job' ? (($result['status'] ?? '') === 'review' ? 'review' : 'ready')
                     : (($result['status'] ?? '') === 'pending' ? 'retry' : 'failed');
+                $state['last_result'] = $event['result'];
                 if ($tool === 'fail_job') {
                     // Rohfehler können lokale Pfade und fremde Prompts enthalten. Nur feste Kategorien übernehmen.
                     $event['code'] = self::classify($result['error'] ?? null);
@@ -151,7 +152,7 @@ final readonly class WorkerTelemetry
                 'render', 'postprocess', 'upload' => 'rendering',
                 default => $stage,
             };
-            foreach (['platform', 'max_pixels', 'batch', 'reference_images', 'image_sizes', 'region_edit_supported', 'sprite_sheet_supported', 'alpha', 'backend', 'audio_music', 'audio_sfx', 'speech_voices'] as $name) {
+            foreach (['platform', 'max_pixels', 'batch', 'reference_images', 'image_sizes', 'region_edit_supported', 'sprite_sheet_supported', 'phoneme_supported', 'alpha', 'backend', 'audio_music', 'audio_sfx', 'speech_voices'] as $name) {
                 if (isset($args[$name])) {
                     $state[$name] = $args[$name];
                 }
@@ -319,6 +320,7 @@ final readonly class WorkerTelemetry
                 'image_sizes' => $state['image_sizes'] ?? null,
                 'region_edit_supported' => $state['region_edit_supported'] ?? null,
                 'sprite_sheet_supported' => $state['sprite_sheet_supported'] ?? null,
+                'phoneme_supported' => $state['phoneme_supported'] ?? null,
                 'alpha' => $state['alpha'] ?? null,
                 'speech_voices' => $state['speech_voices'] ?? null,
                 'audio_music' => $state['audio_music'] ?? null,

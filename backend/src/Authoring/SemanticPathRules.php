@@ -181,10 +181,14 @@ final class SemanticPathRules
             if (!self::unique($keys) || !self::unique($tokens)) {
                 throw new DraftError('duplicate', "$path/chain/rule/approved");
             }
-            if (isset($config['phoneme_blend'])) { self::checkPhoneme($config, $path); }
+            if (isset($config['phoneme_blend'])) {
+                self::checkPhoneme($config, $path);
+            }
             return;
         }
-        if (isset($config['phoneme_blend'])) { throw new DraftError('invalid_value', "$path/phoneme_blend"); }
+        if (isset($config['phoneme_blend'])) {
+            throw new DraftError('invalid_value', "$path/phoneme_blend");
+        }
         if (($rule['kind'] ?? '') === 'relation') {
             if (!in_array($rule['operator'] ?? '', ['equal','pairs'], true) || !array_all($nodes, fn ($n) => self::id($n['entry'] ?? null) && self::id($n['exit'] ?? null))) {
                 throw new DraftError('invalid_value', "$path/chain/rule");
@@ -217,9 +221,12 @@ final class SemanticPathRules
 
     private static function checkPhoneme(array $config, string $path): void
     {
-        $b = $config['phoneme_blend']; $c = $config['chain']; $r = $c['rule'];
+        $b = $config['phoneme_blend'];
+        $c = $config['chain'];
+        $r = $c['rule'];
         $known = $b['known_tokens'] ?? null;
-        $a = $r['approved'][0]; $target = $a['variants'][0]['tokens'];
+        $a = $r['approved'][0];
+        $target = $a['variants'][0]['tokens'];
         $invalid = !is_array($b) || array_diff(array_keys($b), ['phase','known_tokens','chunks','result_sprite','reaction'])
             || !in_array($b['phase'] ?? '', ['guided','practice','independent'], true) || !self::ids($known)
             || !self::unique($known) || count($known) < 2 || count($known) > 32 || count($c['nodes']) > 8
@@ -227,27 +234,35 @@ final class SemanticPathRules
             || $c['min_length'] !== count($target) || $c['max_length'] !== count($target) || $c['max_length'] > 8
             || !self::unique($a['variants'][0]['witness']) || empty($config['background']) || empty($config['question_audio_path'])
             || empty($b['result_sprite']) || empty($a['audio_path']);
-        $clips = []; $labels = [];
+        $clips = [];
+        $labels = [];
         foreach ($c['nodes'] as $n) {
-            $token = $n['token']; $clip = $n['audio_path'] ?? null;
+            $token = $n['token'];
+            $clip = $n['audio_path'] ?? null;
             if ($invalid || !in_array($token, $known, true) || !$clip || empty($n['sprite']) || isset($n['image']) || ($n['uses'] ?? 1) !== 1
                 || $clip === $a['audio_path'] || (isset($clips[$token]) && ($clips[$token] !== $clip || $labels[$token] !== $n['label']))) {
                 throw new DraftError('invalid_value', "$path/phoneme_blend", hint: 'Einzellaute, bekannte Grapheme, echte separate Wortaufnahme und Bildsteine angeben.');
             }
-            $clips[$token] = $clip; $labels[$token] = $n['label'];
+            $clips[$token] = $clip;
+            $labels[$token] = $n['label'];
         }
         $chunks = $b['chunks'] ?? [];
-        if (!is_array($chunks) || !array_is_list($chunks) || count($chunks) > 6) { throw new DraftError('invalid_count', "$path/phoneme_blend/chunks"); }
+        if (!is_array($chunks) || !array_is_list($chunks) || count($chunks) > 6) {
+            throw new DraftError('invalid_count', "$path/phoneme_blend/chunks");
+        }
         $keys = [];
         foreach ($chunks as $i => $chunk) {
-            $tokens = $chunk['tokens'] ?? null; $clip = $chunk['audio_path'] ?? null;
+            $tokens = $chunk['tokens'] ?? null;
+            $clip = $chunk['audio_path'] ?? null;
             if (!self::ids($tokens) || count($tokens) < 2 || count($tokens) >= count($target) || $tokens !== array_slice($target, 0, count($tokens))
                 || !$clip || $clip === $a['audio_path'] || in_array($clip, $clips, true)) {
                 throw new DraftError('invalid_value', "$path/phoneme_blend/chunks/$i");
             }
             $keys[] = implode(':', $tokens);
         }
-        if (!self::unique($keys)) { throw new DraftError('duplicate', "$path/phoneme_blend/chunks"); }
+        if (!self::unique($keys)) {
+            throw new DraftError('duplicate', "$path/phoneme_blend/chunks");
+        }
     }
 
     public static function answer(array $config): array

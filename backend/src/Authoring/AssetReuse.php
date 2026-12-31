@@ -65,6 +65,9 @@ final readonly class AssetReuse
             }
             $item['metadata'] = json_decode($item['metadata'], true, flags:JSON_THROW_ON_ERROR);
             $item['roles'] = json_decode($item['roles'], true, flags:JSON_THROW_ON_ERROR);
+            if (in_array(PhonemeJobs::ROLE, $item['roles'], true)) {
+                throw new DraftError('phoneme_unreviewed', '/asset_id');
+            }
             if (($item['metadata']['usage'] ?? null) !== $source) {
                 throw new DomainException('not_found');
             }

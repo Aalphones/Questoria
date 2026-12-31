@@ -309,3 +309,24 @@ niemals für reguläre Renderaufträge.
 Bei einem eigenen fehlgeschlagenen Bildauftrag mit Alpha-, Animationsraster- oder Stadt-Sprite-QA kann der Betreiber per MCP `request_job_diagnostic` mit der `job_id` das lokal erhaltene Original anfordern. Danach `get_job_diagnostic` mit derselben ID aufrufen: `pending`/`claimed` bedeutet Übertragung ausstehend, `ready` liefert das unveränderte PNG als Bild, `unavailable` bedeutet keine passende lokale Datei mehr oder ein ungültiges Bild. Die Diagnose ist kein Welt-Asset und wird nicht veröffentlicht. Der Worker prüft sie vor ComfyUI und unabhängig von pausierten Renderaufträgen; sie löst keinen neuen Render aus. Nur `tmp/alpha-qa/job-<job_id>-image/raw.png` (höchstens 7 Tage alt, 8 MiB und 2 MP) wird übertragen. Maximal fünf private Diagnosen je Betreiber für je 24 Stunden; die abgelaufenen Daten werden bei Diagnoseoperationen dieses Kontos gelöscht. Server zuerst aktualisieren, anschließend Worker neu starten. Ohne aktualisierten Server wartet der Worker nach einem fehlgeschlagenen Diagnose-Poll fünf Minuten, bevor er ihn wiederholt.
 
 Beim Fehlschlagen der undurchsichtigen Innenflächenprüfung versucht der Worker vor dem Abbruch eine alternative, bereits lokal zwischengespeicherte CPU-Freistellungsvariante. Keine Modell-Downloads und kein zusätzlicher GPU-Render. Nur eine ebenfalls geprüfte Variante wird als Asset zugestellt.
+
+### Deutsche Lautprobe (Worker 1.1.9)
+
+Nur für die Lautwerkstatt: `request_asset_generation` mit eigenem `draft_id`, `type: speech`, `role: phoneme_candidate`, `speech_mode: phoneme`, `voice: qwen_serena` und genau einer festen Paarung:
+
+| phoneme_id | prompt | Ziellaut |
+|---|---|---|
+| m | Mmmmmm | /m/ |
+| a-long | Aaaaaaa | /aː/ |
+| o-long | Ooooooo | /oː/ |
+| sch | Schhhhh | /ʃ/ |
+| n | Nnnnnn | /n/ |
+| l | Llllll | /l/ |
+| f | Ffffff | /f/ |
+| s | Ssssss | /s/ |
+
+Sprechproben sind Versuche, keine gesicherte phonetische Synthese. Das installierte 0.6B-CustomVoice ignoriert `instruct` im offiziellen Qwen-Code. Eine ausdrücklich lokal konfigurierte 1.7B-CustomVoice bekommt die Halteanweisung nur, wenn die API sie tatsächlich anbietet. Keine Downloads oder anderen Anbieter; normales `speech` mit Wörtern behält seine bisherige strikte ASR-Prüfung.
+
+Nur die äußere Stille wird entfernt; keine Wiederholung, Dehnung oder Verklebung. Eine technische Signalprüfung (0,7–4 s, Mono-PCM 24 kHz, Clipping, Lautstärke, Kontinuität) wird im Worker und unabhängig auf dem Server ausgeführt. Sie beweist weder Lautidentität noch natürliche Aussprache. Eine bestandene WAV-Probe bleibt ausschließlich `phoneme_candidate`, Auftrag `review`, nicht im Spiel verwendbar und nicht übertragbar. Nicht bestandene Proben werden nicht hochgeladen. Die Rohbild-Diagnose und ihre Limits bleiben unverändert.
+
+Betreiber öffnen **Entwicklung → Medienaufträge → Hörprüfung**, laden den angegebenen Kandidaten, hören ihn vollständig ab und entscheiden mit einer kurzen Begründung. Nur der authentifizierte Betreiber-Webdialog kann die konkrete Datei mit derselben SHA-256 und Job-ID freigeben; erst dann erhält sie `voice` und der Auftrag `ready`. Ablehnung bleibt ungeprüft. In der Lautwerkstatt getrennte geprüfte Einzellaute und echte verbundene Silben-/Wortaufnahmen verwenden. Keine automatisch aus Buchstaben zusammengesetzten Worte.
