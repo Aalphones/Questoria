@@ -1,5 +1,7 @@
 # STATE
 
+**Lernmechaniken-Gesamtpaket ausgeliefert (31.12.2026, auf questoria.info, ungeprüft):** Commit `5358bdb1` mit Migration 062 (angewandt, Leitfaden „lernaufgaben“ Version 4). Auf Saschas Wunsch ohne vorherige Proben, Lint oder Datenbanktest; die mitgelieferten Proben unter `tools/` sind nicht gelaufen. Im Spiel, mit vorhandenen Spielständen und beim Speichern von Lernergebnissen ungeprüft.
+
 **Runner- und Worker-Patch ausgeliefert (31.12.2026, auf questoria.info, im Spiel ungeprüft):** Commit `dae691bb` (kompakte Läufer-Kamera als Standard, gefilterter Boden, Einsammeln folgt dem sichtbaren Spurwechsel, vorsichtigere Freistellung). Worker neu gestartet.
 
 **Abend-Gesamtupdate ausgeliefert (31.12.2026, auf questoria.info, im Spiel ungeprüft):** Commit `396b7374` (gemeinsame Eingabe, Strategie-MOBA-Modus, Worker 1.1.4 mit Qwen3 und Piper). Worker läuft mit den drei neuen Stimmen; die acht fehlgeschlagenen Rapunzel-Sprachaufträge sind neu geöffnet, ihre Aufnahmen ungehört. Die Silbenprobe „Ra – pun – zel“ mit Thorsten wies die Spracherkennung ab. Den MOBA-Entwurf nicht ohne neue Freigabe veröffentlichen.
