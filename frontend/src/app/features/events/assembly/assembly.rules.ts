@@ -374,15 +374,31 @@ export function targetDistance(x: number,y: number,slot: BoardSlot,state: readon
   return inside ? 0 : distance;
 }
 
+/** Only simple horizontal text sequences get the large reading-stone treatment.
+ * All illustrated, polygonal, parented and creative boards keep their original geometry. */
+export function compactSequenceLayout(config: BoardConfig): { width: number; height: number; ratio: number } | null {
+  const parts = partsFor(config), slots = slotsFor(config);
+  if (config.mode !== 'sequence' || !parts.length || !slots.length ||
+    parts.some(p => p.image || p.sprite || p.crop) ||
+    slots.some(s => s.polygon || s.parent || Math.abs(s.y - .5) >= .2)) return null;
+  const xs = slots.map(s => s.x).sort((a,b) => a-b);
+  const spacing = xs.slice(1).map((x,i) => x-xs[i]);
+  const width = Math.min(.26, ...spacing.map(gap => gap*.86), xs[0]*2, (1-xs.at(-1)!)*2);
+  if (width <= 0) return null;
+  return { width, height: .34, ratio: Math.min(config.ratio ?? 1.6, 1.7) };
+}
+
 export function nearestSlot(x: number, y: number, part: BoardPart, angle: number,
   state: readonly Placement[], config: BoardConfig, minRadius = 0): BoardSlot | undefined {
   const parts = partsFor(config);
+  const compact = compactSequenceLayout(config);
   const candidates = slotsFor(config).filter(s => isAvailable(s, state) &&
     (isSequence(config) || matches(part, s, angle)) &&
     (isSequence(config) || state.filter(p => p.slot === s.id).length < (s.capacity ?? 1)))
     .map(slot => {
       const [sx, sy] = slotPosition(slot, state, parts);
-      return { slot, distance: Math.hypot(sx-x,sy-y), target: targetDistance(x,y,slot,state,parts) };
+      const inVisibleTextSlot = compact && Math.abs(sx-x) <= compact.width/2 && Math.abs(sy-y) <= compact.height/2;
+      return { slot, distance: Math.hypot(sx-x,sy-y), target: inVisibleTextSlot ? 0 : targetDistance(x,y,slot,state,parts) };
     }).filter(row => row.target <= Math.max(row.slot.radius ?? config.snap ?? (row.slot.polygon ? .04 : .12), minRadius))
     .sort((a, b) => a.distance - b.distance);
   if (candidates[0] && candidates[1] && Math.abs(candidates[0].distance-candidates[1].distance)<.005) return undefined;

@@ -22,6 +22,8 @@ export type MainButtonKind = 'main' | 'side' | 'way';
 })
 export class MainButton {
   readonly text = input.required<string>();
+  /** Optional fuller accessible name for deliberately compact visible actions. */
+  readonly ariaLabel = input<string | null>(null);
   /** Kleine Zeile über dem Text, etwa der Name des nächsten Orts. */
   readonly detail = input<string | null>(null);
   readonly icon = input<IconName | null>(null);

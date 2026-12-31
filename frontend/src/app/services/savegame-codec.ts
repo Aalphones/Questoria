@@ -148,6 +148,30 @@ function readAssemblyPlacements(value: unknown): readonly DataObject[] {
   });
 }
 
+/** Semantic paths keep a small logical checkpoint; the mechanic revalidates the actual
+ * accepted chains against the release's topology on restore, never trusting `done`. */
+function readSemanticChain(value: unknown): DataValue {
+  if (value === null) return null;
+  const state = record(value, ['path', 'found', 'attempts', 'done']);
+  const chainId = (entry: unknown): string => {
+    check(typeof entry === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(entry) &&
+      !['__proto__', 'constructor', 'prototype'].includes(entry));
+    return entry;
+  };
+  const path = listOf(state['path'], 12, chainId);
+  const found = listOf(state['found'], 24, (entry) => {
+    const item = record(entry, ['id', 'path']);
+    const accepted = listOf(item['path'], 12, chainId);
+    check(accepted.length >= 2);
+    return { id: chainId(item['id']), path: accepted };
+  });
+  check(new Set(found.map(item => item.id)).size === found.length);
+  const attempts = count(state['attempts']);
+  const done = state['done'];
+  check(attempts <= 1_000_000 && typeof done === 'boolean');
+  return { path, found, attempts, done };
+}
+
 /** Sortier-IDs sind Content-IDs und dürfen etwa Bindestriche enthalten. */
 function readInteraction(value: unknown) {
   const interaction = record(value);
@@ -165,6 +189,13 @@ function readInteraction(value: unknown) {
         return [key, field] as const;
       case 'hillState':
         check(typeof field === 'string' && (field === '' || readHillReplay(field) !== null));
+        return [key, field] as const;
+      case 'semanticChain':
+        return [key, readSemanticChain(field)] as const;
+      case 'phonemeAssisted':
+      case 'phonemeAudioFailed':
+      case 'phonemeResultHeard':
+        check(Object.hasOwn(interaction, 'semanticChain') && typeof field === 'boolean');
         return [key, field] as const;
       case 'gridAssessmentRetries':
         check(typeof field==='number' && Number.isInteger(field) && field>=0 && field<=1000);

@@ -12,7 +12,7 @@ import { PointerInput } from '../assembly/pointer-input';
 import { learningControls } from '../learning-controls';
 import { learningHaptic } from '../learning-haptic';
 import { questionAudioUrlOf } from '../question-audio';
-import { appendChain, chainAdjacent, chainAnswer, chainGoal, ChainNode, ChainState, finishChain, restoreChain, retractChain, SemanticPathConfig, phonemeCanAppend, phonemeEvidence, phonemeHint, phonemeTarget } from './semantic-path.rules';
+import { appendChain, chainAdjacent, chainAnswer, chainBoardLayout, chainGoal, ChainNode, ChainState, finishChain, restoreChain, retractChain, SemanticPathConfig, phonemeCanAppend, phonemeEvidence, phonemeHint, phonemeTarget } from './semantic-path.rules';
 
 @Component({selector:'qst-semantic-path',imports:[TaskCard],templateUrl:'./semantic-path.html',styleUrl:'./semantic-path.scss',changeDetection:ChangeDetectionStrategy.OnPush,host:{class:'episode-stage-fill'}})
 export class SemanticPath {
@@ -85,8 +85,9 @@ export class SemanticPath {
   protected readonly layout=signal<Readonly<Record<string,Point>>>({});
   private readonly boardSize=signal({width:0,height:0});
   protected fuseVector(id:string):Point{const p=this.layout()[id],size=this.boardSize();return p?{x:(50-p.x)*size.width/100,y:-p.y*size.height/100}: {x:0,y:0};}
-  protected readonly columns=computed(()=>this.c().topology.kind==='grid'?Math.max(...this.c().nodes.map(n=>n.column??0))+1:Math.min(5,Math.ceil(Math.sqrt(this.c().nodes.length))));
-  protected readonly rows=computed(()=>this.c().topology.kind==='grid'?Math.max(...this.c().nodes.map(n=>n.row??0))+1:Math.ceil(this.c().nodes.length/this.columns()));
+  protected readonly boardLayout=computed(()=>chainBoardLayout(this.c()));
+  protected readonly columns=computed(()=>this.boardLayout().columns);
+  protected readonly rows=computed(()=>this.boardLayout().rows);
   protected readonly pathLabels=computed(()=>this.state().path.map(id=>this.node(id)?.label??id));
   protected readonly graphEdges=computed(()=>{const t=this.c().topology;return t.kind==='graph'?t.edges.map(([a,b])=>({a,b,directed:!!t.directed})):t.kind==='grid'?this.c().nodes.flatMap((a,i)=>this.c().nodes.slice(i+1).filter(b=>chainAdjacent(this.c(),a,b)).map(b=>({a:a.id,b:b.id,directed:false}))):[];});
   protected readonly pathEdges=computed(()=>this.state().path.slice(1).map((b,i)=>({a:this.state().path[i],b})));

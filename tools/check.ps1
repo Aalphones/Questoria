@@ -39,9 +39,18 @@ function Test-PhpStyle {
     & $composer lint --working-dir="$repo\backend" 2>&1
 }
 
+function Test-MobileLayoutAndLearning {
+    foreach ($probe in 'tools/ui/galaxy-layout-probe.cjs', 'tools/m3/learning-layout-probe.cjs', 'tools/m3/learning-touch-probe.mjs', 'tools/m3/semantic-save-probe.cjs', 'tools/m3/phoneme-runtime-probe.cjs') {
+        & node.exe (Join-Path $repo $probe) 2>&1
+        if ($LASTEXITCODE -ne 0) { return }
+    }
+}
+
 $steps = @(
     @{ Name = 'PHP-Syntax'; Run = { Test-PhpSyntax } }
     @{ Name = 'PHP-Stil'; Run = { Test-PhpStyle } }
+    @{ Name = 'Semantic-Speicher-Vertrag'; Run = { & $php (Join-Path $repo 'tools/m3/semantic-save-probe.php') 2>&1 } },
+    @{ Name = 'Mobile-Layout-und-Lernvertrag'; Run = { Test-MobileLayoutAndLearning } },
     @{ Name = 'Angular-Lint'; Run = { npm.cmd --prefix "$repo\frontend" run lint 2>&1 } }
     @{ Name = 'Angular-Build'; Run = { npm.cmd --prefix "$repo\frontend" run build -- --progress=false 2>&1 } }
 )

@@ -13,14 +13,14 @@ import { lifted, scrollRail,railHorizontal,railIntent } from './palette-drag';
 import { BoardNavigation } from './board-navigation';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { BoardConfig, BoardPart, BoardSlot, Placement, arrangementAnswer, assemblyResult, availableCount, automaticBoard, completedBoard, fullBoard, cropClip, initialState, restoredBoard, projectDefinition, assemblyProjectBytes, MAX_ASSEMBLY_PROJECT_BYTES, MAX_ASSEMBLY_RESULT_BYTES, MAX_ASSEMBLY_PROJECTS,
-  isAvailable, isSequence, matches, metricValue, nearestSlot, assemblyOutputParts, assemblyRecipeFinished, assemblyRecipeTransform, rearrangePlacement, clampFreePlacement, compositionFits, compositionState, parentOf, partsFor, removeTree, slotPosition, slotsFor } from './assembly.rules';
+  isAvailable, isSequence, matches, metricValue, nearestSlot, compactSequenceLayout, assemblyOutputParts, assemblyRecipeFinished, assemblyRecipeTransform, rearrangePlacement, clampFreePlacement, compositionFits, compositionState, parentOf, partsFor, removeTree, slotPosition, slotsFor } from './assembly.rules';
 
 /** Embedded product workbench uses the same board without claiming the episode cursor. */
 export const ASSEMBLY_EMBEDDED=new InjectionToken<boolean>('assemblyEmbedded');
 
 @Component({
   selector: 'qst-assembly', imports: [TaskCard], changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './assembly.html', styleUrls: ['./assembly.scss', './assembly-scene.scss'], host: { class: 'episode-stage-fill' },
+  templateUrl: './assembly.html', styleUrls: ['./assembly.scss', './assembly-reading.scss', './assembly-scene.scss'], host: { class: 'episode-stage-fill' },
 })
 export class Assembly {
   readonly config = input.required<BoardConfig>();
@@ -84,8 +84,11 @@ export class Assembly {
   protected readonly zoom = signal(1);
   protected readonly automatic = computed(() => automaticBoard(this.config(),this.embedded));
   private lastWrong = "";
-  protected readonly compactSequence = computed(() => this.config().mode === "sequence" && this.partList().every(p => !p.image && !p.sprite && !p.crop) && this.slotList().every(s => Math.abs((s.y ?? .5)-.5)<.2));
-  protected readonly displayRatio = computed(() => this.compactSequence() ? Math.max(this.config().ratio ?? 1.6,2.8) : this.config().ratio ?? 1.6);
+  private readonly compactLayout = computed(() => compactSequenceLayout(this.config()));
+  protected readonly compactSequence = computed(() => this.compactLayout() !== null);
+  protected readonly displayRatio = computed(() => this.compactLayout()?.ratio ?? this.config().ratio ?? 1.6);
+  protected displayWidth(item: BoardPart | BoardSlot): number { return this.compactLayout()?.width ?? item.w ?? .16; }
+  protected displayHeight(item: BoardPart | BoardSlot): number { return this.compactLayout()?.height ?? item.h ?? .19; }
   protected readonly activePart = computed(() => this.partList().find(part => part.id === this.selected()));
   protected readonly metrics = computed(() => (this.config().metrics ?? []).map(metric => ({
     label: metric.label, value: metricValue(metric, this.partList(), this.placed()), unit: metric.unit,
@@ -380,8 +383,8 @@ export class Assembly {
     const slot=!this.free() ? ((pos && nearestSlot(...pos,p,this.angle(),this.placed(),this.config(),slop)) ||
       (rawPos && nearestSlot(...rawPos,p,this.angle(),this.placed(),this.config(),slop)) || undefined) : undefined;
     this.snapped.set(slot?.id ?? null);
-    this.ghostSize.set({ width: Math.max(12, (p.w ?? .16)*this.extent(p)*this.scale()*rect.width),
-      height: Math.max(12, (p.h ?? .19)*this.extent(p)*this.scale()*rect.height) });
+    this.ghostSize.set({ width: Math.max(12, this.displayWidth(p)*this.extent(p)*this.scale()*rect.width),
+      height: Math.max(12, this.displayHeight(p)*this.extent(p)*this.scale()*rect.height) });
     if (slot) {
       const [x,y] = this.point(slot);
       this.ghost.set({ x: rect.left+x*rect.width, y: rect.top+y*rect.height });

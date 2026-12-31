@@ -98,7 +98,7 @@
 } @else {
   <qst-main-button class="result__map" kind="side" text="Karte" icon="map" [link]="mapLink()" />
   @if (nextStep(); as step) {
-    <qst-main-button class="result__next" [text]="step.linkLabel" [link]="step.link" [queryParams]="step.params ?? null" icon="next" />
+    <qst-main-button class="result__next" text="Weiter" [ariaLabel]="'Weiter: ' + step.linkLabel" [link]="step.link" [queryParams]="step.params ?? null" icon="next" />
   }
 }
 <dialog #detailsDialog class="result__details" aria-labelledby="result-details-heading">

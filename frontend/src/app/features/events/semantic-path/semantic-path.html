@@ -1,5 +1,5 @@
 <qst-task-card [tag]="blend() ? 'Lautwerkstatt' : 'Zeichen verbinden'" [questionVisible]="!blend()" [successBadge]="!blend()" [successDelayMs]="blend()?1100:850" [question]="question()" [questionAudioUrl]="questionAudio()" [fill]="true" [notice]="notice()" [noticeAudioUrl]="noticeAudio()" [solved]="state().done && !audioPending()" (next)="finish()">
-  <div class="chain-stage" [class.blend-stage]="!!blend()" [style.background-image]="url(config().background) ? 'url(' + url(config().background) + ')' : null">
+  <div class="chain-stage" [class.blend-stage]="!!blend()" [style.--columns]="columns()" [style.--rows]="rows()" [style.background-image]="url(config().background) ? 'url(' + url(config().background) + ')' : null">
     <div class="preview" aria-live="polite">
       @if (merged(); as word) {<div class="word-stone">@if(url(blend()?.result_sprite);as image){<img [src]="image" alt=""/>}<strong>{{word}}</strong></div>}
       @else if(blend()) {<span class="blend-progress" aria-hidden="true">@for(id of pathLabels();track $index){<i>{{id}}</i>}</span>}
@@ -9,15 +9,15 @@
       @if(goal()>1){<span class="progress" aria-label="Gefundene Wörter">{{state().found.length}} / {{goal()}}</span>}
       }
     </div>
-    <div class="board" #board [class.grid]="c().topology.kind==='grid'" [class.blend-board]="!!blend()" [class.blend-wrong]="!!blend() && !!notice()" [class.blend-complete]="!!merged()" [style.--columns]="columns()" [style.--rows]="rows()"
+    <div class="board" #board [class.positioned]="boardLayout().positioned" [class.blend-board]="!!blend()" [class.blend-wrong]="!!blend() && !!notice()" [class.blend-complete]="!!merged()"
       (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="up($event)" (pointercancel)="aborted($event)" (lostpointercapture)="aborted($event)">
       <svg class="links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         <defs><marker id="chain-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#eee4cc"/></marker></defs>
         @for (edge of graphEdges(); track $index) { @if (layout()[edge.a]; as a) { @if(layout()[edge.b];as b){ <polyline class="edge" [attr.points]="a.x+','+a.y+' '+(a.x+b.x)/2+','+(a.y+b.y)/2+' '+b.x+','+b.y" [attr.marker-mid]="edge.directed ? 'url(#chain-arrow)' : null"/> } } }
-        @for (edge of pathEdges(); track $index) { @if (layout()[edge.a]; as a) { @if(layout()[edge.b];as b){ <line class="selected-edge" [attr.x1]="a.x" [attr.y1]="a.y" [attr.x2]="b.x" [attr.y2]="b.y"/> } } }
+        @for (edge of pathEdges(); track $index) { @if (layout()[edge.a]; as a) { @if(layout()[edge.b];as b){ <line class="selected-edge-shadow" [attr.x1]="a.x" [attr.y1]="a.y" [attr.x2]="b.x" [attr.y2]="b.y"/><line class="selected-edge" [attr.x1]="a.x" [attr.y1]="a.y" [attr.x2]="b.x" [attr.y2]="b.y"/> } } }
       </svg>
       @for (node of c().nodes;track node.id){
-        <button type="button" class="node" [class.selected]="chosen(node.id)" [class.sounding]="sounding()===node.id" [class.hinted]="nextHint()===node.id" [disabled]="state().done" [attr.data-chain-id]="node.id" [attr.aria-label]="node.label" [attr.aria-pressed]="chosen(node.id)"
+        <button type="button" class="node" [class.selected]="chosen(node.id)" [class.complete-target]="state().done && state().path.at(-1)===node.id" [class.sounding]="sounding()===node.id" [class.hinted]="nextHint()===node.id" [disabled]="state().done" [attr.data-chain-id]="node.id" [attr.aria-label]="node.label" [attr.aria-pressed]="chosen(node.id)"
           [style.--fuse-x]="blend()?fuseVector(node.id).x+'px':null" [style.--fuse-y]="blend()?fuseVector(node.id).y+'px':null" [style.--row]="(node.row??0)+1" [style.--column]="(node.column??0)+1" (click)="tap(node.id,$event)">
           @if(url(node.image??node.sprite);as image){<img [src]="image" alt="" draggable="false"/>} @else {<span class="node-label">{{node.label}}</span>} @if(blend() && node.sprite){<span class="rune-label" aria-hidden="true">{{node.label}}</span>}
           @if(chosen(node.id)&&!blend()){<span class="ordinal" aria-hidden="true">{{order(node.id)}}</span>}

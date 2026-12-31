@@ -11,9 +11,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1.5em;
+  gap: var(--night-button-gap, 1.5em);
   inline-size: 100%;
-  min-block-size: 2.9em;
+  min-block-size: var(--night-button-min-block, 2.9em);
   padding: 0.5em 0.8em 0.5em 1em;
   border: 1px solid rgb(255 255 255 / 55%);
   border-radius: 2px;

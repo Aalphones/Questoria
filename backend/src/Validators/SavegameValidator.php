@@ -144,6 +144,18 @@ final class SavegameValidator
             $this->strategyCheckpoint($interaction['strategyState']);
         }
 
+        if (is_array($interaction)) {
+            if (array_key_exists('semanticChain', $interaction)) {
+                $this->semanticCheckpoint($interaction['semanticChain']);
+            }
+            foreach (['phonemeAssisted', 'phonemeAudioFailed', 'phonemeResultHeard'] as $flag) {
+                if (array_key_exists($flag, $interaction)
+                    && (!array_key_exists('semanticChain', $interaction) || !is_bool($interaction[$flag]))) {
+                    throw new ApiException(422, 'Ungültiger Lautwerkstatt-Spielstand');
+                }
+            }
+        }
+
         if (is_array($interaction) && array_key_exists('gridAssessmentRetries', $interaction)) {
             $retries = $interaction['gridAssessmentRetries'];
             if (!is_int($retries) || $retries < 0 || $retries > 1000 || !isset($interaction['gridReplay'])) {
@@ -161,6 +173,38 @@ final class SavegameValidator
         }
 
         return $release;
+    }
+
+    /** Shape and bounds mirror the browser codec; release-specific path validity is restored by the mechanic. */
+    private function semanticCheckpoint(mixed $value): void
+    {
+        if ($value === null) {
+            return;
+        }
+        $fail = static function (): never {
+            throw new ApiException(422, 'Ungültiger Verbindungs-Spielstand');
+        };
+        $id = static fn (mixed $entry): bool => is_string($entry)
+            && preg_match('/^[a-zA-Z0-9_-]{1,80}$/D', $entry)
+            && !in_array($entry, ['__proto__', 'constructor', 'prototype'], true);
+        $path = static function (mixed $entries, int $min) use ($id): bool {
+            return is_array($entries) && array_is_list($entries) && count($entries) >= $min && count($entries) <= 12
+                && !array_filter($entries, static fn (mixed $entry): bool => !$id($entry));
+        };
+        if (!is_array($value) || count($value) !== 4 || array_diff(array_keys($value), ['path', 'found', 'attempts', 'done'])
+            || !$path($value['path'] ?? null, 0) || !is_array($value['found'] ?? null) || !array_is_list($value['found'])
+            || count($value['found']) > 24 || !is_int($value['attempts'] ?? null) || $value['attempts'] < 0
+            || $value['attempts'] > 1_000_000 || !is_bool($value['done'] ?? null)) {
+            $fail();
+        }
+        $seen = [];
+        foreach ($value['found'] as $entry) {
+            if (!is_array($entry) || count($entry) !== 2 || !$id($entry['id'] ?? null)
+                || !$path($entry['path'] ?? null, 2) || isset($seen[$entry['id']])) {
+                $fail();
+            }
+            $seen[$entry['id']] = true;
+        }
     }
 
     private function hillGarage(mixed $value): void

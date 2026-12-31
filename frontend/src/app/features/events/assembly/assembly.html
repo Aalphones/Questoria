@@ -50,9 +50,9 @@
               [class.guided]="assistance() === 'full' && fit(slot)" [class.snapping]="snapped() === slot.id" [disabled]="done()"
               [style.clip-path]="targetClip(slot)" [style.transform]="targetTransform(slot)"
               [style.left.%]="point(slot)[0]*100" [style.top.%]="point(slot)[1]*100"
-              [style.width.%]="(slot.w ?? .16)*100" [style.height.%]="(slot.h ?? .19)*100"
+              [style.width.%]="displayWidth(slot)*100" [style.height.%]="displayHeight(slot)*100"
               [attr.aria-label]="slot.label ?? ('Platz ' + slot.id)" (click)="chooseSlot(slot)">
-              @if (sequence()) { {{ slot.label ?? '·' }} }
+              @if (sequence()) { {{ slot.label ?? (compactSequence() ? '' : '·') }} }
             </button>
           }
           @for (placement of placed(); track placement.id) {
@@ -62,8 +62,8 @@
                 (pointerdown)="startPlacedDrag($event,placement)" (pointermove)="dragMove($event)"
                 (pointerup)="endDrag($event)" (pointercancel)="cancelDrag($event)" (lostpointercapture)="cancelDrag($event)"
                 [style.left.%]="placement.x*100" [style.top.%]="placement.y*100"
-                [style.width.%]="(item.w ?? .16)*extent(item)*placement.scale*100"
-                [style.height.%]="(item.h ?? .19)*extent(item)*placement.scale*100"
+                [style.width.%]="displayWidth(item)*extent(item)*placement.scale*100"
+                [style.height.%]="displayHeight(item)*extent(item)*placement.scale*100"
                 [style.z-index]="10+(item.layer ?? 1)"
                 [style.transform]="'translate(-50%, -50%) rotate(' + placement.angle + 'deg) scaleX(' + (placement.mirror ? -1 : 1) + ')'"
                 [attr.aria-label]="item.label + (free() || sequence() ? ' verschieben oder entfernen' : ' entfernen')" (click)="usePlaced(placement,$event)">

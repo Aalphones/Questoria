@@ -1,4 +1,5 @@
 @use '../../../styles/frame';
+@use '../../../styles/breakpoints' as bp;
 @use '../../../styles/night';
 
 // Suche, Menü und Dialoge darüber lesen noch `--look-*`, deshalb das neutrale Kleid darunter.
@@ -11,8 +12,23 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-columns: minmax(0, 1fr);
   block-size: 100%;
+  min-block-size: 0;
+  padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
   overflow: hidden;
   isolation: isolate;
+}
+
+// The desktop footer keeps its previous intended 19% height, but an authored
+// title/description cannot force the stage outside the inherited viewport.
+:host:has(> .main-hub__panel) {
+  grid-template-rows: auto minmax(0, 1fr) max(5.5rem, 19%);
+}
+
+// Explicit tracks: the empty dialog hosts must never generate extra auto rows.
+qst-night-bar {
+  grid-row: 1;
+  min-inline-size: 0;
 }
 
 // Nur der Dialog, ohne eigene Rasterzeile.
@@ -24,14 +40,25 @@ qst-game-menu {
 
 .main-hub {
   &__stage {
+    grid-row: 2;
     position: relative;
     display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     min-block-size: 0;
+    min-inline-size: 0;
   }
 
   &__field {
     grid-area: 1 / 1;
+    min-block-size: 0;
     padding-block: 0.5rem;
+  }
+
+  &__panel {
+    grid-row: 3;
+    min-block-size: 0;
+    min-inline-size: 0;
   }
 
   &__filter,
@@ -151,4 +178,62 @@ qst-game-menu {
     color: var(--night-on-accent);
     font-size: 1.25rem;
   }
+}
+
+// Keep a real fixed-height footer track within the inherited dynamic viewport.
+// A wide logo or a long world name cannot enlarge this track after a container
+// query rearranges the card. Only the text inside the card may scroll.
+@media (max-width: #{bp.$frame-narrow}) and (orientation: portrait) {
+  :host:has(> .main-hub__panel) {
+    grid-template-rows: auto minmax(0, 1fr) clamp(9.25rem, 27%, 13rem);
+  }
+}
+
+@media (orientation: landscape) and (max-height: #{bp.$screen-low}) {
+  :host:has(> .main-hub__panel) {
+    grid-template-rows: auto minmax(0, 1fr) clamp(4.5rem, 26%, 7rem);
+  }
+}
+
+// On compact screens the filter has its own row, rather than covering the
+// first row of selectable islands when the available height shrinks.
+@media (max-width: #{bp.$frame-narrow}) and (orientation: portrait), (orientation: landscape) and (max-height: #{bp.$screen-low}) {
+  .main-hub__stage:has(> .main-hub__field) {
+    grid-template-rows: auto minmax(0, 1fr);
+
+    .main-hub__field,
+    .main-hub__center--over {
+      grid-area: 2 / 1;
+    }
+
+    .main-hub__filter,
+    .main-hub__search {
+      grid-area: 1 / 1;
+      position: relative;
+      inset: auto;
+      align-self: start;
+      margin-block: .35rem;
+    }
+
+    .main-hub__filter {
+      justify-self: start;
+      margin-inline-start: .65rem;
+    }
+
+    .main-hub__search {
+      justify-self: end;
+      margin-inline-end: .65rem;
+    }
+
+    .main-hub__sheet {
+      inset-block-start: 3.5rem;
+      inset-inline-end: .65rem;
+      inline-size: min(var(--size-frame-form-inline), 100% - 1.3rem);
+      max-block-size: calc(100% - 3.5rem);
+    }
+  }
+}
+
+@media (orientation: landscape) and (max-height: #{bp.$screen-low}) {
+  .main-hub__field { padding-block: .2rem; }
 }

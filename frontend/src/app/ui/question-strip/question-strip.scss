@@ -5,17 +5,18 @@
   display: flex;
   align-items: start;
   gap: .4em;
-  padding: .2em .3em .2em .65em;
+  padding: 14px;
   max-inline-size: 100%;
   box-sizing: border-box;
   border-radius: var(--look-radius);
   background: var(--look-paper);
   color: var(--look-on-paper);
-  font-size: clamp(1.05rem,2.4vmin,var(--font-size-task-question));
+  font-size: clamp(1rem,2.4vmin,var(--font-size-task-question));
   min-inline-size: 0;
   min-block-size: 44px;
 
   qst-read-aloud-button {
+    flex: 0 0 auto;
     position: sticky;
     inset-block-start: 0;
     align-self: start;
@@ -24,6 +25,7 @@
 
 .question-strip {
   &__lines {
+    flex: 1 1 0;
     min-inline-size: 0;
   }
 
@@ -58,7 +60,10 @@
 }
 
 :host {
-  @include frame.art(var(--look-ui-caption,none),20px);
+  // The nine-slice artwork paints inward; reserve equal physical content padding.
+  @include frame.art(var(--look-ui-caption,none),12px);
   background-color:var(--look-ui-caption-underlay,var(--look-paper));
   color:var(--look-ui-caption-ink,var(--look-on-paper));
 }
+
+@media (max-height: 480px) { :host { padding: 10px; border-image-width: 8px; } }

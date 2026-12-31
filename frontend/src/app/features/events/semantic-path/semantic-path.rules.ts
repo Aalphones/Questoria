@@ -40,6 +40,18 @@ const list = (v: unknown): v is string[] => Array.isArray(v) && v.every(id);
 const same = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((v,i)=>v===b[i]);
 const unique = (values: readonly string[]): boolean => new Set(values).size === values.length;
 const nodeOf = (c: SemanticChain, id: string): ChainNode | undefined => c.nodes.find(n=>n.id===id);
+/** Authored graph coordinates are optional. A complete non-overlapping layout is used
+ * exactly like grid coordinates; partial/duplicate hints never obscure game objects. */
+export function chainBoardLayout(c: SemanticChain): { positioned: boolean; rows: number; columns: number } {
+  const positioned = c.topology.kind === 'grid' || (c.topology.kind === 'graph' &&
+    c.nodes.every(n => whole(n.row,0,7) && whole(n.column,0,7)) &&
+    unique(c.nodes.map(n => `${n.row},${n.column}`)));
+  const columns = positioned ? Math.max(...c.nodes.map(n => n.column!)) + 1
+    : Math.min(5, Math.ceil(Math.sqrt(c.nodes.length)));
+  const rows = positioned ? Math.max(...c.nodes.map(n => n.row!)) + 1
+    : Math.ceil(c.nodes.length / columns);
+  return { positioned, rows, columns };
+}
 export function chainAdjacent(c: SemanticChain, a: ChainNode, b: ChainNode): boolean {
   const t = c.topology;
   if (t.kind === 'free') return true;

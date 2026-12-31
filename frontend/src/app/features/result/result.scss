@@ -9,7 +9,8 @@
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: var(--size-frame-gap);
-  padding: max(.5rem, env(safe-area-inset-top)) var(--size-frame-inline) var(--size-frame-block-end);
+  padding: max(.5rem, env(safe-area-inset-top)) max(var(--size-frame-inline), env(safe-area-inset-right))
+    max(var(--size-frame-block-end), env(safe-area-inset-bottom)) max(var(--size-frame-inline), env(safe-area-inset-left));
   background: radial-gradient(ellipse at 50% 40%, #183f3b4d, #0b2129bd 75%), var(--color-backdrop);
   color: var(--look-text);
 }
@@ -111,7 +112,7 @@
   &__hero-award qst-icon { width:60%;height:60%; }
   &__map,&__next { grid-row:-2; }
   &__map { grid-column:1;justify-self:start; }
-  &__next { grid-column:2;justify-self:end;max-inline-size:100%; }
+  &__next { grid-column:2;justify-self:end;max-inline-size:100%;white-space:nowrap; }
   &__celebration { place-self:stretch;min-height:0; }
 }
 @keyframes trophy-pop { from{transform:translateY(.4rem) scale(.5);opacity:0}to{transform:none;opacity:1} }
@@ -123,6 +124,12 @@
   .result__celebration { grid-area:1/1; }
 }
 @media (max-width: #{bp.$frame-narrow}) {
+  .result__map, .result__next {
+    // Keep the text and touch heights, trim only horizontal button padding.
+    --main-button-padding-inline: .8em;
+    white-space: nowrap;
+  }
+
   :host(.result--celebrating) {
     grid-template-rows:minmax(0,1fr) minmax(0,3fr) auto;
     grid-template-columns:auto minmax(0,1fr);

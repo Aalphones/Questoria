@@ -79,10 +79,11 @@ export class WorldField {
   });
 
   private readonly observeSize = afterNextRender(() => {
+    const viewport = this.scroller().nativeElement;
     const observer = new ResizeObserver(() =>
-      this.size.set({ width: this.host.clientWidth, height: this.host.clientHeight }),
+      this.size.set({ width: viewport.clientWidth, height: viewport.clientHeight }),
     );
-    observer.observe(this.host);
+    observer.observe(viewport);
     this.destroyRef.onDestroy(() => observer.disconnect());
   });
 

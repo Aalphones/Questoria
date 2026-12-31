@@ -1,4 +1,5 @@
 @use '../../../styles/night';
+@use '../../../styles/breakpoints' as bp;
 
 :host {
   display: block;
@@ -196,4 +197,10 @@
   .world-field__arrows {
     animation: none;
   }
+}
+
+// Keep both interactive rows and their trophy badges inside the shorter gallery.
+@media (orientation: landscape) and (max-height: #{bp.$screen-low}) {
+  .world-field__place--top { inset-block-start: 30%; }
+  .world-field__place--bottom { inset-block-start: 70%; }
 }

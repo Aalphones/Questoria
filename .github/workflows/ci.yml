@@ -23,6 +23,14 @@ jobs:
         if: steps.check.outputs.exists == 'true'
         working-directory: frontend
         run: npm ci
+      - name: Mobile layout and learning save contracts
+        if: steps.check.outputs.exists == 'true'
+        run: |
+          node tools/ui/galaxy-layout-probe.cjs
+          node tools/m3/learning-layout-probe.cjs
+          node tools/m3/learning-touch-probe.mjs
+          node tools/m3/semantic-save-probe.cjs
+          node tools/m3/phoneme-runtime-probe.cjs
       - name: Lint
         if: steps.check.outputs.exists == 'true'
         working-directory: frontend
@@ -54,3 +62,6 @@ jobs:
         if: steps.check.outputs.exists == 'true'
         working-directory: backend
         run: composer lint
+      - name: Semantic save contract
+        if: steps.check.outputs.exists == 'true'
+        run: php tools/m3/semantic-save-probe.php
