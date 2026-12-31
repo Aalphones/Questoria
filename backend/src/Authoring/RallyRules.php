@@ -68,6 +68,46 @@ final class RallyRules
 
     public static function check(array $config, string $path): void
     {
+        if (array_key_exists('background_mode', $config) && ($config['background_mode'] !== 'course' || !is_string($config['background'] ?? null) || trim($config['background']) === '')
+            || array_key_exists('background_mirror_x', $config) && (($config['background_mode'] ?? null) !== 'course' || !is_bool($config['background_mirror_x']))) {
+            throw new DraftError('invalid_value', "$path/background_mode", hint: 'course verlangt ein vollständiges geometrisch passendes Raster-Hintergrundbild; Spiegelung nur dafür.');
+        }
+        if (array_key_exists('background_detail_tiles', $config)) {
+            $tiles = $config['background_detail_tiles'];
+            $invalid = static function () use ($path): never {
+                throw new DraftError('invalid_value', "$path/background_detail_tiles", hint: '1–16 geschützte Rasterkacheln partitionieren die vollständige course-Karte lückenlos und überlappungsfrei.');
+            };
+            if (($config['background_mode'] ?? null) !== 'course' || !is_array($tiles) || !array_is_list($tiles) || count($tiles) < 1 || count($tiles) > 16) {
+                $invalid();
+            }
+            $rects = $ids = []; $area = 0.0;
+            foreach ($tiles as $tile) {
+                if (!is_array($tile) || count($tile) !== 2 || !is_string($tile['asset_id'] ?? null) || strlen($tile['asset_id']) > 255
+                    || !preg_match('/^[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:png|webp|jpe?g)$/D', $tile['asset_id'])
+                    || isset($ids[$tile['asset_id']]) || $tile['asset_id'] === $config['background']
+                    || !is_array($tile['rect'] ?? null) || !array_is_list($tile['rect']) || count($tile['rect']) !== 4) {
+                    $invalid();
+                }
+                foreach ($tile['rect'] as $n) {
+                    if ((!is_int($n) && !is_float($n)) || !is_finite((float) $n) || $n < 0 || $n > 1) {
+                        $invalid();
+                    }
+                }
+                [$x,$y,$w,$h] = $tile['rect'];
+                if ($w <= 0 || $h <= 0 || $x + $w > 1 + 1e-8 || $y + $h > 1 + 1e-8) {
+                    $invalid();
+                }
+                foreach ($rects as [$a,$b,$c,$d]) {
+                    if (min($x + $w, $a + $c) - max($x, $a) > 1e-8 && min($y + $h, $b + $d) - max($y, $b) > 1e-8) {
+                        $invalid();
+                    }
+                }
+                $ids[$tile['asset_id']] = true; $rects[] = $tile['rect']; $area += $w * $h;
+            }
+            if (abs($area - 1) > 1e-8) {
+                $invalid();
+            }
+        }
         foreach (['ground_texture', 'road_texture', 'edge_texture', 'ramp_texture'] as $name) {
             if (!array_key_exists($name, $config)) {
                 continue;
@@ -136,8 +176,14 @@ final class RallyRules
         foreach ($config['obstacles'] ?? [] as $i => $obstacle) {
             $base = "$path/obstacles/$i";
             $radius = $obstacle['radius'];
+            $soft = ($obstacle['soft'] ?? false) === true;
+            if (array_key_exists('soft', $obstacle) && !is_bool($obstacle['soft'])
+                || $soft && ($radius > 1.4 || $obstacle['height'] > 1.5 || isset($obstacle['period'])
+                    || !is_string($obstacle['sprite'] ?? null) || trim($obstacle['sprite']) === '')) {
+                throw new DraftError('invalid_value', "$base/soft", hint: 'Umfahrbares Hindernis: kleiner Sprite-Gegenstand, kein Zyklus.');
+            }
             if (!self::fits($config, $obstacle) || trim($obstacle['label']) === '' || $radius > min($road / 2 - 1.6, 3)
-                || self::trackDistance($points, $obstacle) < $radius + 1.1
+                || ($soft ? self::trackDistance($points, $obstacle) > $road / 2 : self::trackDistance($points, $obstacle) < $radius + 1.1)
                 || array_any($gates, static fn (array $g): bool => self::distance($g, $obstacle) < $radius + 3.8)) {
                 throw new DraftError('invalid_position', $base, hint: 'Tore, Mittellinie und sichere Route freihalten.');
             }
@@ -156,6 +202,21 @@ final class RallyRules
                 throw new DraftError('invalid_position', $base, hint: 'Untergrundzone innerhalb der Fahrbahn platzieren und nicht überlappen lassen.');
             }
             $zones[] = $zone;
+        }
+        if (array_key_exists('solid_edges', $config) && !is_bool($config['solid_edges'])) {
+            throw new DraftError('invalid_value', "$path/solid_edges");
+        }
+        $pickups = [];
+        foreach ($config['pickups'] ?? [] as $i => $pickup) {
+            $base = "$path/pickups/$i";
+            $radius = $pickup['radius'];
+            if (!self::fits($config, $pickup) || self::trackDistance($points, $pickup) > $road / 2 - 1
+                || array_any($gates, static fn (array $g): bool => self::distance($g, $pickup) < 2 + $radius)
+                || array_any($pickups, static fn (array $p): bool => self::distance($p, $pickup) < $p['radius'] + $radius)
+                || array_any($config['obstacles'] ?? [], static fn (array $o): bool => self::distance($o, $pickup) < $o['radius'] + $radius + .62)) {
+                throw new DraftError('invalid_position', $base, hint: 'Arcadebonus innerhalb der Fahrbahn, Tore und Hindernisse freihalten.');
+            }
+            $pickups[] = $pickup;
         }
         foreach ($config['ramps'] ?? [] as $i => $ramp) {
             if (!self::fits($config, $ramp) || self::trackDistance($points, $ramp) > $road / 2 - 1) {

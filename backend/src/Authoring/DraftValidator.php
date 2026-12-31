@@ -223,6 +223,15 @@ final readonly class DraftValidator
                 }
                 continue;
             }
+            // Registered high-resolution course tiles are protected background assets.
+            if ($key === 'background_detail_tiles' && is_array($value)) {
+                foreach ($value as $index => $tile) {
+                    if (is_array($tile) && is_string($tile['asset_id'] ?? null)) {
+                        yield ["$pointer/$index/asset_id", $tile['asset_id'], 'background'];
+                    }
+                }
+                continue;
+            }
             // Configurable HUD raster assets use the same sprite role as game art.
             if ($key === 'control_art' && is_array($value)) {
                 foreach ($value as $control => $assetId) {

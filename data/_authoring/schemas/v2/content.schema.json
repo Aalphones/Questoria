@@ -15048,6 +15048,10 @@
                 "minLength": 1,
                 "maxLength": 60
               },
+              "soft": {
+                "type": "boolean",
+                "description": "Small knock-away sprite, one 12% speed loss per race; no hard collision."
+              },
               "period": {
                 "type": "integer",
                 "minimum": 120,
@@ -15154,6 +15158,27 @@
         "background": {
           "$ref": "#/$defs/relativeMedia"
         },
+        "background_mode": {
+          "const": "course",
+          "description": "Complete true top-down course artwork, registered to the exact world rectangle and physical road; no painted route over it."
+        },
+        "background_mirror_x": {
+          "type": "boolean"
+        },
+        "background_detail_tiles": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "type": "object",
+            "required": ["asset_id", "rect"],
+            "additionalProperties": false,
+            "properties": {
+              "asset_id": {"type": "string", "maxLength": 255, "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(png|webp|jpe?g)$"},
+              "rect": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number", "minimum": 0, "maximum": 1}}
+            }
+          }
+        },
         "theme": {
           "enum": [
             "garden",
@@ -15200,6 +15225,67 @@
             "additionalProperties": false
           }
         },
+        "solid_edges": {
+          "type": "boolean",
+          "default": false
+        },
+        "pickups": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 16,
+          "items": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 240
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 240
+              },
+              "radius": {
+                "type": "number",
+                "minimum": 0.7,
+                "maximum": 2
+              },
+              "kind": {
+                "enum": [
+                  "boost",
+                  "shield",
+                  "slow"
+                ]
+              },
+              "duration_ticks": {
+                "type": "integer",
+                "minimum": 30,
+                "maximum": 300
+              },
+              "respawn_ticks": {
+                "type": "integer",
+                "minimum": 120,
+                "maximum": 1800
+              },
+              "sprite": {
+                "type": "string",
+                "maxLength": 255,
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g)$"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "radius",
+              "kind",
+              "duration_ticks",
+              "respawn_ticks",
+              "sprite"
+            ],
+            "additionalProperties": false
+          }
+        },
         "target_ms": {
           "type": "integer",
           "minimum": 1000,
@@ -15224,6 +15310,11 @@
         "time_limit",
         "vehicles"
       ],
+      "dependentRequired": {
+        "background_mode": ["background"],
+        "background_mirror_x": ["background_mode"],
+        "background_detail_tiles": ["background_mode", "background"]
+      },
       "additionalProperties": false
     },
     "runner_material": {

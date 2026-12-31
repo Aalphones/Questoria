@@ -1,5 +1,6 @@
 import {RallyMaterialCache} from './rally-materials';
-import { Car, carVehicle, Gate, hazardActive, Point, RaceState, surfaceAt, Track, trackDistance, Vehicle } from './rally.rules';
+import {courseArtFits,drawCourseArt,RallyDetailTiles,RallySpriteBounds} from './rally-art';
+import { arcadeActive, pickupReady, Car, carVehicle, Gate, hazardActive, Point, RaceState, surfaceAt, Track, trackDistance, Vehicle } from './rally.rules';
 import { dioramaProps, DioramaProp, drawDioramaProp, drawSurface, drawTerrain } from './rally-diorama';
 
 const ANGLE = Math.PI / 6;
@@ -23,9 +24,11 @@ export class RallyRenderer {
   private trails:{a:Point;b:Point;tick:number;color:string}[]=[];
   private readonly images = new Map<string,HTMLImageElement>();
   private readonly materials=new RallyMaterialCache();
+  private readonly spriteBounds=new RallySpriteBounds();
+  private readonly detailTiles=new RallyDetailTiles();
   constructor(private readonly canvas:HTMLCanvasElement,private readonly asset:(id:string)=>string){}
   reset():void {this.center=null;this.zoom=0;this.lastTick=-1;this.previous=[];this.wheels.length=0;this.trails=[]}
-  dispose():void {this.materials.clear();this.images.clear();this.reset();this.props=[];this.track=null}
+  dispose():void {this.materials.clear();this.images.clear();this.detailTiles.clear();this.reset();this.props=[];this.track=null}
   private image(id:string|undefined):HTMLImageElement|null{
     if(!id)return null;
     let img=this.images.get(id);
@@ -41,13 +44,15 @@ export class RallyRenderer {
     const g=canvas.getContext('2d'); if(!g)return;
     g.setTransform(dpr,0,0,dpr,0,0);
     const cfg=track.config,theme=THEMES[cfg.theme??'garden'];
-    if(this.track!==track){this.track=track;this.props=dioramaProps(track);this.materials.clear();this.reset()}
+    if(this.track!==track){this.track=track;this.props=dioramaProps(track);this.materials.clear();this.detailTiles.clear();this.reset()}
     if(state.ticks<this.lastTick)this.reset();
     const advance=this.lastTick<0?1:Math.max(0,state.ticks-this.lastTick),delta=Math.min(8,advance);
-    const me=state.cars[0],speed=Math.hypot(me.vx,me.vy),base=Math.max(6,Math.min(w/27,h/19,30));
-    const focus=reduced?project(me):project({x:me.x+me.vx*.70,y:me.y+me.vy*.70});
+    const me=state.cars[0],speed=Math.hypot(me.vx,me.vy),base=Math.max(8,Math.min(w/23,h/14.5,38));
+    const playerPosition=project(me),look=project({x:me.vx*.84,y:me.vy*.84});
+    // Keep a useful forward view without pushing the car against a narrow mobile edge.
+    const focus=reduced?playerPosition:{x:playerPosition.x+Math.max(-w*.24/base,Math.min(w*.24/base,look.x)),y:playerPosition.y+Math.max(-h*.22/base,Math.min(h*.22/base,look.y))};
     const weight=reduced?1:1-Math.exp(-delta*.14);
-    const targetScale=base*(reduced?1:1-Math.min(.14,speed*.007));
+    const targetScale=base*(reduced?1:1-Math.min(.12,speed*.006));
     this.zoom=!this.zoom||resized?targetScale:this.zoom+(targetScale-this.zoom)*weight;
     const scale=this.zoom;
     this.center = !this.center?project(me):{x:this.center.x+(focus.x-this.center.x)*weight,y:this.center.y+(focus.y-this.center.y)*weight};
@@ -63,9 +68,20 @@ export class RallyRenderer {
     g.fillStyle=theme.grass;g.fillRect(0,0,cfg.width,cfg.height);
     const texture=(material:typeof cfg.road_texture)=>this.materials.pattern(g,material,id=>this.image(id));
     const bg=this.image(cfg.background),groundMaterial=texture(cfg.ground_texture);
-    if(bg){g.drawImage(bg,0,0,cfg.width,cfg.height)}
-    else if(groundMaterial){g.fillStyle=groundMaterial;g.fillRect(0,0,cfg.width,cfg.height);}
-    else if(!reduced)drawTerrain(g,track,me);
+    const courseArt=!!bg&&cfg.background_mode==='course'&&courseArtFits(cfg.width,cfg.height,bg.naturalWidth,bg.naturalHeight);
+    // The projected world rectangle no longer ends in a large, flat background
+    // at a bend. Continue the same physical raster outside the playable border.
+    if(groundMaterial){const margin=Math.ceil(Math.hypot(w,h)/scale/TILT)+4;g.fillStyle=groundMaterial;g.fillRect(-margin,-margin,cfg.width+2*margin,cfg.height+2*margin);}
+    if(courseArt&&bg){
+      drawCourseArt(g,bg,cfg.width,cfg.height,!!cfg.background_mirror_x);
+      this.detailTiles.draw(g,cfg.background_detail_tiles,cfg.width,cfg.height,!!cfg.background_mirror_x,
+        screen,w,h,dpr*scale,bg.naturalWidth,this.asset,!reduced&&w>=900&&typeof matchMedia==='function'&&matchMedia('(hover: hover) and (pointer: fine)').matches);
+    }
+    else{
+      this.detailTiles.clear();
+      if(bg&&cfg.background_mode!=='course')g.drawImage(bg,0,0,cfg.width,cfg.height);
+      else if(!groundMaterial&&!reduced)drawTerrain(g,track,me);
+    }
     const route=()=>{g.beginPath();g.moveTo(track.points[0].x,track.points[0].y);for(const p of track.points.slice(1))g.lineTo(p.x,p.y);g.closePath()};
     const natural=cfg.edge_style==='natural'||cfg.edge_style===undefined&&!!(cfg.ground_texture||cfg.road_texture||cfg.edge_texture||cfg.ramp_texture);
     const marking=cfg.lane_markings??(natural?'subtle':'classic');
@@ -81,6 +97,7 @@ export class RallyRenderer {
       });g.closePath();
     };
     g.lineJoin='round';g.lineCap='round';
+    if(!courseArt){
     if(natural){
       // Soft earthen shoulder shadow and worn boundary, not a plastic curb.
       g.save();g.translate(.16,.27);route();g.lineWidth=cfg.road_width+3.5;g.strokeStyle='#2d302a45';g.stroke();g.restore();
@@ -102,17 +119,21 @@ export class RallyRenderer {
         offsetRoute(sign*cfg.road_width*.24+.13);g.lineWidth=.10;g.strokeStyle='#fff0c51c';g.stroke();
       }
     }
+    }
     for(const zone of cfg.surface_zones??[])drawSurface(g,zone);
     if(state.assistLane!==undefined){
-      // The visible corridor is divided into three lanes, not a sensor or tap-to-teleport overlay.
-      for(const offset of [-cfg.road_width/6,cfg.road_width/6]){
-        offsetRoute(offset);g.lineWidth=.12;g.strokeStyle=natural?'#fff5cfb5':'#fff0c8';g.setLineDash([1.2,1.4]);g.stroke();
-      }
-      offsetRoute((state.assistLane-1)*cfg.road_width/3);g.lineWidth=.18;g.strokeStyle='#8de8d9';g.setLineDash([.48,1.2]);g.stroke();g.setLineDash([]);
-    }else if(marking!=='none'){
-      route();g.lineWidth=marking==='subtle'?.075:.11;g.strokeStyle=marking==='subtle'?'#f5e3bb65':theme.line;g.setLineDash(marking==='subtle'?[.75,2.1]:[1.2,1.4]);g.stroke();g.setLineDash([]);
+      // A restrained local guidance line, rather than a highway painted over
+      // the miniature world. The three logical assist lanes are unchanged.
+      g.save();g.beginPath();g.arc(me.x,me.y,8.5,0,Math.PI*2);g.clip();
+      offsetRoute((state.assistLane-1)*cfg.road_width/3);g.lineWidth=.10;g.strokeStyle=courseArt?'#d5fff29a':'#8de8d9';
+      g.setLineDash([.5,1.3]);g.stroke();g.restore();
+    }else if(!courseArt&&marking!=='none'){
+      route();g.lineWidth=marking==='subtle'?.055:.085;g.strokeStyle=marking==='subtle'?'#f5e3bb55':theme.line;
+      g.setLineDash(marking==='subtle'?[.75,2.1]:[1.2,1.4]);g.stroke();g.setLineDash([]);
     }
-    for(const [i,gate] of track.gates.entries())this.gate(g,gate,cfg.road_width,i===me.crossed%track.gates.length,i===0);
+    // Hidden logical checkpoints remain on the minimap. Only the actual
+    // start/finish line is painted in the world; no yellow target across the road.
+    this.gate(g,track.gates[0],cfg.road_width);
     for(const ramp of cfg.ramps??[]){
       const gate=track.gates.reduce((a,b)=>Math.hypot(a.center.x-ramp.x,a.center.y-ramp.y)<Math.hypot(b.center.x-ramp.x,b.center.y-ramp.y)?a:b);
       const r=ramp.radius;g.save();g.translate(ramp.x,ramp.y);g.rotate(Math.atan2(gate.direction.y,gate.direction.x));
@@ -131,18 +152,24 @@ export class RallyRenderer {
       if(alpha<=0)continue;g.save();g.globalAlpha=alpha*.48;g.lineWidth=Math.max(1,scale*.075);g.strokeStyle=trace.color;g.lineCap='round';g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();g.restore();
     }
     const actors:{y:number;draw:()=>void}[]=[];
-    for(const prop of this.props){
+    for(const prop of courseArt?[]:this.props){
       const p=screen(prop),size=prop.size*scale;
       if(visible(p,size))actors.push({y:p.y,draw:()=>drawDioramaProp(g,prop,p.x,p.y,scale,cfg.theme)});
     }
-    for(const o of cfg.obstacles??[]){
-      const p=screen(o),r=o.radius*scale;
+    for(const [index,o] of (cfg.obstacles??[]).entries()){
+      const knocked=state.knocked?.find(k=>k.index===index);
+      const age=knocked?Math.min(1,Math.max(0,(state.ticks-knocked.tick)/32)):0,ease=1-(1-age)**3;
+      const position=knocked?{x:o.x+(knocked.x-o.x)*ease,y:o.y+(knocked.y-o.y)*ease}:o;
+      const tilt=knocked?ease*.95*(knocked.x>=o.x?1:-1):0;
+      const p=screen(position),r=o.radius*scale;
       if(!visible(p,r+scale*4))continue;
       actors.push({y:p.y,draw:()=>{
         const active=hazardActive(o,state.ticks),img=this.image(o.sprite);
         g.save();g.globalAlpha=active?1:.45;
         g.fillStyle='#25302c55';g.beginPath();g.ellipse(p.x,p.y,r,r*.62,0,0,Math.PI*2);g.fill();
-        if(img)g.drawImage(img,p.x-r,p.y-r-o.height*scale,r*2,r*2+o.height*scale);
+        if(img){const b=this.spriteBounds.of(img),width=r*2.15,height=Math.min(width*b.h/b.w,r*2+o.height*scale);
+          g.save();g.translate(p.x,p.y);if(tilt)g.rotate(tilt);g.drawImage(img,b.x,b.y,b.w,b.h,-width/2,r*.45-height,width,height);g.restore();}
+        else if(o.soft){g.save();g.translate(p.x,p.y);if(tilt)g.rotate(tilt);g.fillStyle='#ed8343';g.beginPath();g.moveTo(-r*.7,0);g.lineTo(0,-r*1.6);g.lineTo(r*.7,0);g.closePath();g.fill();g.restore();}
         else{g.fillStyle=active?'#ba623e':'#d6b77c';g.strokeStyle='#513e32';g.lineWidth=2;g.beginPath();g.ellipse(p.x,p.y-o.height*scale*.3,r,r*.68,0,0,Math.PI*2);g.fill();g.stroke();g.fillStyle='#f9eabc';g.font='bold 14px sans-serif';g.textAlign='center';g.fillText(active?'!':'○',p.x,p.y-o.height*scale*.3+5)}
         if(o.period!==undefined){
           const phase=(state.ticks+(o.phase??0))%o.period;
@@ -152,42 +179,62 @@ export class RallyRenderer {
         g.restore();
       }});
     }
-    for(const prop of cfg.scenery??[]){
+    for(const prop of courseArt?[]:cfg.scenery??[]){
       const img=this.image(prop.sprite), p=screen(prop),size=prop.size*scale;
       if(img&&visible(p,size))actors.push({y:p.y,draw:()=>{
         if(natural){g.save();g.fillStyle='#252c2340';g.beginPath();g.ellipse(p.x+size*.06,p.y+size*.025,size*.29,size*.105,0,0,Math.PI*2);g.fill();g.restore();}
-        g.drawImage(img,p.x-size/2,p.y-size,size,size);
+        const b=this.spriteBounds.of(img),width=size*Math.min(1,b.w/b.h),height=size*Math.min(1,b.h/b.w);
+        g.drawImage(img,b.x,b.y,b.w,b.h,p.x-width/2,p.y-height,width,height);
       }});
     }
+    (cfg.pickups??[]).forEach((pickup,i)=>{
+      if(!pickupReady(state,i))return;
+      const p=screen(pickup),size=scale*pickup.radius*1.35;
+      if(!visible(p,size*2))return;
+      actors.push({y:p.y,draw:()=>{
+        const img=this.image(pickup.sprite),color=pickup.kind==='boost'?'#ffcd56':pickup.kind==='shield'?'#63e1dd':'#bfa3ff';
+        g.save();g.fillStyle=color+'38';g.strokeStyle=color;g.lineWidth=Math.max(2,scale*.06);
+        g.beginPath();g.ellipse(p.x,p.y,size*.68,size*.41,0,0,Math.PI*2);g.fill();g.stroke();
+        if(img)g.drawImage(img,p.x-size*.64,p.y-size*1.30,size*1.28,size*1.28);
+        g.restore();
+      }});
+    });
     state.cars.forEach((car,i)=>{
       const p=screen(car),v=carVehicle(cfg,state,i);
-      if(visible(p,scale*4))actors.push({y:p.y,draw:()=>this.car(g,car,v,p,screen(car,car.z),scale,i===0,this.wheels[i]??0,reduced)});
+      if(visible(p,scale*4))actors.push({y:p.y,draw:()=>{
+        this.car(g,car,v,p,screen(car,car.z),scale,i===0,this.wheels[i]??0,reduced);
+        const kind=arcadeActive(state,i,'shield')?'shield':arcadeActive(state,i,'slow')?'slow':arcadeActive(state,i,'boost')?'boost':null;
+        if(kind){const color=kind==='shield'?'#63e1dd':kind==='slow'?'#bfa3ff':'#ffcd56';
+          g.save();g.strokeStyle=color;g.globalAlpha=.88;g.lineWidth=Math.max(2,scale*.07);
+          g.beginPath();g.ellipse(p.x,p.y,scale*1.22,scale*.66,0,0,Math.PI*2);g.stroke();g.restore();}
+      }});
     });
     actors.sort((a,b)=>a.y-b.y).forEach(item=>item.draw());
     // Next checkpoint arrow remains readable even when the camera does not show the next bend.
     const dest=screen(track.gates[me.crossed%track.gates.length].center);
-    if(!visible(dest,0)){
+    if(!courseArt&&state.assistLane!==undefined&&!visible(dest,0)){
       const dx=dest.x-w/2,dy=dest.y-h/2,ratio=Math.min((w/2-22)/(Math.abs(dx)||1),(h/2-22)/(Math.abs(dy)||1));
       g.save();g.translate(w/2+dx*ratio,h/2+dy*ratio);g.rotate(Math.atan2(dy,dx));g.fillStyle='#ffdd75';g.strokeStyle='#162d33';g.lineWidth=2;
       g.beginPath();g.moveTo(11,0);g.lineTo(-8,-8);g.lineTo(-8,8);g.closePath();g.fill();g.stroke();g.restore();
     }
     this.miniMap(g,track,state,w,h);
   }
-  private gate(g:CanvasRenderingContext2D,gate:Gate,road:number,expected:boolean,start:boolean):void{
-    const {center:p,direction:d}=gate, side={x:-d.y,y:d.x};
-    g.strokeStyle=expected?'#fff46a':start?'#fff':'#fff9';g.lineWidth=expected?.36:.16;g.setLineDash(start?[.5,.4]:[]);
-    g.beginPath();g.moveTo(p.x-side.x*road/2,p.y-side.y*road/2);g.lineTo(p.x+side.x*road/2,p.y+side.y*road/2);g.stroke();g.setLineDash([]);
-    if(expected){
-      g.fillStyle='#fff46a';g.beginPath();g.moveTo(p.x+d.x*.65,p.y+d.y*.65);g.lineTo(p.x-d.x*.6+side.x*.55,p.y-d.y*.6+side.y*.55);g.lineTo(p.x-d.x*.6-side.x*.55,p.y-d.y*.6-side.y*.55);g.closePath();g.fill();
+  private gate(g:CanvasRenderingContext2D,gate:Gate,road:number):void{
+    const {center:p,direction:d}=gate;
+    g.save();g.translate(p.x,p.y);g.rotate(Math.atan2(d.y,d.x));
+    const square=.33,cols=Math.ceil(road/square),cell=road/cols;
+    for(let row=0;row<2;row++)for(let col=0;col<cols;col++){
+      g.fillStyle=(row+col)%2?'#332a25c0':'#f6edd6d0';g.fillRect((row-1)*square,-road/2+col*cell,square,cell);
     }
+    g.restore();
   }
   private car(g:CanvasRenderingContext2D,car:Car,v:Vehicle,p:Point,raised:Point,s:number,player:boolean,rotation:number,reduced:boolean):void{
-    const size=s*.8;g.save();
+    const size=s*.95;g.save();
     g.fillStyle='#1d282866';g.beginPath();g.ellipse(p.x,p.y,size,size*.6,0,0,Math.PI*2);g.fill();
     const heading=project({x:Math.cos(car.angle),y:Math.sin(car.angle)}),a=Math.atan2(heading.y,heading.x);
     g.translate(raised.x,raised.y);g.rotate(a);
     const image=this.image(v.sprite);
-    if(image)g.drawImage(image,-size*1.35,-size,size*2.7,size*2);
+    if(image){const b=this.spriteBounds.of(image),length=size*2.55,width=Math.min(size*1.85,length*b.h/b.w);g.drawImage(image,b.x,b.y,b.w,b.h,-length/2,-width/2,length,width);}
     else{
       for(const dx of [-.67,.43])for(const dy of [-.66,.47]){
         const treadX=dx*size,treadY=dy*size;g.fillStyle='#1b2428';g.fillRect(treadX,treadY,.48*size,.28*size);
@@ -210,7 +257,7 @@ export class RallyRenderer {
         g.beginPath();g.moveTo(raised.x+dx*size,raised.y+dy*size);g.lineTo(raised.x+dx*size*(1.9-fade*.35),raised.y+dy*size*(1.9-fade*.35));g.stroke();}
       g.restore();
     }
-    if(player){g.fillStyle='#fff46a';g.beginPath();g.moveTo(raised.x,raised.y-size*1.1);g.lineTo(raised.x-4,raised.y-size*1.55);g.lineTo(raised.x+4,raised.y-size*1.55);g.fill();}
+    if(player){g.strokeStyle='#ffeeadbd';g.lineWidth=Math.max(1.25,s*.045);g.beginPath();g.ellipse(p.x,p.y,size*1.16,size*.76,0,0,Math.PI*2);g.stroke();}
   }
   private recordMotion(track:Track,state:RaceState):void{
     state.cars.forEach((car,i)=>{

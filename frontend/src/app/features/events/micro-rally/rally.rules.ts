@@ -5,6 +5,12 @@ export const DT = 1 / 60;
 export const TICK_MS = 1000 / 60;
 export const MAX_TICKS = 60 * 900;
 const RADIUS = .62;
+// A rounded chassis: three swept circles approximate the rendered 1.9 m long RC body.
+const CAR_AXLE = .36;
+const CHASSIS_OFFSETS = [-CAR_AXLE,0,CAR_AXLE] as const;
+const CAR_RESTITUTION = .16;
+const CAR_SKIN = .012;
+const CAR_HEIGHT = .70;
 const TAU = Math.PI * 2;
 export type Mode = 'training' | 'time_trial' | 'race';
 export interface Point { readonly x: number; readonly y: number }
@@ -16,13 +22,21 @@ export interface Vehicle {
 export interface Obstacle extends Point {
   readonly radius: number; readonly height: number; readonly label: string;
   readonly period?: number; readonly active?: number; readonly phase?: number; readonly sprite?: string;
+  readonly soft?:boolean;
 }
+export interface KnockedObstacle extends Point {readonly index:number;readonly tick:number}
 export interface Ramp extends Point { readonly radius: number; readonly impulse: number }
 export type SurfaceKind = 'mud'|'ice'|'boost';
 export interface SurfaceZone extends Point { readonly radius:number; readonly kind:SurfaceKind }
+export type ArcadeKind = 'boost'|'shield'|'slow';
+/** Automatic arcade pickups use the existing course/simulation, no extra button. */
+export interface ArcadePickup extends Point {readonly kind:ArcadeKind;readonly radius:number;readonly duration_ticks:number;readonly respawn_ticks:number;readonly sprite:string}
+export interface ArcadeEffects {readonly boostUntil:number;readonly shieldUntil:number;readonly slowUntil:number}
+export interface ArcadeState {readonly readyAt:readonly number[];readonly effects:readonly ArcadeEffects[]}
 export interface Scenery extends Point { readonly sprite: string; readonly size: number }
 /** Repeating seamless raster in world-space metres, presentation only. */
 export interface RallyMaterial {readonly texture_asset_id:string;readonly meters:number;readonly role?:'texture'|'background'}
+export interface RallyDetailTile {readonly asset_id:string;readonly rect:readonly [number,number,number,number]}
 export interface RallyConfig {
   readonly control_art?:ControlArt;
   readonly id: string; readonly title: string; readonly mode: Mode; readonly width: number; readonly height: number;
@@ -30,7 +44,13 @@ export interface RallyConfig {
   readonly opponents: number; readonly time_limit: number; readonly vehicles: readonly Vehicle[];
   readonly obstacles?: readonly Obstacle[]; readonly ramps?: readonly Ramp[]; readonly scenery?: readonly Scenery[];
   readonly surface_zones?: readonly SurfaceZone[];
-  readonly music_asset_id?:string; readonly background?: string; readonly theme?: 'garden' | 'workbench' | 'courtyard';
+  readonly pickups?:readonly ArcadePickup[];
+  /** Continuous authored rails exactly on the geometric road edge. Legacy courses stay open. */
+  readonly solid_edges?:boolean;
+  readonly music_asset_id?:string; readonly background?: string;
+  /** Full top-down artwork registered to this exact closed course; never changes physics. */
+  readonly background_detail_tiles?:readonly RallyDetailTile[];
+  readonly background_mode?:'course'; readonly background_mirror_x?:boolean; readonly theme?: 'garden' | 'workbench' | 'courtyard';
   readonly ground_texture?:RallyMaterial;readonly road_texture?:RallyMaterial;readonly edge_texture?:RallyMaterial;readonly ramp_texture?:RallyMaterial;
   readonly edge_style?:'curbs'|'natural';readonly lane_markings?:'classic'|'subtle'|'none';
   readonly target_ms?: number; readonly ai_skill?: number;
@@ -49,6 +69,8 @@ export interface RaceState {
   readonly result: 'running' | 'finished' | 'timeout';
   /** Present only in a race started with automatic driving; old saves stay classic. */
   readonly assistLane?: RallyLane;
+  readonly arcade?:ArcadeState;
+  readonly knocked?:readonly KnockedObstacle[];
 }
 export interface Gate { readonly center: Point; readonly direction: Point }
 export interface Track {
@@ -59,6 +81,22 @@ const finite = (v: unknown, min: number, max: number): v is number => typeof v =
 const integer = (v: unknown, min: number, max: number): v is number => finite(v,min,max) && Number.isInteger(v);
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const text = (v: unknown, max = 120): v is string => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
+/** Detail tiles partition the same unit rectangle as the 4K base. */
+export function isRallyDetailTiles(v:unknown):v is readonly RallyDetailTile[]{
+  if(!Array.isArray(v)||v.length<1||v.length>16)return false;
+  const seen=new Set<string>(),rects:number[][]=[];let area=0;
+  for(const tile of v){
+    if(!object(tile)||Object.keys(tile).length!==2||!text(tile['asset_id'],255)||
+      !/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.(png|webp|jpe?g)$/.test(tile['asset_id'])||seen.has(tile['asset_id']))return false;
+    const rect=tile['rect'];
+    if(!Array.isArray(rect)||rect.length!==4||!rect.every(n=>finite(n,0,1)))return false;
+    const [x,y,w,h]=rect;
+    if(w<=0||h<=0||x+w>1+1e-8||y+h>1+1e-8||
+      rects.some(([a,b,c,d])=>Math.min(x+w,a+c)-Math.max(x,a)>1e-8&&Math.min(y+h,b+d)-Math.max(y,b)>1e-8))return false;
+    seen.add(tile['asset_id']);rects.push(rect);area+=w*h;
+  }
+  return Math.abs(area-1)<=1e-8;
+}
 export function isRallyMaterial(v:unknown):v is RallyMaterial{
   return object(v)&&Object.keys(v).every(k=>['texture_asset_id','meters','role'].includes(k))&&text(v['texture_asset_id'],255)&&/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.(png|webp|jpe?g)$/.test(v['texture_asset_id'])&&finite(v['meters'],.25,24)&&(v['role']===undefined||v['role']==='texture'||v['role']==='background');
 }
@@ -109,6 +147,10 @@ export function isRallyConfig(raw:unknown):raw is RallyConfig {
      (theme!==undefined&&!['garden','workbench','courtyard'].some(t=>t===theme))||
      (target_ms!==undefined&&!integer(target_ms,1000,limit*1000))||
      (ai_skill!==undefined&&!finite(ai_skill,.5,1))||(background!==undefined&&!text(background,255)))return false;
+  if(raw['background_mode']!==undefined&&(raw['background_mode']!=='course'||!text(background,255))||
+     raw['background_mirror_x']!==undefined&&(raw['background_mode']!=='course'||typeof raw['background_mirror_x']!=='boolean'))return false;
+  if(raw['background_detail_tiles']!==undefined&&(raw['background_mode']!=='course'||
+    !isRallyDetailTiles(raw['background_detail_tiles'])||raw['background_detail_tiles'].some(t=>t.asset_id===background)))return false;
   if(['ground_texture','road_texture','edge_texture','ramp_texture'].some(k=>raw[k]!==undefined&&!isRallyMaterial(raw[k]))||
      raw['edge_style']!==undefined&&!['curbs','natural'].includes(String(raw['edge_style']))||raw['lane_markings']!==undefined&&!['classic','subtle','none'].includes(String(raw['lane_markings'])))return false;
   const points=waypoints as Point[], n=points.length;
@@ -136,8 +178,11 @@ export function isRallyConfig(raw:unknown):raw is RallyConfig {
   if(obstacles!==undefined&&(!Array.isArray(obstacles)||obstacles.length>30||obstacles.some(o=>
     !object(o)||!inCourse(o,width,height)||!finite(o['radius'],.6,Math.min(road/2-1.6,3))||!finite(o['height'],.4,4)||!text(o['label'],60)||
     (o['sprite']!==undefined&&!text(o['sprite'],255))||track.gates.some(g=>distance(g.center,o)<Number(o['radius'])+3.8)||
-    // Keep an unobstructed center line for the AI and a fair recovery route.
-    trackDistance(track,o)<Number(o['radius'])+1.1||
+    // Soft small props may occupy the road; hard hazards keep the centre free.
+    (o['soft']!==undefined&&typeof o['soft']!=='boolean')||
+    (o['soft']===true?Number(o['radius'])>1.4||Number(o['height'])>1.5||o['period']!==undefined||
+      !text(o['sprite'],255)||trackDistance(track,o)>road/2:
+      trackDistance(track,o)<Number(o['radius'])+1.1)||
     (o['period']===undefined?(o['active']!==undefined||o['phase']!==undefined):
       !integer(o['period'],120,1800)||!integer(o['active'],30,Number(o['period'])-30)||
       (o['phase']!==undefined&&!integer(o['phase'],0,Number(o['period'])-1))))))return false;
@@ -153,6 +198,23 @@ export function isRallyConfig(raw:unknown):raw is RallyConfig {
       const zone=z as unknown as SurfaceZone;
       if(zones.some(other=>distance(other,zone)<other.radius+zone.radius))return false;
       zones.push(zone);
+    }
+  }
+  if(raw['solid_edges']!==undefined&&typeof raw['solid_edges']!=='boolean')return false;
+  if(raw['pickups']!==undefined){
+    const pickups=raw['pickups'];
+    if(!Array.isArray(pickups)||pickups.length>16)return false;
+    const previous:ArcadePickup[]=[];
+    for(const p of pickups){
+      if(!object(p)||Object.keys(p).some(k=>!['x','y','kind','radius','duration_ticks','respawn_ticks','sprite'].includes(k))||
+        !inCourse(p,width,height)||!['boost','shield','slow'].includes(String(p['kind']))||!finite(p['radius'],.7,2)||
+        !integer(p['duration_ticks'],30,300)||!integer(p['respawn_ticks'],120,1800)||!text(p['sprite'],255)||
+        !/^[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:png|webp|jpe?g)$/.test(p['sprite'])||
+        trackDistance(track,p)>road/2-1||track.gates.some(g=>distance(g.center,p)<2+Number(p['radius'])))return false;
+      const pickup=p as unknown as ArcadePickup;
+      if(previous.some(other=>distance(other,pickup)<other.radius+pickup.radius)||
+        (Array.isArray(obstacles)&&obstacles.some(o=>distance(o,pickup)<o.radius+pickup.radius+RADIUS)))return false;
+      previous.push(pickup);
     }
   }
   if(scenery!==undefined&&(!Array.isArray(scenery)||scenery.length>80||scenery.some(s=>
@@ -173,7 +235,7 @@ export function startRace(track:Track,vehicle:number,assisted=false):RaceState {
     const spawn=plus(plus(gate.center,direction,-3.3-Math.floor(i/2)*2),side,i===0?0:(i%2===0?-1.35:1.35));
     return {...spawn,angle:Math.atan2(direction.y,direction.x),vx:0,vy:0,z:0,vz:0,crossed:0,lapStart:0,bestLap:0,finish:0,collisions:0,hit:0,ramp:-1};
   });
-  return {ticks:0,vehicle,cars,result:'running',...(assisted?{assistLane:1 as const}:{})};
+  return {ticks:0,vehicle,cars,result:'running',...(assisted?{assistLane:1 as const}:{}),...(track.config.pickups?.length?{arcade:initialArcade(track,cars.length)}:{})};
 }
 export function forwardGate(before:Point,after:Point,gate:Gate,road:number):boolean {
   const a=dot(minus(before,gate.center),gate.direction), b=dot(minus(after,gate.center),gate.direction);
@@ -188,7 +250,7 @@ export function rank(track:Track,state:RaceState,index=0):number {
     (c.finish?(me.finish?c.finish<me.finish||(c.finish===me.finish&&i<index):true):
       !me.finish&&(c.crossed>me.crossed||(c.crossed===me.crossed&&next(c)<next(me))))).length;
 }
-export function aiInput(track:Track,c:Car,vehicle:Vehicle,index:number,assistLane?:RallyLane):DriverInput {
+export function aiInput(track:Track,c:Car,vehicle:Vehicle,index:number,assistLane?:RallyLane,traffic?:readonly Car[],tick=0):DriverInput {
   const n=track.gates.length, next=c.crossed%n, gate=track.gates[next], a=track.points[next],b=track.points[(next+1)%n];
   const toward=gate.direction, speed=Math.hypot(c.vx,c.vy), relative=dot(minus(c,gate.center),toward);
   const approach = relative > 1 || (relative>-.5&&Math.abs(cross(minus(c,gate.center),toward))>track.config.road_width/2-1);
@@ -220,8 +282,42 @@ export function aiInput(track:Track,c:Car,vehicle:Vehicle,index:number,assistLan
     }
     target=plus(target,{x:-tangent.y,y:tangent.x},lateral);
   }
+  // Bots may pass slow or stopped cars on a clear part of the authored road. This is
+  // local traffic awareness, not rank-dependent acceleration or rubber-banding.
+  let trafficPace=Infinity;
+  if(traffic&&!approach&&distance(c,a)>2.0&&distance(c,b)>2.0){
+    const normal={x:-toward.y,y:toward.x};
+    const ahead=traffic.map((other,i)=>({other,i,along:dot(minus(other,c),toward),across:dot(minus(other,c),normal)}))
+      .filter(o=>o.i!==index&&Math.abs(o.other.z-c.z)<CAR_HEIGHT&&o.along>-.65&&o.along<Math.max(4.5,speed*.65)&&Math.abs(o.across)<1.9)
+      .sort((a,b)=>a.along-b.along||a.i-b.i)[0];
+    if(ahead){
+      const preferred=ahead.across>.25?-1:ahead.across<-.25?1:index%2===0?-1:1;
+      const candidates=[preferred,-preferred].map(side=>plus(target,normal,side*Math.min(2.15,track.config.road_width*.24)));
+      const clear=candidates.find(p=>trackDistance(track,p)<=track.config.road_width/2-RADIUS&&
+        !(track.config.obstacles??[]).some(o=>!o.soft&&distance(p,o)<o.radius+RADIUS+.2)&&
+        !traffic.some((o,i)=>i!==index&&i!==ahead.i&&Math.abs(o.z-c.z)<CAR_HEIGHT&&distance(p,o)<2));
+      if(clear)target=clear;
+      else trafficPace=Math.max(2.5,Math.hypot(ahead.other.vx,ahead.other.vy)*.8);
+      if(ahead.along<1.6&&Math.abs(ahead.across)<1.05)trafficPace=Math.min(trafficPace,Math.max(2.8,Math.hypot(ahead.other.vx,ahead.other.vy)));
+    }
+  }
+  // Route around an authored pylon/barrier before it becomes a repeated impact.
+  // Local geometry, no teleporting off the road. Prefer the side toward its centre.
+  const obstacle=(track.config.obstacles??[]).find(o=>!o.soft&&hazardActive(o,tick)&&c.z<o.height&&distance(c,o)<7&&
+    segDistance(o,c,target)<o.radius+RADIUS+.48);
+  if(obstacle){
+    const normal={x:-toward.y,y:toward.x},clearance=obstacle.radius+RADIUS+.85;
+    const side=dot(minus(obstacle,projected),normal)>0?-1:1;
+    const choices=[side,-side].map(sign=>plus(plus(obstacle,normal,sign*clearance),toward,-clearance*.68));
+    const route=choices.find(p=>trackDistance(track,p)<=track.config.road_width/2-RADIUS&&
+      segDistance(obstacle,c,p)>=Math.min(distance(c,obstacle)-.02,obstacle.radius+RADIUS+.05));
+    if(route){target=route;trafficPace=Math.min(trafficPace,5.2);}
+  }
   const vector=minus(target,c), heading=Math.atan2(vector.y,vector.x), error=angleDiff(heading,c.angle);
-  const skill=(track.config.ai_skill??.84)*(1-((index-1)%3)*.035);
+  // Authored .5–1 maps to genuinely competitive beginner–expert pace. Player lane
+  // assist follows the selected vehicle's full capabilities, independent of bot difficulty.
+  const authored=track.config.ai_skill??.84;
+  const skill=assistLane!==undefined?Math.min(.86,.64+.44*(authored-.5)):(.72+.44*(authored-.5))*(1-((index-1)%3)*.025);
   const desired=clamp(vehicle.speed*skill*(1-Math.min(.67,Math.abs(error)*.38)),3.1,vehicle.speed);
   // Slow as the approaching bend comes into view. Same throttle/brakes as the player.
   const turn=dot(toward,track.gates[(next+1)%n].direction);
@@ -230,13 +326,19 @@ export function aiInput(track:Track,c:Car,vehicle:Vehicle,index:number,assistLan
   const basePace=corner?Math.min(desired,5.5+2.2*Math.max(0,turn)):desired;
   const surface=surfaceAt(track,c);
   const safePace=recovering?Math.min(basePace,3.8):assistLane!==undefined&&assistLane!==1&&Math.min(distance(c,a),distance(c,b))<5?Math.min(basePace,7):basePace;
-  const pace=surface==='ice'?safePace*.65:surface==='mud'?Math.min(safePace,vehicle.speed*.57):safePace;
+  const pace=Math.min(trafficPace,surface==='ice'?safePace*.65:surface==='mud'?Math.min(safePace,vehicle.speed*.57):safePace);
   const steer=clamp(error*1.6,-1,1);
+  // When pinned facing a wall or an active obstacle, reverse while pointing
+  // toward the road instead of continuing to push the same blocked face.
+  const front=plus(c,{x:Math.cos(c.angle),y:Math.sin(c.angle)},.55);
+  const blockedAhead=!legalCorrection(track,c,front,tick);
+  if(c.hit>0&&speed<2&&blockedAhead)return {steer:Math.abs(steer)>.1?-steer:index%2===0?-.8:.8,throttle:0,brake:1,drift:false};
   return {steer,throttle:speed<pace?1:0,brake:speed>pace+1.5?.7:0,drift:false};
 }
-export function drive(track:Track,car:Car,v:Vehicle,input:DriverInput,tick:number):Car {
-  if(car.finish)return car;
-  let {x,y,angle,vx,vy,z,vz,crossed,lapStart,bestLap,finish,collisions,hit,ramp}=car;
+export function drive(track:Track,car:Car,v:Vehicle,input:DriverInput,tick:number,deferProgress=false,shielded=false):Car {
+  if(car.finish&&!deferProgress)return car;
+  const {crossed,lapStart,bestLap,finish}=car;
+  let {x,y,angle,vx,vy,z,vz,collisions,hit,ramp}=car;
   let fx=Math.cos(angle),fy=Math.sin(angle);
   const long=vx*fx+vy*fy, lateral=-vx*fy+vy*fx;
   const onRoad=trackDistance(track,car)<=track.config.road_width/2;
@@ -263,35 +365,245 @@ export function drive(track:Track,car:Car,v:Vehicle,input:DriverInput,tick:numbe
   ramp=rampIndex;
   z=Math.max(0,z+vz*DT);vz=z>0?vz-12*DT:0;
   let next={x:x+vx*DT,y:y+vy*DT};
-  const outside=trackDistance(track,next)>track.config.road_width/2+1.7-RADIUS||
-    next.x<RADIUS||next.y<RADIUS||next.x>track.config.width-RADIUS||next.y>track.config.height-RADIUS;
-  const blocked=(track.config.obstacles??[]).some(o=>hazardActive(o,tick)&&z<o.height&&distance(next,o)<o.radius+RADIUS&&distance(next,o)<distance(car,o));
-  if(outside||blocked){
+  const mapOutside=next.x<RADIUS||next.y<RADIUS||next.x>track.config.width-RADIUS||next.y>track.config.height-RADIUS;
+  const roadOutside=trackDistance(track,next)>roadBound(track);
+  let railSlide=false;
+  if(track.config.solid_edges&&roadOutside&&!mapOutside){
+    const near=track.points.map((a,i)=>closest(next,a,track.points[(i+1)%track.points.length]))
+      .sort((a,b)=>distance(next,a)-distance(next,b))[0];
+    const outward=normalize(minus(next,near)),safe=plus(near,outward,roadBound(track)-.005);
+    if(legalCorrection(track,{...car,z},safe,tick)){
+      const normalSpeed=dot({x:vx,y:vy},outward);
+      if(normalSpeed>0){vx-=outward.x*normalSpeed*1.16;vy-=outward.y*normalSpeed*1.16;}
+      next=safe;railSlide=true;
+      if(normalSpeed>1&&hit===0&&!shielded){collisions++;hit=30;}
+    }
+  }
+  const blocked=(track.config.obstacles??[]).some(o=>!o.soft&&hazardActive(o,tick)&&z<o.height&&distance(next,o)<o.radius+RADIUS&&distance(next,o)<distance(car,o));
+  if(mapOutside||roadOutside&&!railSlide||blocked){
     next={x,y};vx*= -.24/v.mass;vy*= -.24/v.mass;
-    if(hit===0){collisions++;hit=30;}
+    if(hit===0&&!shielded){collisions++;hit=30;}
   }
   x=next.x;y=next.y;
-  // Only accepted swept movement may cross one expected forward gate; blocked motion cannot advance.
+  const moved={x,y,angle,vx,vy,z,vz,crossed,lapStart,bestLap,finish,collisions,hit:Math.max(0,hit-1),ramp};
+  return deferProgress?moved:raceProgress(track,car,moved,tick);
+}
+/** Evaluate checkpoint and lap progress once, after accepted world and car contact motion. */
+function raceProgress(track:Track,before:Car,after:Car,tick:number):Car {
+  if(before.finish)return after;
+  let {crossed,lapStart,bestLap,finish}=before;
   const gate=track.gates[crossed%track.gates.length];
-  if(forwardGate(car,next,gate,track.config.road_width)){
+  if(forwardGate(before,after,gate,track.config.road_width)){
     crossed++;
     if(crossed===1)lapStart=tick;
     else if((crossed-1)%track.gates.length===0){
       const lap=tick-lapStart;bestLap=bestLap?Math.min(bestLap,lap):lap;lapStart=tick;
-      if(lapsDone(track,{...car,crossed})>=track.config.laps)finish=tick;
+      if(lapsDone(track,{...before,crossed})>=track.config.laps)finish=tick;
     }
   }
-  return {x,y,angle,vx,vy,z,vz,crossed,lapStart,bestLap,finish,collisions,hit:Math.max(0,hit-1),ramp};
+  return {...after,crossed,lapStart,bestLap,finish};
+}
+function chassisPoint(c:Car,offset:number):Point{
+  return {x:c.x+Math.cos(c.angle)*offset,y:c.y+Math.sin(c.angle)*offset};
+}
+function carAt(a:Car,b:Car,t:number):Car{
+  const p=plus(a,minus(b,a),t);
+  return {...b,...p,angle:(a.angle+angleDiff(b.angle,a.angle)*t+TAU)%TAU,z:a.z+(b.z-a.z)*t};
+}
+/** Earliest time of contact between any chassis circles. Swept relative movement
+ * avoids tunnelling even when the cars approach head-on or pass on a shallow angle. */
+function sweptContact(a0:Car,a1:Car,b0:Car,b1:Car):number{
+  let earliest=Infinity;
+  for(const ao of CHASSIS_OFFSETS)for(const bo of CHASSIS_OFFSETS){
+    const from=minus(chassisPoint(b0,bo),chassisPoint(a0,ao));
+    const to=minus(chassisPoint(b1,bo),chassisPoint(a1,ao));
+    const delta=minus(to,from),c=dot(from,from)-4*RADIUS*RADIUS;
+    const h=dot(delta,delta),g=dot(from,delta);
+    if(c<=0){if(g<0&&Math.abs(a0.z-b0.z)<CAR_HEIGHT)earliest=0;continue;}
+    const disc=g*g-h*c;
+    if(h<1e-12||g>=0||disc<0)continue;
+    const t=(-g-Math.sqrt(disc))/h;
+    if(t>=0&&t<=1&&Math.abs((a0.z+(a1.z-a0.z)*t)-(b0.z+(b1.z-b0.z)*t))<CAR_HEIGHT)earliest=Math.min(earliest,t);
+  }
+  return earliest;
+}
+function contact(a:Car,b:Car,i:number,j:number):{normal:Point;depth:number}|null{
+  if(Math.abs(a.z-b.z)>=CAR_HEIGHT)return null;
+  let best:{normal:Point;depth:number}|null=null;
+  for(const ao of CHASSIS_OFFSETS)for(const bo of CHASSIS_OFFSETS){
+    const delta=minus(chassisPoint(b,bo),chassisPoint(a,ao)),d=Math.hypot(delta.x,delta.y);
+    const depth=2*RADIUS-d;
+    if(depth<-CAR_SKIN||best&&depth<=best.depth)continue;
+    // Coincident legacy/restored positions: choose deterministic lateral separation,
+    // never randomness or a direction derived from the camera.
+    const normal=d>1e-7?{x:delta.x/d,y:delta.y/d}:{x:-Math.sin(a.angle)*(i<j?1:-1),y:Math.cos(a.angle)*(i<j?1:-1)};
+    best={normal,depth};
+  }
+  return best;
+}
+function roadBound(track:Track):number{return track.config.road_width/2+(track.config.solid_edges?0:1.7)-RADIUS;}
+function legalCorrection(track:Track,c:Car,p:Point,tick:number):boolean{
+  return p.x>=RADIUS&&p.y>=RADIUS&&p.x<=track.config.width-RADIUS&&p.y<=track.config.height-RADIUS&&
+    trackDistance(track,p)<=roadBound(track)+1e-7&&
+    !(track.config.obstacles??[]).some(o=>!o.soft&&hazardActive(o,tick)&&c.z<o.height&&distance(p,o)<o.radius+RADIUS&&distance(p,o)<distance(c,o));
+}
+function movedWithinBounds(track:Track,c:Car,normal:Point,amount:number,tick:number):Car{
+  if(!amount)return c;
+  const desired=plus(c,normal,amount);
+  if(legalCorrection(track,c,desired,tick))return {...c,...desired};
+  // If a wall/hazard blocks separation, keep the maximum legal displacement.
+  let lo=0,hi=1;
+  for(let n=0;n<8;n++){const m=(lo+hi)/2;if(legalCorrection(track,c,plus(c,normal,amount*m),tick))lo=m;else hi=m;}
+  return {...c,...plus(c,normal,amount*lo)};
+}
+function boundedVelocity(c:Car,vx:number,vy:number):Car{
+  const speed=Math.hypot(vx,vy),factor=speed>18?18/speed:1;
+  return {...c,vx:vx*factor,vy:vy*factor};
+}
+function impact(c:Car):Car{
+  return c.hit>0||c.finish?c:{...c,hit:29,collisions:c.collisions+1};
+}
+/** Resolve symmetric player/bot and bot/bot contact with ordinary masses and
+ * small restitution. Finished cars clear the finish line under normal physics. No rank boosts. */
+export function resolveVehicleCollisions(track:Track,previous:RaceState,predicted:readonly Car[],tick:number):Car[]{
+  const cars=[...predicted];
+  if(cars.length<2)return cars;
+  // Resolve first swept impacts before positional overlap correction. Fixed step
+  // is 1/60 s; retaining accepted impact position prevents a checkpoint shortcut.
+  const swept:{i:number;j:number;t:number}[]=[];
+  for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){
+    if(cars[i].finish&&cars[j].finish&&Math.hypot(cars[i].vx,cars[i].vy,cars[j].vx,cars[j].vy)<.02)continue;
+    const t=sweptContact(previous.cars[i],cars[i],previous.cars[j],cars[j]);
+    if(Number.isFinite(t))swept.push({i,j,t});
+  }
+  swept.sort((a,b)=>a.t-b.t||a.i-b.i||a.j-b.j);
+  for(const {i,j,t} of swept){
+    const a=carAt(previous.cars[i],cars[i],t),b=carAt(previous.cars[j],cars[j],t);
+    if(contact(a,b,i,j)){cars[i]=a;cars[j]=b;}
+  }
+  // Iterating the small (max four cars) contact set also separates overlapping
+  // older savegames, and redistributes a correction when one chassis hits a wall.
+  for(let pass=0;pass<6;pass++){
+    let adjusted=false;
+    for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){
+      let a=cars[i],b=cars[j];
+      const hit=contact(a,b,i,j);if(!hit)continue;
+      const {normal,depth}=hit,shieldA=arcadeActive(previous,i,'shield',tick),shieldB=arcadeActive(previous,j,'shield',tick),
+        wa=1/(carVehicle(track.config,previous,i).mass*(shieldA?1.6:1)),wb=1/(carVehicle(track.config,previous,j).mass*(shieldB?1.6:1));
+      const denom=wa+wb;
+      const av={x:a.vx,y:a.vy},bv={x:b.vx,y:b.vy};
+      const relative=dot(minus(bv,av),normal);
+      if(relative<-.01){
+        const impulse=-(1+CAR_RESTITUTION)*relative/denom;
+        a=boundedVelocity(a,a.vx-normal.x*impulse*wa,a.vy-normal.y*impulse*wa);
+        b=boundedVelocity(b,b.vx+normal.x*impulse*wb,b.vy+normal.y*impulse*wb);
+        // Gentle bumper rubbing remains solid, but is not scored as a new crash.
+        if(relative<-1.0){if(!shieldA)a=impact(a);if(!shieldB)b=impact(b);}
+      }
+      if(depth>0){
+        const amount=depth+CAR_SKIN;
+        const a0=a,b0=b;
+        a=movedWithinBounds(track,a,normal,-amount*wa/denom,tick);
+        b=movedWithinBounds(track,b,normal,amount*wb/denom,tick);
+        const remaining=amount-distance(a,a0)-distance(b,b0);
+        if(remaining>1e-5){
+          a=movedWithinBounds(track,a,normal,-remaining,tick);
+          const rest=Math.max(0,amount-distance(a,a0)-distance(b,b0));
+          b=movedWithinBounds(track,b,normal,rest,tick);
+        }
+        adjusted=adjusted||distance(a,a0)+distance(b,b0)>1e-6;
+      }
+      cars[i]=a;cars[j]=b;
+    }
+    if(!adjusted)break;
+  }
+  return cars;
+}
+function initialArcade(track:Track,cars:number):ArcadeState{
+  return {readyAt:(track.config.pickups??[]).map(()=>0),effects:Array.from({length:cars},()=>({boostUntil:0,shieldUntil:0,slowUntil:0}))};
+}
+export function pickupReady(state:RaceState,index:number):boolean{return (state.arcade?.readyAt[index]??0)<=state.ticks}
+export function arcadeActive(state:RaceState,index:number,kind:ArcadeKind,tick=state.ticks):boolean{
+  const e=state.arcade?.effects[index];return !!e&&e[kind==='boost'?'boostUntil':kind==='shield'?'shieldUntil':'slowUntil']>tick;
+}
+function arcadeVehicle(state:RaceState,vehicle:Vehicle,index:number,tick:number):Vehicle{
+  if(arcadeActive(state,index,'slow',tick))return {...vehicle,speed:Math.max(3,vehicle.speed*.65),acceleration:vehicle.acceleration*.76};
+  if(arcadeActive(state,index,'boost',tick))return {...vehicle,speed:Math.min(18,vehicle.speed*1.22),acceleration:vehicle.acceleration*1.33};
+  return vehicle;
+}
+/** Collect after accepted movement; ties resolve by closest swept distance then car index.
+ * A slow pickup temporarily slows nearby rivals, unless their shield is active. */
+function collectArcade(track:Track,state:RaceState,cars:readonly Car[],tick:number):ArcadeState | undefined{
+  const pickups=track.config.pickups;if(!pickups?.length)return undefined;
+  const before=state.arcade??initialArcade(track,cars.length),readyAt=[...before.readyAt],effects=before.effects.map(e=>({...e}));
+  pickups.forEach((p,index)=>{
+    if(readyAt[index]>tick)return;
+    const winner=cars.map((car,i)=>({car,i,d:distance(state.cars[i],car)<1e-8?distance(p,car):segDistance(p,state.cars[i],car)}))
+      .filter(x=>!x.car.finish&&x.car.z<CAR_HEIGHT&&x.d<=p.radius+RADIUS)
+      .sort((a,b)=>a.d-b.d||a.i-b.i)[0];
+    if(!winner)return;
+    readyAt[index]=tick+p.respawn_ticks;
+    const e=effects[winner.i],until=tick+p.duration_ticks;
+    if(p.kind==='boost')e.boostUntil=Math.max(e.boostUntil,until);
+    if(p.kind==='shield'){e.shieldUntil=Math.max(e.shieldUntil,until);e.slowUntil=0;}
+    if(p.kind==='slow')cars.forEach((rival,i)=>{
+      if(i!==winner.i&&!rival.finish&&distance(rival,winner.car)<=10&&effects[i].shieldUntil<=tick)
+        effects[i].slowUntil=Math.max(effects[i].slowUntil,until);
+    });
+  });
+  return {readyAt,effects};
+}
+/** A lightweight cone reacts once, then becomes scenery until restart. The
+ * winner uses swept chassis contact, not a second hard-obstacle physics system. */
+function knockSoftObstacles(track:Track,state:RaceState,cars:Car[],tick:number):readonly KnockedObstacle[]|undefined{
+  const obstacles=track.config.obstacles;if(!obstacles?.some(o=>o.soft))return undefined;
+  const knocked=[...(state.knocked??[])],seen=new Set(knocked.map(o=>o.index)),slowed=new Set<number>();
+  obstacles.forEach((o,index)=>{
+    if(!o.soft||seen.has(index))return;
+    const winner=cars.map((car,i)=>{
+      const before=state.cars[i],moving=distance(before,car)>1e-7;
+      const d=Math.min(...CHASSIS_OFFSETS.map(offset=>{
+        const a={x:before.x+Math.cos(before.angle)*offset,y:before.y+Math.sin(before.angle)*offset};
+        const b={x:car.x+Math.cos(car.angle)*offset,y:car.y+Math.sin(car.angle)*offset};
+        return distance(a,b)>1e-8?segDistance(o,a,b):distance(o,b);
+      }));
+      return {car,i,d,moving};
+    }).filter(x=>x.moving&&x.car.z<o.height&&x.d<=o.radius+RADIUS).sort((a,b)=>a.d-b.d||a.i-b.i)[0];
+    if(!winner)return;
+    const heading={x:Math.cos(winner.car.angle),y:Math.sin(winner.car.angle)},side={x:-heading.y,y:heading.x};
+    const sign=dot(minus(o,winner.car),side)<0?-1:1;
+    const shift=Math.min(2.4,1.35+o.radius*.5),margin=o.radius;
+    const target=plus(plus(o,side,sign*shift),heading,.45);
+    const round=(n:number)=>Math.round(n*1000)/1000;
+    knocked.push({index,tick,x:round(clamp(target.x,Math.min(margin,o.x),Math.max(track.config.width-margin,o.x))),
+      y:round(clamp(target.y,Math.min(margin,o.y),Math.max(track.config.height-margin,o.y)))});
+    if(!slowed.has(winner.i)){cars[winner.i]={...winner.car,vx:winner.car.vx*.88,vy:winner.car.vy*.88};slowed.add(winner.i);}
+    seen.add(index);
+  });
+  return knocked.length?knocked:undefined;
+}
+/** Finished opponents drive clear of the finish line and slow to a safe stop.
+ * They retain their true finish tick/rank, and stay solid even after parking. */
+function finishInput(track:Track,c:Car,index:number):DriverInput{
+  const gate=track.gates[0],d=gate.direction,n={x:-d.y,y:d.x};
+  const park=plus(plus(gate.center,d,5.5+Math.floor(index/2)*2),n,(index%2===0?-1:1)*(track.config.road_width/2-1.25));
+  const dist=distance(c,park),speed=Math.hypot(c.vx,c.vy),error=angleDiff(Math.atan2(park.y-c.y,park.x-c.x),c.angle);
+  if(dist<1.25)return {steer:0,throttle:0,brake:speed>1?.8:0,drift:false};
+  const pace=dist<2.8?2.1:Math.min(5.2,Math.max(1.7,4.2*(1-Math.abs(error)*.25)));
+  return {steer:clamp(error*1.6,-1,1),throttle:speed<pace?1:0,brake:speed>pace+1?.75:0,drift:false};
 }
 export function stepRace(track:Track,state:RaceState,input:DriverInput):RaceState {
   if(state.result!=='running')return state;
   const tick=state.ticks+1;
   const lane=state.assistLane!==undefined?(isRallyLane(input.assistLane)?input.assistLane:state.assistLane):undefined;
-  const cars=state.cars.map((c,i)=>{
-    const v=carVehicle(track.config,state,i);
-    return drive(track,c,v,i===0?(lane===undefined?input:aiInput(track,c,v,1,lane)):aiInput(track,c,v,i),tick);
+  const predicted=state.cars.map((c,i)=>{
+    const v=arcadeVehicle(state,carVehicle(track.config,state,i),i,tick);
+    return drive(track,c,v,c.finish?finishInput(track,c,i):i===0?(lane===undefined?input:aiInput(track,c,v,0,lane,state.cars,tick)):aiInput(track,c,v,i,undefined,state.cars,tick),tick,true,arcadeActive(state,i,'shield',tick));
   });
-  return {...state,ticks:tick,cars,...(lane!==undefined?{assistLane:lane}:{}),result:cars[0].finish?'finished':tick>=track.config.time_limit*60?'timeout':'running'};
+  const cars=resolveVehicleCollisions(track,state,predicted,tick).map((c,i)=>raceProgress(track,state.cars[i],c,tick));
+  const knocked=knockSoftObstacles(track,state,cars,tick);
+  const arcade=collectArcade(track,state,cars,tick);
+  return {...state,ticks:tick,cars,...(lane!==undefined?{assistLane:lane}:{}),...(arcade?{arcade}:{}),...(knocked?{knocked}:{}),result:cars[0].finish?'finished':tick>=track.config.time_limit*60?'timeout':'running'};
 }
 /** Strict, bounded shared resume codec; never interpret arbitrary save fields. */
 export function readRallySave(raw:string):RaceState|null {
@@ -308,7 +620,20 @@ export function readRallySave(raw:string):RaceState|null {
         !integer(c['crossed'],0,217)||!integer(c['lapStart'],0,s['ticks'])||!integer(c['bestLap'],0,s['ticks'])||
         !integer(c['finish'],0,s['ticks'])||!integer(c['collisions'],0,s['ticks'])||!integer(c['hit'],0,30)||!integer(c['ramp'],-1,15))return null;
     }
-    if(Object.keys(s).some(k=>!['ticks','vehicle','cars','result','assistLane'].includes(k))||
+    if(Object.hasOwn(s,'arcade')){
+      const a=s['arcade'];if(!object(a)||Object.keys(a).length!==2||!Array.isArray(a['readyAt'])||a['readyAt'].length>16||
+        !a['readyAt'].every(n=>integer(n,0,MAX_TICKS+1800))||!Array.isArray(a['effects'])||a['effects'].length!==s['cars'].length||
+        !a['effects'].every(e=>object(e)&&Object.keys(e).length===3&&['boostUntil','shieldUntil','slowUntil'].every(k=>integer(e[k],0,MAX_TICKS+300))))return null;
+    }
+    if(Object.hasOwn(s,'knocked')){
+      const knocked=s['knocked'],seen=new Set<number>();
+      if(!Array.isArray(knocked)||knocked.length>30||!knocked.every(o=>{
+        if(!object(o)||Object.keys(o).length!==4||!integer(o['index'],0,29)||seen.has(o['index'])||
+          !integer(o['tick'],1,Number(s['ticks']))||!finite(o['x'],0,240)||!finite(o['y'],0,240))return false;
+        seen.add(o['index']);return true;
+      }))return null;
+    }
+    if(Object.keys(s).some(k=>!['ticks','vehicle','cars','result','assistLane','arcade','knocked'].includes(k))||
       (Object.hasOwn(s,'assistLane')&&!isRallyLane(s['assistLane'])))return null;
     const state=s as unknown as RaceState;
     if((state.result==='finished')!==!!state.cars[0].finish)return null;
@@ -318,9 +643,14 @@ export function readRallySave(raw:string):RaceState|null {
 export function restoreRace(track:Track,raw:string):RaceState|null {
   const s=readRallySave(raw),c=track.config;
   if(!s||s.vehicle>=c.vehicles.length||s.cars.length!==c.opponents+1||s.ticks>c.time_limit*60||
-    (s.result==='timeout')!==(s.ticks===c.time_limit*60&&!s.cars[0].finish))return null;
+    (s.result==='timeout')!==(s.ticks===c.time_limit*60&&!s.cars[0].finish)||
+    (s.arcade!==undefined&&s.arcade.readyAt.length!==(c.pickups?.length??0)))return null;
+  for(const hit of s.knocked??[]){
+    const o=c.obstacles?.[hit.index];
+    if(!o?.soft||hit.x>c.width||hit.y>c.height||distance(o,hit)>2.5)return null;
+  }
   for(const car of s.cars){
-    if(car.x>c.width||car.y>c.height||trackDistance(track,car)>c.road_width/2+1.7||
+    if(car.x>c.width||car.y>c.height||trackDistance(track,car)>(c.solid_edges?roadBound(track)+.02:c.road_width/2+1.7)||
       car.crossed>c.laps*track.gates.length+1||(lapsDone(track,car)===c.laps)!==!!car.finish||
       car.ramp>=(c.ramps??[]).length||car.bestLap>0&&car.crossed<=track.gates.length)return null;
   }

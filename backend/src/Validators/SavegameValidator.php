@@ -1341,7 +1341,7 @@ final class SavegameValidator
     {
         $num = static fn (mixed $v, float $min, float $max): bool => (is_int($v) || is_float($v)) && is_finite($v) && $v >= $min && $v <= $max;
         $int = static fn (mixed $v, int $min, int $max): bool => is_int($v) && $v >= $min && $v <= $max;
-        if (!is_array($value) || array_diff(array_keys($value), ['ticks', 'vehicle', 'cars', 'result', 'assistLane']) !== []
+        if (!is_array($value) || array_diff(array_keys($value), ['ticks', 'vehicle', 'cars', 'result', 'assistLane', 'arcade', 'knocked']) !== []
             || (array_key_exists('assistLane', $value) && !$int($value['assistLane'], 0, 2)) || !$int($value['ticks'] ?? null, 0, 54000)
             || !$int($value['vehicle'] ?? null, 0, 3) || !in_array($value['result'] ?? null, ['running', 'finished', 'timeout'], true)
             || !is_array($value['cars'] ?? null) || !array_is_list($value['cars']) || count($value['cars']) < 1 || count($value['cars']) > 4) {
@@ -1355,6 +1355,34 @@ final class SavegameValidator
                 || !$int($car['bestLap'] ?? null, 0, $value['ticks']) || !$int($car['finish'] ?? null, 0, $value['ticks'])
                 || !$int($car['collisions'] ?? null, 0, $value['ticks']) || !$int($car['hit'] ?? null, 0, 30) || !$int($car['ramp'] ?? null, -1, 15)) {
                 return false;
+            }
+        }
+        if (array_key_exists('arcade', $value)) {
+            $arcade = $value['arcade'];
+            if (!is_array($arcade) || count($arcade) !== 2 || !is_array($arcade['readyAt'] ?? null) || !array_is_list($arcade['readyAt'])
+                || count($arcade['readyAt']) > 16 || !is_array($arcade['effects'] ?? null) || !array_is_list($arcade['effects'])
+                || count($arcade['effects']) !== count($value['cars'])) {
+                return false;
+            }
+            foreach ($arcade['readyAt'] as $ready) {
+                if (!$int($ready, 0, 55800)) return false;
+            }
+            foreach ($arcade['effects'] as $effect) {
+                if (!is_array($effect) || count($effect) !== 3) return false;
+                foreach (['boostUntil', 'shieldUntil', 'slowUntil'] as $key) {
+                    if (!$int($effect[$key] ?? null, 0, 54300)) return false;
+                }
+            }
+        }
+        if (array_key_exists('knocked', $value)) {
+            if (!is_array($value['knocked']) || !array_is_list($value['knocked']) || count($value['knocked']) > 30) return false;
+            $seen = [];
+            foreach ($value['knocked'] as $hit) {
+                if (!is_array($hit) || count($hit) !== 4 || !$int($hit['index'] ?? null, 0, 29) || isset($seen[$hit['index']])
+                    || !$int($hit['tick'] ?? null, 1, $value['ticks']) || !$num($hit['x'] ?? null, 0, 240) || !$num($hit['y'] ?? null, 0, 240)) {
+                    return false;
+                }
+                $seen[$hit['index']] = true;
             }
         }
         return ($value['result'] === 'finished') === ($value['cars'][0]['finish'] > 0);
