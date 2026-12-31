@@ -992,6 +992,7 @@ export interface PlatformerLook {
 
 /** Die aufgelöste Konfiguration eines `platformer`-Events (Abschnitt 5.10, inline oder ausgelagert). */
 export interface PlatformerConfig {
+  readonly control_art?:import('../services/control-art').ControlArt;
   /** ein Zeichen je Kachel, Zeile 0 oben */
   readonly level: readonly string[];
   /** in der Reihenfolge der `!` im Level von links nach rechts, höchstens fünf */

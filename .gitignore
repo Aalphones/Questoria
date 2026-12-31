@@ -52,3 +52,5 @@ Thumbs.db
 /tools/m0/scene/public/generated/
 /tools/worker/node_modules/
 /tools/browser/node_modules/
+/data/_authoring/voice-tools/piper-models/
+/data/_authoring/voice-tools/qwen-model/

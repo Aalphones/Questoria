@@ -1,9 +1,11 @@
+import { BoardNavigation } from '../../features/events/assembly/board-navigation';
 import { entryStep } from '../../services/world-type.rules';
 import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
   afterRenderEffect,
+  afterNextRender, DestroyRef,
   computed,
   effect,
   inject,
@@ -69,6 +71,17 @@ export class GameMenu {
   private readonly progress = inject(ProgressService);
   private readonly router = inject(Router);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly resetDialog = viewChild.required<ElementRef<HTMLDialogElement>>('resetDialog');
+  constructor(){
+    const destroy=inject(DestroyRef);
+    afterNextRender(()=>{
+      for(const dialog of [this.dialog().nativeElement,this.resetDialog().nativeElement]){
+        const detach=new BoardNavigation(dialog,true,{blocked:()=>!dialog.open,cancel:()=>{if(!dialog.open)return false;dialog.close();return true;}}).attach();
+        destroy.onDestroy(detach);
+      }
+    });
+  }
+
 
   /** Ohne Welt, also auf der Galaxie, entfallen die Wege. */
   readonly world = input<WorldContext | null>(null);

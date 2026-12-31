@@ -40,7 +40,7 @@ canvas.lane-assist{touch-action:none}
 .settings-panel select{font:inherit;min-width:0;max-width:60%;margin-left:auto}
 .saving{position:absolute;bottom:.4rem;left:.4rem;padding:.35rem;background:#183139dc;border-radius:.4rem;font-size:.78rem}
 .countdown{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(3rem,15vw,9rem);color:#fff46a;background:#192f3444;font-weight:900;pointer-events:none;text-shadow:0 3px 4px #182a30}
-@media(pointer:coarse){.settings-panel .keyboard-settings{display:none}}
+
 @media(max-width:480px){
   .chip{padding:.2rem .3rem;gap:.18rem}.chip svg{width:.9rem;height:.9rem}.chip b{font-size:1.2rem}.chip small{font-size:.52rem}.hud{gap:.22rem}
 }

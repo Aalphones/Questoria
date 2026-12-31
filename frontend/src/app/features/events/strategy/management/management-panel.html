@@ -33,9 +33,9 @@
           <button [disabled]="paused()||!!o.ticket_sale||jobs().length>0" (click)="adjust(o,50)" aria-label="Preis erhöhen">+</button>
         </div>
         @if(o.queue_mode==='separate'){<div class="summary" aria-label="Getrennte Schalter">@for(k of counters(o);track k.counter){<span [attr.title]="'Schalter '+(k.counter+1)"><i>{{k.busy?'◷':'✓'}}</i><b>{{k.waiting}}</b></span>}</div>}
-        <div class="jobs">
+        <details class="manage-disclosure"><summary>✓ Bedienung · {{jobs().length}}</summary><div class="jobs">
           @for(j of jobs();track j.id){<div class="job"><span>♟ {{j.places}} {{j.paused?'Ⅱ':''}}</span><progress [value]="(o.process?.[j.step]?.ticks??o.duration_ticks)-j.remaining" [max]="o.process?.[j.step]?.ticks??o.duration_ticks"></progress><button [disabled]="paused()" (click)="cancel(j.id)" aria-label="Auftrag stornieren und erstatten">×</button></div>}
-        </div>
+        </div></details>
       }
     }@else if(section()==='tickets'){
       <div class="tickets">

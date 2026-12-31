@@ -65,7 +65,7 @@ final readonly class AuthorTools
             'save_task_set' => 'release_id status warnings sets',
             'activate_task_set' => 'profile_id pool_id set_id',
             'get_schema' => 'type version schema examples reference_rules mechanic',
-            'get_capabilities' => 'engine_version authoring_write_tools limits schema_types schema_versions schema_hashes event_types world_types media_job_types '
+            'get_capabilities' => 'engine_version authoring_write_tools limits schema_types schema_versions schema_hashes event_types world_types media_job_types speech_engines '
                 . 'in_development animation_recipes',
             'search_animation_recipes' => 'items next_cursor',
             'get_animation_recipe', 'register_animation_recipe' => 'motion_id source recipe import_operation created',
@@ -190,7 +190,7 @@ final readonly class AuthorTools
                 'note', 'decided_at' => ['string', 'null'],
                 'done' => 'boolean',
                 'replaced' => 'integer',
-                'development', 'user', 'profile' => 'object',
+                'development', 'user', 'profile', 'speech_engines' => 'object',
                 'depends_on', 'actions', 'events', 'jobs', 'queue' => 'array',
                 'asset_ids', 'client_errors', 'historical_document_refs', 'document_references' => 'array',
                 'roles', 'scopes', 'allowed_kinds', 'examples', 'schema_types', 'schema_versions', 'items', 'references', 'areas',
@@ -237,7 +237,7 @@ final readonly class AuthorTools
             'list_world_shares' => ['world_id cursor?', 'Freigaben der eigenen Welt mit Benutzername und Datum auflisten'],
         ];
         $writes = [
-            'request_asset_generation' => ['world_id? draft_id? type role prompt tags? label? voice? references? footprint? render_size? output_size? duration_seconds? bpm? proposal_id? idempotency_key', 'Beauftragt Bilder, Sprache, originale Instrumentalmusik (type/role music, 60–180 s) oder Geräusche (type/role sfx, 1–2 s) für einen geeigneten lokalen Worker. Bei Audio duration_seconds angeben, bei Musik optional bpm; keine Referenzen. Bei fehlender Worker-Fähigkeit bleibt der Auftrag offen; get_worker_status prüfen. Audio nach Hörprüfung einbinden. world_id beauftragt ein Medium für alle mit Spielrecht an der Welt. draft_id ist alternativ für eigene Entwürfe. '
+            'request_asset_generation' => ['world_id? draft_id? type role prompt tags? label? voice? references? footprint? render_size? output_size? duration_seconds? bpm? proposal_id? idempotency_key', 'Beauftragt Bilder, Sprache, originale Instrumentalmusik (type/role music, 60–180 s) oder Geräusche (type/role sfx, 1–2 s) für einen geeigneten lokalen Worker. Bei Audio duration_seconds angeben, bei Musik optional bpm; keine Referenzen. Für speech: voice qwen_serena (Qwen3-TTS), piper_thorsten oder piper_kerstin (Piper); vorhandene Kokoro-Stimmen bleiben nutzbar. Bei fehlender Worker-Fähigkeit bleibt der Auftrag offen; get_worker_status prüfen. Audio nach Hörprüfung einbinden. world_id beauftragt ein Medium für alle mit Spielrecht an der Welt. draft_id ist alternativ für eigene Entwürfe. '
                 . 'Für ein Stadtbild (Rolle sprite, weißer Hintergrund) footprint mit columns und rows des Gebäudes angeben, bei schmaler Deko share (0.2 bis 1): '
                 . 'Das Medium trägt dann sprite_base in seinen Angaben, der Wert gehört neben sprite_asset_id in den Content. '
                 . 'Nur bei image: render_size {width,height} steuert die native Renderauflösung, inklusive 16-Pixel-Raster höchstens 2.000.000 Pixel; output_size {width,height} die nachträgliche zugeschnittene/eingepasste Zielgröße (nicht mit footprint). Kleine Requisiten etwa 512×512 Render, 256×256 Ausgabe. Ältere Worker übernehmen keine individuellen Größenaufträge. '
@@ -545,6 +545,7 @@ final readonly class AuthorTools
         if (!isset($args['category'])) {
             // Server-supported job types, not a claim that a local model is currently reachable.
             $info['media_job_types'] = ['image', 'speech', 'scene_compile', 'music', 'sfx'];
+            $info['speech_engines'] = ['qwen3' => ['qwen_serena'], 'piper' => ['piper_thorsten', 'piper_kerstin'], 'kokoro' => ['martin']];
         }
         $isDynamic = in_array(2, ContentSchemaCatalog::versions(), true);
         if (in_array('development:read', $this->grant['scopes'], true)) {

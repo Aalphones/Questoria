@@ -215,6 +215,38 @@ final readonly class DraftValidator
                 }
                 continue;
             }
+            if (is_array($value) && in_array($key, ['rest_frames', 'blink_frames', 'react_frames'], true) && str_ends_with($path, '/figure')) {
+                foreach ($value as $index => $assetId) {
+                    if (is_string($assetId)) {
+                        yield ["$pointer/$index", $assetId, 'sprite'];
+                    }
+                }
+                continue;
+            }
+            // Configurable HUD raster assets use the same sprite role as game art.
+            if ($key === 'control_art' && is_array($value)) {
+                foreach ($value as $control => $assetId) {
+                    if (is_string($assetId)) {
+                        yield ["$pointer/$control", $assetId, 'sprite'];
+                    }
+                }
+                continue;
+            }
+            // Strategy poses contain directional frame lists rather than named asset fields.
+            if ($key === 'sprite_animation' && is_array($value)) {
+                foreach ($value as $motion => $facings) {
+                    if (!is_array($facings)) { continue; }
+                    foreach ($facings as $facing => $frames) {
+                        if (!is_array($frames)) { continue; }
+                        foreach ($frames as $index => $assetId) {
+                            if (is_string($assetId)) {
+                                yield ["$pointer/$motion/$facing/$index", $assetId, 'sprite'];
+                            }
+                        }
+                    }
+                }
+                continue;
+            }
             if (is_array($value)) {
                 // Ein Suchbild in der Mission braucht dieselbe Bildrolle wie ein ausgelagertes.
                 $isInlineSearch = $kind === 'mission' && ($value['type'] ?? null) === 'image_search';
@@ -226,9 +258,10 @@ final readonly class DraftValidator
                 'background' => in_array($kind, ['mission', 'dialog', ClimbRules::TYPE, 'micro_rally'], true) ? 'background' : 'map',
                 'illustration', 'cover', 'sprite' => $key,
                 'logo' => 'cover',
-                'atelier_asset_id', 'background_asset_id' => 'background',
+                'atelier_asset_id', 'background_asset_id', 'wardrobe_background' => 'background',
                 'node_icon_asset_id', 'question_image' => 'illustration',
                 'ground_asset_id', 'road_asset_id', 'paving_asset_id', 'water_asset_id', 'shore_asset_id', 'surface_asset_id' => 'texture',
+                'texture_asset_id' => preg_match('~/(?:ground_texture|road_texture|edge_texture|ramp_texture|side_texture)$~D', $path) && ($data['role'] ?? null) === 'background' ? 'background' : 'texture',
                 'music_asset_id' => 'music',
                 'frame_asset_id', 'ruin_sprite_asset_id', 'still_asset_id', 'detail_asset_id', 'player_sprite', 'projectile_sprite_asset_id', 'impact_sprite_asset_id', 'vehicle_asset_id', 'carrier_sprite_asset_id' => 'sprite',
                 'sound_asset_id', 'prompt_sound_asset_id', 'turn_sound_asset_id', 'stimulus_sound_asset_id', 'first_sound_asset_id', 'second_sound_asset_id', 'loop_asset_id', 'step_asset_id', 'brake_asset_id', 'landing_asset_id', 'crash_asset_id', 'impact_sound_asset_id' => 'sfx',

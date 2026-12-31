@@ -29,7 +29,7 @@ export class RunnerProjection{
     this.range=Math.max(36,config.speed*7);this.focus=this.range*.22;
     this.nearLane=Math.min(width*.275,height*.84);
     this.bodyHeight=Math.max(30,Math.min(145,height*.205,this.nearLane*.78));
-    this.horizon=height*(config.profile==='flight'?.12:.16);
+    this.horizon=height*(config.profile==='flight'?.12:.34);
     this.contact=height*(config.profile==='flight'?.61:.82);
     this.origin=curveOffset(config,distance);this.curveWeight=reduced?.30:1;
   }
@@ -41,6 +41,7 @@ export class RunnerProjection{
       y:this.horizon+(this.contact-this.horizon)*scale-(this.config.profile==='flight'?(altitude-1)*this.height*.19*scale:0),
       scale,laneWidth};
   }
+  worldAtY(y:number):number{const scale=Math.max(.001,(y-this.horizon)/(this.contact-this.horizon));return this.distance+this.focus*(1/scale-1)}
   get rearDistance():number{return this.distance-this.focus*.58}
   get farDistance():number{return this.distance+this.range}
 }

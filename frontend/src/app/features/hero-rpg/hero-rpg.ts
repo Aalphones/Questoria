@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { WorldContext } from '../../models/content.types';
+import { InputModeService } from '../../services/input-mode.service';
 import { ContentService } from '../../services/content.service';
 import { ProgressService } from '../../services/progress.service';
 import { missingText, missionBlocker } from '../../services/progression.rules';
@@ -23,6 +24,7 @@ type Tab='campaign'|'heroes'|'team'|'equipment'|'inventory';
 })
 export class HeroRpg {
   private readonly content=inject(ContentService);
+  protected readonly inputMode=inject(InputModeService);
   private readonly progress=inject(ProgressService);
   private readonly savegame=inject(SavegameService);
   private readonly actions=inject(WorldActions);
@@ -105,9 +107,12 @@ export class HeroRpg {
   protected readonly resourceRows=computed(()=>this.inventory('resources'));
   protected readonly itemRows=computed(()=>this.inventory('items'));
   constructor(){
-    const detach=new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,true).attach();
+    const detach=new BoardNavigation(this.host,true).attach();
     inject(DestroyRef).onDestroy(detach);
     inject(DestroyRef).onDestroy(this.drag.attach());
+    const cancel=(e:KeyboardEvent)=>{if(e.key==='Escape'&&(this.selectedReserve()||this.selectedMember())){this.clearPick();e.preventDefault();e.stopPropagation();}};
+    this.host.addEventListener('keydown',cancel);
+    inject(DestroyRef).onDestroy(()=>this.host.removeEventListener('keydown',cancel));
   }
   protected select(tab:Tab){this.drag.cancel();this.selectedReserve.set(null);this.selectedMember.set(null);this.selected.set(tab);this.notice.set('');this.detailHero.set(null);}
   protected toggleHero(h:Hero){this.detailHero.set(this.detailHero()===h.id?null:h.id);}
@@ -133,14 +138,20 @@ export class HeroRpg {
   protected equip(h:Hero,g:Gear){void this.change([{kind:'equip',hero:h.id,slot:g.slot,item:g.item_id}]);}
   protected unequip(h:Hero,slot:string){void this.change([{kind:'unequip',hero:h.id,slot}]);}
   protected selectReserve(id:string){this.selectedMember.set(null);this.selectedReserve.set(this.selectedReserve()===id?null:id);}
-  protected tapSlot(index:number){const id=this.selectedReserve();if(id){this.dropHero(id,index);return;}const hero=this.teamSlots()[index];this.selectedMember.set(hero&&hero.id!==this.selectedMember()?hero.id:null);}
+  protected clearPick(){this.drag.cancel();this.selectedMember.set(null);this.selectedReserve.set(null);}
+  protected validSlot(index:number){const id=this.selectedReserve()??this.selectedMember();return !!id&&this.teamDrop(id,index)!==null;}
+  protected tapSlot(index:number){
+    const id=this.selectedReserve()??this.selectedMember(),hero=this.teamSlots()[index];
+    if(id&&this.validSlot(index)){this.dropHero(id,index);return;}
+    this.selectedReserve.set(null);this.selectedMember.set(hero&&hero.id!==this.selectedMember()?hero.id:null);
+  }
   private teamDrop(id:string,target:FormationTarget):string[]|null{
     const p=this.owned(),c=this.config();
     return p&&c&&this.selected()==='team'&&this.ready()&&!this.busy()?formationDrop(p.roster.team,c.team_size,p.roster.levels,id,target):null;
   }
   private dropHero(id:string,target:FormationTarget):void{
     const team=this.teamDrop(id,target);if(!team)return;
-    this.selectedReserve.set(null);this.selectedMember.set(null);pulseHaptic(18);void this.change([],team);
+    this.selectedReserve.set(null);this.selectedMember.set(null);pulseHaptic(18,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);void this.change([],team);
   }
   protected toggle(h:Hero){
     const current=this.owned()?.roster.team,c=this.config();
@@ -149,12 +160,6 @@ export class HeroRpg {
     if(this.selectedMember()===h.id)this.selectedMember.set(null);
     if(!candidate.length||candidate.length>c.team_size){this.notice.set('Mindestens eine Figur; entferne bei vollem Team zuerst einen Platz.');return;}
     void this.change([],candidate);
-  }
-  protected move(h:Hero,offset:number){
-    const team=[...(this.owned()?.roster.team??[])],index=team.indexOf(h.id);
-    if(index<0||index+offset<0||index+offset>=team.length)return;
-    [team[index],team[index+offset]]=[team[index+offset],team[index]];
-    void this.change([],team);
   }
   private async change(purchases:Purchase[],team=this.owned()?.roster.team){
     const r=this.owned()?.roster,c=this.config();if(!r||!c||!team||this.busy()||!this.ready())return;

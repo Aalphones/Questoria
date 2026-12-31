@@ -24,8 +24,8 @@
       }
     </div>
   }
-  <svg class="spell__surface" viewBox="0 0 100 100" role="img"
-    [attr.aria-label]="spell().label"
+  <svg class="spell__surface" viewBox="0 0 100 100" role="img" tabindex="0" data-board-canvas data-gamepad-default (keydown)="keyboard($event)" (keyup)="keyReleased($event)" (blur)="cancelKeyboard()"
+    [attr.aria-label]="spell().label+'. Pfeile bewegen, Umschalt und Pfeile zeichnen; am Gamepad A halten.'"
     (pointerdown)="start($event)" (lostpointercapture)="resetPointer($event)">
     <circle class="spell__seal" cx="50" cy="50" r="44" />
     @for (accepted of completedTrails(); track $index) {
@@ -43,6 +43,7 @@
         <polyline class="spell__demo" pathLength="100" [attr.points]="guide()" />
       }
     }
+    @if (keyVisible() && !isDone()) {<circle class="spell__keyboard" [attr.cx]="keyPoint()[0]*100" [attr.cy]="keyPoint()[1]*100" r="2.8" />}
     @if (!isDone()) {
       <polyline class="spell__trail spell__glow" [class.miss]="failed()" [attr.points]="trail()" />
       <polyline class="spell__trail" [class.miss]="failed()" [attr.points]="trail()" />

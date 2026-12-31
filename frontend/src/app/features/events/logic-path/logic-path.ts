@@ -1,3 +1,4 @@
+import { learningControls } from '../learning-controls';
 import { learningHaptic } from '../learning-haptic';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, effect, inject, input, signal, untracked } from '@angular/core';
 import { EventContext } from '../../../models/event-runtime.types';
@@ -79,6 +80,7 @@ export class LogicPath {
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
+    learningControls(()=>{if(!this.playing())return false;this.pause();return true;});
     this.run.trackInteraction({ commands: this.commands, rotations: this.rotations, mistakes: this.mistakes, solved: this.solved });
     // The circuit itself is the check. Also handle a previously saved or initially
     // complete network without requiring a redundant confirmation button.
@@ -134,6 +136,7 @@ export class LogicPath {
     if (direction >= 0) this.add(directions[direction]);
     else this.notice.set('Wähle ein benachbartes Feld.');
   }
+  protected readonly visibleCommands=computed(()=>{const r=this.robot();return r?.mode==='path'?r.commands.filter(cmd=>!['north','east','south','west'].includes(cmd)):r?.commands??[];});
   protected readonly planned = computed(() => {
     const robot = this.robot();
     return robot?.mode === 'path' ? traceRobot(robot, this.commands()).map(state => state.position) : [];

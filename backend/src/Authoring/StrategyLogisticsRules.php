@@ -10,6 +10,15 @@ final class StrategyLogisticsRules
     public static function check(array $config, string $path, array $resources, array $buildings): void
     {
         $hasLogistics = isset($config['logistics']);
+        if (isset($config['logistics']['automation']) && !in_array($config['logistics']['automation'], ['automatic', 'manual'], true)) {
+            throw new DraftError('invalid_definition', "$path/logistics/automation");
+        }
+        if (isset($config['logistics']['trade_automation']) && !in_array($config['logistics']['trade_automation'], ['automatic', 'manual'], true)) {
+            throw new DraftError('invalid_definition', "$path/logistics/trade_automation");
+        }
+        if (isset($config['logistics']['trade_reserve']) && (!isset($config['civic']['currency'], $resources[$config['civic']['currency']]) || $config['logistics']['trade_reserve'] > $resources[$config['civic']['currency']]['capacity'])) {
+            throw new DraftError('out_of_bounds', "$path/logistics/trade_reserve");
+        }
         $goal = $config['goal'];
         $capacities = [];
         $sum = static function (array $rows, string $where) use ($resources): array {

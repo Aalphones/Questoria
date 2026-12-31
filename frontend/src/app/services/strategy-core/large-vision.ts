@@ -29,12 +29,12 @@ export function validSeen(v:unknown,large:boolean,c?:StrategyConfig):boolean{
 const cache=new WeakMap<StrategyState,Map<string,Set<number>>>();
 const full=new WeakMap<StrategyConfig,Set<number>>();
 export function largeVisibility(c:StrategyConfig,s:StrategyState,side:string,compute:()=>Set<number>):Set<number>{
-  if(c.scale!=='large')return compute();
+  if(c.scale!=='large'&&!c.moba)return compute();
   let v=cache.get(s);if(!v){v=new Map();cache.set(s,v);}let cells=v.get(side);if(!cells){cells=compute();v.set(side,cells);}return cells;
 }
-export function clearLargeVision(c:StrategyConfig,s:StrategyState):void{if(c.scale==='large')cache.delete(s);}
+export function clearLargeVision(c:StrategyConfig,s:StrategyState):void{if(c.scale==='large'||c.moba)cache.delete(s);}
 export function allVisible(c:StrategyConfig):Set<number>{
-  if(c.scale!=='large')return new Set(Array.from({length:c.columns*c.rows},(_,i)=>i));
+  if(c.scale!=='large'&&!c.moba)return new Set(Array.from({length:c.columns*c.rows},(_,i)=>i));
   let a=full.get(c);if(!a){a=new Set(Array.from({length:c.columns*c.rows},(_,i)=>i));full.set(c,a);}return a;
 }
 const blockCache=new WeakMap<StrategyConfig,Set<number>>();

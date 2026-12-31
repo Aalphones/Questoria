@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   effect,
   inject,
@@ -15,6 +16,7 @@ import { DialogConfig, DialogueLine } from '../../../models/content.types';
 import { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
+import { bindGamepadFocus } from '../scene-media/gamepad-focus';
 import { StagePause } from '../../episode/stage-pause';
 import { Icon } from '../../../ui/icon/icon';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
@@ -72,6 +74,8 @@ export class Dialog {
   private readonly prefetched = new Set<string>();
 
   constructor() {
+    const detach=bindGamepadFocus(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,()=>this.menu.isOpen());
+    inject(DestroyRef).onDestroy(detach);
     this.run.trackInteraction({ lineIndex: this.lineIndex });
     const onVisibility = ():void => this.hidden.set(this.document.hidden);
     this.document.addEventListener('visibilitychange',onVisibility);

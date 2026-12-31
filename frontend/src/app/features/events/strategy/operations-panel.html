@@ -4,9 +4,9 @@
   <div class="ops-content">
     @switch(activeTab()){
       @case('staff'){
-        <div class="roster-meter" aria-label="Dienstplan: Bedarf, geplant, anwesend, frei">
+        <details class="ops-disclosure"><summary>♟ Dienstplan</summary><div class="roster-meter" aria-label="Dienstplan: Bedarf, geplant, anwesend, frei">
           @for(row of roster();track row.role.id){<div><strong>{{row.role.label}}</strong><span>⚑ {{row.need}} · ◷ {{row.planned}} · ♟ {{row.present}} · ✓ {{row.free}}</span></div>}
-        </div>
+        </div></details>
         <div class="cards">
           @for(w of op().workers;track w.id){@if(filtered(w.site)){
             <button class="staff-card" (click)="staffSelected.set(staffSelected()===w.id?null:w.id);focusMap.emit(w.site)" [class.chosen]="staffSelected()===w.id">
@@ -24,11 +24,11 @@
         <div class="cards">@for(t of op().tasks;track t.id){@if(taskDef(t.id);as d){@if(filtered(d.site)){
           <article class="card" [class.alert]="t.phase==='blocked'"><button class="main-card" (click)="focusMap.emit(d.site)"><i>{{phaseIcon(t.phase)}}</i><strong>{{d.label}}</strong><span>@if(t.escalated){↑ }♟ {{t.workers.length}} · {{seconds(t.remaining)}}s</span></button>
             <progress [value]="d.duration_ticks-t.remaining" [max]="d.duration_ticks"></progress>@if(t.reason){<small>{{reasonLabel(t.reason)}}</small>}
-            <div class="button-row"><button [disabled]="disabled()||!(t.phase==='open'||t.phase==='pending'||t.phase==='blocked')||t.workers.length>0" (click)="send({type:'dispatch',task:t.id})" aria-label="Einsatz zuteilen">▶</button><button [disabled]="disabled()||!(t.phase==='open'||t.phase==='pending'||t.phase==='blocked')||t.workers.length>0" (click)="showCrew(t.id)" aria-label="Besatzung manuell wählen">♟</button><button [disabled]="disabled()||t.phase==='done'||t.phase==='cancelled'" (click)="send({type:'cancel_task',task:t.id})" aria-label="Einsatz abbrechen">×</button></div>
+            <details class="ops-disclosure" [open]="d.auto===false||manualTask()===t.id"><summary>{{d.auto===false?'▶ Einsatz':'✓ Automatisch'}}</summary><div class="button-row"><button [disabled]="disabled()||!(t.phase==='open'||t.phase==='pending'||t.phase==='blocked')||t.workers.length>0" (click)="send({type:'dispatch',task:t.id})" aria-label="Einsatz zuteilen">▶</button><button [disabled]="disabled()||!(t.phase==='open'||t.phase==='pending'||t.phase==='blocked')||t.workers.length>0" (click)="showCrew(t.id)" aria-label="Besatzung manuell wählen">♟</button><button [disabled]="disabled()||t.phase==='done'||t.phase==='cancelled'" (click)="send({type:'cancel_task',task:t.id})" aria-label="Einsatz abbrechen">×</button></div>
             @if(manualTask()===t.id){<div class="manual-crew"><strong>♟ {{crew().length}}/{{crewNeed(t.id)}}</strong>
               @for(w of eligibleCrew(t.id);track w.id){<button [class.chosen]="crew().includes(w.id)" (click)="pickCrew(w.id)">{{workerLabel(w.id)}} {{statusWorker(w.id)}}</button>}
               <button [disabled]="disabled()||crew().length!==crewNeed(t.id)" (click)="dispatchCrew(t.id)" aria-label="Besatzung bestätigen">✓</button>
-            </div>}
+            </div>}</details>
           </article>}}}</div>
       }
       @case('calendar'){

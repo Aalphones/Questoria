@@ -1,3 +1,4 @@
+import { learningControls } from '../learning-controls';
 import { learningHaptic } from '../learning-haptic';
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
@@ -79,6 +80,7 @@ export class Attention {
   });
 
   constructor() {
+    learningControls(()=>{if(!this.targetPointer)return false;this.suppressTap=true;this.releaseTarget();return true;});
     this.run.trackInteraction({ roundIndex: this.roundIndex, selected: this.selected, answers: this.answers, mistakes: this.mistakes });
     const visibility=()=>{this.hidden.set(this.document.hidden);this.lastTick=performance.now();if(this.document.hidden){this.suppressTap=true;this.releaseTarget();}};
     this.document.addEventListener('visibilitychange',visibility);
@@ -86,11 +88,12 @@ export class Attention {
     const tick = setInterval(() => this.tick(), 50);
     inject(DestroyRef).onDestroy(() => { this.document.removeEventListener('visibilitychange',visibility);clearTimeout(this.missTimer); clearInterval(tick);this.releaseTarget(); });
   }
+  protected hitSize(item:Stimulus):number{return Math.max(44,item.hit_size??this.config().hit_size??60);}
   protected url(asset: string): string { return this.content.assetUrl(this.context(), asset); }
   protected startAfterQuestion(): void {
     if (this.solved()) return;
     this.clockRunning.set(true); this.lastTick = performance.now();
-    if (!this.canonicalOnly()&&this.narration.mode() === 'listen') this.speak();
+    if (!this.canonicalOnly()&&this.narration.mode() === 'listen'&&this.round().instruction.trim()!==this.question().trim()) this.speak();
   }
   protected visible(index: number): boolean {
     return this.showAll() || this.elapsedMs() >= spawnAt(this.round(), index);

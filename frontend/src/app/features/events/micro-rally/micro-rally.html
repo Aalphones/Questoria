@@ -104,28 +104,29 @@
       }
     }
     @if(countdown()>0&&active()){<div class="countdown" aria-live="polite">{{countdown()}}</div>}
+    @if(laneAssist()&&active()&&countdown()>0&&inputMode.mode()==='touch'&&!inputMode.touchOverride()){<span class="lane-gesture-hint">Bahn antippen oder seitlich wischen</span>}
     @if(waiting()){<p class="saving" role="status">Zwischenstand sichern…</p>}
   </div>
-  @if(started()&&(active()||waiting())&&inputMode.showTouchControls()){
+  @if(started()&&(active()||waiting())&&screenControls()&&(!laneAssist()||inputMode.touchOverride())){
   <div class="controls" [class.left-handed]="leftHanded()" [class.assisted-controls]="laneAssist()">
     @if(laneAssist()){
       <div class="lane-controls" role="group" aria-label="Spur wählen">
         @for(option of lanes;track option){
-          <button type="button" class="lane-button" [class.selected]="lane()===option" [attr.aria-pressed]="lane()===option" [attr.aria-label]="option===0?'Linke Spur':option===1?'Mittlere Spur':'Rechte Spur'" (pointerdown)="lanePress($event,option)" (click)="laneClick($event,option)" [disabled]="!active()||waiting()"><span aria-hidden="true">{{option===0?'‹':option===1?'↑':'›'}}</span></button>
+          <button type="button" class="lane-button" [class.selected]="lane()===option" [attr.aria-pressed]="lane()===option" [attr.aria-label]="option===0?'Linke Spur':option===1?'Mittlere Spur':'Rechte Spur'" (pointerdown)="lanePress($event,option)" (click)="laneClick($event,option)" [disabled]="!active()||waiting()">@if(controlArt(option===0?'left':option===1?'up':'right');as art){<img class="lane-art" [src]="art" alt="" (error)="controlArtFailed(art)">}@else{<span aria-hidden="true">{{option===0?'‹':option===1?'↑':'›'}}</span>}</button>
         }
       </div>
     }@else{
-    <div class="steer" (pointerdown)="steerDown($event)"
+    <div class="steer" [class.held]="steerValue()!==0" [style.--steer]="steerValue()" [style.background-image]="controlBackground('bezel')" (pointerdown)="steerDown($event)"
       (lostpointercapture)="steerRelease($event)"
       role="group" aria-label="Analoges Lenkrad. Links oder rechts halten.">
       <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
-      <svg class="wheel" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19"/><circle cx="24" cy="24" r="5"/><path d="m7 17 12 5m10 0 12-5m-17 12v14"/></svg>
+      @if(controlArt('steer');as art){<img class="wheel" [src]="art" alt="" (error)="controlArtFailed(art)">}@else{<svg class="wheel" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19"/><circle cx="24" cy="24" r="5"/><path d="m7 17 12 5m10 0 12-5m-17 12v14"/></svg>}
       <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
     </div>
     <div class="pedals">
-      <div class="drive-slider" role="slider" tabindex="0" (keydown)="driveKey($event,true)" (keyup)="driveKey($event,false)" (blur)="driveValue.set(0)" aria-orientation="vertical" aria-label="Gas und Bremse, alternativ Pfeil hoch und runter" aria-valuemin="-100" aria-valuemax="100" [attr.aria-valuenow]="(driveValue()*100).toFixed(0)" [attr.aria-valuetext]="driveValue()>0?'Gas '+(driveValue()*100).toFixed(0)+' Prozent':driveValue()<0?'Bremse oder Rückwärts '+(-driveValue()*100).toFixed(0)+' Prozent':'Neutral'" (pointerdown)="driveDown($event)" (lostpointercapture)="driveRelease($event)">
+      <div class="drive-slider" [style.background-image]="controlBackground('drive')" role="slider" tabindex="0" (keydown)="driveKey($event,true)" (keyup)="driveKey($event,false)" (blur)="driveValue.set(0)" aria-orientation="vertical" aria-label="Gas und Bremse, alternativ Pfeil hoch und runter" aria-valuemin="-100" aria-valuemax="100" [attr.aria-valuenow]="(driveValue()*100).toFixed(0)" [attr.aria-valuetext]="driveValue()>0?'Gas '+(driveValue()*100).toFixed(0)+' Prozent':driveValue()<0?'Bremse oder Rückwärts '+(-driveValue()*100).toFixed(0)+' Prozent':'Neutral'" (pointerdown)="driveDown($event)" (lostpointercapture)="driveRelease($event)">
         <span class="drive-up" aria-hidden="true">▲</span><span class="drive-neutral"></span><span class="drive-down" aria-hidden="true">▼</span>
-        <span class="drive-knob" [style.top.%]="50-driveValue()*35"></span>
+        <span class="drive-knob" [style.top.%]="50-driveValue()*35" [style.background-image]="controlBackground('knob')"></span>
       </div>
     </div>
     }
@@ -137,11 +138,12 @@
       <div class="settings-panel">
         <header><h3>Einstellungen</h3><button type="button" (click)="closeSettings()" aria-label="Schließen">×</button></header>
         @if(!laneAssist()){
-          <label class="keyboard-settings">Tasten<select [value]="keyboard()" (change)="changeKeyboard($event)"><option value="both">Pfeile &amp; WASD</option><option value="arrows">Pfeile</option><option value="wasd">WASD</option></select></label>
+          @if(inputMode.device()==='keyboard'){<label class="keyboard-settings">Tasten<select [value]="keyboard()" (change)="changeKeyboard($event)"><option value="both">Pfeile &amp; WASD</option><option value="arrows">Pfeile</option><option value="wasd">WASD</option></select></label>}
           <label><input type="checkbox" [checked]="leftHanded()" (change)="leftHanded.set(!leftHanded())"> Linkshändig</label>
           <label><input type="checkbox" [checked]="autoThrottle()" (change)="autoThrottle.set(!autoThrottle())"> Auto-Gas</label>
           <label><input type="checkbox" [checked]="assisted()" (change)="assisted.set(!assisted())"> Sanfte Lenkung</label>
         }
+        <p class="input-hint">@if(laneAssist()){Bahn antippen/wischen · ←/→ · Stick}@else{Lenken: links · Gas/Bremse: rechts · Pfeile/WASD · Stick/Trigger}@if(inputMode.mode()==='gamepad'){ · Start: Pause}@else{ · P: Pause}</p>
         <button type="button" (click)="inputMode.toggleTouchControls()">{{inputMode.touchOverride()?'Automatische Eingabewahl':'Touch-Steuerung immer zeigen'}}</button>
         <label><input type="checkbox" [checked]="haptics()" (change)="toggleHaptics()"> Vibration / Controller-Feedback</label>
         <label><input type="checkbox" [checked]="reduced()" (change)="reduced.set(!reduced())"> Weniger Bewegung</label>

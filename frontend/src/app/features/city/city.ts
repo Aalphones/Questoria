@@ -1,3 +1,4 @@
+import { BoardNavigation } from '../events/assembly/board-navigation';
 import { CityPaint,type CityPaintPreview } from './services/city-paint';
 import { appendPaintStroke } from '../../services/strategy-core/grid-paint';
 import { RouterLink } from '@angular/router';
@@ -8,6 +9,7 @@ import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -466,6 +468,8 @@ export class City {
   });
 
   constructor() {
+    const host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    inject(DestroyRef).onDestroy(new BoardNavigation(host,true).attach());
     this.scene.bind(this.themeId, this.world);
     this.feedback.canvas = () => this.canvas();
   }
@@ -781,8 +785,9 @@ export class City {
     if (this.toolsOpen()) {this.closeTools();event.preventDefault();return;}
     if(this.paintMode()){if(this.pendingPaint())this.cancelPaintPreview();else this.stopPaint();event.preventDefault();return;}
     if (!this.isBrowsingIdeas() && this.detailsOpen() && (this.info()||this.legend()||this.note())) {this.detailsOpen.set(false);event.preventDefault();return;}
-    if (this.hand.selection().kind === 'none' && !this.isMenuOpen()) this.cursor.set(null);
-    this.cancel();
+    const handled=this.hand.selection().kind!=='none'||this.isMenuOpen()||this.rebuild.mode()!=='look';
+    if (!handled) this.cursor.set(null);
+    else{this.cancel();event.preventDefault();}
   }
 
   protected stepCursor(step: Cell): void {
@@ -813,9 +818,9 @@ export class City {
 
       return;
     }
-    const cell = this.cursor();
-    if (cell === null) this.stepCursor({ x: 0, y: 0 });
-    else if (this.hand.selection().kind === 'road') {
+    const cell = this.cursor()??this.canvas()?.middleCell();
+    if (!cell) return;
+    if (this.hand.selection().kind === 'road') {
       this.road.extend([cell]);
       await this.road.finish();
     } else {

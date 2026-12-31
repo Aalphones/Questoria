@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
+import {InputModeService} from '../../services/input-mode.service';
+import {ActionPad,padButton} from '../events/action-pad';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, NgZone, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { EventContext } from '../../models/event-runtime.types';
 import type { WorldActionInput } from '../../models/world-actions.types';
@@ -48,7 +50,26 @@ export class HillSingle {
   private pending:{session:string;finish:boolean}|null=null;
   private sending=false;
   private destroyed=false;
-  constructor(){inject(DestroyRef).onDestroy(()=>{this.destroyed=true;this.pending=null;});}
+  private readonly inputMode=inject(InputModeService);private readonly host=inject<ElementRef<HTMLElement>>(ElementRef);private readonly zone=inject(NgZone);
+  private readonly padGate=new ActionPad();private frame=0;private prevDirection=0;private prevAction=false;
+  constructor(){
+    const destroy=inject(DestroyRef);afterNextRender(()=>this.zone.runOutsideAngular(()=>this.frame=requestAnimationFrame(this.pollMenu)));
+    destroy.onDestroy(()=>{cancelAnimationFrame(this.frame);this.destroyed=true;this.pending=null;});
+  }
+  private readonly pollMenu=():void=>{
+    this.frame=requestAnimationFrame(this.pollMenu);
+    const sample=this.padGate.read(this.inputMode.gamepad(),this.inputMode.mode()==='gamepad');
+    if(this.activeTrack()||document.hidden||this.loading()){this.padGate.block();this.prevDirection=0;this.prevAction=false;return;}
+    const pad=sample.pad;if(!pad){this.prevDirection=0;this.prevAction=false;return;}
+    const axisX=pad.axes[0]??0,axisY=pad.axes[1]??0;
+    const direction=axisX<-.55||axisY<-.55||padButton(pad,14)||padButton(pad,12)?-1:axisX>.55||axisY>.55||padButton(pad,15)||padButton(pad,13)?1:0;
+    const action=padButton(pad,0)||padButton(pad,9);
+    const buttons=[...this.host.nativeElement.querySelectorAll<HTMLButtonElement>('.track-selector button:not([disabled])')];
+    const focused=buttons.indexOf(document.activeElement as HTMLButtonElement);
+    if(direction&&direction!==this.prevDirection&&buttons.length){const next=focused<0?(direction<0?buttons.length-1:0):(focused+direction+buttons.length)%buttons.length;buttons[next].focus({preventScroll:true});buttons[next].scrollIntoView({block:'nearest',inline:'nearest'});}
+    if(action&&!this.prevAction&&buttons.length)this.zone.run(()=>{const target=buttons[buttons.indexOf(document.activeElement as HTMLButtonElement)]??buttons.find(b=>b.classList.contains('track'));target?.click();});
+    this.prevDirection=direction;this.prevAction=action;
+  };
   protected asset(id:string){return this.content.assetUrl(this.context(),id);}
   protected trackPath(points:readonly {x:number;y:number}[]):string {
     const end=points.at(-1)?.x??1, min=Math.min(...points.map(p=>p.y)), max=Math.max(...points.map(p=>p.y));

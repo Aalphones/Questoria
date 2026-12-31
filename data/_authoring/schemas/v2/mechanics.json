@@ -16,9 +16,156 @@
         "Tastatur (Pfeile/WASD/Leer-/Umschalttaste), Controller (Stick/Trigger), parallele Touch-Pedale und Analoglenkfeld. Linkshändig, sanfte Lenkung, weniger Details wählbar. Geschützte optionale Hintergrund-/Sprite-Schichten, Kamera folgt dem Auto, Mini-Map.",
         "Pause und Wiederaufnahme des Missionszustands, Wiederholung ohne Altbeute, reguläres Ziel liefert einmalige Missionsfortsetzung; persönliche Bestzeiten pro Fahrzeug/Release/Profil lokal auf dem Gerät. Keine öffentliche Rangliste.",
         "Ein Training mit endlicher Runde bildet das Einführungsprofil. Cup, Fahrzeugkauf/Werkstatt, Ghost, Splitscreen, öffentliche Ranglisten, freier Tasten-Remapper und Gerätemessung sind nicht Teil dieses Eventtyps.",
+        "Optionale nahtlose Rastermaterialien ground_texture/road_texture/edge_texture/ramp_texture {texture_asset_id,meters,role?}: vorhandene Medien der Rolle texture (Standard) oder background (bei Worker-Rasterbildern explizit role setzen), im Format PNG/WebP/JPEG, meters 0.25–24 = Wiederholbreite in Weltmetern, Seitenverhältnis bleibt erhalten. edge_style natural/curbs, lane_markings subtle/none/classic. ground_texture wiederholt den Landschaftsboden, background als vollständiger Lageplan hat Vorrang. Natürliche Schatten und Reifenspuren, Bildschirmzoom ändert nicht die Texturskalierung; Spurassistent bleibt sichtbar, Physik und Tore unverändert. Ohne Materialfelder alte Darstellung.",
         "Optionale surface_zones (mud/ice/boost): tatsächliche Traktion, Drag, Tempo und Beschleunigung ändern sich bei Kontakt, dieselbe Physik auch für KI; sichtbar beschriftete Zonen. Originales Miniatur-Diorama, Reifen-/Driftspuren und zeitbasierte Kamera folgen der Fahrbewegung, kein Replay-Einfluss durch Rendering."
       ],
       "examples": {
+        "diorama_materialien": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "micro_rally",
+                    "config": {
+                      "id": "gartenrunde",
+                      "title": "Gartenrunde",
+                      "mode": "race",
+                      "width": 100,
+                      "height": 75,
+                      "road_width": 10,
+                      "waypoints": [
+                        {
+                          "x": 15,
+                          "y": 22
+                        },
+                        {
+                          "x": 30,
+                          "y": 12
+                        },
+                        {
+                          "x": 70,
+                          "y": 12
+                        },
+                        {
+                          "x": 85,
+                          "y": 22
+                        },
+                        {
+                          "x": 85,
+                          "y": 53
+                        },
+                        {
+                          "x": 70,
+                          "y": 63
+                        },
+                        {
+                          "x": 30,
+                          "y": 63
+                        },
+                        {
+                          "x": 15,
+                          "y": 53
+                        }
+                      ],
+                      "laps": 3,
+                      "opponents": 3,
+                      "time_limit": 200,
+                      "theme": "garden",
+                      "vehicles": [
+                        {
+                          "id": "flitzer",
+                          "name": "Flitzer",
+                          "speed": 14,
+                          "acceleration": 8.8,
+                          "brake": 12,
+                          "steering": 2.7,
+                          "grip": 6.2,
+                          "mass": 0.9,
+                          "color": "#de633b"
+                        },
+                        {
+                          "id": "kurvenstar",
+                          "name": "Kurvenstar",
+                          "speed": 10.5,
+                          "acceleration": 7.5,
+                          "brake": 13,
+                          "steering": 3.4,
+                          "grip": 10,
+                          "mass": 0.85,
+                          "color": "#2678a2"
+                        },
+                        {
+                          "id": "kraftpaket",
+                          "name": "Kraftpaket",
+                          "speed": 11.5,
+                          "acceleration": 6.7,
+                          "brake": 12,
+                          "steering": 2.5,
+                          "grip": 8,
+                          "mass": 1.55,
+                          "color": "#38a66a"
+                        },
+                        {
+                          "id": "allround",
+                          "name": "Allrounder",
+                          "speed": 12.5,
+                          "acceleration": 7.5,
+                          "brake": 13,
+                          "steering": 3,
+                          "grip": 8.5,
+                          "mass": 1.1,
+                          "color": "#d4ad2a"
+                        }
+                      ],
+                      "ai_skill": 0.82,
+                      "obstacles": [
+                        {
+                          "x": 42,
+                          "y": 15,
+                          "radius": 1,
+                          "height": 1,
+                          "label": "Gießkanne",
+                          "period": 360,
+                          "active": 210,
+                          "phase": 20
+                        }
+                      ],
+                      "ramps": [
+                        {
+                          "x": 85,
+                          "y": 45,
+                          "radius": 2.1,
+                          "impulse": 3.2
+                        }
+                      ],
+                      "ground_texture": {"texture_asset_id":"rally_ground_tile.webp","meters":6},
+                      "road_texture": {
+                        "texture_asset_id": "rally_dirt_tile.webp",
+                        "meters": 4
+                      },
+                      "edge_texture": {
+                        "texture_asset_id": "rally_gravel_tile.webp",
+                        "meters": 3
+                      },
+                      "ramp_texture": {
+                        "texture_asset_id": "rally_wood_tile.webp",
+                        "meters": 2
+                      },
+                      "edge_style": "natural",
+                      "lane_markings": "subtle"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
         "gartenrennen": {
           "operations": [
             {
@@ -7605,7 +7752,9 @@
       "notes": [
         "Figur trägt stets ein neutrales Grundoutfit. Alle Kleidungsstücke als transparente, exakt zur Pose passende Cutouts; normalized x/y = Mittelpunkt, w/h = Anteil der Figurfläche. ratio Standard 0.65. Optional thumbnail.sprite für zugeschnittene Vorschaubilder. Slots definieren Trefferrechteck; Kleidungsstück belegt einen oder mehrere Slots und ersetzt kollidierende Teile. layer 0–100 legt Zeichenreihenfolge fest (Standard 0).",
         "Kein Pflichttext. Optional question und question_audio_path. Ohne goal freies Spiel, Fertig jederzeit. goal.required_items / required_slots verlangen nur explizite Gegenstände oder belegte Plätze, keine Bewertung von Aussehen. initial_items optional, gespeicherte IDs werden geprüft.",
-        "Puzzle-Snap verwendet gemeinsame Distanz-/Polygonlogik und gestenbasierte Leiste. Tippen auf Kleidungsstück und markierten Körperbereich als gleichwertige Alternative."
+        "Puzzle-Snap verwendet gemeinsame Distanz-/Polygonlogik. Kleiderschrank unten: horizontal nativ swipen oder per Maus verschieben; nach oben aus der Leiste ziehen; Tippen auf Kleidungsstück und Körperbereich als gleichwertige Alternative.",
+        "Optional wardrobe_background (Rolle background) als leerer horizontaler Schrank, ohne fest eingebrannte Kleidung. Kleine Vorschauen mit items[].preview_scale (0.4–1.2); Sprite-Anker bestimmen unabhängig die tatsächliche Körpergröße.",
+        "figure.rest_frames, blink_frames, react_frames (je 1–12 Sprite-Dateien), frame_ms (80–600, Standard 140) sind durchgängige Ganzkörperbilder auf identisch registrierter transparenter Leinwand: nur Kopf/Gesicht subtil verändern; keine Gliedmaßen abtrennen und Körper-/Kleidungsanker nie bewegen. Optionale figure.motion_id für bereits registriertes Reaktionsrezept auf dem gesamten angekleideten Körper. Reduzierte Bewegung fällt auf die Grundfigur zurück."
       ],
       "examples": {
         "minimal": {
@@ -7623,9 +7772,14 @@
                     "config": {
                       "figure": {
                         "sprite": "figur.png",
-                        "alt": "Verkleidungsfigur"
+                        "alt": "Verkleidungsfigur",
+                        "rest_frames": ["figur-blick.png", "figur.png"],
+                        "blink_frames": ["figur-blinzel.png", "figur.png"],
+                        "react_frames": ["figur-laecheln.png", "figur.png"],
+                        "frame_ms": 140
                       },
                       "ratio": 0.65,
+                      "wardrobe_background": "kleiderschrank.webp",
                       "slots": [
                         {
                           "id": "head",
@@ -9310,6 +9464,7 @@
         "Optional construction: freigegebene 90-Grad-Ausrichtungen, Upgrades, Abbruch, Sammelpunkt; Grundfläche, Kosten und Pfadbelegung bleiben Teil desselben Regelkerns. construction_lab ist ein auf Prüffall basierendes Beispiel.",
         "Bedienung: Desktop Mausrahmen, Shift-Auswahl, Rechtsklick und Ctrl+1–9 Gruppen speichern, 1–9 abrufen. Touch Karte ziehen/pinchen, gezielte Pinsel-Auswahl und Gruppen über einziehbare Laschen. Optionales Zahnrad statt permanenten Zusatz-Menüs."
       ,
+        "Optional moba: Solo-Arena mit Spielerheld, 9 autonomen KI-Helden, bis zu drei Wegen (lanes.path), beidseitigen Minion-Wellen, geordneten Türmen und Kern-Sieg. moba.selection ermöglicht 10–20 Helden, fünf Rollen und feste 5-gegen-5-Aufstellung; jeder auswählbare Held hat genau vier aktive development.abilities und einen echten moba.passives-Effekt (heal_on_hit, bonus_attack, low_health_shield, move_speed oder kill_cooldown). Dschungel und Roaming sind eigenständige Bot-Rollen; neutrale camps respawnen, geben XP/Gold und können zeitlich begrenzten Team-Schaden fördern. Eigene Item-Budgets der Bots, Shop am Kern, stabile Respawns, gemeinsame Fähigkeiten/Fog/Replay. Kein Multiplayer; kein paralleles Wirtschaftsszenario. Vollständiges 20-Helden-Referenzprofil: tools/strategy/moba-fixture.json, technische Probes moba-probe.cjs/.php.",
         "Optional factions: 2–8 tatsächlich eigenständige Parteien, genau ein menschlicher Spieler. Je KI eigenes Ressourcen-/Entwicklungskonto und Profil, paarweise Diplomatie, Teams und Sicht. Vier-Parteien-Labor als kurzer Bestandsauftrag. Eigene lokale Lager, Routen, Bedarf und Arbeitskräfte mit gemeinsamem endlichem Händlerkonto; bei Logistik je KI ein profile.local. Keine Mehrspielerfunktion; verbleibende binäre Spezialmodule werden bei Kombination abgelehnt."
       ],
       "examples": {

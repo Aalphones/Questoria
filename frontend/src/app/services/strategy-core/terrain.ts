@@ -1,3 +1,4 @@
+import {mobaHero,mobaTargetAllowed} from './moba';
 import type {FactionSide} from './factions';
 import {complexSurface,complexCanOccupy,complexMove,complexRoute,complexGoalRoute,complexCarrierRoute} from './complex-navigation';
 import {validProjectileVisual,shotVisual,type ProjectileVisual} from './projectile-visuals';
@@ -358,8 +359,8 @@ export function towerFire(c:StrategyConfig,s:StrategyState):void{
     if(!weapon||b.ready>s.tick||(b.fortReady??0)>s.tick||s.bolts.length>=(isLarge(c)?300:100))continue;
     if(weapon.crew_required&&!s.troops.some(u=>!isEmbarked(u)&&u.side===b.side&&same(u,b)&&level(u)===1))continue;
     const rangeTo=(e:Structure|Troop)=>{if('ready' in e&&e.rotation!==undefined){const a=structureFootprint(c,e);return Math.max(0,a.x-b.x,b.x-(a.x+a.columns-1))+Math.max(0,a.y-b.y,b.y-(a.y+a.rows-1));}return Math.abs(e.x-b.x)+Math.abs(e.y-b.y);};
-    const target=[...s.troops,...s.structures].filter(e=>hostile(s,b.side,e.side)&&canSee(c,s,b.side,e)&&('ready' in e||!isEmbarked(e))&&rangeTo(e)<=weapon.range&&lineOfSight(c,s,b,e))
-      .sort((a,z)=>rangeTo(a)-rangeTo(z)||(a.id<z.id?-1:a.id>z.id?1:0))[0];
+    const target=[...s.troops,...s.structures].filter(e=>hostile(s,b.side,e.side)&&mobaTargetAllowed(c,s,b,e)&&canSee(c,s,b.side,e)&&('ready' in e||!isEmbarked(e))&&rangeTo(e)<=weapon.range&&lineOfSight(c,s,b,e))
+      .sort((a,z)=>(c.moba?Number('ready' in a||mobaHero(c,a.id))-Number('ready' in z||mobaHero(c,z.id)):0)||rangeTo(a)-rangeTo(z)||(a.id<z.id?-1:a.id>z.id?1:0))[0];
     if(!target)continue;
     const damage=Math.max(1,weapon.damage-combatReduction(c,s,target));
     s.bolts.push({id:s.nextId++,side:b.side,...shotVisual(weapon.projectile_visual,'tower',b.type,b.id),fromX:b.x,fromY:b.y,toX:target.x,toY:target.y,target:target.id,damage,launched:s.tick,arrives:s.tick+weapon.projectile_ticks});

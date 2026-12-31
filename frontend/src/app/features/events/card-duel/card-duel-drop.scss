@@ -1,5 +1,5 @@
-/* A hand card is a dedicated pointer handle, not a native scrolling gesture.
-   Hand paging has separate 44px controls and native scrollbar/background scroll. */
+/* Along-tray swipes browse cards; drags toward the board play cards.
+   The same legal zones also accept select-and-tap/Enter; separate 44px paging remains. */
 :host .visual-duel .hand-card,
 :host .visual-duel .hand-card img{touch-action:none!important;user-select:none;-webkit-user-drag:none}
 .visual-duel .hand-card.playable{cursor:grab}
@@ -37,3 +37,5 @@
  .visual-duel .hand-tray.hand-vertical .next{grid-column:2;grid-row:2;align-self:end}
  .visual-duel .hand-page{font-size:1.05rem}
 }
+
+.visual-duel .actions .clear-choice{min-height:44px;min-width:44px;flex-shrink:0}.visual-duel .hand-card:focus-visible,.visual-duel [data-duel-unit]:focus-visible,.visual-duel [data-duel-zone]:focus-visible{outline:3px solid #fff4bc;outline-offset:1px}.visual-duel .active-slot .slot-add{min-height:44px;min-width:44px}

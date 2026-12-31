@@ -183,3 +183,5 @@
 @container(min-width:32rem) and (max-height:24rem) {
   .multiple-choice.has-prompt.multi-select,.multiple-choice.has-prompt.has-answer-images.multi-select,.multiple-choice.has-audio-only.multi-select {grid-template-rows:minmax(0,1fr) auto;}
 }
+
+button:not(:disabled):active:not([aria-disabled="true"]){filter:brightness(.92);}

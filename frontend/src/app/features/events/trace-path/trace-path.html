@@ -11,9 +11,9 @@
   }
   <div class="workspace">
     <div class="trace-area">
-    <svg class="surface" [class.surface--complete]="solved() && !free()" viewBox="0 0 100 100" role="img" aria-label="Zeichenfläche. Pfeile bewegen den Cursor, Umschalt und Pfeile zeichnen." data-board-canvas
-      [attr.aria-disabled]="solved() && !free() ? true : null" [attr.tabindex]="solved() && !free() ? -1 : 0"
-      (keydown)="keyboard($event)" (keyup)="released($event)" (blur)="finishKeyboard()"
+    <svg class="surface" [class.surface--complete]="solved() && !free()" viewBox="0 0 100 100" role="img" aria-label="Zeichenfläche. Pfeile bewegen den Cursor, Umschalt und Pfeile zeichnen." [attr.data-board-canvas]="config().mode==='connect' ? null : ''"
+      [attr.aria-disabled]="solved() && !free() ? true : null" [attr.tabindex]="(solved() && !free()) || config().mode==='connect' ? -1 : 0"
+      (keydown)="keyboard($event)" (keyup)="released($event)" (blur)="cancelKeyboard()"
       (pointerdown)="begin($event)" (pointermove)="move($event)" (pointerup)="end($event)"
       (pointercancel)="cancel($event)" (lostpointercapture)="cancel($event)">
       @if (solved() && !free() && illustration(); as image) {

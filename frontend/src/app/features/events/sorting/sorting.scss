@@ -150,3 +150,5 @@
   .sorting__basket-frame{max-width:clamp(70px,27cqw,14rem);}
   .sorting__item-label,.sorting__basket-label{font-size:clamp(.72rem,1.85cqw,1rem);}
 }
+
+button:not(:disabled):active:not([aria-disabled="true"]){filter:brightness(.92);}

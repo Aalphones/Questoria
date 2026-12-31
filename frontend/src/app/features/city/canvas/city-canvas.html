@@ -5,8 +5,10 @@
   [class.city-canvas__canvas--drag]="pointer() === 'drag'"
   [class.city-canvas__canvas--road]="tool() === 'road' || tool() === 'paint'"
   tabindex="0"
+  data-board-canvas
+  [attr.aria-disabled]="isBusy()"
   role="application"
-  aria-label="Deine Stadt. Mit den Pfeiltasten wanderst du über die Felder, mit Enter wählst du, mit Escape brichst du ab."
+  aria-label="Deine Stadt. Mit den Pfeiltasten oder dem Steuerkreuz wanderst du über die Felder, mit Enter oder A wählst du."
   (keydown)="onKey($event)"
 ></canvas>
 

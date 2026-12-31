@@ -107,9 +107,9 @@
       @switch (t.instrument) {
         @case ('clock') {
           <div class="clock-area">
-            <button type="button" class="clock" aria-label="Uhrzeiger drehen" [disabled]="solved()"
+            <button type="button" class="clock" role="slider" aria-label="Uhrzeiger drehen" [attr.aria-valuemin]="t.min" [attr.aria-valuemax]="t.max" [attr.aria-valuenow]="amount()" [attr.aria-valuetext]="format(amount())" [disabled]="solved()"
               (click)="dialClick($event)" (pointerdown)="dialStart($event)" (pointermove)="dialMove($event)" (pointerup)="dialRelease($event)" (pointercancel)="dialEnd($event)" (lostpointercapture)="dialEnd($event)"
-              (keydown.arrowleft)="clockStep(-1); $event.preventDefault()" (keydown.arrowright)="clockStep(1); $event.preventDefault()">
+              (keydown.arrowleft)="clockStep(-1); $event.preventDefault()" (keydown.arrowright)="clockStep(1); $event.preventDefault()" (keydown.enter)="clockStep(1); $event.preventDefault()">
               <svg viewBox="0 0 200 200" aria-hidden="true">
                 <circle cx="100" cy="100" r="95" />
                 @for (tick of clockTicks; track $index) { <line class="clock-tick" [class.major]="tick.major" [attr.x1]="tick.x1" [attr.y1]="tick.y1" [attr.x2]="tick.x2" [attr.y2]="tick.y2" /> }
@@ -148,7 +148,7 @@
         }
         @case ('thermometer') {
           <div class="vessel-scale">
-            <div class="vessel thermometer direct-scale" (pointerdown)="scaleDown($event,true)" (pointermove)="scaleMove($event,true)" (pointerup)="scaleRelease($event,true)" (pointercancel)="dialEnd($event)" (lostpointercapture)="dialEnd($event)" role="slider" tabindex="0" aria-label="Temperatur" [attr.aria-valuemin]="t.min" [attr.aria-valuemax]="t.max" [attr.aria-valuenow]="amount()" [attr.aria-valuetext]="format(amount())" (keydown.arrowup)="instrumentStep(1);$event.preventDefault()" (keydown.arrowdown)="instrumentStep(-1);$event.preventDefault()"><div [style.height.%]="rulerPercent(amount())"></div></div>
+            <div class="vessel thermometer direct-scale" (pointerdown)="scaleDown($event,true)" (pointermove)="scaleMove($event,true)" (pointerup)="scaleRelease($event,true)" (pointercancel)="dialEnd($event)" (lostpointercapture)="dialEnd($event)" role="slider" tabindex="0" aria-label="Temperatur" [attr.aria-valuemin]="t.min" [attr.aria-valuemax]="t.max" [attr.aria-valuenow]="amount()" [attr.aria-valuetext]="format(amount())" (keydown.arrowup)="instrumentStep(1);$event.preventDefault()" (keydown.arrowdown)="instrumentStep(-1);$event.preventDefault()" (keydown.arrowright)="instrumentStep(1);$event.preventDefault()" (keydown.arrowleft)="instrumentStep(-1);$event.preventDefault()"><div [style.height.%]="rulerPercent(amount())"></div></div>
             <div class="scale-labels">
               @for (tick of ticks(); track tick) { <span [class.edge-tick]="$first || $last" [style.bottom.%]="rulerPercent(tick)">{{ format(tick) }}</span> }
             </div>

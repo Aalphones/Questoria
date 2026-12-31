@@ -48,3 +48,13 @@ button:disabled{opacity:.55;cursor:default;}
 .hill-hud{right:calc(max(.5rem,env(safe-area-inset-right)) + 48px);}
 .hill-pause{position:absolute;top:max(.35rem,env(safe-area-inset-top));left:max(.45rem,env(safe-area-inset-left));z-index:5;}
 .hill-help{display:flex;flex-wrap:wrap;gap:.4rem;font-size:.85rem;}
+
+/* Large translucent thumb targets, no opaque action strip over the scene. */
+.pedal{border-radius:50%;background:#213e3bb5;border-color:#e4ead391;box-shadow:0 3px 8px #18393255;}
+.gas{width:clamp(78px,19cqw,126px);height:auto;aspect-ratio:1;}
+.brake{width:clamp(52px,12cqw,80px);height:auto;aspect-ratio:1;}
+.boost{width:clamp(58px,14cqw,88px);height:auto;aspect-ratio:1;}
+.pedal svg{width:64%;height:64%;}.boost-meter{right:.55rem;top:.7rem;bottom:.7rem;}
+@container(max-height:18rem){.gas{height:auto;width:clamp(68px,27cqh,99px);}}
+
+.pedal{background-size:100% 100%;background-repeat:no-repeat;background-position:center;}.pedal .control-art{width:68%;height:68%;object-fit:contain;pointer-events:none;}

@@ -1,3 +1,6 @@
+import {readHillControls} from './hill-input';
+import type {ControlArtKey} from '../../../services/control-art';
+import {ActionPad,padButton} from '../action-pad';
 import { afterNextRender,ChangeDetectionStrategy,Component,computed,DestroyRef,effect,ElementRef,inject,input,output,signal,untracked,viewChild } from '@angular/core';
 import type { EventContext,EventOutcome } from '../../../models/event-runtime.types';
 import type { WorldRelease } from '../../../models/content.types';
@@ -27,6 +30,7 @@ export class HillClimb {
   readonly externalGarage=input<HillGarage|undefined>();
   /** null = Adventure, empty string = new direct round, JSON = checkpoint. */
   readonly externalSession=input<string|null>(null);
+  readonly externalPaused=input(false);
   readonly sessionCheckpoint=output<{session:string}>();
   readonly sessionFinished=output<{session:string;distance:number}>();
   private readonly sound=inject(GameSound);
@@ -36,6 +40,7 @@ export class HillClimb {
   private readonly stage=inject(StagePause,{optional:true});
   private readonly finishStep=this.run?.bindFinish(()=>this.context().output);
   protected readonly inputMode=inject(InputModeService);
+  protected readonly screenControls=computed(()=>this.inputMode.showTouchControls()||this.inputMode.device()==='mouse');
   private readonly canvas=viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   protected readonly garage=signal<HillGarage>({coins:0,engine:0,tires:0,nitro:0});
   protected readonly state=signal<HillState|null>(null);
@@ -72,9 +77,12 @@ export class HillClimb {
   private readonly keys=new Set<string>();
   private readonly pointers=new Map<number,{pedal:Pedal;el:HTMLElement}>();
   private gamepadAction=false;
+  private gamepadPause=false;
+  private readonly padGate=new ActionPad();
+  private activePad:Gamepad|null=null;
   private resultArmed=false;
   private readonly resultDelay=new VisibleDelay(()=>{
-    if(document.hidden||this.stage?.isOpen()||this.optionsOpen()||this.fault())return false;
+    if(document.hidden||this.externalPaused()||this.stage?.isOpen()||this.optionsOpen()||this.fault())return false;
     void this.complete();return true;
   });
   constructor(){
@@ -96,8 +104,8 @@ export class HillClimb {
         if(this.submitted&&external!==this.lastSave)this.resetFrom(external,this.externalGarage());
       });
     });
-    effect(()=>{if(this.stage?.isOpen())untracked(()=>this.pause());});
-    effect(()=>{if(!this.inputMode.showTouchControls())untracked(()=>this.clearPointers());});
+    effect(()=>{if(this.stage?.isOpen()||this.externalPaused())untracked(()=>this.pause());});
+    effect(()=>{if(!this.screenControls())untracked(()=>this.clearPointers());});
     afterNextRender(()=>{
       this.mounted=true;this.canonical=this.externalSession();
       if(this.stage&&!this.endless())this.stage.ways.set([{label:'Von vorne starten',icon:'back',run:()=>this.restart()}]);
@@ -119,6 +127,10 @@ export class HillClimb {
     this.clearControls();this.publish();this.renderer?.reset();this.last=0;this.accumulator=0;
   }
   private publish():void {if(this.core&&this.wallet){this.state.set(this.core);this.garage.set(this.wallet);}}
+  private readonly failedControlArt=signal<ReadonlySet<string>>(new Set());
+  protected controlArtFailed(url:string):void{this.failedControlArt.update(old=>new Set([...old,url]));}
+  protected controlArt(key:ControlArtKey):string|null{const id=this.config().control_art?.[key];const url=id?this.content.assetUrl(this.context(),id):null;return url&&!this.failedControlArt().has(url)?url:null;}
+  protected controlBackground(key:ControlArtKey):string|null{const src=this.controlArt(key);return src?`url("${src}")`:null;}
   protected upgrade(part:HillPart):void{if(this.apply({type:'upgrade',part})){this.feedback(28);this.sound.play('collect');}}
   private apply(action:HillAction):boolean{
     if(!this.core||!this.wallet||this.busy()||this.fault()||this.actions.length>=HILL_MAX_ACTIONS)return false;
@@ -131,11 +143,11 @@ export class HillClimb {
     else if(this.resumeAfterOptions){this.resumeAfterOptions=false;if(!document.hidden&&!this.stage?.isOpen())this.resume();}
   }
   protected start():void{
-    if(this.optionsOpen())return;
+    if(this.optionsOpen()||this.externalPaused())return;
     if(this.core?.phase==='driving'){this.resume();return;}
     if(this.driveTicks>=HILL_MAX_DRIVE_TICKS-600){this.fault.set(true);return;}
     const action=this.core?.phase==='ready'?'start':this.core?.phase==='crashed'&&!this.endless()?'retry':null;
-    if(action&&this.apply({type:action})){this.clearControls();this.paused.set(false);this.renderer?.reset();this.last=0;this.sound.play('tap');this.feedback();}
+    if(action&&this.apply({type:action})){this.clearControls(false);this.paused.set(false);this.renderer?.reset();this.last=0;this.sound.play('tap');this.feedback();}
   }
   protected restart():void{
     if(this.endless()||this.busy()||this.submitted||this.core?.phase==='won')return;
@@ -155,7 +167,7 @@ export class HillClimb {
   protected toggleTouch():void {this.inputMode.toggleTouchControls();}
   private feedback(ms=12):void{pulseHaptic(ms,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);}
   protected hold(event:PointerEvent,pedal:Pedal):void{
-    if(event.button!==0||this.stage?.isOpen()||this.optionsOpen()||this.busy()||this.pointers.has(event.pointerId))return;
+    if(event.button!==0||this.externalPaused()||this.stage?.isOpen()||this.optionsOpen()||this.busy()||this.pointers.has(event.pointerId))return;
     if(this.core?.phase==='ready'&&pedal==='gas')this.start();
     if(this.core?.phase!=='driving'||this.paused())return;
     event.preventDefault();
@@ -172,48 +184,48 @@ export class HillClimb {
     for(const [id,p] of this.pointers){try{if(p.el.hasPointerCapture(id))p.el.releasePointerCapture(id);}catch{/* OS cancellation */}}
     this.pointers.clear();this.syncPedals();
   }
-  private clearControls():void {this.keys.clear();this.clearPointers();}
+  private clearControls(blockPad=true):void {this.keys.clear();this.clearPointers();if(blockPad){this.padGate.block();this.activePad=null;this.gamepadAction=false;this.gamepadPause=false;}}
   private syncPedals():void{
     const has=(p:Pedal)=>[...this.pointers.values()].some(v=>v.pedal===p);
     this.pedalGas.set(has('gas'));this.pedalBrake.set(has('brake'));this.pedalNitro.set(has('nitro'));
   }
   protected key(event:KeyboardEvent,down:boolean):void{
-    if(event.altKey||event.metaKey||event.ctrlKey||event.isComposing)return;
-    if(this.stage?.isOpen()||this.busy()||this.fault())return;
+    const code=event.code;if(!down){this.keys.delete(code);return;}
+    if(event.altKey||event.metaKey||event.ctrlKey||event.isComposing||this.externalPaused()||this.stage?.isOpen()||this.busy()||this.fault()||this.optionsOpen())return;
+    if(event.target instanceof HTMLElement&&event.target.closest('input,textarea,select,[contenteditable="true"]'))return;
+    if(code==='KeyP'&&!event.repeat&&this.core?.phase==='driving'){event.preventDefault();if(this.paused())this.resume();else this.pause();return;}
     const controls=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft','KeyW','KeyD','KeyS','KeyA','Space','ShiftLeft','ShiftRight'];
-    if(!controls.includes(event.code)||this.optionsOpen())return;
-    if(event.target instanceof HTMLElement&&['INPUT','TEXTAREA','SELECT'].includes(event.target.tagName))return;
-    if(down&&!event.repeat&&this.core?.phase==='ready'&&['ArrowUp','ArrowRight','KeyW','KeyD'].includes(event.code))this.start();
+    if(!controls.includes(code)||code==='Space'&&event.target instanceof HTMLButtonElement)return;
+    const gas=['ArrowUp','ArrowRight','KeyW','KeyD'].includes(code);
+    if(!event.repeat&&gas&&(this.core?.phase==='ready'||this.core?.phase==='driving'&&this.paused()))this.start();
     if(this.core?.phase!=='driving'||this.paused())return;
-    event.preventDefault();if(down)this.keys.add(event.code);else this.keys.delete(event.code);
+    event.preventDefault();this.keys.add(code);
   }
   protected pause():void{
     this.audio.stop();this.audio.pauseMusic();this.clearControls();if(this.core?.phase==='driving'){this.paused.set(true);this.checkpoint();}
     this.last=0;this.accumulator=0;
   }
-  protected resume():void{if(!this.optionsOpen()&&this.core?.phase==='driving'&&!this.stage?.isOpen()&&!this.busy()){this.paused.set(false);this.last=0;this.accumulator=0;}}
+  protected resume():void{if(!this.optionsOpen()&&!this.externalPaused()&&this.core?.phase==='driving'&&!this.stage?.isOpen()&&!this.busy()){this.paused.set(false);this.last=0;this.accumulator=0;}}
   protected visibility():void{if(document.hidden){this.resumeAfterOptions=false;this.pause();}}
-  private inputFor():HillInput{
-    const pad=this.inputMode.gamepad(),pressed=(i:number)=>!!pad?.buttons[i]?.pressed;
-    const key=(...codes:string[])=>codes.some(c=>this.keys.has(c));
-    const brake=this.pedalBrake()||key('ArrowDown','ArrowLeft','KeyS','KeyA')||pressed(6);
-    return {gas:!brake&&(this.autoGas()||this.pedalGas()||key('ArrowRight','ArrowUp','KeyD','KeyW')||pressed(7)||pressed(0)),
-      brake,nitro:this.pedalNitro()||key('Space','ShiftLeft','ShiftRight')||pressed(1)};
-  }
+  private inputFor():HillInput{return readHillControls(this.keys,{gas:this.pedalGas(),brake:this.pedalBrake(),nitro:this.pedalNitro()},this.autoGas(),this.activePad);}
   private loop=(time:number):void=>{
-    const pad=this.inputMode.gamepad(),action=!!pad?.buttons[0]?.pressed||!!pad?.buttons[7]?.pressed;
-    if(action&&!this.optionsOpen()&&!this.gamepadAction&&!this.busy()&&!this.stage?.isOpen()){
-      if(this.core?.phase==='ready'||this.paused())this.start();
-      else if(this.core?.phase==='crashed'||this.core?.phase==='won'){
-        // A failed adventure attempt offers an actual retry; all terminal
-        // successes and direct-game results advance without confirmation.
-        if(this.externalSession()===null&&this.core.phase==='crashed')this.start();
+    const sample=this.padGate.read(this.inputMode.gamepad(),this.inputMode.mode()==='gamepad');
+    if(sample.lost&&this.core?.phase==='driving'&&!this.paused())this.pause();
+    const blocked=document.hidden||this.externalPaused()||!!this.stage?.isOpen()||this.optionsOpen()||this.busy()||this.fault();
+    if(blocked){this.padGate.block();this.activePad=null;this.gamepadAction=false;this.gamepadPause=false;}
+    else{
+      this.activePad=sample.pad;
+      const action=padButton(this.activePad,0)||padButton(this.activePad,7),start=padButton(this.activePad,9);
+      if(start&&!this.gamepadPause&&this.core?.phase==='driving'){if(this.paused())this.resume();else this.pause();}
+      else if(action&&!this.gamepadAction){
+        if(this.core?.phase==='ready'||this.paused())this.start();
+        else if(this.externalSession()===null&&this.core?.phase==='crashed')this.start();
       }
+      this.gamepadAction=action;this.gamepadPause=start;
     }
-    this.gamepadAction=action;
     this.audio.music(this.config().music_asset_id,this.core?.phase==='driving',this.paused()||!!this.stage?.isOpen()||document.hidden||this.busy());
     const elapsed=this.last?Math.min(120,time-this.last):0;this.last=time;
-    if(this.core?.phase==='driving'&&this.wallet&&!this.paused()&&!this.stage?.isOpen()&&!document.hidden&&!this.busy()){
+    if(this.core?.phase==='driving'&&this.wallet&&!this.paused()&&!this.externalPaused()&&!this.stage?.isOpen()&&!document.hidden&&!this.busy()){
       this.accumulator+=elapsed;
       while(this.accumulator>=HILL_TICK_MS&&this.core.phase==='driving'){
         if(this.driveTicks>=HILL_MAX_DRIVE_TICKS||this.actions.length>=1250){this.fault.set(true);this.pause();break;}

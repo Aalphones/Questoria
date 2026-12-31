@@ -26,7 +26,7 @@
       <div class="command-list" aria-label="Befehlskette">
         @for (cmd of commands(); track $index; let i = $index) {
           <button type="button" [disabled]="solved() || playing()" (click)="remove(i)" [attr.aria-label]="'Entferne Befehl ' + (i+1) + ': ' + labels[cmd]">{{ i + 1 }}. {{ commandIcons[cmd] }} ×</button>
-        } @empty { <p>Lege Pfeile in die Befehlskette.</p> }
+        } @empty { <span class="visually-hidden">Lege Pfeile in die Befehlskette.</span><span aria-hidden="true">◇</span> }
       </div>
 
     }
@@ -55,7 +55,7 @@
     @if (robot()) { <div task-card-action class="logic-toolbar">
       @if (robot(); as r) {
         <div class="controls">
-          @for (cmd of r.commands; track cmd) {
+          @for (cmd of visibleCommands(); track cmd) {
             <button type="button" class="command-key" [disabled]="playing() || commands().length >= r.max_commands" (click)="add(cmd)" [attr.aria-label]="labels[cmd]" [attr.title]="labels[cmd]">{{ commandIcons[cmd] }}</button>
           }
         </div>

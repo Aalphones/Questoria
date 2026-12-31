@@ -508,3 +508,6 @@
   .pokemon-catch__target {inset-block-end:.35rem;}
   .pokemon-catch__ball {inline-size:clamp(48px,18cqh,70px);block-size:clamp(48px,18cqh,70px);}
 }
+
+:host(.catch-suspended) .pokemon-catch__ball, :host(.catch-suspended) .pokemon-catch__ball-body, :host(.catch-suspended) .pokemon-catch__ball-blink, :host(.catch-suspended) .pokemon-catch__creature, :host(.catch-suspended) .pokemon-catch__capture-ripple {animation-play-state:paused!important;}
+.pokemon-catch__ball:active {filter:drop-shadow(0 0 .65rem #fff4b1ac);}

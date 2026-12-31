@@ -1,0 +1,2321 @@
+{
+  "id": "moba-lane-lab",
+  "title": "Drei Pfade",
+  "instruction": "Wähle deinen Helden und schütze den eigenen Kern.",
+  "columns": 20,
+  "rows": 15,
+  "duration_ticks": 2800,
+  "blocked": [],
+  "resources": [
+    {
+      "id": "gold",
+      "label": "Gold",
+      "initial": 20,
+      "capacity": 999
+    }
+  ],
+  "buildings": [
+    {
+      "id": "core",
+      "label": "Kern",
+      "width": 1,
+      "height": 1,
+      "health": 150,
+      "costs": [],
+      "build_ticks": 1
+    },
+    {
+      "id": "tower",
+      "label": "Turm",
+      "width": 1,
+      "height": 1,
+      "health": 45,
+      "costs": [],
+      "build_ticks": 1
+    }
+  ],
+  "units": [
+    {
+      "id": "hero-01",
+      "label": "Hero 1",
+      "health": 90,
+      "move_ticks": 5,
+      "damage": 8,
+      "range": 1,
+      "attack_ticks": 13,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "hero-02",
+      "label": "Hero 2",
+      "health": 100,
+      "move_ticks": 6,
+      "damage": 9,
+      "range": 2,
+      "attack_ticks": 14,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "hero-03",
+      "label": "Hero 3",
+      "health": 110,
+      "move_ticks": 7,
+      "damage": 10,
+      "range": 3,
+      "attack_ticks": 15,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "hero-04",
+      "label": "Hero 4",
+      "health": 120,
+      "move_ticks": 5,
+      "damage": 11,
+      "range": 1,
+      "attack_ticks": 16,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "hero-05",
+      "label": "Hero 5",
+      "health": 130,
+      "move_ticks": 6,
+      "damage": 8,
+      "range": 2,
+      "attack_ticks": 13,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "hero-06",
+      "label": "Hero 6",
+      "health": 90,
+      "move_ticks": 7,
+      "damage": 9,
+      "range": 3,
+      "attack_ticks": 14,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "hero-07",
+      "label": "Hero 7",
+      "health": 100,
+      "move_ticks": 5,
+      "damage": 10,
+      "range": 1,
+      "attack_ticks": 15,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "hero-08",
+      "label": "Hero 8",
+      "health": 110,
+      "move_ticks": 6,
+      "damage": 11,
+      "range": 2,
+      "attack_ticks": 16,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "hero-09",
+      "label": "Hero 9",
+      "health": 120,
+      "move_ticks": 7,
+      "damage": 8,
+      "range": 3,
+      "attack_ticks": 13,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "hero-10",
+      "label": "Hero 10",
+      "health": 130,
+      "move_ticks": 5,
+      "damage": 9,
+      "range": 1,
+      "attack_ticks": 14,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "hero-11",
+      "label": "Hero 11",
+      "health": 90,
+      "move_ticks": 6,
+      "damage": 10,
+      "range": 2,
+      "attack_ticks": 15,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "hero-12",
+      "label": "Hero 12",
+      "health": 100,
+      "move_ticks": 7,
+      "damage": 11,
+      "range": 3,
+      "attack_ticks": 16,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "hero-13",
+      "label": "Hero 13",
+      "health": 110,
+      "move_ticks": 5,
+      "damage": 8,
+      "range": 1,
+      "attack_ticks": 13,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "hero-14",
+      "label": "Hero 14",
+      "health": 120,
+      "move_ticks": 6,
+      "damage": 9,
+      "range": 2,
+      "attack_ticks": 14,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "hero-15",
+      "label": "Hero 15",
+      "health": 130,
+      "move_ticks": 7,
+      "damage": 10,
+      "range": 3,
+      "attack_ticks": 15,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "hero-16",
+      "label": "Hero 16",
+      "health": 90,
+      "move_ticks": 5,
+      "damage": 11,
+      "range": 1,
+      "attack_ticks": 16,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "hero-17",
+      "label": "Hero 17",
+      "health": 100,
+      "move_ticks": 6,
+      "damage": 8,
+      "range": 2,
+      "attack_ticks": 13,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "hero-18",
+      "label": "Hero 18",
+      "health": 110,
+      "move_ticks": 7,
+      "damage": 9,
+      "range": 3,
+      "attack_ticks": 14,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "hero-19",
+      "label": "Hero 19",
+      "health": 120,
+      "move_ticks": 5,
+      "damage": 10,
+      "range": 1,
+      "attack_ticks": 15,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "hero-20",
+      "label": "Hero 20",
+      "health": 130,
+      "move_ticks": 6,
+      "damage": 11,
+      "range": 2,
+      "attack_ticks": 16,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "creep",
+      "label": "creep",
+      "health": 24,
+      "move_ticks": 9,
+      "damage": 4,
+      "range": 2,
+      "attack_ticks": 12,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "camp-unit",
+      "label": "camp-unit",
+      "health": 20,
+      "move_ticks": 9,
+      "damage": 2,
+      "range": 2,
+      "attack_ticks": 20,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "major-unit",
+      "label": "major-unit",
+      "health": 60,
+      "move_ticks": 9,
+      "damage": 5,
+      "range": 2,
+      "attack_ticks": 16,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    }
+  ],
+  "starting_buildings": [
+    {
+      "id": "home",
+      "type": "core",
+      "side": "player",
+      "x": 1,
+      "y": 7
+    },
+    {
+      "id": "away",
+      "type": "core",
+      "side": "enemy",
+      "x": 18,
+      "y": 7
+    },
+    {
+      "id": "p-top-tower",
+      "type": "tower",
+      "side": "player",
+      "x": 6,
+      "y": 4
+    },
+    {
+      "id": "e-top-tower",
+      "type": "tower",
+      "side": "enemy",
+      "x": 13,
+      "y": 4
+    },
+    {
+      "id": "p-mid-tower",
+      "type": "tower",
+      "side": "player",
+      "x": 6,
+      "y": 7
+    },
+    {
+      "id": "e-mid-tower",
+      "type": "tower",
+      "side": "enemy",
+      "x": 13,
+      "y": 7
+    },
+    {
+      "id": "p-bot-tower",
+      "type": "tower",
+      "side": "player",
+      "x": 6,
+      "y": 10
+    },
+    {
+      "id": "e-bot-tower",
+      "type": "tower",
+      "side": "enemy",
+      "x": 13,
+      "y": 10
+    }
+  ],
+  "starting_units": [
+    {
+      "id": "player-hero",
+      "type": "hero-01",
+      "x": 3,
+      "y": 4,
+      "side": "player"
+    },
+    {
+      "id": "player-mid",
+      "type": "hero-02",
+      "x": 3,
+      "y": 6,
+      "side": "player"
+    },
+    {
+      "id": "player-carry",
+      "type": "hero-03",
+      "x": 3,
+      "y": 9,
+      "side": "player"
+    },
+    {
+      "id": "player-support",
+      "type": "hero-04",
+      "x": 3,
+      "y": 10,
+      "side": "player"
+    },
+    {
+      "id": "player-jungle",
+      "type": "hero-05",
+      "x": 3,
+      "y": 8,
+      "side": "player"
+    },
+    {
+      "id": "enemy-solo",
+      "type": "hero-06",
+      "x": 16,
+      "y": 4,
+      "side": "enemy"
+    },
+    {
+      "id": "enemy-mid",
+      "type": "hero-07",
+      "x": 16,
+      "y": 6,
+      "side": "enemy"
+    },
+    {
+      "id": "enemy-carry",
+      "type": "hero-08",
+      "x": 16,
+      "y": 9,
+      "side": "enemy"
+    },
+    {
+      "id": "enemy-support",
+      "type": "hero-09",
+      "x": 16,
+      "y": 10,
+      "side": "enemy"
+    },
+    {
+      "id": "enemy-jungle",
+      "type": "hero-10",
+      "x": 16,
+      "y": 8,
+      "side": "enemy"
+    }
+  ],
+  "protect": "home",
+  "goal": {
+    "kind": "defeat"
+  },
+  "terrain": {
+    "tiles": [
+      {
+        "x": 9,
+        "y": 0,
+        "height": 0,
+        "surface": "water"
+      },
+      {
+        "x": 9,
+        "y": 1,
+        "height": 0,
+        "surface": "water"
+      },
+      {
+        "x": 9,
+        "y": 2,
+        "height": 0,
+        "surface": "water"
+      },
+      {
+        "x": 9,
+        "y": 3,
+        "height": 0,
+        "surface": "water"
+      },
+      {
+        "x": 9,
+        "y": 5,
+        "height": 0,
+        "surface": "water"
+      },
+      {
+        "x": 9,
+        "y": 6,
+        "height": 0,
+        "surface": "water"
+      },
+      {
+        "x": 9,
+        "y": 8,
+        "height": 0,
+        "surface": "water"
+      },
+      {
+        "x": 9,
+        "y": 9,
+        "height": 0,
+        "surface": "water"
+      },
+      {
+        "x": 9,
+        "y": 11,
+        "height": 0,
+        "surface": "water"
+      },
+      {
+        "x": 9,
+        "y": 12,
+        "height": 0,
+        "surface": "water"
+      },
+      {
+        "x": 9,
+        "y": 13,
+        "height": 0,
+        "surface": "water"
+      },
+      {
+        "x": 9,
+        "y": 14,
+        "height": 0,
+        "surface": "water"
+      }
+    ],
+    "movement": [],
+    "fortifications": [
+      {
+        "building": "tower",
+        "kind": "tower",
+        "weapon": {
+          "damage": 8,
+          "range": 3,
+          "attack_ticks": 14,
+          "projectile_ticks": 2
+        }
+      }
+    ],
+    "collapse": "retreat"
+  },
+  "development": {
+    "heroes": [
+      {
+        "unit": "hero-01",
+        "thresholds": [
+          15,
+          40,
+          80,
+          140
+        ],
+        "xp_hit": 2,
+        "xp_kill": 10,
+        "talents": [
+          {
+            "id": "power",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 4
+          }
+        ]
+      },
+      {
+        "unit": "hero-02",
+        "thresholds": [
+          15,
+          40,
+          80,
+          140
+        ],
+        "xp_hit": 2,
+        "xp_kill": 10,
+        "talents": [
+          {
+            "id": "power",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 4
+          }
+        ]
+      },
+      {
+        "unit": "hero-03",
+        "thresholds": [
+          15,
+          40,
+          80,
+          140
+        ],
+        "xp_hit": 2,
+        "xp_kill": 10,
+        "talents": [
+          {
+            "id": "power",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 4
+          }
+        ]
+      },
+      {
+        "unit": "hero-04",
+        "thresholds": [
+          15,
+          40,
+          80,
+          140
+        ],
+        "xp_hit": 2,
+        "xp_kill": 10,
+        "talents": [
+          {
+            "id": "power",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 4
+          }
+        ]
+      },
+      {
+        "unit": "hero-05",
+        "thresholds": [
+          15,
+          40,
+          80,
+          140
+        ],
+        "xp_hit": 2,
+        "xp_kill": 10,
+        "talents": [
+          {
+            "id": "power",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 4
+          }
+        ]
+      },
+      {
+        "unit": "hero-06",
+        "thresholds": [
+          15,
+          40,
+          80,
+          140
+        ],
+        "xp_hit": 2,
+        "xp_kill": 10,
+        "talents": [
+          {
+            "id": "power",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 4
+          }
+        ]
+      },
+      {
+        "unit": "hero-07",
+        "thresholds": [
+          15,
+          40,
+          80,
+          140
+        ],
+        "xp_hit": 2,
+        "xp_kill": 10,
+        "talents": [
+          {
+            "id": "power",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 4
+          }
+        ]
+      },
+      {
+        "unit": "hero-08",
+        "thresholds": [
+          15,
+          40,
+          80,
+          140
+        ],
+        "xp_hit": 2,
+        "xp_kill": 10,
+        "talents": [
+          {
+            "id": "power",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 4
+          }
+        ]
+      },
+      {
+        "unit": "hero-09",
+        "thresholds": [
+          15,
+          40,
+          80,
+          140
+        ],
+        "xp_hit": 2,
+        "xp_kill": 10,
+        "talents": [
+          {
+            "id": "power",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 4
+          }
+        ]
+      },
+      {
+        "unit": "hero-10",
+        "thresholds": [
+          15,
+          40,
+          80,
+          140
+        ],
+        "xp_hit": 2,
+        "xp_kill": 10,
+        "talents": [
+          {
+            "id": "power",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 4
+          }
+        ]
+      },
+      {
+        "unit": "hero-11",
+        "thresholds": [
+          15,
+          40,
+          80,
+          140
+        ],
+        "xp_hit": 2,
+        "xp_kill": 10,
+        "talents": [
+          {
+            "id": "power",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 4
+          }
+        ]
+      },
+      {
+        "unit": "hero-12",
+        "thresholds": [
+          15,
+          40,
+          80,
+          140
+        ],
+        "xp_hit": 2,
+        "xp_kill": 10,
+        "talents": [
+          {
+            "id": "power",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 4
+          }
+        ]
+      },
+      {
+        "unit": "hero-13",
+        "thresholds": [
+          15,
+          40,
+          80,
+          140
+        ],
+        "xp_hit": 2,
+        "xp_kill": 10,
+        "talents": [
+          {
+            "id": "power",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 4
+          }
+        ]
+      },
+      {
+        "unit": "hero-14",
+        "thresholds": [
+          15,
+          40,
+          80,
+          140
+        ],
+        "xp_hit": 2,
+        "xp_kill": 10,
+        "talents": [
+          {
+            "id": "power",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 4
+          }
+        ]
+      },
+      {
+        "unit": "hero-15",
+        "thresholds": [
+          15,
+          40,
+          80,
+          140
+        ],
+        "xp_hit": 2,
+        "xp_kill": 10,
+        "talents": [
+          {
+            "id": "power",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 4
+          }
+        ]
+      },
+      {
+        "unit": "hero-16",
+        "thresholds": [
+          15,
+          40,
+          80,
+          140
+        ],
+        "xp_hit": 2,
+        "xp_kill": 10,
+        "talents": [
+          {
+            "id": "power",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 4
+          }
+        ]
+      },
+      {
+        "unit": "hero-17",
+        "thresholds": [
+          15,
+          40,
+          80,
+          140
+        ],
+        "xp_hit": 2,
+        "xp_kill": 10,
+        "talents": [
+          {
+            "id": "power",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 4
+          }
+        ]
+      },
+      {
+        "unit": "hero-18",
+        "thresholds": [
+          15,
+          40,
+          80,
+          140
+        ],
+        "xp_hit": 2,
+        "xp_kill": 10,
+        "talents": [
+          {
+            "id": "power",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 4
+          }
+        ]
+      },
+      {
+        "unit": "hero-19",
+        "thresholds": [
+          15,
+          40,
+          80,
+          140
+        ],
+        "xp_hit": 2,
+        "xp_kill": 10,
+        "talents": [
+          {
+            "id": "power",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 4
+          }
+        ]
+      },
+      {
+        "unit": "hero-20",
+        "thresholds": [
+          15,
+          40,
+          80,
+          140
+        ],
+        "xp_hit": 2,
+        "xp_kill": 10,
+        "talents": [
+          {
+            "id": "power",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 4
+          }
+        ]
+      }
+    ],
+    "abilities": [
+      {
+        "id": "hero-01-skill-0",
+        "label": "Skill 1",
+        "unit": "hero-01",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 8,
+        "range": 4,
+        "cooldown_ticks": 30,
+        "costs": []
+      },
+      {
+        "id": "hero-01-skill-1",
+        "label": "Skill 2",
+        "unit": "hero-01",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 9,
+        "range": 4,
+        "cooldown_ticks": 45,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "hero-01-skill-2",
+        "label": "Skill 3",
+        "unit": "hero-01",
+        "target": "self",
+        "effect": "shield",
+        "amount": 10,
+        "range": 4,
+        "cooldown_ticks": 60,
+        "costs": [],
+        "duration_ticks": 30
+      },
+      {
+        "id": "hero-01-skill-3",
+        "label": "Skill 4",
+        "unit": "hero-01",
+        "target": "ally",
+        "effect": "heal",
+        "amount": 10,
+        "range": 4,
+        "cooldown_ticks": 75,
+        "costs": []
+      },
+      {
+        "id": "hero-02-skill-0",
+        "label": "Skill 1",
+        "unit": "hero-02",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 9,
+        "range": 4,
+        "cooldown_ticks": 30,
+        "costs": []
+      },
+      {
+        "id": "hero-02-skill-1",
+        "label": "Skill 2",
+        "unit": "hero-02",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 10,
+        "range": 4,
+        "cooldown_ticks": 45,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "hero-02-skill-2",
+        "label": "Skill 3",
+        "unit": "hero-02",
+        "target": "self",
+        "effect": "shield",
+        "amount": 11,
+        "range": 4,
+        "cooldown_ticks": 60,
+        "costs": [],
+        "duration_ticks": 30
+      },
+      {
+        "id": "hero-02-skill-3",
+        "label": "Skill 4",
+        "unit": "hero-02",
+        "target": "ally",
+        "effect": "heal",
+        "amount": 11,
+        "range": 4,
+        "cooldown_ticks": 75,
+        "costs": []
+      },
+      {
+        "id": "hero-03-skill-0",
+        "label": "Skill 1",
+        "unit": "hero-03",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 10,
+        "range": 4,
+        "cooldown_ticks": 30,
+        "costs": []
+      },
+      {
+        "id": "hero-03-skill-1",
+        "label": "Skill 2",
+        "unit": "hero-03",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 11,
+        "range": 4,
+        "cooldown_ticks": 45,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "hero-03-skill-2",
+        "label": "Skill 3",
+        "unit": "hero-03",
+        "target": "self",
+        "effect": "shield",
+        "amount": 12,
+        "range": 4,
+        "cooldown_ticks": 60,
+        "costs": [],
+        "duration_ticks": 30
+      },
+      {
+        "id": "hero-03-skill-3",
+        "label": "Skill 4",
+        "unit": "hero-03",
+        "target": "ally",
+        "effect": "heal",
+        "amount": 12,
+        "range": 4,
+        "cooldown_ticks": 75,
+        "costs": []
+      },
+      {
+        "id": "hero-04-skill-0",
+        "label": "Skill 1",
+        "unit": "hero-04",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 11,
+        "range": 4,
+        "cooldown_ticks": 30,
+        "costs": []
+      },
+      {
+        "id": "hero-04-skill-1",
+        "label": "Skill 2",
+        "unit": "hero-04",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 9,
+        "range": 4,
+        "cooldown_ticks": 45,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "hero-04-skill-2",
+        "label": "Skill 3",
+        "unit": "hero-04",
+        "target": "self",
+        "effect": "shield",
+        "amount": 13,
+        "range": 4,
+        "cooldown_ticks": 60,
+        "costs": [],
+        "duration_ticks": 30
+      },
+      {
+        "id": "hero-04-skill-3",
+        "label": "Skill 4",
+        "unit": "hero-04",
+        "target": "ally",
+        "effect": "heal",
+        "amount": 13,
+        "range": 4,
+        "cooldown_ticks": 75,
+        "costs": []
+      },
+      {
+        "id": "hero-05-skill-0",
+        "label": "Skill 1",
+        "unit": "hero-05",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 12,
+        "range": 4,
+        "cooldown_ticks": 30,
+        "costs": []
+      },
+      {
+        "id": "hero-05-skill-1",
+        "label": "Skill 2",
+        "unit": "hero-05",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 10,
+        "range": 4,
+        "cooldown_ticks": 45,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "hero-05-skill-2",
+        "label": "Skill 3",
+        "unit": "hero-05",
+        "target": "self",
+        "effect": "shield",
+        "amount": 14,
+        "range": 4,
+        "cooldown_ticks": 60,
+        "costs": [],
+        "duration_ticks": 30
+      },
+      {
+        "id": "hero-05-skill-3",
+        "label": "Skill 4",
+        "unit": "hero-05",
+        "target": "ally",
+        "effect": "heal",
+        "amount": 10,
+        "range": 4,
+        "cooldown_ticks": 75,
+        "costs": []
+      },
+      {
+        "id": "hero-06-skill-0",
+        "label": "Skill 1",
+        "unit": "hero-06",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 8,
+        "range": 4,
+        "cooldown_ticks": 30,
+        "costs": []
+      },
+      {
+        "id": "hero-06-skill-1",
+        "label": "Skill 2",
+        "unit": "hero-06",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 11,
+        "range": 4,
+        "cooldown_ticks": 45,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "hero-06-skill-2",
+        "label": "Skill 3",
+        "unit": "hero-06",
+        "target": "self",
+        "effect": "shield",
+        "amount": 15,
+        "range": 4,
+        "cooldown_ticks": 60,
+        "costs": [],
+        "duration_ticks": 30
+      },
+      {
+        "id": "hero-06-skill-3",
+        "label": "Skill 4",
+        "unit": "hero-06",
+        "target": "ally",
+        "effect": "heal",
+        "amount": 11,
+        "range": 4,
+        "cooldown_ticks": 75,
+        "costs": []
+      },
+      {
+        "id": "hero-07-skill-0",
+        "label": "Skill 1",
+        "unit": "hero-07",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 9,
+        "range": 4,
+        "cooldown_ticks": 30,
+        "costs": []
+      },
+      {
+        "id": "hero-07-skill-1",
+        "label": "Skill 2",
+        "unit": "hero-07",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 9,
+        "range": 4,
+        "cooldown_ticks": 45,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "hero-07-skill-2",
+        "label": "Skill 3",
+        "unit": "hero-07",
+        "target": "self",
+        "effect": "shield",
+        "amount": 10,
+        "range": 4,
+        "cooldown_ticks": 60,
+        "costs": [],
+        "duration_ticks": 30
+      },
+      {
+        "id": "hero-07-skill-3",
+        "label": "Skill 4",
+        "unit": "hero-07",
+        "target": "ally",
+        "effect": "heal",
+        "amount": 12,
+        "range": 4,
+        "cooldown_ticks": 75,
+        "costs": []
+      },
+      {
+        "id": "hero-08-skill-0",
+        "label": "Skill 1",
+        "unit": "hero-08",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 10,
+        "range": 4,
+        "cooldown_ticks": 30,
+        "costs": []
+      },
+      {
+        "id": "hero-08-skill-1",
+        "label": "Skill 2",
+        "unit": "hero-08",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 10,
+        "range": 4,
+        "cooldown_ticks": 45,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "hero-08-skill-2",
+        "label": "Skill 3",
+        "unit": "hero-08",
+        "target": "self",
+        "effect": "shield",
+        "amount": 11,
+        "range": 4,
+        "cooldown_ticks": 60,
+        "costs": [],
+        "duration_ticks": 30
+      },
+      {
+        "id": "hero-08-skill-3",
+        "label": "Skill 4",
+        "unit": "hero-08",
+        "target": "ally",
+        "effect": "heal",
+        "amount": 13,
+        "range": 4,
+        "cooldown_ticks": 75,
+        "costs": []
+      },
+      {
+        "id": "hero-09-skill-0",
+        "label": "Skill 1",
+        "unit": "hero-09",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 11,
+        "range": 4,
+        "cooldown_ticks": 30,
+        "costs": []
+      },
+      {
+        "id": "hero-09-skill-1",
+        "label": "Skill 2",
+        "unit": "hero-09",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 11,
+        "range": 4,
+        "cooldown_ticks": 45,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "hero-09-skill-2",
+        "label": "Skill 3",
+        "unit": "hero-09",
+        "target": "self",
+        "effect": "shield",
+        "amount": 12,
+        "range": 4,
+        "cooldown_ticks": 60,
+        "costs": [],
+        "duration_ticks": 30
+      },
+      {
+        "id": "hero-09-skill-3",
+        "label": "Skill 4",
+        "unit": "hero-09",
+        "target": "ally",
+        "effect": "heal",
+        "amount": 10,
+        "range": 4,
+        "cooldown_ticks": 75,
+        "costs": []
+      },
+      {
+        "id": "hero-10-skill-0",
+        "label": "Skill 1",
+        "unit": "hero-10",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 12,
+        "range": 4,
+        "cooldown_ticks": 30,
+        "costs": []
+      },
+      {
+        "id": "hero-10-skill-1",
+        "label": "Skill 2",
+        "unit": "hero-10",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 9,
+        "range": 4,
+        "cooldown_ticks": 45,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "hero-10-skill-2",
+        "label": "Skill 3",
+        "unit": "hero-10",
+        "target": "self",
+        "effect": "shield",
+        "amount": 13,
+        "range": 4,
+        "cooldown_ticks": 60,
+        "costs": [],
+        "duration_ticks": 30
+      },
+      {
+        "id": "hero-10-skill-3",
+        "label": "Skill 4",
+        "unit": "hero-10",
+        "target": "ally",
+        "effect": "heal",
+        "amount": 11,
+        "range": 4,
+        "cooldown_ticks": 75,
+        "costs": []
+      },
+      {
+        "id": "hero-11-skill-0",
+        "label": "Skill 1",
+        "unit": "hero-11",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 8,
+        "range": 4,
+        "cooldown_ticks": 30,
+        "costs": []
+      },
+      {
+        "id": "hero-11-skill-1",
+        "label": "Skill 2",
+        "unit": "hero-11",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 10,
+        "range": 4,
+        "cooldown_ticks": 45,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "hero-11-skill-2",
+        "label": "Skill 3",
+        "unit": "hero-11",
+        "target": "self",
+        "effect": "shield",
+        "amount": 14,
+        "range": 4,
+        "cooldown_ticks": 60,
+        "costs": [],
+        "duration_ticks": 30
+      },
+      {
+        "id": "hero-11-skill-3",
+        "label": "Skill 4",
+        "unit": "hero-11",
+        "target": "ally",
+        "effect": "heal",
+        "amount": 12,
+        "range": 4,
+        "cooldown_ticks": 75,
+        "costs": []
+      },
+      {
+        "id": "hero-12-skill-0",
+        "label": "Skill 1",
+        "unit": "hero-12",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 9,
+        "range": 4,
+        "cooldown_ticks": 30,
+        "costs": []
+      },
+      {
+        "id": "hero-12-skill-1",
+        "label": "Skill 2",
+        "unit": "hero-12",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 11,
+        "range": 4,
+        "cooldown_ticks": 45,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "hero-12-skill-2",
+        "label": "Skill 3",
+        "unit": "hero-12",
+        "target": "self",
+        "effect": "shield",
+        "amount": 15,
+        "range": 4,
+        "cooldown_ticks": 60,
+        "costs": [],
+        "duration_ticks": 30
+      },
+      {
+        "id": "hero-12-skill-3",
+        "label": "Skill 4",
+        "unit": "hero-12",
+        "target": "ally",
+        "effect": "heal",
+        "amount": 13,
+        "range": 4,
+        "cooldown_ticks": 75,
+        "costs": []
+      },
+      {
+        "id": "hero-13-skill-0",
+        "label": "Skill 1",
+        "unit": "hero-13",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 10,
+        "range": 4,
+        "cooldown_ticks": 30,
+        "costs": []
+      },
+      {
+        "id": "hero-13-skill-1",
+        "label": "Skill 2",
+        "unit": "hero-13",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 9,
+        "range": 4,
+        "cooldown_ticks": 45,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "hero-13-skill-2",
+        "label": "Skill 3",
+        "unit": "hero-13",
+        "target": "self",
+        "effect": "shield",
+        "amount": 10,
+        "range": 4,
+        "cooldown_ticks": 60,
+        "costs": [],
+        "duration_ticks": 30
+      },
+      {
+        "id": "hero-13-skill-3",
+        "label": "Skill 4",
+        "unit": "hero-13",
+        "target": "ally",
+        "effect": "heal",
+        "amount": 10,
+        "range": 4,
+        "cooldown_ticks": 75,
+        "costs": []
+      },
+      {
+        "id": "hero-14-skill-0",
+        "label": "Skill 1",
+        "unit": "hero-14",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 11,
+        "range": 4,
+        "cooldown_ticks": 30,
+        "costs": []
+      },
+      {
+        "id": "hero-14-skill-1",
+        "label": "Skill 2",
+        "unit": "hero-14",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 10,
+        "range": 4,
+        "cooldown_ticks": 45,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "hero-14-skill-2",
+        "label": "Skill 3",
+        "unit": "hero-14",
+        "target": "self",
+        "effect": "shield",
+        "amount": 11,
+        "range": 4,
+        "cooldown_ticks": 60,
+        "costs": [],
+        "duration_ticks": 30
+      },
+      {
+        "id": "hero-14-skill-3",
+        "label": "Skill 4",
+        "unit": "hero-14",
+        "target": "ally",
+        "effect": "heal",
+        "amount": 11,
+        "range": 4,
+        "cooldown_ticks": 75,
+        "costs": []
+      },
+      {
+        "id": "hero-15-skill-0",
+        "label": "Skill 1",
+        "unit": "hero-15",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 12,
+        "range": 4,
+        "cooldown_ticks": 30,
+        "costs": []
+      },
+      {
+        "id": "hero-15-skill-1",
+        "label": "Skill 2",
+        "unit": "hero-15",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 11,
+        "range": 4,
+        "cooldown_ticks": 45,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "hero-15-skill-2",
+        "label": "Skill 3",
+        "unit": "hero-15",
+        "target": "self",
+        "effect": "shield",
+        "amount": 12,
+        "range": 4,
+        "cooldown_ticks": 60,
+        "costs": [],
+        "duration_ticks": 30
+      },
+      {
+        "id": "hero-15-skill-3",
+        "label": "Skill 4",
+        "unit": "hero-15",
+        "target": "ally",
+        "effect": "heal",
+        "amount": 12,
+        "range": 4,
+        "cooldown_ticks": 75,
+        "costs": []
+      },
+      {
+        "id": "hero-16-skill-0",
+        "label": "Skill 1",
+        "unit": "hero-16",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 8,
+        "range": 4,
+        "cooldown_ticks": 30,
+        "costs": []
+      },
+      {
+        "id": "hero-16-skill-1",
+        "label": "Skill 2",
+        "unit": "hero-16",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 9,
+        "range": 4,
+        "cooldown_ticks": 45,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "hero-16-skill-2",
+        "label": "Skill 3",
+        "unit": "hero-16",
+        "target": "self",
+        "effect": "shield",
+        "amount": 13,
+        "range": 4,
+        "cooldown_ticks": 60,
+        "costs": [],
+        "duration_ticks": 30
+      },
+      {
+        "id": "hero-16-skill-3",
+        "label": "Skill 4",
+        "unit": "hero-16",
+        "target": "ally",
+        "effect": "heal",
+        "amount": 13,
+        "range": 4,
+        "cooldown_ticks": 75,
+        "costs": []
+      },
+      {
+        "id": "hero-17-skill-0",
+        "label": "Skill 1",
+        "unit": "hero-17",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 9,
+        "range": 4,
+        "cooldown_ticks": 30,
+        "costs": []
+      },
+      {
+        "id": "hero-17-skill-1",
+        "label": "Skill 2",
+        "unit": "hero-17",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 10,
+        "range": 4,
+        "cooldown_ticks": 45,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "hero-17-skill-2",
+        "label": "Skill 3",
+        "unit": "hero-17",
+        "target": "self",
+        "effect": "shield",
+        "amount": 14,
+        "range": 4,
+        "cooldown_ticks": 60,
+        "costs": [],
+        "duration_ticks": 30
+      },
+      {
+        "id": "hero-17-skill-3",
+        "label": "Skill 4",
+        "unit": "hero-17",
+        "target": "ally",
+        "effect": "heal",
+        "amount": 10,
+        "range": 4,
+        "cooldown_ticks": 75,
+        "costs": []
+      },
+      {
+        "id": "hero-18-skill-0",
+        "label": "Skill 1",
+        "unit": "hero-18",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 10,
+        "range": 4,
+        "cooldown_ticks": 30,
+        "costs": []
+      },
+      {
+        "id": "hero-18-skill-1",
+        "label": "Skill 2",
+        "unit": "hero-18",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 11,
+        "range": 4,
+        "cooldown_ticks": 45,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "hero-18-skill-2",
+        "label": "Skill 3",
+        "unit": "hero-18",
+        "target": "self",
+        "effect": "shield",
+        "amount": 15,
+        "range": 4,
+        "cooldown_ticks": 60,
+        "costs": [],
+        "duration_ticks": 30
+      },
+      {
+        "id": "hero-18-skill-3",
+        "label": "Skill 4",
+        "unit": "hero-18",
+        "target": "ally",
+        "effect": "heal",
+        "amount": 11,
+        "range": 4,
+        "cooldown_ticks": 75,
+        "costs": []
+      },
+      {
+        "id": "hero-19-skill-0",
+        "label": "Skill 1",
+        "unit": "hero-19",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 11,
+        "range": 4,
+        "cooldown_ticks": 30,
+        "costs": []
+      },
+      {
+        "id": "hero-19-skill-1",
+        "label": "Skill 2",
+        "unit": "hero-19",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 9,
+        "range": 4,
+        "cooldown_ticks": 45,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "hero-19-skill-2",
+        "label": "Skill 3",
+        "unit": "hero-19",
+        "target": "self",
+        "effect": "shield",
+        "amount": 10,
+        "range": 4,
+        "cooldown_ticks": 60,
+        "costs": [],
+        "duration_ticks": 30
+      },
+      {
+        "id": "hero-19-skill-3",
+        "label": "Skill 4",
+        "unit": "hero-19",
+        "target": "ally",
+        "effect": "heal",
+        "amount": 12,
+        "range": 4,
+        "cooldown_ticks": 75,
+        "costs": []
+      },
+      {
+        "id": "hero-20-skill-0",
+        "label": "Skill 1",
+        "unit": "hero-20",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 12,
+        "range": 4,
+        "cooldown_ticks": 30,
+        "costs": []
+      },
+      {
+        "id": "hero-20-skill-1",
+        "label": "Skill 2",
+        "unit": "hero-20",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 10,
+        "range": 4,
+        "cooldown_ticks": 45,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "hero-20-skill-2",
+        "label": "Skill 3",
+        "unit": "hero-20",
+        "target": "self",
+        "effect": "shield",
+        "amount": 11,
+        "range": 4,
+        "cooldown_ticks": 60,
+        "costs": [],
+        "duration_ticks": 30
+      },
+      {
+        "id": "hero-20-skill-3",
+        "label": "Skill 4",
+        "unit": "hero-20",
+        "target": "ally",
+        "effect": "heal",
+        "amount": 13,
+        "range": 4,
+        "cooldown_ticks": 75,
+        "costs": []
+      }
+    ],
+    "equipment": [
+      {
+        "id": "iron",
+        "label": "Eisenring",
+        "damage_bonus": 3
+      },
+      {
+        "id": "star",
+        "label": "Lichtstern",
+        "damage_bonus": 6
+      }
+    ],
+    "fog": {
+      "unit_range": 5,
+      "building_range": 4
+    }
+  },
+  "moba": {
+    "player_hero": "player-hero",
+    "enemy_core": "away",
+    "heroes": [
+      {
+        "unit": "player-hero",
+        "lane": "top",
+        "position": "solo"
+      },
+      {
+        "unit": "player-mid",
+        "lane": "mid",
+        "position": "mid"
+      },
+      {
+        "unit": "player-carry",
+        "lane": "bot",
+        "position": "carry"
+      },
+      {
+        "unit": "player-support",
+        "lane": "bot",
+        "position": "support"
+      },
+      {
+        "unit": "player-jungle",
+        "lane": "mid",
+        "position": "jungle"
+      },
+      {
+        "unit": "enemy-solo",
+        "lane": "top",
+        "position": "solo"
+      },
+      {
+        "unit": "enemy-mid",
+        "lane": "mid",
+        "position": "mid"
+      },
+      {
+        "unit": "enemy-carry",
+        "lane": "bot",
+        "position": "carry"
+      },
+      {
+        "unit": "enemy-support",
+        "lane": "bot",
+        "position": "support"
+      },
+      {
+        "unit": "enemy-jungle",
+        "lane": "mid",
+        "position": "jungle"
+      }
+    ],
+    "lanes": [
+      {
+        "id": "top",
+        "minion": "creep",
+        "path": [
+          {
+            "x": 2,
+            "y": 6
+          },
+          {
+            "x": 4,
+            "y": 4
+          },
+          {
+            "x": 5,
+            "y": 4
+          },
+          {
+            "x": 8,
+            "y": 4
+          },
+          {
+            "x": 10,
+            "y": 4
+          },
+          {
+            "x": 12,
+            "y": 4
+          },
+          {
+            "x": 15,
+            "y": 4
+          },
+          {
+            "x": 17,
+            "y": 6
+          }
+        ],
+        "player_towers": [
+          "p-top-tower"
+        ],
+        "enemy_towers": [
+          "e-top-tower"
+        ]
+      },
+      {
+        "id": "mid",
+        "minion": "creep",
+        "path": [
+          {
+            "x": 2,
+            "y": 7
+          },
+          {
+            "x": 4,
+            "y": 7
+          },
+          {
+            "x": 5,
+            "y": 7
+          },
+          {
+            "x": 8,
+            "y": 7
+          },
+          {
+            "x": 10,
+            "y": 7
+          },
+          {
+            "x": 12,
+            "y": 7
+          },
+          {
+            "x": 15,
+            "y": 7
+          },
+          {
+            "x": 17,
+            "y": 7
+          }
+        ],
+        "player_towers": [
+          "p-mid-tower"
+        ],
+        "enemy_towers": [
+          "e-mid-tower"
+        ]
+      },
+      {
+        "id": "bot",
+        "minion": "creep",
+        "path": [
+          {
+            "x": 2,
+            "y": 8
+          },
+          {
+            "x": 4,
+            "y": 10
+          },
+          {
+            "x": 5,
+            "y": 10
+          },
+          {
+            "x": 8,
+            "y": 10
+          },
+          {
+            "x": 10,
+            "y": 10
+          },
+          {
+            "x": 12,
+            "y": 10
+          },
+          {
+            "x": 15,
+            "y": 10
+          },
+          {
+            "x": 17,
+            "y": 8
+          }
+        ],
+        "player_towers": [
+          "p-bot-tower"
+        ],
+        "enemy_towers": [
+          "e-bot-tower"
+        ]
+      }
+    ],
+    "selection": {
+      "characters": [
+        "hero-01",
+        "hero-02",
+        "hero-03",
+        "hero-04",
+        "hero-05",
+        "hero-06",
+        "hero-07",
+        "hero-08",
+        "hero-09",
+        "hero-10",
+        "hero-11",
+        "hero-12",
+        "hero-13",
+        "hero-14",
+        "hero-15",
+        "hero-16",
+        "hero-17",
+        "hero-18",
+        "hero-19",
+        "hero-20"
+      ],
+      "positions": [
+        {
+          "id": "solo",
+          "label": "Solo",
+          "lane": "top",
+          "kind": "lane"
+        },
+        {
+          "id": "mid",
+          "label": "Mitte",
+          "lane": "mid",
+          "kind": "lane"
+        },
+        {
+          "id": "carry",
+          "label": "Duo",
+          "lane": "bot",
+          "kind": "lane"
+        },
+        {
+          "id": "support",
+          "label": "Begleitung",
+          "lane": "bot",
+          "kind": "roam"
+        },
+        {
+          "id": "jungle",
+          "label": "Wald",
+          "lane": "mid",
+          "kind": "jungle"
+        }
+      ]
+    },
+    "wave_ticks": 100,
+    "wave_size": 2,
+    "first_wave_tick": 20,
+    "respawn_ticks": 80,
+    "camps": [
+      {
+        "id": "camp-north",
+        "unit": "camp-unit",
+        "point": {
+          "x": 7,
+          "y": 5
+        },
+        "respawn_ticks": 100,
+        "reward_xp": 15,
+        "reward_gold": 7
+      },
+      {
+        "id": "camp-south",
+        "unit": "camp-unit",
+        "point": {
+          "x": 12,
+          "y": 9
+        },
+        "respawn_ticks": 100,
+        "reward_xp": 15,
+        "reward_gold": 7
+      },
+      {
+        "id": "objective-north",
+        "unit": "major-unit",
+        "point": {
+          "x": 8,
+          "y": 2
+        },
+        "respawn_ticks": 300,
+        "reward_xp": 20,
+        "reward_gold": 10,
+        "buff": {
+          "damage_bonus": 3,
+          "duration_ticks": 100
+        }
+      },
+      {
+        "id": "objective-south",
+        "unit": "major-unit",
+        "point": {
+          "x": 11,
+          "y": 12
+        },
+        "respawn_ticks": 300,
+        "reward_xp": 20,
+        "reward_gold": 10,
+        "buff": {
+          "damage_bonus": 4,
+          "duration_ticks": 110
+        }
+      }
+    ],
+    "passives": [
+      {
+        "unit": "hero-01",
+        "label": "Passive 1",
+        "kind": "heal_on_hit",
+        "amount": 5,
+        "cooldown_ticks": 40
+      },
+      {
+        "unit": "hero-02",
+        "label": "Passive 2",
+        "kind": "bonus_attack",
+        "amount": 5,
+        "cooldown_ticks": 40
+      },
+      {
+        "unit": "hero-03",
+        "label": "Passive 3",
+        "kind": "low_health_shield",
+        "amount": 5,
+        "cooldown_ticks": 40,
+        "duration_ticks": 30
+      },
+      {
+        "unit": "hero-04",
+        "label": "Passive 4",
+        "kind": "move_speed",
+        "amount": 25
+      },
+      {
+        "unit": "hero-05",
+        "label": "Passive 5",
+        "kind": "kill_cooldown",
+        "amount": 5,
+        "cooldown_ticks": 40
+      },
+      {
+        "unit": "hero-06",
+        "label": "Passive 6",
+        "kind": "heal_on_hit",
+        "amount": 5,
+        "cooldown_ticks": 40
+      },
+      {
+        "unit": "hero-07",
+        "label": "Passive 7",
+        "kind": "bonus_attack",
+        "amount": 5,
+        "cooldown_ticks": 40
+      },
+      {
+        "unit": "hero-08",
+        "label": "Passive 8",
+        "kind": "low_health_shield",
+        "amount": 5,
+        "cooldown_ticks": 40,
+        "duration_ticks": 30
+      },
+      {
+        "unit": "hero-09",
+        "label": "Passive 9",
+        "kind": "move_speed",
+        "amount": 25
+      },
+      {
+        "unit": "hero-10",
+        "label": "Passive 10",
+        "kind": "kill_cooldown",
+        "amount": 5,
+        "cooldown_ticks": 40
+      },
+      {
+        "unit": "hero-11",
+        "label": "Passive 11",
+        "kind": "heal_on_hit",
+        "amount": 5,
+        "cooldown_ticks": 40
+      },
+      {
+        "unit": "hero-12",
+        "label": "Passive 12",
+        "kind": "bonus_attack",
+        "amount": 5,
+        "cooldown_ticks": 40
+      },
+      {
+        "unit": "hero-13",
+        "label": "Passive 13",
+        "kind": "low_health_shield",
+        "amount": 5,
+        "cooldown_ticks": 40,
+        "duration_ticks": 30
+      },
+      {
+        "unit": "hero-14",
+        "label": "Passive 14",
+        "kind": "move_speed",
+        "amount": 25
+      },
+      {
+        "unit": "hero-15",
+        "label": "Passive 15",
+        "kind": "kill_cooldown",
+        "amount": 5,
+        "cooldown_ticks": 40
+      },
+      {
+        "unit": "hero-16",
+        "label": "Passive 16",
+        "kind": "heal_on_hit",
+        "amount": 5,
+        "cooldown_ticks": 40
+      },
+      {
+        "unit": "hero-17",
+        "label": "Passive 17",
+        "kind": "bonus_attack",
+        "amount": 5,
+        "cooldown_ticks": 40
+      },
+      {
+        "unit": "hero-18",
+        "label": "Passive 18",
+        "kind": "low_health_shield",
+        "amount": 5,
+        "cooldown_ticks": 40,
+        "duration_ticks": 30
+      },
+      {
+        "unit": "hero-19",
+        "label": "Passive 19",
+        "kind": "move_speed",
+        "amount": 25
+      },
+      {
+        "unit": "hero-20",
+        "label": "Passive 20",
+        "kind": "kill_cooldown",
+        "amount": 5,
+        "cooldown_ticks": 40
+      }
+    ],
+    "gold": {
+      "resource": "gold",
+      "kill": 4,
+      "items": [
+        {
+          "equipment": "iron",
+          "cost": 10
+        },
+        {
+          "equipment": "star",
+          "cost": 25
+        }
+      ]
+    }
+  }
+}

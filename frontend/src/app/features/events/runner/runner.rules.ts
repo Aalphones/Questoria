@@ -1,3 +1,4 @@
+import {isControlArt,type ControlArt} from '../../../services/control-art';
 /** Shared authored runner simulation. Distances are integer centimetres and time is measured in 20 Hz ticks. */
 export const TICK_MS = 50;
 export const MAX_TROOP = 200;
@@ -24,14 +25,18 @@ export interface RunnerAnimation {
   readonly idle?: RunnerFrameMedia;
   readonly run?: readonly RunnerFrameMedia[];
   readonly jump?: RunnerFrameMedia;
-  readonly slide?: RunnerFrameMedia;
+  readonly slide?: RunnerFrameMedia | readonly RunnerFrameMedia[];
   readonly flight?: readonly RunnerFrameMedia[];
   readonly fire?: readonly RunnerFrameMedia[];
 }
 export interface RunnerCurve { readonly at: number; readonly offset: number }
 export type ModulePattern='pulse'|'rapid'|'surge';
 export interface TroopModule {id:string;label:string;pattern:ModulePattern;sprite?:string;projectile?:RunnerFrameMedia}
+export interface RunnerMaterial {readonly texture_asset_id:string;readonly meters:number;readonly role?:'texture'|'background'}
 export interface RunnerConfig {
+  readonly road_texture?:RunnerMaterial;readonly side_texture?:RunnerMaterial;
+  readonly lane_markings?:boolean;readonly show_piece_labels?:boolean;readonly background_fit?:'cover'|'contain';
+  readonly control_art?:ControlArt;
  readonly troop_modules?:{initial:string;loadouts:readonly TroopModule[]};
   readonly profile: Profile;
   readonly title: string;
@@ -142,7 +147,7 @@ export function pieceLabel(piece: Piece): string {
 /** Every row must admit a safe route. Spacing allows even the outer lane/height changes before the next row.
  * The maximum collectable count is then additive across independently reachable rows. */
 function validFlat(value: unknown,local=false): value is RunnerConfig {
-  if (!object(value)) return false;
+  if (!object(value)||!isControlArt(value['control_art'])) return false;
   const { profile, title, length, speed, health, rows, initial_troop, max_troop, required_collect, checkpoints, team_power } = value;
   if (profile !== 'ground' && profile !== 'flight' && profile !== 'troop') return false;
   if (!text(title) || !integer(length, local?4:24, 2400) || !integer(speed, 2, 16) || !integer(health, 1, 10) ||
@@ -160,9 +165,12 @@ function validFlat(value: unknown,local=false): value is RunnerConfig {
   const runFrames=(entries:unknown):boolean=>Array.isArray(entries)&&entries.length>=1&&entries.length<=12&&entries.every(e=>object(e)&&text(e['sprite'],255)&&Object.keys(e).every(k=>k==='sprite'||k==='mirror_x')&&(e['mirror_x']===undefined||typeof e['mirror_x']==='boolean'));
   const modules=value['troop_modules'];
   if(modules!==undefined&&(!object(modules)||profile!=='troop'||Object.keys(modules).some(k=>!['initial','loadouts'].includes(k))||!moduleId(modules['initial'])||!Array.isArray(modules['loadouts'])||modules['loadouts'].length<1||modules['loadouts'].length>8||modules['loadouts'].some(m=>!object(m)||Object.keys(m).some(k=>!['id','label','pattern','sprite','projectile'].includes(k))||!moduleId(m['id'])||!text(m['label'],60)||!['pulse','rapid','surge'].includes(String(m['pattern']))||(m['sprite']!==undefined&&!text(m['sprite'],255))||(m['projectile']!==undefined&&!frame(m['projectile'])))||new Set(modules['loadouts'].map(m=>m['id'])).size!==modules['loadouts'].length||!modules['loadouts'].some(m=>m['id']===modules['initial'])))return false;
+  const material=(v:unknown):boolean=>object(v)&&Object.keys(v).every(k=>['texture_asset_id','meters','role'].includes(k))&&typeof v['texture_asset_id']==='string'&&/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.(png|webp|jpe?g)$/.test(v['texture_asset_id'])&&v['texture_asset_id'].length<=255&&typeof v['meters']==='number'&&Number.isFinite(v['meters'])&&v['meters']>=.5&&v['meters']<=24&&(v['role']===undefined||v['role']==='texture'||v['role']==='background');
+  if(['road_texture','side_texture'].some(k=>value[k]!==undefined&&!material(value[k]))||['lane_markings','show_piece_labels'].some(k=>value[k]!==undefined&&typeof value[k]!=='boolean')||(value['background_fit']!==undefined&&!['cover','contain'].includes(String(value['background_fit']))))return false;
   const animation=value['player_animation'];
   if(animation!==undefined&&(!object(animation)||Object.keys(animation).some(k=>!['idle','run','jump','slide','flight','fire'].includes(k))||
-    ['idle','jump','slide'].some(k=>animation[k]!==undefined&&!frame(animation[k]))||
+    ['idle','jump'].some(k=>animation[k]!==undefined&&!frame(animation[k]))||
+    (animation['slide']!==undefined&&!frame(animation['slide'])&&!runFrames(animation['slide']))||
     (animation['run']!==undefined&&!runFrames(animation['run']))||['flight','fire'].some(k=>animation[k]!==undefined&&!frames(animation[k],12)))) return false;
   if((value['troop_projectile']!==undefined&&(profile!=='troop'||!frame(value['troop_projectile'])))||
     (profile!=='troop'&&object(animation)&&animation['fire']!==undefined))return false;

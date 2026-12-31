@@ -10,6 +10,9 @@ final class StrategyRules
     public static function check(array $config, string $path): void
     {
         $large = ($config['scale'] ?? null) === 'large';
+        if (!isset($config['moba']) && (count($config['units']) > 12 || count($config['development']['heroes'] ?? []) > 12 || count($config['development']['abilities'] ?? []) > 24)) {
+            throw new DraftError('invalid_value', "$path/units", hint: 'Erweiterter Heldenkatalog ausschließlich im MOBA-Profil.');
+        }
         if (($large && array_intersect(['management','operations'], array_keys($config)) !== [])
             || $config['duration_ticks'] > ($large ? 12000 : 6000) || $config['columns'] > ($large ? 128 : 20) || $config['rows'] > ($large ? 128 : 20)
             || count($config['blocked']) > ($large ? 4096 : 200) || count($config['starting_buildings']) > ($large ? 100 : 20)
@@ -213,6 +216,7 @@ final class StrategyRules
         StrategyOperationsRules::check($config, $path, $resources, $buildings);
         StrategyManagementRules::check($config, $path, $resources, $buildings);
         StrategyTacticsRules::check($config, $path);
+        StrategyMobaRules::check($config, $path, $resources, $buildings, $units);
         if (isset($config['scenario'])) {
             return; // Composite goals have independent semantic validation.
         }

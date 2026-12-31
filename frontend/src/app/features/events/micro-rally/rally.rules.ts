@@ -1,3 +1,4 @@
+import {isControlArt,type ControlArt} from '../../../services/control-art';
 import {isVehicleSoundProfile,type VehicleSoundProfile} from '../../../services/vehicle-audio.rules';
 /** Authored closed courses and the shared fixed-step, two-dimensional RC simulation. */
 export const DT = 1 / 60;
@@ -20,13 +21,18 @@ export interface Ramp extends Point { readonly radius: number; readonly impulse:
 export type SurfaceKind = 'mud'|'ice'|'boost';
 export interface SurfaceZone extends Point { readonly radius:number; readonly kind:SurfaceKind }
 export interface Scenery extends Point { readonly sprite: string; readonly size: number }
+/** Repeating seamless raster in world-space metres, presentation only. */
+export interface RallyMaterial {readonly texture_asset_id:string;readonly meters:number;readonly role?:'texture'|'background'}
 export interface RallyConfig {
+  readonly control_art?:ControlArt;
   readonly id: string; readonly title: string; readonly mode: Mode; readonly width: number; readonly height: number;
   readonly road_width: number; readonly waypoints: readonly Point[]; readonly laps: number;
   readonly opponents: number; readonly time_limit: number; readonly vehicles: readonly Vehicle[];
   readonly obstacles?: readonly Obstacle[]; readonly ramps?: readonly Ramp[]; readonly scenery?: readonly Scenery[];
   readonly surface_zones?: readonly SurfaceZone[];
   readonly music_asset_id?:string; readonly background?: string; readonly theme?: 'garden' | 'workbench' | 'courtyard';
+  readonly ground_texture?:RallyMaterial;readonly road_texture?:RallyMaterial;readonly edge_texture?:RallyMaterial;readonly ramp_texture?:RallyMaterial;
+  readonly edge_style?:'curbs'|'natural';readonly lane_markings?:'classic'|'subtle'|'none';
   readonly target_ms?: number; readonly ai_skill?: number;
 }
 export interface RallyInputBatch { readonly input: DriverInput; readonly count: number }
@@ -53,6 +59,9 @@ const finite = (v: unknown, min: number, max: number): v is number => typeof v =
 const integer = (v: unknown, min: number, max: number): v is number => finite(v,min,max) && Number.isInteger(v);
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const text = (v: unknown, max = 120): v is string => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
+export function isRallyMaterial(v:unknown):v is RallyMaterial{
+  return object(v)&&Object.keys(v).every(k=>['texture_asset_id','meters','role'].includes(k))&&text(v['texture_asset_id'],255)&&/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.(png|webp|jpe?g)$/.test(v['texture_asset_id'])&&finite(v['meters'],.25,24)&&(v['role']===undefined||v['role']==='texture'||v['role']==='background');
+}
 const identifier = (v: unknown): v is string => typeof v === 'string' && /^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$/.test(v) && !['__proto__','constructor','prototype'].includes(v);
 export const clamp = (v: number, min: number, max: number): number => Math.max(min, Math.min(max, v));
 const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
@@ -90,7 +99,7 @@ function inCourse(raw:unknown,width:number,height:number,margin=0):raw is Point 
 }
 /** Reject degenerate, self-crossing and overlapping lanes; hazards cannot obstruct the gates. */
 export function isRallyConfig(raw:unknown):raw is RallyConfig {
-  if(!object(raw))return false;
+  if(!object(raw)||!isControlArt(raw['control_art']))return false;
   const {id,title,mode,width,height,road_width:road,waypoints,laps,opponents,time_limit:limit,vehicles,obstacles,ramps,scenery,theme,target_ms,ai_skill,background,surface_zones,music_asset_id}=raw;
   if(!identifier(id)||!text(title)||!['training','time_trial','race'].some(m=>m===mode)||!integer(width,30,240)||!integer(height,30,240)||
      !finite(road,6,14)||!integer(laps,1,9)||!integer(opponents,0,3)||((mode==='race')!==(opponents>0))||
@@ -100,6 +109,8 @@ export function isRallyConfig(raw:unknown):raw is RallyConfig {
      (theme!==undefined&&!['garden','workbench','courtyard'].some(t=>t===theme))||
      (target_ms!==undefined&&!integer(target_ms,1000,limit*1000))||
      (ai_skill!==undefined&&!finite(ai_skill,.5,1))||(background!==undefined&&!text(background,255)))return false;
+  if(['ground_texture','road_texture','edge_texture','ramp_texture'].some(k=>raw[k]!==undefined&&!isRallyMaterial(raw[k]))||
+     raw['edge_style']!==undefined&&!['curbs','natural'].includes(String(raw['edge_style']))||raw['lane_markings']!==undefined&&!['classic','subtle','none'].includes(String(raw['lane_markings'])))return false;
   const points=waypoints as Point[], n=points.length;
   for(let i=0;i<n;i++){
     const a=points[i],b=points[(i+1)%n],c=points[(i+2)%n];

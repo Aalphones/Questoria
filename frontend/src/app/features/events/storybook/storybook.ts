@@ -33,7 +33,7 @@ export function isStorybookConfig(value: unknown): value is StorybookConfig {
   templateUrl: './storybook.html',
   styleUrl: './storybook.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {class:'episode-stage-fill','(keydown.arrowleft)': 'turn(-1)', '(keydown.arrowright)': 'turn(1)'},
+  host: {class:'episode-stage-fill','(keydown)': 'bookKey($event)'},
 })
 export class Storybook {
   readonly config = input.required<StorybookConfig>();
@@ -154,7 +154,7 @@ export class Storybook {
   private awaitingStart = true;
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    const gamepad = bindGamepadFocus(host);
+    const gamepad = bindGamepadFocus(host,()=>this.menu.isOpen());
     inject(DestroyRef).onDestroy(gamepad);
     this.run.trackInteraction({ pageIndex: this.pageIndex, segmentIndex: this.segmentIndex });
     afterNextRender(() => {
@@ -209,6 +209,11 @@ export class Storybook {
     this.destroy.onDestroy(()=>{document.removeEventListener('visibilitychange',hide);this.clearSwipe();this.stop();});
   }
   protected url(id: string): string { return this.content.assetUrl(this.context(), id); }
+  protected bookKey(event:KeyboardEvent):void {
+    if(event.defaultPrevented||event.isComposing||event.altKey||event.ctrlKey||event.metaKey||this.menu.isOpen())return;
+    if(event.target instanceof Element&&event.target.closest('button,summary,a,input,select,textarea,[contenteditable]'))return;
+    if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();this.turn(event.key==='ArrowLeft'?-1:1);}
+  }
   protected swipeStart(event:PointerEvent):void {
     // Vertical reading/scrolling on the text overlay belongs to the browser. Artwork can be swiped.
     if(this.turning()||this.menu.isOpen()||this.finished||

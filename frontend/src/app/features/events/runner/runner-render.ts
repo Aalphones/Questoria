@@ -1,5 +1,5 @@
-import { activeModule, gateCount, pieceLabel, troopCombat, enemyHealth, type Piece, type RunnerConfig, type RunnerFrameMedia, type RunnerState } from './runner.rules';
-import { curveOffset, RunnerProjection, type ProjectionPoint, type RunnerFrame } from './runner-projection';
+import { activeModule, gateCount, pieceLabel, troopCombat, enemyHealth, type Piece, type RunnerConfig, type RunnerFrameMedia, type RunnerMaterial, type RunnerState } from './runner.rules';
+import { RunnerProjection, type ProjectionPoint, type RunnerFrame } from './runner-projection';
 
 interface Draw { readonly z:number; readonly draw:()=>void }
 const tau=Math.PI*2;
@@ -50,18 +50,18 @@ export class RunnerRenderer{
     const g=canvas.getContext('2d');if(!g)return;
     g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
     const p=new RunnerProjection(c,f.distance,w,h,reduced);
-    this.backdrop(g,p,reduced);
+    this.backdrop(g,p);
     if(c.profile==='flight')this.skyCorridor(g,p,reduced);
     else this.road(g,p);
     const actors:Draw[]=[];
     const grid=4;
-    for(let i=Math.floor(p.rearDistance/grid);i*grid<=p.farDistance;i++){
+    if(c.scenery?.length)for(let i=Math.floor(p.rearDistance/grid);i*grid<=p.farDistance;i++){
       const z=i*grid;
       for(const side of [-1,1]){
         const index=i*2+(side===1?1:0),r=hash(index);
         const point=p.at(z,1+side*(2.03+r*.40),c.profile==='flight'?Math.round(hash(index+14)*2):1);
         if(point.x<-p.bodyHeight*2||point.x>w+p.bodyHeight*2||point.y>h+p.bodyHeight)continue;
-        actors.push({z,draw:()=>this.scenery(g,p,point,index,side,reduced)});
+        actors.push({z,draw:()=>this.scenery(g,p,point,index)});
       }
     }
     const begin=s.row>0?s.row-1:0;
@@ -121,7 +121,7 @@ export class RunnerRenderer{
       }
     }
   }
-  private backdrop(g:CanvasRenderingContext2D,p:RunnerProjection,reduced:boolean):void{
+  private backdrop(g:CanvasRenderingContext2D,p:RunnerProjection):void{
     const {width:w,height:h,config:c}=p;
     const flight=c.profile==='flight';
     const grad=g.createLinearGradient(0,0,0,h);
@@ -129,43 +129,53 @@ export class RunnerRenderer{
     g.fillStyle=grad;g.fillRect(0,0,w,h);
     const bg=this.image(c.background);
     if(bg){
-      const k=Math.max(w/bg.naturalWidth,h/bg.naturalHeight)*(reduced?1:1.12);
-      const bw=bg.naturalWidth*k,bh=bg.naturalHeight*k,pan=reduced?0:curveOffset(c,p.distance)*w*.024;
-      g.save();g.globalAlpha=flight?.16:.86;g.drawImage(bg,(w-bw)/2-pan,(h-bh)/2,bw,bh);g.restore();
+      const k=(c.background_fit==='contain'?Math.min:Math.max)(w/bg.naturalWidth,h/bg.naturalHeight);
+      const bw=bg.naturalWidth*k,bh=bg.naturalHeight*k;
+      g.drawImage(bg,(w-bw)/2,(h-bh)/2,bw,bh);
     }
-    // Distant hills/clouds move slower than the actual world strip.
-    if(!flight&&!bg){
-      for(let layer=0;layer<2;layer++){
-        const points:P[]=[{x:0,y:h}];
-        for(let x=-20;x<=w+20;x+=20){
-          const t=x/w+curveOffset(c,p.distance)*.02*(layer+1);
-          points.push({x,y:h*(.30+layer*.10)+Math.sin(t*7+layer)*h*.045+Math.sin(t*16+layer)*h*.021});
-        }
-        points.push({x:w,y:h});poly(g,points,layer?'#7c9a70':'#a2b49c');
-      }
-    }
-    if(flight){
-      for(let i=0;i<9;i++){
-        const phase=(hash(i*9)+p.distance*.004*(i%3+1))%1;
-        const x=(phase*1.35-.18)*w,y=h*(.12+hash(i+44)*.37),r=w*(.04+hash(i+7)*.07);
-        this.cloud(g,x,y,r,'#ffffff28');
-      }
-    }
+    // Authored background is the full-strength distant scene, not a translucent overscaled layer.
   }
   private quad(g:CanvasRenderingContext2D,p:RunnerProjection,z:number,next:number,left:number,right:number,color:string):void{
     poly(g,[p.at(z,left),p.at(next,left),p.at(next,right),p.at(z,right)],color);
   }
+  /** Scanline strips sample a repeating seamless raster in fixed world metres, never screen-space
+   * stripes. The same curved projection used by gameplay objects gives both road edges. */
+  private surface(g:CanvasRenderingContext2D,p:RunnerProjection,material:RunnerMaterial|undefined,left:number,right:number,fill:string,full=false):void{
+    const img=this.image(material?.texture_asset_id),far=p.distance+p.range*2.35;
+    const y0=Math.max(0,Math.floor(p.at(far).y)),w=p.width,h=p.height;
+    const laneMeters=1.2,mod=(n:number,d:number)=>((n%d)+d)%d;
+    // Continuous solid fill beneath scanlines, preventing transparent gaps at seams/loading.
+    if(full){g.fillStyle=fill;g.fillRect(0,y0,w,h-y0)}else{
+    const points:P[]=[];for(let y=y0;y<=h;y+=3)points.push({x:p.at(p.worldAtY(y),left).x,y});
+    points.push({x:p.at(p.worldAtY(h),left).x,y:h},{x:p.at(p.worldAtY(h),right).x,y:h});
+    for(let y=h;y>=y0;y-=3)points.push({x:p.at(p.worldAtY(y),right).x,y});
+    points.push({x:p.at(p.worldAtY(y0),right).x,y:y0});poly(g,points,fill);}
+    if(!img||!material)return;
+    const rows=Math.max(1,Math.ceil(h/3)),dy=Math.max(2,Math.ceil(h/rows));
+    for(let y=y0;y<h;y+=dy){
+      const z=p.worldAtY(y+dy/2),a=p.at(z,left),b=p.at(z,right);
+      const x0=full?0:Math.max(0,a.x),x1=full?w:Math.min(w,b.x);if(x1<=x0)continue;
+      const tile=Math.max(6,a.laneWidth*material.meters/laneMeters*img.naturalWidth/img.naturalHeight);
+      const sourceY=Math.min(img.naturalHeight-1,Math.floor(mod(z,material.meters)/material.meters*img.naturalHeight));
+      // Phase is attached to the projected centreline and lane coordinate, not camera pixels.
+      const origin=p.at(z,0).x;
+      let x=origin+Math.floor((x0-origin)/tile)*tile;
+      for(;x<x1;x+=tile){
+        const lo=Math.max(x,x0),hi=Math.min(x+tile,x1);if(hi-lo<.1)continue;
+        g.drawImage(img,(lo-x)/tile*img.naturalWidth,sourceY,(hi-lo)/tile*img.naturalWidth,1,lo,y,hi-lo+.25,Math.min(dy+.25,h-y));
+      }
+    }
+  }
   private road(g:CanvasRenderingContext2D,p:RunnerProjection):void{
     const colors=palette[p.config.profile==='troop'?'troop':'ground'];
-    const step=1.5,first=Math.floor(p.rearDistance/step),last=Math.ceil((p.distance+p.range*2.35)/step);
+    // Natural, uninterrupted verges: no alternating procedural grass or road stripes.
+    this.surface(g,p,p.config.side_texture,-12,14,colors.grass,true);
+    this.surface(g,p,p.config.road_texture,-.5,2.5,colors.road);
+    const step=2,first=Math.floor(p.rearDistance/step),last=Math.ceil((p.distance+p.range*2.35)/step);
     for(let i=last;i>=first;i--){
       const far=(i+1)*step,near=i*step;
-      // All strips follow the actual curved projection, including the verges.
-      this.quad(g,p,near,far,-2.8,4.8,i%2===0?colors.grass:colors.grassDark);
-      this.quad(g,p,near,far,-.72,2.72,colors.shoulder);
-      this.quad(g,p,near,far,-.5,2.5,i%2===0?colors.road:colors.roadAlt);
-      for(const side of [-.54,2.48])this.quad(g,p,near,far,side,side+.065,i%2===0?'#ead6a1':'#a36c51');
-      if(i%3!==0)for(const divider of [.5,1.5])this.quad(g,p,near,far,divider-.018,divider+.018,colors.line);
+      for(const side of [-.5,2.48])this.quad(g,p,near,far,side,side+.02,'#3b3e3655');
+      if(p.config.lane_markings===true&&i%3!==0)for(const divider of [.5,1.5])this.quad(g,p,near,far,divider-.012,divider+.012,'#f3e5bf88');
     }
     for(const at of p.config.checkpoints??[]){
       if(at<p.rearDistance||at>p.farDistance)continue;
@@ -198,24 +208,11 @@ export class RunnerRenderer{
       oval(g,x+dx*r,y+dy*r,r*size,r*size*.57,color);
     }
   }
-  private scenery(g:CanvasRenderingContext2D,p:RunnerProjection,q:ProjectionPoint,i:number,side:number,reduced:boolean):void{
+  private scenery(g:CanvasRenderingContext2D,p:RunnerProjection,q:ProjectionPoint,i:number):void{
     const size=p.bodyHeight*q.scale*(.75+hash(i+3)*1.12);
     const list=p.config.scenery??[],sprite=list.length?this.image(list[Math.floor(hash(i+8)*list.length)].sprite):null;
     if(sprite){this.fit(g,sprite,q.x,q.y,size*1.65,size*2.1);return}
-    if(p.config.profile==='flight'){
-      this.cloud(g,q.x,q.y,size*.57,'#ffffff83');return;
-    }
-    if(reduced)return;
-    if(hash(i+12)<.31){
-      oval(g,q.x,q.y,size*.32,size*.14,'#323d3855');oval(g,q.x,q.y-size*.13,size*.25,size*.18,'#8e9b91');
-      return;
-    }
-    oval(g,q.x,q.y,size*.33,size*.13,'#32473d55');
-    rect(g,q.x-size*.055,q.y-size*.71,size*.11,size*.67,size*.02,'#795b40');
-    for(let layer=0;layer<3;layer++){
-      const dx=(layer-1)*size*.15+side*.025*size;
-      oval(g,q.x+dx,q.y-size*(.64+layer*.11),size*(.32-layer*.045),size*.29,layer===2?'#79aa60':layer===1?'#4e8d55':'#36744e');
-    }
+    // Missing or loading prop raster: leave the scene empty instead of drawing cartoon trees.
   }
   private label(g:CanvasRenderingContext2D,text:string,x:number,y:number,maxWidth:number,size:number,color='#fff9de'):void{
     const font=Math.max(11,Math.min(21,size));g.font='800 '+font+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
@@ -249,7 +246,7 @@ export class RunnerRenderer{
       }
       case 'module':{
         const mod=p.config.troop_modules?.loadouts.find(m=>m.id===piece.module_id),art=this.image(mod?.sprite);
-        const top=y-h*1.1;rect(g,x-w*.45,top,w*.9,h*.94,7,'#7857b9');if(art)this.fit(g,art,x,y-h*.13,h*.65,w*.7);else this.label(g,'✦',x,y-h*.5,w*.8,h*.4,'#ffecb4');this.label(g,mod?.label??'Modul',x,top,w*.9,h*.18,'#fff2bc');break;}
+        const top=y-h*1.1;rect(g,x-w*.45,top,w*.9,h*.94,7,'#7857b9');if(art)this.fit(g,art,x,y-h*.13,h*.65,w*.7);else this.label(g,'✦',x,y-h*.5,w*.8,h*.4,'#ffecb4');if(p.config.show_piece_labels)this.label(g,mod?.label??'Modul',x,top,w*.9,h*.18,'#fff2bc');break;}
       case 'gate':{
         const top=y-h*1.18,gateW=q.laneWidth*.84;
         const positive=piece.operation==='add'||piece.operation==='multiply';
@@ -274,7 +271,7 @@ export class RunnerRenderer{
         else for(let j=-1;j<=1;j++)this.person(g,x+j*w*.24,y,h*.59,j*2,0,0,piece.kind==='enemy'?'#c76955':'#63baa6',null);
         break;
     }
-    if(!passed){
+    if(!passed&&(p.config.show_piece_labels===true||piece.kind==='gate')){
       const label=piece.kind==='gate'?'→ '+gateCount(state.troop,piece.operation,piece.amount??0,p.config.max_troop??200):pieceLabel(piece);
       this.label(g,label,x,y-h*(flight?.53:piece.kind==='gate'?.88:piece.kind==='overhang'?1.13:piece.kind==='block'?1.05:piece.kind==='hurdle'?.65:.68),
         Math.max(50,q.laneWidth*.95),h*.19);
@@ -360,7 +357,8 @@ export class RunnerRenderer{
   private player(g:CanvasRenderingContext2D,p:RunnerProjection,s:RunnerState,f:RunnerFrame,moving:boolean,reduced:boolean):void{
     const c=p.config,h=p.bodyHeight,anim=c.player_animation,ground=p.at(f.distance,f.lane,f.altitude);
     // Warm up all authored frames, so the first rotation has no missing-image flicker.
-    for(const m of [...(anim?.run??[]),...(anim?.flight??[]),...(anim?.fire??[]),...(anim?.idle?[anim.idle]:[]),...(anim?.jump?[anim.jump]:[]),...(anim?.slide?[anim.slide]:[])])this.image(m.sprite);
+    const slideFrames:readonly RunnerFrameMedia[]=anim?.slide?(Array.isArray(anim.slide)?anim.slide:[anim.slide as RunnerFrameMedia]):[];
+    for(const m of [...(anim?.run??[]),...(anim?.flight??[]),...(anim?.fire??[]),...(anim?.idle?[anim.idle]:[]),...(anim?.jump?[anim.jump]:[]),...slideFrames])this.image(m.sprite);
     const frameOf=(frames:readonly RunnerFrameMedia[]|undefined):HTMLImageElement|null=>{
       if(!frames?.length)return null;
       const loaded=frames.map(frame=>this.image(frame.sprite));
@@ -384,7 +382,7 @@ export class RunnerRenderer{
     const runImages=anim?.run?.map(frame=>this.image(frame.sprite));
     const runIndex=runImages?.length&&runImages.every(img=>img!==null)?(moving?Math.max(0,Math.floor(f.distance*3.8)%runImages.length):0):runImages?.findIndex(img=>img!==null)??-1;
     const mirroredRun=!!anim?.run?.[runIndex]?.mirror_x;
-    const jump=f.jump>.02,slide=f.slide>.02,pose=jump?this.image(anim?.jump?.sprite):slide?this.image(anim?.slide?.sprite):
+    const jump=s.jump>0||f.jump>.02,slide=s.slide>0||f.slide>.02,slideIndex=Math.min(slideFrames.length-1,Math.max(0,Math.floor((16-s.slide)/16*slideFrames.length))),slideMedia=slideFrames[slideIndex],slideArt=this.image(slideMedia?.sprite)??slideFrames.map(m=>this.image(m.sprite)).find(img=>img!==null)??null,pose=jump?this.image(anim?.jump?.sprite):slide?slideArt:
       moving?(frameOf(anim?.run)??heroArt):heroArt;
     if(c.profile==='troop'){
       const firing=troopCombat(s).cooldown>=4,firePose=firing?frameOf(anim?.fire):null;
@@ -401,8 +399,10 @@ export class RunnerRenderer{
     const lift=f.jump*h*1.22;
     oval(g,ground.x,ground.y,h*(.30-f.jump*.11),h*(.09-f.jump*.03),'#263e3955');
     if(s.protection>0&&!reduced){g.strokeStyle='#f8c56d';g.lineWidth=2;g.beginPath();g.ellipse(ground.x,ground.y-h*.48-lift,h*.48,h*.65,0,0,tau);g.stroke()}
-    if(pose||heroArt){g.save();g.translate(ground.x,ground.y-lift);g.rotate(f.bank*.085);if(!jump&&!slide&&moving&&mirroredRun)g.scale(-1,1);this.fit(g,(pose||heroArt)!,0,0,h,h*.95);g.restore()}
+    if(pose||heroArt){g.save();g.translate(ground.x,ground.y-lift);g.rotate(f.bank*.085);if((slide&&slideArt&&slideMedia?.mirror_x)||(!jump&&!slide&&moving&&mirroredRun))g.scale(-1,1);
+      if(slide&&!slideArt&&heroArt){g.translate(0,-h*.23);g.rotate(-Math.PI*.40*Math.max(.65,f.slide));this.fit(g,heroArt,0,h*.5,h,h*.95);}
+      else this.fit(g,(pose||heroArt)!,0,0,h,slide?h*1.35:h*.95);g.restore()}
     else this.person(g,ground.x,ground.y-lift,h,moving?f.stride:0,f.jump,f.slide,'#67b7b2',null);
-    if(slide&&!reduced)for(let i=0;i<4;i++){const r=hash(i+2);oval(g,ground.x+(r-.5)*h*.7,ground.y+h*.07+i*h*.022,h*.055,h*.028,'#cdb48a99')}
+
   }
 }

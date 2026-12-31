@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const result=require('../../frontend/node_modules/esbuild').buildSync({stdin:{contents:`export * from './services/strategy-core/simulation';export * from './services/strategy-core/economy';export * from './services/strategy-core/logistics';`,resolveDir:path.join(__dirname,'../../frontend/src/app'),loader:'ts'},bundle:true,write:false,platform:'node',format:'cjs'});
 const m={exports:{}};new Function('module','exports',result.outputFiles[0].text)(m,m.exports);const {initialStrategy,isStrategyConfig,advanceStrategy,command,restoreStrategy,marketPrice,workforce,siteRecipeStatus,carrierCapacity}=m.exports;
-const config=JSON.parse(fs.readFileSync(path.join(__dirname,'economy-fixture.json'),'utf8'));
+const config=JSON.parse(fs.readFileSync(path.join(__dirname,'economy-fixture.json'),'utf8'));config.logistics.automation='manual'; // explicit legacy route/worker exercise; automation-probe covers defaults.
 assert(isStrategyConfig(config));let s=initialStrategy(config);
 const issue=(kind,data)=>{const a=command(config,s,{kind,seq:s.sequence+1,...data});assert(a.ok,JSON.stringify(a));s=a.state;};
 assert.equal(workforce(s).free,1);assert.equal(siteRecipeStatus(config,s,s.structures.find(b=>b.id==='oven')),'workers');assert.equal(carrierCapacity(config,s),2);

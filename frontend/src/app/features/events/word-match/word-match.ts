@@ -1,3 +1,4 @@
+import { learningControls } from '../learning-controls';
 import { learningHaptic } from '../learning-haptic';
 import { GameSound } from '../../../services/game-sound.service';
 import {
@@ -174,6 +175,7 @@ export class WordMatch {
   /** Vor dieser Aufgabe abgeschlossene Aufgaben — daraus werden die Fortschrittspunkte. */
 
   constructor() {
+    learningControls(()=>{if(this.pointer===null&&this.selectedImage()===null&&this.selectedWord()===null)return false;if(this.pointer)this.suppressClick=true;this.endWord();this.selectedImage.set(null);this.selectedWord.set(null);return true;});
     this.destroyRef.onDestroy(()=>{this.stopSound?.();this.endWord();});
     this.run.trackInteraction({ matchedPairs: this.matchedPairs, selectedImage: this.selectedImage, selectedWord: this.selectedWord, mistakeCount: this.mistakeCount });
     this.destroyRef.onDestroy(() => clearTimeout(this.wrongTimeout));
@@ -189,7 +191,7 @@ export class WordMatch {
     const chosenWord = this.selectedWord();
 
     if (chosenWord === null) {
-      this.selectedImage.set(pairIndex);
+      this.selectedImage.update(old=>old===pairIndex?null:pairIndex);
 
       return;
     }
@@ -263,7 +265,7 @@ export class WordMatch {
     const chosenImage = this.selectedImage();
 
     if (chosenImage === null) {
-      this.selectedWord.set(pairIndex);
+      this.selectedWord.update(old=>old===pairIndex?null:pairIndex);
 
       return;
     }

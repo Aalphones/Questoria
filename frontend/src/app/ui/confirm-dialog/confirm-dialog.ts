@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, ElementRef, signal, viewChild } from '@angular/core';
+import { BoardNavigation } from '../../features/events/assembly/board-navigation';
+import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, inject, DestroyRef, signal, viewChild } from '@angular/core';
 import type { OnDestroy } from '@angular/core';
 
 import { RoundButton } from '../round-button/round-button';
@@ -15,6 +16,15 @@ let dialogCount = 0;
 })
 export class ConfirmDialog implements OnDestroy {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  constructor(){
+    const destroy=inject(DestroyRef);
+    afterNextRender(()=>{
+      const dialog=this.dialog().nativeElement;
+      const detach=new BoardNavigation(dialog,true,{blocked:()=>!dialog.open,cancel:()=>{if(!dialog.open)return false;dialog.close('');return true;}}).attach();
+      destroy.onDestroy(detach);
+    });
+  }
+
   private settle: ((isConfirmed: boolean) => void) | null = null;
 
   protected readonly questionId = `confirm-question-${++dialogCount}`;

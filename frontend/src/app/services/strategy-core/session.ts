@@ -57,7 +57,7 @@ export function continueStrategy(c:StrategyConfig,beforeRaw:string,afterRaw:stri
     const {tick,...cmd}=entry;void tick;
     const applied=command(c,state,cmd as Command);if(!applied.ok)return null;state=applied.state;
   }
-  while(state.tick<after.tick&&state.phase==='active')state=advanceStrategy(c,state);
+  while(state.tick<after.tick&&state.phase==='active'){const next=advanceStrategy(c,state);if(next===state)return null;state=next;}
   return same(gameState(state),gameState(after))?after:null;
 }
 export const startStrategy=(c:StrategyConfig,prior?:StrategyCampaign):string=>JSON.stringify(initialStrategy(c,prior));

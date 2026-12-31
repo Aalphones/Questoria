@@ -1,3 +1,5 @@
+> **Aktiver Worker ab 1.1.4:** [Neue Qwen3-TTS-/Piper-Einrichtung](WORKER-TTS.md). Orpheus ist nicht mehr Teil der Worker-Route. Die nachfolgenden historischen Stapelwerkzeuge und älteren Anleitungen bleiben nur zum Nachvollziehen erhalten.
+
 # Umgebung einrichten
 
 Einmalige Vorbereitung auf dem Rechner mit der Grafikkarte. Danach ist Vertonen

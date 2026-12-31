@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
 const result=require('../../frontend/node_modules/esbuild').buildSync({stdin:{contents:`export * from './services/strategy-core/simulation';export * from './services/strategy-core/civic';`,resolveDir:path.join(__dirname,'../../frontend/src/app'),loader:'ts'},bundle:true,write:false,platform:'node',format:'cjs'});
 const m={exports:{}};new Function('module','exports',result.outputFiles[0].text)(m,m.exports);const {initialStrategy,isStrategyConfig,advanceStrategy,command,restoreStrategy,population}=m.exports;
-const config=JSON.parse(fs.readFileSync(path.join(__dirname,'civic-fixture.json'),'utf8'));const old=JSON.parse(fs.readFileSync(path.join(__dirname,'logistics-fixture.json'),'utf8'));assert(isStrategyConfig(old));assert(!initialStrategy(old).civic);assert(isStrategyConfig(config));
+const config=JSON.parse(fs.readFileSync(path.join(__dirname,'civic-fixture.json'),'utf8'));config.logistics.trade_automation='manual';const old=JSON.parse(fs.readFileSync(path.join(__dirname,'logistics-fixture.json'),'utf8'));assert(isStrategyConfig(old));assert(!initialStrategy(old).civic);assert(isStrategyConfig(config));
 const bad=structuredClone(config);bad.civic.housing[0].needs[0].amount=100;assert(!isStrategyConfig(bad));
 let s=initialStrategy(config);const trade=(offer,site='market')=>({kind:'trade',seq:s.sequence+1,offer,site});
 assert.equal(command(config,s,trade('water_buy')).reason,'insufficient');assert.equal(command(config,s,trade('bread_sale')).reason,'insufficient');

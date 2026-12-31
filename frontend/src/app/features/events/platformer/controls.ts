@@ -1,3 +1,4 @@
+import {ActionPad} from '../action-pad';
 import { pulseHaptic } from '../../../services/haptics';
 import { Direction, PlatformerInput } from './physics';
 
@@ -56,7 +57,7 @@ export class PlatformerControls {
   private readonly pointers = new Map<number, HTMLElement>();
   private surfaces: ControlSurfaces | null = null;
   private assisted: AssistedRun = CLASSIC_RUN;
-  private padReady = false;
+  private readonly padGate=new ActionPad();
   private padHeld: readonly boolean[] = [];
   private fingerMode = false;
   private stagePointer: {id:number; x:number; y:number; fingerX:number; jumpY:number; time:number; height:number; jumped:boolean} | null = null;
@@ -154,27 +155,19 @@ export class PlatformerControls {
   /** Standard controller: stick/D-pad, A jump, down stops assisted run, Start pauses. */
   updateGamepad(pad: Gamepad | null, active = true): void {
     const names = ['left', 'right', 'jump', 'stop', 'pause'] as const;
-    if (!pad) {
-      if (this.padHeld.some(Boolean)) this.stopAssistedRun();
-      this.padHeld = [];
-      this.padReady = false;
-      for (const name of names) if (this.held.has('pad-' + name)) this.release('pad-' + name);
+    const sample=this.padGate.read(pad,active);
+    if(sample.lost){this.interrupt();return;}
+    pad=sample.pad;
+    if(!pad){
+      if(this.padHeld.some(Boolean))this.stopAssistedRun();
+      this.padHeld=[];
+      for(const name of names){const source='pad-'+name;if(this.held.has(source))this.release(source);this.unreadJumps.delete(source);}
       return;
     }
-    const pressed = (i: number): boolean => pad.buttons[i]?.pressed ?? false;
+    const pressed = (i: number): boolean => pad?.buttons[i]?.pressed ?? false;
     const axis = pad.axes[0] ?? 0;
     const keys = [axis < -0.5 || pressed(14), axis > 0.5 || pressed(15), pressed(0),
       (pad.axes[1] ?? 0) > 0.5 || pressed(13), pressed(9)];
-    if (!active) {
-      for (const name of names) if (this.held.has('pad-' + name)) this.release('pad-' + name);
-      this.padReady = !keys.some(Boolean);
-      return;
-    }
-    if (!this.padReady) {
-      // A held button after a pause or mode switch must not launch a new jump.
-      this.padReady = !keys.some(Boolean);
-      return;
-    }
     const previous = this.padHeld;
     this.padHeld = keys;
     for (let i = 0; i < names.length; i++) {
@@ -189,7 +182,7 @@ export class PlatformerControls {
   }
 
   releaseAll(): void {
-    this.padReady = false;
+    this.padGate.reset();
     this.padHeld = [];
     this.releaseStage(true);
     const pointers = [...this.pointers];
@@ -383,8 +376,8 @@ export class PlatformerControls {
     }
 
     const target = event.target;
-    if (target instanceof HTMLElement && target.closest('button,input,textarea,select,[contenteditable="true"]') &&
-        event.code !== PAUSE_KEY) return;
+    if (target instanceof HTMLElement && target.closest('input,textarea,select,[contenteditable="true"]') && event.code !== PAUSE_KEY) return;
+    if(event.code==='Space'&&target instanceof HTMLButtonElement)return;
 
     if (event.code === PAUSE_KEY) {
       event.preventDefault();

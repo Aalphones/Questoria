@@ -3,7 +3,7 @@ const fs=require('node:fs');const path=require('node:path');
 const esbuild=require('../../frontend/node_modules/esbuild');
 const result=esbuild.buildSync({stdin:{contents:`export * from './services/strategy-core/simulation';export * from './features/events/strategy/strategy-target';export * from './features/events/strategy/strategy-gestures';`,resolveDir:path.join(__dirname,'../../frontend/src/app'),loader:'ts'},bundle:true,write:false,platform:'node',format:'cjs'});
 const mod={exports:{}};new Function('module','exports',result.outputFiles[0].text)(mod,mod.exports);
-const {initialStrategy,command,restoreStrategy,approachTarget,StrategyGestures}=mod.exports;
+const {initialStrategy,command,restoreStrategy,approachTarget,assistedTarget,StrategyGestures}=mod.exports;
 const c=JSON.parse(fs.readFileSync(path.join(__dirname,'fixture.json'),'utf8'));
 const s=initialStrategy(c),hero=s.troops.find(e=>e.side==='player'),enemy=s.troops.find(e=>e.side==='enemy');
 const before=JSON.stringify(s);
@@ -13,6 +13,7 @@ assert(Math.abs(point.x-enemy.x)+Math.abs(point.y-enemy.y)<=c.units.find(u=>u.id
 const moved=command(c,s,{kind:'move',seq:s.sequence+1,troop:hero.id,...point});
 assert(moved.ok);assert.deepEqual(restoreStrategy(c,JSON.stringify(moved.state)),moved.state);assert.equal(JSON.stringify(s),before);
 assert.equal(approachTarget(c,s,hero,hero),null);
+assert.equal(assistedTarget({x:1,y:1},[{entity:'near',center:{x:1.2,y:1}},{entity:'far',center:{x:2,y:1}}],.6),'near');assert.equal(assistedTarget({x:1,y:1},[{entity:'left',center:{x:.8,y:1}},{entity:'right',center:{x:1.2,y:1}}],.6),null);assert.equal(assistedTarget({x:1,y:1},[{entity:'outside',center:{x:2,y:1}}],.6),null);
 const closed={...c,blocked:[...c.blocked,...Array.from({length:c.rows},(_,y)=>({x:5,y}))]};
 assert.equal(approachTarget(closed,s,hero,enemy),null);
 global.window=new EventTarget();global.document=new EventTarget();document.hidden=false;

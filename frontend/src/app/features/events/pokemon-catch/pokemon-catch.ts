@@ -1,4 +1,6 @@
 import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
+import { InputModeService } from '../../../services/input-mode.service';
+import { BoardNavigation } from '../assembly/board-navigation';
 import { StagePause } from '../../episode/stage-pause';
 import { pulseHaptic } from '../../../services/haptics';
 import { DOCUMENT } from '@angular/common';
@@ -75,7 +77,7 @@ import {
   selector: 'qst-pokemon-catch',
   imports: [ImageSlot, ReadAloudButton, SolvedTransition],
   templateUrl: './pokemon-catch.html',
-  host: { class: 'episode-stage-fill' },
+  host: { class: 'episode-stage-fill', '[class.catch-suspended]': 'suspended()' },
   styleUrl: './pokemon-catch.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -88,6 +90,9 @@ export class PokemonCatch implements OnInit {
   private readonly document = inject(DOCUMENT);
   private readonly zone = inject(NgZone);
   private readonly pause = inject(StagePause,{optional:true});
+  protected readonly inputMode = inject(InputModeService);
+  private readonly unfocused = signal(false);
+  protected readonly suspended = computed(() => !!this.pause?.isOpen() || this.unfocused());
   private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly config = input.required<PokemonCatchConfig>();
@@ -155,6 +160,8 @@ export class PokemonCatch implements OnInit {
   private hopMotionTimer: number | null = null;
   private introTimer: number | null = null;
   private flightTimer: number | null = null;
+  private catchTimer: number | null = null;
+  private flightDuration = 0;
   private aimOrigin = { x: 0, y: 0 };
   private ringFrame: number | null = null;
   private ringScale = 1;
@@ -220,7 +227,7 @@ export class PokemonCatch implements OnInit {
       return 'Etwas mehr Schwung!';
     }
 
-    return this.throwCount()===0 && !this.flying() ? (this.holding() ? 'Loslassen!' : 'Zum Ring wischen') : null;
+    return this.throwCount()===0 && !this.flying() ? (this.holding() ? 'Loslassen!' : this.inputMode.mode()==='gamepad' ? 'A · Werfen' : this.inputMode.mode()==='keyboard' ? 'Ziehen / Leertaste' : 'Zum Ring wischen') : null;
   });
 
   protected readonly returning = computed(() => this.throwState() === 'zurueck');
@@ -241,14 +248,46 @@ export class PokemonCatch implements OnInit {
   });
 
   constructor() {
-    effect(()=>{if(this.pause?.isOpen())untracked(()=>this.cancelOnBlur());});
+    const win=this.document.defaultView;
+    const syncVisibility=()=>this.unfocused.set(this.document.hidden);
+    const blur=()=>this.unfocused.set(true);
+    win?.addEventListener('blur',blur);
+    win?.addEventListener('focus',syncVisibility);
+    this.document.addEventListener('visibilitychange',syncVisibility);
+    inject(DestroyRef).onDestroy(new BoardNavigation(this.hostElement.nativeElement,true,{blocked:()=>this.suspended(),cancel:()=>{if(this.activePointerId===null)return false;this.cancelOnBlur();return true;}}).attach());
+    // Pause cancels a held pointer and freezes the visible flight/capture, not
+    // just its button. Rearm fallback completion timers on actual resume.
+    effect(()=>{
+      const stopped=this.suspended();
+      untracked(()=>{
+        if(stopped){
+          this.cancelOnBlur();this.clearTimer(this.flightTimer);this.flightTimer=null;
+          this.clearTimer(this.catchTimer);this.catchTimer=null;
+        }else if(this.flying()) this.watchFlight();
+        else if(this.caught()&&!this.celebrated()) this.watchCatch();
+      });
+    });
+    const onKey=(event:KeyboardEvent)=>{
+      if(event.defaultPrevented||event.repeat||this.suspended()||event.ctrlKey||event.metaKey||event.altKey||
+        ![' ','Enter'].includes(event.key))return;
+      const active=this.document.activeElement;
+      if(active!==this.document.body&&active!==this.ballElement()?.nativeElement&&active!==this.hostElement.nativeElement)return;
+      // The focused ball already owns the native click. Handle only body or
+      // host keyboard shortcuts; this avoids a duplicate launch on keyup.
+      if(active===this.ballElement()?.nativeElement)return;
+      event.preventDefault();this.throwBall();
+    };
+    win?.addEventListener('keydown',onKey);
     inject(DestroyRef).onDestroy(() => {
+      win?.removeEventListener('blur',blur);win?.removeEventListener('focus',syncVisibility);win?.removeEventListener('keydown',onKey);
+      this.document.removeEventListener('visibilitychange',syncVisibility);
       this.stopRing();
       this.clearReturnTimer();
       this.clearTimer(this.hopTimer);
       this.clearTimer(this.hopMotionTimer);
       this.clearTimer(this.introTimer);
       this.clearTimer(this.flightTimer);
+      this.clearTimer(this.catchTimer);
       if (this.activePointerId !== null) this.stopTracking(this.activePointerId);
     });
   }
@@ -295,7 +334,7 @@ export class PokemonCatch implements OnInit {
       return;
     }
 
-    if (this.throwState() === 'fliegt' || this.throwState() === 'zieht') {
+    if (this.suspended() || this.throwState() === 'fliegt' || this.throwState() === 'zieht') {
       this.scheduleHop();
 
       return;
@@ -319,7 +358,7 @@ export class PokemonCatch implements OnInit {
   protected onBallPointerDown(event: PointerEvent): void {
     const ballElement = this.ballElement()?.nativeElement;
 
-    if (this.throwState() !== 'bereit' || this.pause?.isOpen() || ballElement === undefined || event.button!==0 || this.activePointerId!==null) {
+    if (this.throwState() !== 'bereit' || this.suspended() || ballElement === undefined || event.button!==0 || !event.isPrimary || this.activePointerId!==null) {
       return;
     }
 
@@ -347,6 +386,7 @@ export class PokemonCatch implements OnInit {
     // bei jedem Zwischenschritt neu zeichnen.
     this.zone.runOutsideAngular(() => {
       const win=this.document.defaultView;
+      win?.addEventListener('pointerdown',this.cancelOtherPointer,true);
       win?.addEventListener('pointermove', this.handlePointerMove);
       win?.addEventListener('pointerup', this.handlePointerUp);
       win?.addEventListener('pointercancel', this.handlePointerCancel);
@@ -356,6 +396,8 @@ export class PokemonCatch implements OnInit {
       ballElement.addEventListener('lostpointercapture', this.handlePointerCancel);
     });
   }
+
+  private readonly cancelOtherPointer=(event:PointerEvent):void=>{if(this.activePointerId!==null&&event.pointerId!==this.activePointerId&&event.pointerType!=='mouse')this.cancelOnBlur();};
 
   private readonly handlePointerMove = (event: PointerEvent): void => {
     if (event.pointerId !== this.activePointerId) {
@@ -401,6 +443,7 @@ export class PokemonCatch implements OnInit {
 
   /** Der Finger ist weg — jetzt entscheidet der Schwung, ob und wohin es geht. */
   private release(): void {
+    if(this.suspended()){this.returnBall();return;}
     const flick = this.readFlick();
 
     if (flick === null) {
@@ -437,6 +480,7 @@ export class PokemonCatch implements OnInit {
     const ballElement = this.ballElement()?.nativeElement;
 
     const win=this.document.defaultView;
+    win?.removeEventListener('pointerdown',this.cancelOtherPointer,true);
     win?.removeEventListener('pointermove', this.handlePointerMove);
     win?.removeEventListener('pointerup', this.handlePointerUp);
     win?.removeEventListener('pointercancel', this.handlePointerCancel);
@@ -462,7 +506,7 @@ export class PokemonCatch implements OnInit {
    * das Spiel per Tastatur nicht spielbar.
    */
   protected throwBall(): void {
-    if (this.throwState() !== 'bereit' || this.pause?.isOpen()) {
+    if (this.throwState() !== 'bereit' || this.suspended()) {
       return;
     }
 
@@ -493,22 +537,33 @@ export class PokemonCatch implements OnInit {
     const flight = guaranteed ? (this.aimAtTarget() ?? flick) : flick;
     this.applyFlightPath(flight);
     this.quality.set(null);
+    this.flightDuration=flight.durationMs;
     this.throwState.set('fliegt');
 
     if (this.reducedMotion()) {
       // Ohne Flugbahn gibt es kein `animationend`, das die Landung meldet.
       this.land();
     } else {
-      this.clearTimer(this.flightTimer);
-      this.flightTimer = this.document.defaultView?.setTimeout(() => {
-        if (this.throwState() === 'fliegt') this.land();
-      }, flight.durationMs + 300) ?? null;
+      this.watchFlight();
     }
+  }
+
+  private watchFlight():void{
+    this.clearTimer(this.flightTimer);
+    this.flightTimer=this.document.defaultView?.setTimeout(()=>{
+      if(this.flying()&&!this.suspended())this.land();
+    },this.flightDuration+300)??null;
+  }
+  private watchCatch():void{
+    this.clearTimer(this.catchTimer);
+    this.catchTimer=this.document.defaultView?.setTimeout(()=>{
+      if(this.caught()&&!this.suspended())this.celebrated.set(true);
+    },3500)??null;
   }
 
   /** Die Flugbahn ist durch — hier fällt die Trefferentscheidung. */
   protected onFlightEnd(event: AnimationEvent): void {
-    if (event.target !== event.currentTarget || this.throwState() !== 'fliegt') {
+    if (event.target !== event.currentTarget || this.suspended() || this.throwState() !== 'fliegt') {
       return;
     }
 
@@ -517,10 +572,12 @@ export class PokemonCatch implements OnInit {
 
   /** Die Fangsequenz ist durch — jetzt erst steht der Name da. */
   protected onCatchEnd(event: AnimationEvent): void {
-    if (event.target !== event.currentTarget || !this.caught() || !event.animationName.includes('eqPokeballCatch')) {
+    if (event.target !== event.currentTarget || this.suspended() || !this.caught() || !event.animationName.includes('eqPokeballCatch')) {
       return;
     }
 
+    this.clearTimer(this.catchTimer);
+    this.catchTimer=null;
     this.celebrated.set(true);
   }
 
@@ -546,8 +603,9 @@ export class PokemonCatch implements OnInit {
       this.quality.set(hit);
       this.narration.stop();
       this.sound.play('collect');
-      pulseHaptic(hit === 'Volltreffer' ? 45 : 22);
+      pulseHaptic(hit === 'Volltreffer' ? 45 : 22,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);
       this.throwState.set('gefangen');
+      this.watchCatch();
 
       return;
     }

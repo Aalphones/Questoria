@@ -39,8 +39,8 @@
             @let item = slot.item;
             <button type="button" class="target" [class.moving]="!goMode()&&item.motion" [class.signal-stop]="signalKind(item)==='stop'" [class.signal-go]="signalKind(item)==='go'"
               [style.--motion]="((round().motion_ms ?? config().motion_ms ?? 5000) * (slow() ? 2 : 1)) + 'ms'"
-              [style.min-height.px]="item.hit_size ?? config().hit_size ?? 60"
-              [style.min-width.px]="item.hit_size ?? config().hit_size ?? 60" [class.highlight]="hint() && eligible(item.id)"
+              [style.min-height.px]="hitSize(item)"
+              [style.min-width.px]="hitSize(item)" [attr.data-gamepad-default]="goMode() && round().items.length === 1 ? '' : null" [class.highlight]="hint() && eligible(item.id)"
               [class.held]="heldTarget()===item.id" [class.hit]="config().mode !== 'sequence' && selected().includes(item.id)" [class.missed]="missedId() === item.id"
               [style.--phase]="(-i*530) + 'ms'"
               [disabled]="interactionBlocked() || (config().mode !== 'sequence' && selected().includes(item.id))" (pointerdown)="targetDown($event,item)" (pointermove)="targetMove($event)" (pointerup)="targetUp($event)" (pointercancel)="targetCancel($event)" (lostpointercapture)="targetCancel($event)" (click)="targetClick($event,item)">

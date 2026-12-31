@@ -67,7 +67,7 @@ button:disabled { opacity: .55; cursor: default; }
 .scene-notice {bottom:.6rem;pointer-events:none;}
 .dock {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.3rem;padding:.3rem max(.45rem,env(safe-area-inset-right)) max(.35rem,env(safe-area-inset-bottom)) max(.45rem,env(safe-area-inset-left));background:#173c42a8;}
 .tool-list {display:flex;min-width:0;overflow-x:auto;gap:.35rem;flex:0 1 auto;padding:.28rem;flex-wrap:nowrap;touch-action:pan-x;}
-.tool-list button {flex:0 0 auto;min-width:50px;min-height:50px;touch-action:none;padding:.12rem .35rem;justify-content:center;}
+.tool-list button {flex:0 0 auto;min-width:50px;min-height:50px;touch-action:pan-x;padding:.12rem .35rem;justify-content:center;}
 .suggested{outline:2px solid #f4c769}
 .tool-rail {display:flex;align-items:center;min-width:0;max-width:100%;gap:.2rem;}
 .rail-scroll {padding:.1rem;flex:none;}
@@ -104,3 +104,8 @@ footer button {touch-action:manipulation;}
 .panel--paused .action-feedback,.panel--paused .particle{animation-play-state:paused;}
 
 .task-hud{padding-right:calc(max(.45rem,env(safe-area-inset-right)) + 48px);}.task-label{padding:.45rem .7rem;}.scene-options{position:absolute;right:max(.25rem,env(safe-area-inset-right));top:.2rem;z-index:45;pointer-events:auto;}
+
+.scene-key-target{position:absolute;transform:translate(-50%,-50%);z-index:110;min-width:44px;min-height:44px;pointer-events:none;background:transparent;border:0;color:transparent;outline:0;}
+.scene-key-target:focus-visible,.scene-key-target[data-gamepad-focus]{outline:3px solid #fff4af;background:#22494a49;color:#fff4af;border-radius:.5rem;}
+.scene-key-target:focus-visible span,.scene-key-target[data-gamepad-focus] span{font-size:1.75rem;text-shadow:0 0 3px #102e33;}
+@media (orientation:landscape) and (max-height:540px){.tool-list button{touch-action:pan-y;}}

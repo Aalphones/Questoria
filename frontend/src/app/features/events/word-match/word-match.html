@@ -73,7 +73,7 @@
               }
             </button>
             @if(config().pairs[card.pairIndex].audio_path || config().pairs[card.pairIndex].sound_asset_id){
-              <button type="button" class="hear-option" (click)="hearWord(card.pairIndex)">♪</button>
+              <button type="button" class="hear-option" [attr.aria-label]="card.word + ' hören'" (click)="hearWord(card.pairIndex)">♪</button>
             }
           </li>
         }

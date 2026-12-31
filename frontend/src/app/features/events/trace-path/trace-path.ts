@@ -72,7 +72,7 @@ export class TracePath {
 
   constructor() {
     this.run.trackInteraction({ matched: this.matched, retries: this.retries });
-    const detach = new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement, true).attach();
+    const detach = new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement, true,()=>this.pause.isOpen()).attach();
     const hide=()=>{if(document.hidden)this.interrupt();};
     document.addEventListener('visibilitychange',hide);
     effect(()=>{if(this.pause.isOpen())untracked(()=>this.interrupt());});
@@ -88,6 +88,7 @@ export class TracePath {
   }
   protected keyboard(event: KeyboardEvent): void {
     if (event.target !== event.currentTarget || this.pause.isOpen()) return;
+    if(event.key==='Escape'&&this.keyDrawing){event.preventDefault();this.cancelKeyboard();return;}
     if ((this.solved() && !this.free()) || this.pointer.active || this.config().mode === 'connect') return;
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
@@ -115,6 +116,7 @@ export class TracePath {
   protected released(event: KeyboardEvent): void {
     if (event.key === 'Shift' || event.key === 'Enter' || event.key === ' ') this.finishKeyboard();
   }
+  protected cancelKeyboard():void {if(this.keyDrawing){this.keyDrawing=false;this.interrupt();this.trail.set([]);}}
   protected finishKeyboard(): void {
     if (!this.keyDrawing) return;
     this.keyDrawing = false;
@@ -125,7 +127,7 @@ export class TracePath {
     if(this.pause.isOpen()||(this.solved()&&!this.free())||!this.pointer.start(e))return;
     e.preventDefault();this.finishKeyboard();this.keyboardMode.set(false);
     const surface=e.currentTarget as SVGSVGElement,p=this.point(e,surface),rect=surface.getBoundingClientRect();
-    this.contactRadius=e.pointerType==='touch'?Math.max(.045,touchSlop(Math.min(rect.width,rect.height),16,.10)):.045;
+    this.contactRadius=e.pointerType==='touch'?Math.max(.045,touchSlop(Math.min(rect.width,rect.height),22,.13)):.045;
     if(this.config().mode==='connect'){
       if(this.config().stroke_order===false&&this.assistIndex()===0){
         const index=this.config().strokes.map((path,i)=>({i,d:Math.hypot(p[0]-path[0][0],p[1]-path[0][1])}))
@@ -220,6 +222,7 @@ export class TracePath {
     this.interrupt();
   }
   private interrupt():void {
+    if(this.keyDrawing){this.keyDrawing=false;this.interrupted=true;this.trail.set([]);}
     if(this.pointer.active){this.interrupted=true;this.pointer.release();this.connectLast=null;}
   }
   protected reset(): void {

@@ -34,6 +34,7 @@ export class SquadBattle {
  private readonly stored=signal('');
  protected readonly session=computed(()=>readSession(this.stored()));
  protected readonly selectedHeroId=signal<string|null>(null);
+ protected readonly pickedHeroId=signal<string|null>(null);
  protected readonly message=signal('');
  protected readonly submitting=signal(false);
  protected readonly fast=signal(false);
@@ -61,6 +62,7 @@ export class SquadBattle {
  });
  protected readonly current=computed(()=>{const b=this.battle();return b?actor(b):undefined;});
  protected readonly selectedHero=computed(()=>this.config().heroes.find(h=>h.id===this.selectedHeroId())??this.rosterHeroes()[0]??this.config().heroes[0]);
+ protected readonly keyboard=computed(()=>this.inputMode.mode()==='keyboard');
  protected readonly teamSlots=computed(()=>Array.from({length:this.config().team_size},(_,i)=>this.rosterHeroes()[i]??null));
  protected readonly drag=new FormationDrag(this.host,{
   canStart:id=>this.preparing()&&!this.pause.isOpen()&&!!this.prep()?.roster.levels[id],
@@ -72,10 +74,10 @@ export class SquadBattle {
  protected readonly enemies=computed(()=>this.displayUnits().filter(u=>u.side==='enemy'));
  constructor(){
   this.run.trackInteraction({ squadSession:this.stored });
-  const detach=new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement).attach();
+  const detach=new BoardNavigation(this.host,true,()=>this.pause.isOpen()).attach();
   inject(DestroyRef).onDestroy(detach);
   inject(DestroyRef).onDestroy(this.drag.attach());
-  effect(()=>{if(this.pause.isOpen()||!this.preparing())this.drag.cancel();});
+  effect(()=>{if(this.pause.isOpen()||!this.preparing()){this.drag.cancel();this.pickedHeroId.set(null);}});
   effect(()=>{const c=this.config();untracked(()=>{
    const world=this.run.rosterProgress(), prior=world?.heroRosters?.[c.roster_id];
    if(!this.prep()||this.session()?.started&&!this.battle()){
@@ -99,16 +101,32 @@ export class SquadBattle {
   });
   // When returning to a hidden/restored document the next deterministic move resumes, not a second move.
   const wake=()=>this.hidden.set(this.document.hidden);wake();
+  const blur=()=>{this.hidden.set(true);this.drag.cancel();this.pickedHeroId.set(null);};
   this.document.addEventListener('visibilitychange',wake);
-  inject(DestroyRef).onDestroy(()=>this.document.removeEventListener('visibilitychange',wake));
+  const win=this.document.defaultView;
+  win?.addEventListener('blur',blur);win?.addEventListener('focus',wake);
+  const keyboard=(event:KeyboardEvent)=>{
+    if(event.defaultPrevented||event.repeat||event.ctrlKey||event.metaKey||event.altKey||this.pause.isOpen()||this.hidden()||
+      (this.document.activeElement!==this.document.body&&!this.host.contains(this.document.activeElement)))return;
+    if(event.key==='Escape'){
+      if(this.optionsOpen()){this.setOptions(false);event.preventDefault();event.stopPropagation();}
+      else if(this.pickedHeroId()){this.pickedHeroId.set(null);event.preventDefault();event.stopPropagation();}
+    }else if(!this.preparing()&&!this.optionsOpen()&&/^[1-5]$/.test(event.key)){
+      const hero=this.allies()[Number(event.key)-1];if(hero){this.special(hero);event.preventDefault();}
+    }
+  };
+  this.host.addEventListener('keydown',keyboard);
+  inject(DestroyRef).onDestroy(()=>{
+    this.document.removeEventListener('visibilitychange',wake);win?.removeEventListener('blur',blur);win?.removeEventListener('focus',wake);
+    this.host.removeEventListener('keydown',keyboard);
+  });
  }
  private save(s:Session){this.stored.set(JSON.stringify(s));}
  protected picture(hero:Hero){return hero.sprite?this.content.assetUrl(this.context(),hero.sprite):null;}
- protected pick(h:Hero){const s=this.session();if(!s||!this.prep()?.roster.levels[h.id]||!this.preparing())return;
+ protected pick(h:Hero){const s=this.session();if(!s||!this.prep()?.roster.levels[h.id]||!this.preparing()||this.pause.isOpen())return;
   const team=s.team.includes(h.id)?s.team.filter(id=>id!==h.id):[...s.team.slice(0,this.config().team_size-1),h.id];
-  if(team.length&&team.length<=this.config().team_size)this.save({...s,team});
+  if(team.length&&team.length<=this.config().team_size){this.save({...s,team});this.pickedHeroId.set(null);}
  }
- protected rotate(id:string){const s=this.session();if(!s||!this.preparing())return;this.save({...s,team:[id,...s.team.filter(x=>x!==id)]});}
  protected purchase(h:Hero,kind:'recruit'|'train'|'rank'){this.applyPurchase({hero:h.id,kind});}
  protected equip(h:Hero,g:Gear){this.applyPurchase({hero:h.id,kind:'equip',slot:g.slot,item:g.item_id});}
  protected unequip(h:Hero,slot:string){this.applyPurchase({hero:h.id,kind:'unequip',slot});}
@@ -119,30 +137,59 @@ export class SquadBattle {
  }
  protected begin(){const s=this.session();if(s&&this.prep()){this.message.set('');this.preparing.set(false);this.save({...s,started:true,moves:[],queued:[]});}}
  protected retry(){const s=this.session();if(s){this.motion.set(null);this.preparing.set(false);this.save({...s,started:true,moves:[],queued:[],auto:false});}}
- protected prepareTeam(){this.preparing.set(true);this.selectedHeroId.set(this.rosterHeroes()[0]?.id??null);}
- protected selectHero(id:string){this.selectedHeroId.set(id);}
- protected tapSlot(index:number){const h=this.teamSlots()[index];if(h)this.selectHero(h.id);else {const selected=this.selectedHero();if(selected)this.dropHero(selected.id,index);}}
+ protected prepareTeam(){this.preparing.set(true);this.pickedHeroId.set(null);this.selectedHeroId.set(this.rosterHeroes()[0]?.id??null);}
+ protected selectHero(id:string){
+   if(this.pause.isOpen()||!this.preparing())return;
+   this.selectedHeroId.set(id);
+   this.pickedHeroId.set(this.prep()?.roster.levels[id]&&this.pickedHeroId()!==id?id:null);
+ }
+ protected validSlot(index:number){const id=this.pickedHeroId();return !!id&&this.teamDrop(id,index)!==null;}
+ protected tapSlot(index:number){
+   const id=this.pickedHeroId(),h=this.teamSlots()[index];
+   if(id&&this.validSlot(index)){this.dropHero(id,index);return;}
+   if(h)this.selectHero(h.id);else this.pickedHeroId.set(null);
+ }
  private teamDrop(id:string,target:FormationTarget):string[]|null{
   const p=this.prep();return p&&this.preparing()&&!this.pause.isOpen()?formationDrop(p.roster.team,this.config().team_size,p.roster.levels,id,target):null;
  }
  private dropHero(id:string,target:FormationTarget):void{
   const s=this.session(),team=this.teamDrop(id,target);if(!s||!team)return;
-  this.save({...s,team});this.selectedHeroId.set(id);pulseHaptic(18,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);
+  this.save({...s,team});this.pickedHeroId.set(null);this.selectedHeroId.set(id);pulseHaptic(18,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);
  }
  protected closePreparation(){const s=this.session();if(!s)return;this.preparing.set(false);this.motion.set(null);this.flights.set([]);this.landed.set(false);this.save({...s,started:false,moves:[],queued:[]});}
  protected rosterHeroes(){const p=this.prep();return (p?.roster.team??[]).flatMap(id=>this.config().heroes.filter(h=>h.id===id));}
- protected specialReady(u:Unit){const b=this.battle();return !!b&&u.hp>0&&readySpecial(b,u);}
+ protected hasSpecial(u:Unit){return u.hero.abilities.some(a=>a.id!==basicAbility(u).id);}
+ protected specialReady(u:Unit){const b=this.battle(),valid=b?.units.find(v=>v.key===u.key);return !!b&&!!valid&&valid.hp>0&&readySpecial(b,valid);}
  protected queued(u:Unit){return this.session()?.queued?.includes(u.key)??false;}
- protected special(u:Unit){const s=this.session();if(this.optionsOpen()||!s||s.auto||!this.specialReady(u)||u.side!=='hero'||!s.team.includes(u.hero.id))return;const q=s.queued??[];pulseHaptic(18,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);this.save({...s,queued:q.includes(u.key)?q.filter(k=>k!==u.key):[...q,u.key]});}
- protected toggleAuto(){const s=this.session();if(s)this.save({...s,auto:!s.auto});}
+ protected special(u:Unit){const s=this.session();if(this.pause.isOpen()||this.optionsOpen()||this.hidden()||!s||s.auto||!this.specialReady(u)||u.side!=='hero'||!s.team.includes(u.hero.id))return;const q=s.queued??[];pulseHaptic(18,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);this.save({...s,queued:q.includes(u.key)?q.filter(k=>k!==u.key):[...q,u.key]});}
+ protected toggleAuto(){const s=this.session();if(s&&!this.pause.isOpen()&&!this.hidden())this.save({...s,auto:!s.auto,queued:[]});}
+ protected setOptions(open:boolean){
+   if(this.pause.isOpen())return;
+   this.optionsOpen.set(open);
+   this.document.defaultView?.requestAnimationFrame(()=>{
+     if(this.optionsOpen()===open&&!this.pause.isOpen())this.host.querySelector<HTMLElement>(open?'.squad-options-panel button':'.squad-gear')?.focus();
+   });
+ }
  protected description(a:Ability){return abilityDescription(a);}
  protected itemName(id?:string,group='items'){const c=this.context();return id?(this.content.rulesFor(c.world_id,c.release_id)?.labels?.[group]?.[id]?.name??(group==='items'?'Fragment':'Rohstoff')):'';}
+ protected specialSprite(u:Unit):string|null{
+   const abilities=u.hero.abilities.filter(a=>a.id!==basicAbility(u).id);
+   // Multiple abilities are chosen by the existing tactical targeting logic,
+   // so never promise a particular skill image before the actual move.
+   const id=(abilities.length===1?abilities[0].sprite_asset_id:undefined)??this.config().control_art?.action??u.hero.sprite;
+   return id?this.content.assetUrl(this.context(),id):null;
+ }
+ protected skillBezel():string|null{
+   const id=this.config().control_art?.bezel;
+   return id?'url("'+this.content.assetUrl(this.context(),id)+'")':null;
+ }
  protected specialLabel(u:Unit){const charge=Math.min(100,u.charge??0);return u.hero.name+' – Spezialfähigkeit '+(this.queued(u)?'vorgemerkt':this.specialReady(u)?'bereit':charge+' Prozent');}
  protected specialTitle(action:CombatAction){const u=this.motion()?.before.units.find(v=>v.key===action.actor);return !!u&&action.ability!==basicAbility(u).id;}
  protected role(h:Hero){return ({tank:'Schutz',attacker:'Angriff',healer:'Heilung',support:'Unterstützung',controller:'Störung'})[h.role];}
  protected effectLabel(a:Ability){return ({damage:'Schaden',heal:'Heilung',shield:'Schild',poison:'Gift',weakness:'Schwäche',cleanse:'Reinigen',drain:'Energie stehlen',taunt:'Schutzruf',expose:'Entblößen',regenerate:'Regeneration'})[a.effect];}
  protected actionLabel(a:CombatAction){return ({damage:'Angriff',heal:'Heilung',shield:'Schild',poison:'Gift',weakness:'Schwäche',cleanse:'Reinigung',drain:'Energie entzogen',taunt:'Schutzruf',expose:'Entblößt',regenerate:'Regeneration'})[a.effect];}
- protected pauseOpen(){return this.pause.isOpen()||this.optionsOpen();}
+ protected stagePaused(){return this.pause.isOpen();}
+ protected pauseOpen(){return this.pause.isOpen()||this.optionsOpen()||this.hidden();}
  protected heroName(id:string){return this.config().heroes.find(h=>h.id===id)?.name??id;}
  protected background(){const id=this.config().background;return id?'url("'+this.content.assetUrl(this.context(),id)+'")':null;}
  protected actionSource(u:Unit){return this.motion()?.action.actor===u.key;}

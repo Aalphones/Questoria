@@ -5,7 +5,7 @@ const hash=(n:number):number=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return
 /** Stable native miniature scenery; stays outside the physical shoulder and never adds invisible walls. */
 export function dioramaProps(track:Track):readonly DioramaProp[]{
   const out:DioramaProp[]=[];
-  if(track.config.scenery?.length)return out;
+  if(track.config.scenery?.length||track.config.background&&(track.config.edge_style==='natural'||track.config.ground_texture||track.config.road_texture))return out;
   for(let y=5;y<track.config.height-3;y+=11)for(let x=5;x<track.config.width-3;x+=11){
     const seed=x*13+y*17,p={x:x+(hash(seed)-.5)*4,y:y+(hash(seed+6)-.5)*4};
     const size=2.3+hash(seed+2)*2.8;

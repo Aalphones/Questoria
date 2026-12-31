@@ -144,6 +144,7 @@ export class CardDuel {
 
     const host=this.host;
     const detach=new BoardNavigation(host).attach();
+    const back=(event:KeyboardEvent)=>{if(event.key==='Escape')this.cancelChoice(event);};host.addEventListener('keydown',back);inject(DestroyRef).onDestroy(()=>host.removeEventListener('keydown',back));
     this.touchDrag=new CardHandDrag(host,g=>this.dragGhost.set(g),source=>{
       if(!this.validDragSource(source))return false;
       this.choose(source.index);return true;
@@ -299,10 +300,23 @@ export class CardDuel {
   protected canPlace(row:string):boolean{return this.options().some(m=>m.kind==='play'&&m.row===row)}
   protected targetable(uid:string):boolean{return this.options().some(m=>(m.kind==='play'||m.kind==='attack')&&m.target===uid&&
     (m.kind==='attack'||this.placement()===null||m.row===this.placement()))}
-  protected place(row:string){
-    const choices=this.options().filter(m=>m.kind==='play'&&m.row===row);
-    if(choices.length===1)this.move(choices[0]);else if(choices.length>1){this.placement.set(row);this.announcement.set('Wähle die Zielkarte.');}
+  protected place(row:string,event?:MouseEvent){
+    const index=this.selected();if(index===null)return;
+    const decision=resolveCardDrop(this.moves(),index,{kind:'row',row});
+    if(decision?.kind==='move')this.move(decision.move);
+    else if(decision?.kind==='target'){this.placement.set(row);this.announcement.set('Zielkarte wählen');if(event?.detail===0)this.focusChoice('[data-duel-unit].targetable');}
   }
+  protected cancelChoice(event?:Event):boolean{
+    if(event?.defaultPrevented)return false;
+    if(this.helpOpen())this.helpOpen.set(false);
+    else if(this.inspectOpen())this.inspectOpen.set(false);
+    else if(this.selected()!==null||this.attacking()!==null||this.placement()!==null||this.dragGhost()){this.touchDrag.cancel();this.clearDragSelection();this.announcement.set('Auswahl aufgehoben');this.focusChoice('.hand-card');}
+    else if(this.direct()){const exit=this.host.closest('qst-single-game')?.querySelector<HTMLElement>('.summary button,.game-exit button');if(!exit)return false;exit.focus();}
+    else return false;
+    event?.preventDefault();event?.stopPropagation();return true;
+  }
+  private focusChoice(selector:string):void{setTimeout(()=>{if(!this.host.isConnected)return;const target=[...this.host.querySelectorAll<HTMLButtonElement>(selector)].find(b=>!b.disabled&&b.getClientRects().length>0);target?.focus({preventScroll:true});},0);}
+
   protected target(unit:Unit){
     const choices=this.options().filter(m=>(m.kind==='play'||m.kind==='attack')&&m.target===unit.uid&&(m.kind==='attack'||this.placement()===null||m.row===this.placement()));
     if(choices.length===1)this.move(choices[0]);else {this.detail.set(unit.card);if(choices.length>1)this.announcement.set('Wähle zuerst eine Reihe.');else this.inspectOpen.set(true);}
@@ -363,9 +377,9 @@ export class CardDuel {
   }
   protected touchStart(event:PointerEvent,index:number,id:string){
     const source={index,id};
-    if(this.validDragSource(source))this.touchDrag.start(event,source);
+    if(!this.locked()&&!this.helpOpen()&&!this.inspectOpen()&&this.own().hand[index]===id&&!this.finished)this.touchDrag.start(event,source);
   }
-  protected tapCard(index:number){if(this.selected()===index){this.toggleInspect();return;}this.choose(index)}
+  protected tapCard(index:number,event?:MouseEvent){if(this.selected()===index){this.clearDragSelection();return;}this.choose(index);if(event?.detail===0&&this.isPlayable(index))this.focusChoice('[data-duel-unit].targetable,button[data-duel-zone].allowed,button[data-duel-charge]:not(:disabled),button[data-duel-discard]:not(:disabled)');}
   protected choose(index:number){if(this.locked())return;this.inspectOpen.set(false);this.attacking.set(null);this.placement.set(null);this.selected.set(index);this.detail.set(this.own().hand[index])}
   protected attack(unit:Unit){if(this.locked())return;if(this.attacking()===unit.uid){this.toggleInspect();return;}this.inspectOpen.set(false);this.selected.set(null);this.placement.set(null);this.attacking.set(unit.uid);this.detail.set(unit.card)}
   protected name(uid:string){const u=[...this.own().board,...this.enemy().board].find(u=>u.uid===uid);return u?this.card(u.card).label:uid}

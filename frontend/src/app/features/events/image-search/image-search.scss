@@ -157,3 +157,5 @@
   .image-search__notice{flex:0 1 auto;max-height:2.5rem;}
   .image-search__next{margin-inline-start:0;}
 }
+
+.image-search__key-cursor{position:absolute;z-index:90;transform:translate(-50%,-50%);pointer-events:none;color:#fff4af;font-size:2rem;text-shadow:0 0 4px #112c33,0 1px 3px #12222c;}

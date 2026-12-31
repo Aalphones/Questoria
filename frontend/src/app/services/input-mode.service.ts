@@ -1,41 +1,40 @@
 import { DestroyRef, Injectable, NgZone, inject, signal } from '@angular/core';
 
 export type InputMode = 'touch' | 'keyboard' | 'gamepad';
-
-/** Standard mapping is required: unidentified hardware cannot safely replace touch controls. */
+export type InputDevice = 'touch' | 'mouse' | 'keyboard' | 'gamepad';
 export function standardGamepad(pads: ArrayLike<Gamepad | null>): Gamepad | null {
   return Array.from(pads).find(pad => pad?.connected && pad.mapping === 'standard') ?? null;
 }
-
-function readGamepads(): Gamepad | null {
+function readGamepads(): Gamepad[] {
   try {
     return typeof navigator !== 'undefined' && navigator.getGamepads
-      ? standardGamepad(navigator.getGamepads()) : null;
-  } catch { return null; }
+      ? Array.from(navigator.getGamepads()).filter((pad):pad is Gamepad=>!!pad?.connected&&pad.mapping==='standard') : [];
+  } catch { return []; }
 }
-
-/** Ignore resting stick noise. A new direction/button edge changes input mode, not a held button. */
 export function gamepadActivity(pad: Gamepad): string {
-  return [...pad.buttons.map(button => button.pressed ? 1 : 0),
+  return [...pad.buttons.map(button => button.pressed || Number(button.value??0)>.55 ? 1 : 0),
     ...pad.axes.map(axis => axis > 0.55 ? 1 : axis < -0.55 ? -1 : 0)].join(',');
 }
-
+const identity=(pad:Gamepad):string=>`${pad.index}:${pad.id}`;
 function isEditing(target: EventTarget | null): boolean {
   return target instanceof Element && !!target.closest('input, textarea, select, [contenteditable="true"]');
 }
-
 @Injectable({ providedIn: 'root' })
 export class InputModeService {
   private readonly coarse = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
   private readonly modeState = signal<InputMode>(this.coarse ? 'touch' : 'keyboard');
   readonly mode = this.modeState.asReadonly();
+  private readonly deviceState = signal<InputDevice>(this.coarse ? 'touch' : 'mouse');
+  readonly device = this.deviceState.asReadonly();
+  private readonly connectionState=signal(false);
+  readonly controllerConnected=this.connectionState.asReadonly();
   private readonly forceTouch = signal(false);
   readonly touchOverride = this.forceTouch.asReadonly();
-  private previous: InputMode = this.coarse ? 'touch' : 'keyboard';
-  private connectedIndex: number | null = null;
-  private activity = '';
+  private previous: InputDevice = this.device();
+  private active:string|null=null;
+  private activities=new Map<string,string>();
+  private focused=true;
   private frame = 0;
-
   constructor() {
     const destroy = inject(DestroyRef);
     const zone = inject(NgZone);
@@ -44,15 +43,19 @@ export class InputModeService {
     zone.runOutsideAngular(() => {
       window.addEventListener('pointerdown', event => {
         if (event.pointerType === 'touch' || event.pointerType === 'pen') this.select('touch');
+        else if(event.pointerType==='mouse')this.select('mouse');
       }, options);
       window.addEventListener('keydown', event => {
         if (!event.isComposing && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey && !isEditing(event.target) &&
-          !['Tab','Shift','Control','Alt','Meta'].includes(event.key)) this.select('keyboard');
+          !['Shift','Control','Alt','Meta'].includes(event.key)) this.select('keyboard');
       }, options);
       window.addEventListener('gamepadconnected', () => this.poll(), options);
       window.addEventListener('gamepaddisconnected', () => this.poll(), options);
+      window.addEventListener('blur',()=>{this.focused=false;this.poll(true);},options);
+      window.addEventListener('focus',()=>{this.focused=true;this.poll(true);},options);
+      document.addEventListener('visibilitychange',()=>this.poll(true),options);
       const tick = (): void => {
-        if (!document.hidden) this.poll();
+        if (!document.hidden && this.focused) this.poll();
         this.frame = requestAnimationFrame(tick);
       };
       this.poll();
@@ -63,45 +66,35 @@ export class InputModeService {
       cancelAnimationFrame(this.frame);
     });
   }
-
-  /** Only call from controls with a complete keyboard alternative. */
   showTouchControls(gamepadSupported = true): boolean {
-    return this.forceTouch() || this.mode() === 'touch' ||
-      (this.mode() === 'gamepad' && !gamepadSupported);
+    return this.forceTouch() || this.mode() === 'touch' || (this.mode() === 'gamepad' && !gamepadSupported);
   }
-
-  /** Accessible escape hatch for desktop mouse, unusual hardware, or player preference. */
-  toggleTouchControls(): void {
-    this.forceTouch.set(!this.forceTouch());
-  }
-
-  /** Each simulation tick can read the real standard pad without change detection. */
+  toggleTouchControls(): void {this.forceTouch.set(!this.forceTouch());}
   gamepad(): Gamepad | null {
-    return readGamepads();
+    if(!this.focused||document.hidden)return null;
+    return readGamepads().find(pad=>identity(pad)===this.active)??null;
   }
-
-  private select(mode: InputMode): void {
-    if (mode !== 'gamepad') this.previous = mode;
-    if (this.modeState() !== mode) this.modeState.set(mode);
+  private select(device: InputDevice): void {
+    if(device!=='gamepad')this.previous=device;
+    this.deviceState.set(device);
+    this.modeState.set(device==='mouse'?'keyboard':device);
   }
-
-  private poll(): void {
-    const pad = readGamepads();
-    if (!pad) {
-      if (this.connectedIndex !== null && this.modeState() === 'gamepad') this.select(this.previous);
-      this.connectedIndex = null;
-      this.activity = '';
-      return;
+  private poll(capture=false): void {
+    const pads=readGamepads(),mapped=new Map(pads.map(p=>[identity(p),gamepadActivity(p)]));
+    this.connectionState.set(pads.length>0);
+    if(!pads.length){if(this.active&&this.mode()==='gamepad')this.select(this.previous);this.active=null;this.activities=mapped;return;}
+    if(capture||document.hidden||!this.focused){this.activities=mapped;return;}
+    if(!this.active||!mapped.has(this.active)){
+      const first=pads[0]; const initial=!this.active;this.active=identity(first);
+      if(initial)this.select('gamepad');
     }
-    const activity = gamepadActivity(pad);
-    if (pad.index !== this.connectedIndex) {
-      this.connectedIndex = pad.index;
-      this.select('gamepad');
-    } else if (activity.split(',').some((value, index) => value !== '0' && value !== this.activity.split(',')[index])) {
-      this.select('gamepad');
+    for(const [key,activity] of mapped){
+      const previous=this.activities.get(key);
+      if(previous!==undefined&&activity.split(',').some((value,index)=>value!=='0'&&value!==previous.split(',')[index])){
+        this.active=key;this.select('gamepad');break;
+      }
     }
-    this.activity = activity;
+    this.activities=mapped;
   }
 }
-
 export { pulseHaptic } from './haptics';

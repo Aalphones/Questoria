@@ -24,3 +24,10 @@ export function approachTarget(config:StrategyConfig,state:StrategyState,troop:T
   if(isLarge(config)){const nav=new LargeNavigation(config,state);for(let i=0;i<Math.min(cells.length,96);i+=16){const route=nav.path(troop,cells.slice(i,i+16));if(route==='defer')break;if(route)return route.goal;}return null;}
   return cells.find(cell=>command(config,state,{kind:'move',seq:state.sequence+1,troop:troop.id,...cell}).ok)??null;
 }
+
+/** A tiny assist radius in board coordinates. Ambiguous neighbouring targets are not
+ * guessed; the caller must first rule out an exact footprint hit and normal movement. */
+export function assistedTarget<T>(point:Cell,candidates:readonly {entity:T;center:Cell}[],radius:number):T|null{
+  const nearby=candidates.map(({entity,center})=>({entity,distance:Math.hypot(center.x-point.x,center.y-point.y)})).filter(c=>c.distance<=radius).sort((a,b)=>a.distance-b.distance);
+  return nearby.length&&(!nearby[1]||nearby[1].distance-nearby[0].distance>=Math.min(.2,radius*.35))?nearby[0].entity:null;
+}

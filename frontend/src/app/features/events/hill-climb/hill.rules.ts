@@ -1,9 +1,11 @@
+import {isControlArt,type ControlArt} from '../../../services/control-art';
 import {isVehicleSoundProfile,type VehicleSoundProfile} from '../../../services/vehicle-audio.rules';
 /** Deterministic side-view hill driving; all persistent rewards come from
  * replaying the recorded inputs, never from a browser-provided wallet. */
 export interface HillPoint { readonly x:number; readonly y:number; }
 export interface HillCoin extends HillPoint { readonly value:number; }
 export interface HillConfig {
+  readonly control_art?:ControlArt;
   readonly question:string;
   readonly garage_id:string;
   readonly track:readonly HillPoint[];
@@ -73,7 +75,7 @@ export function isHillGarage(raw:unknown):raw is HillGarage {
 }
 const optionalLabel=(v:unknown):boolean=>v===undefined||typeof v==='string'&&!!v.trim()&&v.length<=80;
 export function isHillConfig(raw:unknown):raw is HillConfig {
-  if(!record(raw)||typeof raw['question']!=='string'||!raw['question'].trim()||raw['question'].length>180||
+  if(!record(raw)||!isControlArt(raw['control_art'])||typeof raw['question']!=='string'||!raw['question'].trim()||raw['question'].length>180||
     typeof raw['garage_id']!=='string'||!/^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/.test(raw['garage_id'])||['__proto__','constructor','prototype'].includes(raw['garage_id'])||
     !finite(raw['goal'],20,2000)||!Array.isArray(raw['track'])||raw['track'].length<2||raw['track'].length>128||
     (raw['initial_coins']!==undefined&&!int(raw['initial_coins'],0,HILL_MAX_COINS))||

@@ -28,3 +28,23 @@
 }
 .drive-slider{width:clamp(84px,24vw,140px);max-width:140px}
 .drive-slider:focus-visible{outline:3px solid #fff4bb;outline-offset:3px}
+
+/* In-scene thumb controls: generous steering disk and compact analogue gas /
+ * brake lever. No separate bottom strip shrinking the race view. */
+.rally:has(.controls:not(.assisted-controls)){grid-template-rows:auto minmax(0,1fr)}
+.controls:not(.assisted-controls){position:absolute;z-index:5;inset:auto max(.65rem,env(safe-area-inset-right)) max(.7rem,env(safe-area-inset-bottom)) max(.65rem,env(safe-area-inset-left));pointer-events:none;}
+.controls:not(.assisted-controls)>*{pointer-events:auto;}
+.controls:not(.assisted-controls) .pedals{width:auto;flex:0 1 auto;}
+.steer{width:clamp(100px,27vw,168px);height:auto;aspect-ratio:1;min-height:0;border-radius:50%;background:#213f4bb2;border:2px solid #c6dfd39b;box-shadow:0 4px 14px #0e223340;}
+.steer .wheel{transform:rotate(calc(var(--steer,0)*75deg));transition:transform .05s linear;}
+.steer.held{background:#436d78cd;border-color:#ffe7ab;}.steer.held .wheel{color:#ffe7ab;}
+.drive-slider{width:clamp(68px,17vw,104px);max-width:104px;min-width:64px;height:clamp(112px,23vh,153px);border-radius:2rem;background:linear-gradient(180deg,#386d54b8 0%,#2d4d47bc 44%,#203a45bc 50%,#593f43bc 56%,#9f5750b8 100%);}
+.drive-slider:active{border-color:#ffe7ab;}.drive-knob{border-radius:50%;width:60%;aspect-ratio:1;height:auto;}
+.lane-gesture-hint{position:absolute;left:50%;bottom:max(.8rem,env(safe-area-inset-bottom));transform:translateX(-50%);pointer-events:none;color:#fff4d6;background:#17323fca;border-radius:1rem;padding:.45rem .8rem;text-align:center;max-width:90%;font-size:clamp(.75rem,2.5vw,.95rem);font-weight:650;}
+.input-hint{font-size:.85rem;color:inherit;margin:.15rem 0;}
+@media (orientation:landscape) and (max-height:500px){.steer{width:clamp(88px,24vh,123px)}.drive-slider{height:clamp(95px,27vh,124px)}}
+@media(prefers-reduced-motion:reduce){.steer .wheel{transition:none;}}
+
+.steer,.drive-slider,.drive-knob{background-size:100% 100%;background-repeat:no-repeat;background-position:center;}.steer img.wheel{width:64%;height:64%;object-fit:contain;pointer-events:none;}.steer:has(img.wheel) .chevron{display:none;}.lane-art{width:42px;height:42px;object-fit:contain;pointer-events:none;}
+
+.drive-slider{background-color:#203a45bc;}.drive-knob{background-color:#e8c577;}

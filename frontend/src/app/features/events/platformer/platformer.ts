@@ -1,3 +1,4 @@
+import type {ControlArtKey} from '../../../services/control-art';
 import { InputModeService } from '../../../services/input-mode.service';
 import {
   ChangeDetectionStrategy,
@@ -142,7 +143,7 @@ export class Platformer {
   /** Schirm und Laterne, wie sie im Atelier geflickt wurden. */
   protected readonly skills = computed<Skills>(() => skillsFrom(this.context().powers));
   protected readonly keyHelp = computed<string>(() => {
-    const help = this.assistedRun().enabled
+    const help = this.fingerMode()?'Figur mit dem Finger führen, hochwischen springt. Loslassen hält an.':this.assistedRun().enabled
       ? 'Auto-Lauf. Tippen oder hochwischen springt. Pfeiltasten wählen Richtung, Pfeil abwärts hält an. Leertaste springt.'
       : 'Klettern. Laufen mit den Pfeiltasten, springen mit der Leertaste.';
 
@@ -150,10 +151,13 @@ export class Platformer {
   });
 
   protected readonly inputMode = inject(InputModeService);
-  protected readonly hasPads = computed(() => this.inputMode.showTouchControls());
+  protected readonly hasPads = computed(() => this.inputMode.showTouchControls()||this.inputMode.device()==='mouse');
   protected readonly assistedRun = signal<AssistedRun>(CLASSIC_RUN);
   protected readonly fingerMode = signal(false);
-  protected readonly showButtonPads = computed(() => this.hasPads() && !this.fingerMode());
+  protected readonly showButtonPads = computed(() => this.hasPads() && (!this.fingerMode()||this.inputMode.touchOverride()));
+  protected readonly optionsOpen=signal(false);
+  private explicitlyChosenMode=false;
+  private readonly defaultFinger=effect(()=>{const game=this.game(),device=this.inputMode.device(),override=this.inputMode.touchOverride();if(game&&!this.explicitlyChosenMode)untracked(()=>{const finger=(device==='touch'||device==='mouse')&&!override;this.fingerMode.set(finger);game.setFingerMode(finger);});});
   protected readonly assistAvailable = computed(() => this.game() !== null);
   /** Ohne Bilder geht es sofort los, dann blitzte der Hinweis nur auf. */
   protected readonly isLoading = computed<boolean>(
@@ -233,7 +237,7 @@ export class Platformer {
 
   private readonly followPause = effect(() => {
     const game = this.game();
-    const isPaused = this.pause.isOpen() || this.activeSpell() !== null;
+    const isPaused = this.pause.isOpen() || this.activeSpell() !== null || this.optionsOpen();
 
     untracked(() => {
       if (isPaused) {
@@ -285,10 +289,17 @@ export class Platformer {
     this.activeSpell.set(null);
   }
 
+  private readonly failedControlArt=signal<ReadonlySet<string>>(new Set());
+  protected controlArtFailed(url:string):void{this.failedControlArt.update(old=>new Set([...old,url]));}
+  protected controlArt(key:ControlArtKey):string|null{const id=this.config().control_art?.[key];const url=id?this.content.assetUrl(this.context(),id):null;return url&&!this.failedControlArt().has(url)?url:null;}
+  protected controlBackground(key:ControlArtKey):string|null{const src=this.controlArt(key);return src?`url("${src}")`:null;}
+  protected optionsChanged(open:boolean):void{this.optionsOpen.set(open);if(!open)this.returnFocus();}
+
   protected toggleAssistMode(): void {
     if (this.pause.isOpen() || this.activeSpell() !== null) return;
     const game=this.game();
     if (!game) return;
+    this.explicitlyChosenMode=true;
     if (this.assistedRun().enabled) {
       game.setAssistedMode(false);
       this.fingerMode.set(false);

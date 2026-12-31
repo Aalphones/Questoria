@@ -1,3 +1,4 @@
+import { learningControls } from '../learning-controls';
 import {frameImage,skinInk} from '../../../ui/learning-skin/learning-skin';
 import { learningHaptic } from '../learning-haptic';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, signal } from '@angular/core';
@@ -9,7 +10,6 @@ import { EdgeDragScroll, DragPoint, startPointer, capturePointer, releasePointer
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
-import { BoardNavigation } from '../assembly/board-navigation';
 import {
   GridConfig, InstrumentConfig, MathConfig, QuantityConfig, gridSolved, gridValid, instrumentSolved,
   instrumentValid, measuredPour, isGrid, isInstrument, isQuantity, quantitySolved, quantityValid, total, pieceAmount, piecesValid, strokeCells, clockDragMinute, transferQuantity,
@@ -61,6 +61,7 @@ export class MathWorkbench {
   private gridPointer: number | null = null;
   private gridSource:HTMLElement|null=null;
   private gridRecorded = false;
+  private suppressGridClick=false;
   private gridLast = -1;
   private gridPaletteDrag=false;
   private quantityPointer: { id: number; source: number; x: number; y: number; element:HTMLElement; threshold:number } | null = null;
@@ -135,8 +136,7 @@ export class MathWorkbench {
   });
 
   constructor() {
-    const navigation = new BoardNavigation(this.host);
-    inject(DestroyRef).onDestroy(navigation.attach());
+    learningControls(()=>this.cancelActiveGesture());
     inject(DestroyRef).onDestroy(()=>{this.endToken();this.endPiece();this.endPaint();this.endInstrument();this.cancelPour();if(this.pourAnimation!==null)clearTimeout(this.pourAnimation);this.dragScroll.stop();});
     const finishSlider=(event:PointerEvent):void=>{if(this.sliderActive)this.dialEnd(event);};
     this.host.ownerDocument.addEventListener('pointerup',finishSlider);
@@ -164,6 +164,23 @@ export class MathWorkbench {
     return this.content.assetUrl(this.context(), id);
   }
 
+  /** Abandoned pointer stroke/measurement restores only that uncommitted action,
+   * not the player's previous valid edits or score. */
+  private rollbackGesture():void {
+    if(!this.gridRecorded&&!this.gestureRecorded)return;
+    const history=this.previous();if(!history.length)return;
+    this.saved.set(history[history.length-1]);
+    this.previous.set(history.slice(0,-1));
+  }
+  private cancelActiveGesture():boolean {
+    if(!this.gestureBusy&&this.selectedGroup()===null)return false;
+    this.rollbackGesture();
+    if(this.quantityPointer)this.suppressTokenClick=true;
+    if(this.piecePointer)this.suppressPieceClick=true;
+    if(this.gridPointer!==null)this.suppressGridClick=true;
+    this.endToken();this.endPiece();this.endPaint();this.endInstrument();this.cancelPour();this.selectedGroup.set(null);
+    return true;
+  }
   private get gestureBusy():boolean {
     return this.pourPointer!==null||this.activePointer!==null||this.gridPointer!==null||this.quantityPointer!==null||this.piecePointer!==null;
   }
@@ -303,12 +320,13 @@ export class MathWorkbench {
     this.dragScroll.begin(source,p=>this.updatePaint(p));
   }
   protected toggleGridPan():void {
-    if(this.gridPointer!==null)this.endPaint();
+    if(this.gridPointer!==null){this.rollbackGesture();this.suppressGridClick=true;this.endPaint();}
     this.gridPan.update(v=>!v);
   }
   protected paintDown(event: PointerEvent, index: number): void {
     if(this.gridPan()||!startPointer(event)||this.gestureBusy||this.solved())return;
     const source=event.currentTarget as HTMLElement;
+    this.suppressGridClick=false;
     this.gridPointer=event.pointerId;this.gridSource=source;this.gridLast=index;this.gridRecorded=false;
     if(!capturePointer(source,event.pointerId)){this.endPaint();return;}
     this.dragScroll.begin(source,p=>this.updatePaint(p));
@@ -343,7 +361,7 @@ export class MathWorkbench {
         const target=pointedElement(this.host.ownerDocument,event.clientX,event.clientY,'[data-grid-index]',this.host);
         if(target)this.fillCell(Number(target.dataset['gridIndex']));
       }
-    }
+    }else{this.rollbackGesture();this.suppressGridClick=true;}
     this.endPaint();
     if(event.type==="pointerup")this.completeIfCorrect();
   }
@@ -353,6 +371,7 @@ export class MathWorkbench {
     if(pointer!==null&&source){this.dragScroll.stop();releasePointer(source,pointer);}
   }
   protected cellClick(event: MouseEvent, index: number): void {
+    if(event.detail>0&&this.suppressGridClick){this.suppressGridClick=false;return;}
     if(!this.physicalClickBlocked(event))this.fillCell(index);
   }
   protected countOption(option: number): number {
@@ -548,6 +567,7 @@ export class MathWorkbench {
   }
   protected dialEnd(event:PointerEvent):void{
     if(this.activePointer!==event.pointerId)return;
+    if(event.type!=="pointerup")this.rollbackGesture();
     this.endInstrument();
     if(event.type==="pointerup")this.completeIfCorrect();
   }
@@ -585,7 +605,7 @@ export class MathWorkbench {
     this.mistakes.update(count => count + 1);
     const config = this.config();
     this.notice.set(config.hint ?? 'Schau dir die Aufgabe noch einmal an und ändere die passende Stelle.');
-    if (this.config().question) this.narration.speak(this.notice() ?? '');
+    if (this.narration.mode()==='listen') this.narration.speak(this.notice() ?? '');
   }
 
   protected confirm(): void {

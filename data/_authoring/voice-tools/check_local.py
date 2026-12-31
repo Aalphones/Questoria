@@ -29,14 +29,14 @@ def main():
     route = sys.argv[1]
     result = []
     try:
-        if route == "orpheus":
-            if all(available(name) for name in ("torch", "transformers", "snac", "numpy", "soundfile", "huggingface_hub", "faster_whisper")):
-                model = snapshot("SebastianBodza/Kartoffel_Orpheus-3B_german_natural-v0.1", "*.json", "*.safetensors", "tokenizer.model")
-                snac = snapshot("hubertsiuzdak/snac_24khz", "config.json", "pytorch_model.bin")
-                # Ohne Spracherkennung wird keine Aufnahme geprüft, also auch keine Stimme gemeldet.
-                whisper = snapshot("Systran/faster-whisper-small", "config.json", "model.bin", "tokenizer.json", "vocabulary.*")
-                if (whisper / "model.bin").is_file() and complete_weights(model) and complete_weights(snac) and any((model / x).is_file() for x in ("tokenizer.json", "tokenizer.model")):
-                    result = "Jakob Anton Julian Jan Alexander Emil Ben Elias Felix Jonas Noah Maximilian Sophie Marie Mia Maria Sophia Lina Lea".split()
+        if route in ("qwen3", "piper"):
+            from local_tts import asr_ready, piper_ready, qwen_ready, PIPER_VOICES
+            common = ("numpy", "soundfile", "huggingface_hub", "faster_whisper")
+            if all(available(name) for name in common) and asr_ready():
+                if route == "qwen3" and all(available(name) for name in ("qwen_tts", "torch")) and qwen_ready():
+                    result = ["qwen_serena"]
+                elif route == "piper" and all(available(name) for name in ("piper_tts", "onnxruntime")):
+                    result = [voice for voice in PIPER_VOICES if piper_ready(voice)]
         elif route == "kokoro":
             if all(available(name) for name in ("kokoro", "torch", "numpy", "soundfile", "huggingface_hub")):
                 model = snapshot("hexgrad/Kokoro-82M", "config.json", "kokoro-v1_0.pth")

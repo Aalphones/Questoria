@@ -26,10 +26,6 @@ final readonly class Jobs
         'ff_siwis', 'hf_alpha', 'hf_beta', 'hm_omega', 'hm_psi', 'if_sara', 'im_nicola', 'pf_dora',
         'pm_alex', 'pm_santa',
     ];
-    private const ORPHEUS = [
-        'Jakob', 'Anton', 'Julian', 'Jan', 'Alexander', 'Emil', 'Ben', 'Elias', 'Felix', 'Jonas', 'Noah',
-        'Maximilian', 'Sophie', 'Marie', 'Mia', 'Maria', 'Sophia', 'Lina', 'Lea',
-    ];
     private const IS_MEDIA = "type IN ('image','speech','scene_compile','music','sfx')";
     private PDO $db;
     private Access $access;
@@ -310,9 +306,9 @@ final readonly class Jobs
             if ($args['role'] !== 'voice') {
                 throw new DraftError('invalid_role', '/role');
             }
-            $voice = $args['voice'] ?? '';
-            if (in_array($voice, self::ORPHEUS, true)) {
-                $input['engine'] = 'orpheus';
+            $voice = SpeechVoices::canonical($args['voice'] ?? '');
+            if (isset(SpeechVoices::ACTIVE[$voice])) {
+                $input['engine'] = SpeechVoices::ACTIVE[$voice];
             } elseif (in_array($voice, self::KOKORO, true)) {
                 $input['engine'] = 'kokoro';
             } else {
@@ -450,7 +446,7 @@ final readonly class Jobs
         if (!($args['image_sizes'] ?? false)) {
             $filter .= " AND (j.type <> 'image' OR (JSON_EXTRACT(input, '$.render_size') IS NULL AND JSON_EXTRACT(input, '$.output_size') IS NULL AND JSON_UNQUOTE(JSON_EXTRACT(input, '$.role')) <> 'prop'))";
         }
-        $voices = array_values(array_intersect($args['speech_voices'] ?? [], [...self::ORPHEUS, ...self::KOKORO]));
+        $voices = SpeechVoices::claimVoices($args['speech_voices'] ?? [], self::KOKORO);
         if (isset($args['speech_voices'])) {
             if (!$voices) {
                 $filter .= " AND j.type <> 'speech'";

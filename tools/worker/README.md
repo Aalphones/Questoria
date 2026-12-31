@@ -22,7 +22,7 @@ Kleine Requisiten (`prop`, freigestellt) und einzelne Bilder dürfen optional `r
 
 - Node.js ab 22 und ein Backend mit Migration 037. In der Entwicklung müssen `MCP_ISSUER` und der hier verwendete Ursprung übereinstimmen. Standard ist `http://localhost:8000`. Alternativ lässt sich in PowerShell `$env:QUESTORIA_ISSUER = 'http://127.0.0.1:8000'` setzen. Der Serverbetrieb mit `https://questoria.info` erfordert eine ausdrückliche Umstellung nach dem Deploy.
 - Für Bilder werden ComfyUI Desktop auf 127.0.0.1:8188, `comfy` im Suchpfad, [beide gespeicherten Abläufe](../../data/_authoring/image-prompts/GENERATING.md) und die [Bildumgebung](../../data/_authoring/image-tools/README.md) für Zuschnitt und Freistellung benötigt.
-- Für Sprache werden FFmpeg im Suchpfad und die [Sprachumgebungen](../../data/_authoring/voice-tools/SETUP.md) benötigt. Orpheus und der HTTP-Client für `martin` verwenden `.venv-orpheus`. Für Martin muss der deutsche Kokoro-Server auf localhost:8880 laufen. Andere Kokoro-Stimmen verwenden `.venv-kokoro` mit Torch.
+- Für Sprache werden FFmpeg im Suchpfad und die [Sprachumgebungen](../../data/_authoring/voice-tools/SETUP.md) benötigt. Qwen3-TTS und Piper verwenden getrennte `.venv-qwen3` / `.venv-piper`. Kokoro (einschließlich HTTP-Client für `martin`) verwendet `.venv-kokoro`. Für Martin muss der deutsche Kokoro-Server auf localhost:8880 laufen.
 
 In PowerShell im Verzeichnis `tools/worker/` starten. Die Installation ist nur bei der Einrichtung und nach Änderungen am Lockfile nötig.
 
@@ -117,15 +117,15 @@ Zuordnung nötig; kein automatischer Neurender als Behelf.
 
 Nach Update von Server und Worker prüft node speech-check.mjs lesend, welche
 konkreten Sprachdateien/Modelle lokal vorliegen. Kein Download und keine
-Sprachprobe. Orpheus-/Kokoro-Modelle erscheinen nur bei lokalem Nachweis,
+Sprachprobe. Qwen3-TTS-/Piper-/Kokoro-Modelle erscheinen nur bei lokalem Nachweis,
 unvollständige Modelle bleiben unerreichbar; die Queue filtert nach den
 tatsächlich gemeldeten Stimmen. HTTP Martin ist nur bei erreichbarer lokaler
 Voices-Liste verfügbar. Die lokale Hörprüfung und tatsächliche Laufzeitprobe
 bleiben beim Betreiber.
 
-Ab Worker 1.1.2 wird jede Orpheus-Aufnahme per Spracherkennung wortgenau geprüft ([check_speech.py](../../data/_authoring/voice-tools/check_speech.py), faster-whisper small auf der CPU). Gleich klingende Schreibungen wie „Rappunzel“ werden gezielt abgeglichen. Zusätzliche Wörter nach einem vollständigen Solltext können an einer messbaren Pause entfernt werden. Die gekürzte Aufnahme wird erneut geprüft. Verbleibende fehlende, falsche oder zusätzliche Wörter und Ton nach dem letzten Wort verwerfen den Versuch.
+Ab Worker 1.1.4 wird jede Qwen3-/Piper-Aufnahme per Spracherkennung wortgenau geprüft ([check_speech.py](../../data/_authoring/voice-tools/check_speech.py), faster-whisper small auf der CPU). Gleich klingende Schreibungen wie „Rappunzel“ werden gezielt abgeglichen. Zusätzliche Wörter nach einem vollständigen Solltext können an einer messbaren Pause entfernt werden. Die gekürzte Aufnahme wird erneut geprüft. Verbleibende fehlende, falsche oder zusätzliche Wörter und Ton nach dem letzten Wort verwerfen den Versuch.
 
-Scheitert eine mehrsätzige Aufnahme, versucht der Worker einzelne Sätze mit der gewählten Stimme, prüft sie vor dem Zusammensetzen und prüft das Ergebnis erneut. Kurze Silben mit abgesetzten Strichen wie „Ra – pun – zel“ werden einzeln erzeugt, mit Pausen zusammengesetzt und zusammen geprüft. Scheitern alle Versuche, meldet der Worker `generation_speech_mismatch` samt Abweichung. Ohne lokales Erkennungsmodell meldet der Worker keine Orpheus-Stimme.
+Scheitert eine mehrsätzige Aufnahme, versucht der Worker einzelne Sätze mit der gewählten Stimme, prüft sie vor dem Zusammensetzen und prüft das Ergebnis erneut. Kurze Silben mit abgesetzten Strichen wie „Ra – pun – zel“ werden einzeln erzeugt, mit Pausen zusammengesetzt und zusammen geprüft. Scheitern alle Versuche, meldet der Worker `generation_speech_mismatch` samt Abweichung. Ohne lokales Small-Erkennungsmodell meldet der Worker keine Qwen3-/Piper-Stimme. Bei Widerspruch kann lokal installiertes Whisper Medium eine zweite Prüfung übernehmen.
 
 ### Wiederholte Medienzustellung (ab 1.1.3)
 

@@ -9,13 +9,13 @@
   [attr.aria-hidden]="introVisible() ? null : 'true'"
   [attr.inert]="introVisible() ? null : ''"
 >
-  <div class="pokemon-catch__intro-box">
+  <div class="pokemon-catch__intro-box" [attr.inert]="suspended()?'':null">
     <qst-read-aloud-button [text]="intro()" [audioUrl]="introAudioUrl()" />
     <p>{{ intro() }}</p>
   </div>
 </header>
 
-<div #stage class="pokemon-catch__stage">
+<div #stage class="pokemon-catch__stage" [attr.inert]="suspended()?'':null">
   <div class="pokemon-catch__lane">
     @if (!celebrated()) {
       <!--
@@ -51,9 +51,10 @@
   -->
   <button
     #ball
+    data-gamepad-default
     type="button"
-    aria-label="Ball werfen: wischen oder mit Eingabe gezielt werfen"
-    [attr.aria-disabled]="holding() || flying() || caught() || returning()"
+    aria-label="Ball werfen: wischen oder ziehen; Eingabe und Controller A mit Zielhilfe"
+    [attr.aria-disabled]="suspended() || holding() || flying() || caught() || returning()"
     (click)="$event.detail === 0 && throwBall()"
     class="pokemon-catch__ball"
     [class.pokemon-catch__ball--haelt]="holding()"
@@ -109,4 +110,4 @@
 
 </footer>
 
-<qst-solved-transition [solved]="celebrated()" (completed)="finish()" />
+<qst-solved-transition [solved]="celebrated()" [blocked]="suspended()" (completed)="finish()" />

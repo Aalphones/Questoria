@@ -191,3 +191,5 @@
 .blocked span{font-size:2rem}.blocked p{margin:.25rem}
 @media(prefers-reduced-motion:reduce){.reveal-chip i{animation:none}}
 .presentation-options{position:absolute!important;inset-block-start:.5rem;inset-inline-end:.5rem;}
+.visual-reveal{touch-action:manipulation;}
+.visual-reveal:active .reveal-chip{translate:0 2px;filter:brightness(.92);}

@@ -53,9 +53,14 @@ export function targetFromElement(hit: Element): DuelDropTarget | null {
   return zone?.dataset['duelZone'] ? {kind:'row',row:zone.dataset['duelZone']} : null;
 }
 
+/** Along the hand tray = browse; perpendicular toward board = play. Small taps never scroll. */
+export function handSwipe(startX:number,startY:number,x:number,y:number,vertical:boolean,overflow:boolean):boolean{
+  const dx=Math.abs(x-startX),dy=Math.abs(y-startY);return overflow&&(vertical?dy>=10&&dy>dx*1.35:dx>=10&&dx>dy*1.35);
+}
+
 export interface HandDragSource {readonly index:number; readonly id:string}
 export interface HandDragGhost {readonly source:HandDragSource; readonly x:number; readonly y:number; readonly decision:DuelDropDecision|null}
-interface Session {readonly id:number;readonly element:HTMLElement;readonly source:HandDragSource;readonly x:number;readonly y:number;active:boolean}
+interface Session {readonly id:number;readonly element:HTMLElement;readonly source:HandDragSource;readonly x:number;readonly y:number;active:boolean;scrolling:boolean;lastX:number;lastY:number;tray:HTMLElement|null}
 
 /** A card is a dedicated drag handle; scrolling is performed by independent tray controls.
  * One pointer can act. Taps remain clicks. A drag release must not create another click. */
@@ -76,7 +81,7 @@ export class CardHandDrag {
   start(event:PointerEvent,source:HandDragSource):void{
     if(!event.isPrimary||event.button!==0||this.session)return;
     const element=event.currentTarget;if(!(element instanceof HTMLElement))return;
-    this.session={id:event.pointerId,element,source,x:event.clientX,y:event.clientY,active:false};
+    this.session={id:event.pointerId,element,source,x:event.clientX,y:event.clientY,active:false,scrolling:false,lastX:event.clientX,lastY:event.clientY,tray:element.closest<HTMLElement>('.hand')};
     this.doc.addEventListener('pointermove',this.move,{capture:true,passive:false});
     this.doc.addEventListener('pointerup',this.end,true);
     this.doc.addEventListener('pointercancel',this.abort,true);
@@ -103,15 +108,30 @@ export class CardHandDrag {
   }
   private move=(event:PointerEvent)=>{
     const s=this.session;if(!s||event.pointerId!==s.id)return;
+    if(s.scrolling){if(event.cancelable)event.preventDefault();this.scroll(s,event);return;}
     if(!s.active){
       if(Math.hypot(event.clientX-s.x,event.clientY-s.y)<(event.pointerType==='mouse'?6:10))return;
+      if(event.pointerType!=='mouse'&&s.tray){
+        const box=s.tray.getBoundingClientRect(),vertical=(s.tray.scrollHeight-s.tray.clientHeight)>(s.tray.scrollWidth-s.tray.clientWidth);
+        const inside=event.clientX>=box.left&&event.clientX<=box.right&&event.clientY>=box.top&&event.clientY<=box.bottom;
+        if(inside&&handSwipe(s.x,s.y,event.clientX,event.clientY,vertical,vertical?s.tray.scrollHeight>s.tray.clientHeight:s.tray.scrollWidth>s.tray.clientWidth)){
+          s.scrolling=true;if(event.cancelable)event.preventDefault();this.scroll(s,event);return;
+        }
+      }
       if(!this.begin(s.source)){this.guardUntil=performance.now()+450;this.clear();return;}s.active=true;
     }
     if(event.cancelable)event.preventDefault();
     this.ghost({source:s.source,x:event.clientX,y:event.clientY,decision:this.hit(s,event)});
   };
+  private scroll(s:Session,event:PointerEvent):void{
+    const tray=s.tray;if(!tray)return;
+    if(tray.scrollHeight-tray.clientHeight>tray.scrollWidth-tray.clientWidth)tray.scrollTop+=s.lastY-event.clientY;
+    else tray.scrollLeft+=s.lastX-event.clientX;
+    s.lastX=event.clientX;s.lastY=event.clientY;
+  }
   private end=(event:PointerEvent)=>{
     const s=this.session;if(!s||s.id!==event.pointerId)return;
+    if(s.scrolling){this.guardUntil=performance.now()+450;if(event.cancelable)event.preventDefault();this.clear();return;}
     if(!s.active){this.clear();return;}
     const decision=this.hit(s,event);
     if(event.cancelable)event.preventDefault();

@@ -1,3 +1,4 @@
+import {isControlArt} from '../../../services/control-art';
 import {
   PlatformerConfig,
   PlatformerGate,
@@ -18,7 +19,7 @@ const MAX_LINES = 10;
  * ohne Frage oder eine Tür zu viel soll im Fehlerpfad landen, nicht mitten im Spiel.
  */
 export function isPlatformerConfig(config: unknown): config is PlatformerConfig {
-  if (!isRecord(config)) {
+  if (!isRecord(config)||!isControlArt(config['control_art'])) {
     return false;
   }
 

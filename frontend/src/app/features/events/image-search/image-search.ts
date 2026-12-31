@@ -1,7 +1,7 @@
 import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { StagePause } from '../../episode/stage-pause';
 import { pulseHaptic } from '../../../services/haptics';
-import { bindGamepadFocus } from '../scene-media/gamepad-focus';
+import {BoardNavigation} from '../assembly/board-navigation';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -174,7 +174,7 @@ export class ImageSearch {
   });
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    const gamepad = bindGamepadFocus(host);
+    const gamepad=new BoardNavigation(host,true,()=>this.pause?.isOpen()??false).attach();
     inject(DestroyRef).onDestroy(gamepad);
     this.run.trackInteraction({ foundIndexes: this.foundIndexes, missCount: this.missCount, exploredTargets: this.activated, hiddenTargets: this.hidden, motionCompletedTargets:this.motionCompleted });
     const fallbackUp=(event:PointerEvent):void=>this.up(event);
@@ -302,23 +302,33 @@ export class ImageSearch {
     event.preventDefault();
     this.changeZoom(event.deltaY < 0 ? 1.15 : 1/1.15,event.currentTarget as HTMLElement,event.clientX,event.clientY);
   }
-  protected moveKey(event: KeyboardEvent): void {
-    if (!this.advanced()) return;
-    this.cancelPan();
-    const el=event.currentTarget as HTMLElement, p=this.pan();
-    if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)) {
-      event.preventDefault();
-      this.applyPan(p.x+ (event.key==='ArrowLeft'?40:event.key==='ArrowRight'?-40:0),p.y+(event.key==='ArrowUp'?40:event.key==='ArrowDown'?-40:0),el);
-    } else if (event.key==='+' || event.key==='-') {
-      event.preventDefault(); this.changeZoom(event.key==='+'?1.25:.8, el);
+  protected readonly keyCursor=signal({x:.5,y:.5});
+  protected readonly keyCursorVisible=signal(false);
+  protected moveKey(event:KeyboardEvent):void{
+    if(this.pause?.isOpen()||this.solved()&&!this.explore())return;
+    if(event.altKey||event.ctrlKey||event.metaKey)return;
+    const el=event.currentTarget as HTMLElement,p=this.pan();
+    const arrows:Record<string,readonly [number,number]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+    if(arrows[event.key]){
+      event.preventDefault();this.cancelPan();this.keyCursorVisible.set(true);
+      const [dx,dy]=arrows[event.key];
+      if(event.shiftKey&&this.advanced())this.applyPan(p.x-dx*40,p.y-dy*40,el);
+      else this.keyCursor.update(cursor=>({x:Math.min(.99,Math.max(.01,cursor.x+dx*.04)),y:Math.min(.99,Math.max(.01,cursor.y+dy*.04))}));
+    }else if((event.key==='+'||event.key==='-')&&this.advanced()){
+      event.preventDefault();this.changeZoom(event.key==='+'?1.25:.8,el);
+    }else if(event.key==='Enter'||event.key===' '){
+      if(event.repeat)return;event.preventDefault();
+      const rect=el.getBoundingClientRect(),q=this.keyCursor();
+      this.keyCursorVisible.set(true);this.tapAt(rect.left+q.x*rect.width,rect.top+q.y*rect.height,el);
     }
   }
+  protected hideKeyCursor():void {this.keyCursorVisible.set(false);}
   protected down(event:PointerEvent):void {
     if(this.pause?.isOpen() || event.button!==0 || this.pointers.has(event.pointerId))return;
     if(this.pointers.size>=2){this.dragged=true;return;}
     const el=event.currentTarget as HTMLElement;
     if(event.pointerType!=='mouse' && event.cancelable)event.preventDefault();
-    this.cancelPan();
+    this.hideKeyCursor();this.cancelPan();
     this.lastPanTime=event.timeStamp;
     try{el.setPointerCapture(event.pointerId);}catch{/* Window fallback releases input. */}
     this.pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});

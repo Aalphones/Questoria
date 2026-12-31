@@ -73,7 +73,7 @@ export class LaneTower {
   constructor(){
     const destroy=inject(DestroyRef);
     const host=this.host;
-    destroy.onDestroy(new BoardNavigation(host).attach());
+    destroy.onDestroy(new BoardNavigation(host,false,()=>this.stage.isOpen()).attach());
     this.touchDrag=new MobileBoardDrag(host,g=>{
       this.dragGhost.set(g);
       this.hoverTile.set(g?this.targetTile(this.document.elementFromPoint(g.x,g.y))?.dataset['towerTile']??null:null);
@@ -85,7 +85,7 @@ export class LaneTower {
       if(!coords||coords.length!==2||this.selected()!==index||!this.canInteract()||this.document.hidden)return;
       const [lane,depth]=coords;if(!Number.isInteger(lane)||!Number.isInteger(depth))return;
       this.tap(lane,depth);
-    },'free',true);
+    },'up',true);
     effect(()=>{
       if(!this.canInteract())untracked(()=>this.touchDrag.cancel());
     });
@@ -101,9 +101,24 @@ export class LaneTower {
     });
     destroy.onDestroy(()=>this.touchDrag.destroy());
     this.run.trackInteraction({towerState:this.saved});
-    const hidden=()=>{if(this.document.hidden&&this.state()?.phase==='running'){this.paused.set(true);this.saved.set(this.state());}};
+    const interrupt=()=>{this.touchDrag.cancel();if(this.state()?.phase==='running'){this.paused.set(true);this.saved.set(this.state());}};
+    const hidden=()=>{if(this.document.hidden)interrupt();};
+    const win=this.document.defaultView;
+    win?.addEventListener('blur',interrupt);
+    const keyboard=(event:KeyboardEvent)=>{
+      if(event.defaultPrevented||event.repeat||event.ctrlKey||event.metaKey||event.altKey||this.stage.isOpen()||this.document.hidden||
+        (this.document.activeElement!==this.document.body&&!host.contains(this.document.activeElement)))return;
+      if(event.key==='Escape'){
+        if(this.settingsOpen()){this.settings();event.preventDefault();event.stopPropagation();}
+        else if(this.selected()!==null||this.shovel()){this.clearSelection();event.preventDefault();event.stopPropagation();}
+      } else if(this.canInteract()&&/^[1-9]$/.test(event.key)){
+        const index=Number(event.key)-1;
+        if(index<this.config().defenders.length){this.choose(index);event.preventDefault();}
+      }
+    };
+    host.addEventListener('keydown',keyboard);
     this.document.addEventListener('visibilitychange',hidden);
-    destroy.onDestroy(()=>{this.document.removeEventListener('visibilitychange',hidden);for(const id of this.flightTimers)clearTimeout(id);clearTimeout(this.noticeTimer);});
+    destroy.onDestroy(()=>{this.document.removeEventListener('visibilitychange',hidden);win?.removeEventListener('blur',interrupt);host.removeEventListener('keydown',keyboard);for(const id of this.flightTimers)clearTimeout(id);clearTimeout(this.noticeTimer);});
     let last=0;
     const timer=setInterval(()=>{
       const now=performance.now(), elapsed=now-last;
@@ -127,7 +142,21 @@ export class LaneTower {
   }
   protected url(id:string):string{return this.content.assetUrl(this.context(),id);}
   protected speak():void{this.voice.speak(this.config().instruction);}
-  protected settings():void{this.settingsOpen.set(!this.settingsOpen());if(this.settingsOpen())this.saved.set(this.state());}
+  protected settings():void{
+    this.settingsOpen.update(v=>!v);
+    if(this.settingsOpen()) {
+      this.saved.set(this.state());
+      this.touchDrag.cancel();
+    }
+    const open=this.settingsOpen();
+    // Focus only after the overlay's inert attributes have been painted.
+    this.document.defaultView?.requestAnimationFrame(()=>{
+      if(this.settingsOpen()===open&&!this.stage.isOpen())this.host.querySelector<HTMLElement>(open?'.settings-panel button':'.gear')?.focus();
+    });
+  }
+  protected clearSelection():void{this.selected.set(null);this.shovel.set(false);this.touchDrag.cancel();this.inform('');}
+  protected get touchMode():boolean{return this.inputMode.mode()==='touch';}
+  protected keyboardMode():boolean{return this.inputMode.mode()==='keyboard';}
   protected projectileColor(shot:Projectile):string{return (shot.source===undefined?undefined:this.config().defenders[shot.source]?.projectile_color)??'#f1ff9d';}
   protected projectileSprite(shot:Projectile):string|null{const id=shot.source===undefined?undefined:this.config().defenders[shot.source]?.projectile_sprite_asset_id;return id?this.url(id):null;}
   protected roleIcon(d:Defender):string{return ({shooter:'➤',blocker:'⛨',generator:'✦',burst:'✷',support:'◇'})[d.role];}
@@ -220,16 +249,16 @@ export class LaneTower {
     if(!s||!this.canInteract()||this.document.hidden)return;
     if(this.shovel()){
       const next=remove(this.config(),s,lane,depth);
-      this.update(next);if(next===s)this.inform('Hier steht keine Figur.');else{this.inform('');this.haptic(12);this.sound.play('tap');}return;
+      this.update(next);if(next===s)this.inform('Hier steht keine Figur.');else{this.clearSelection();this.haptic(12);this.sound.play('tap');}return;
     }
     if(type===null){this.inform('Zuerst eine Figur wählen.');return;}
     const issue=placementProblem(this.config(),s,type,lane,depth);
     if(issue){this.inform(issue);return;}
     this.update(place(this.config(),s,type,lane,depth));this.sound.play('tap');this.haptic(16);this.inform('');
   }
-  protected start():void{const s=this.state();if(s?.phase==='planning'){this.update({...s,phase:'running'});this.haptic(12);this.inform('');}}
-  protected gather():void{const s=this.state();if(s&&this.active()&&!this.stage.isOpen()&&s.pending){this.launchIncome(s.pending,this.supplyHud()?.nativeElement??null);this.update(collect(s));this.sound.play('collect');this.haptic(12);}}
-  protected retry():void{this.touchDrag.cancel();this.flashes.set([]);this.paused.set(false);this.selected.set(null);this.shovel.set(false);this.inform('');this.update(initialState(this.config()));}
+  protected start():void{const s=this.state();if(s?.phase==='planning'&&this.canInteract()){this.update({...s,phase:'running'});this.haptic(12);this.inform('');}}
+  protected gather():void{const s=this.state();if(s&&this.canInteract()&&s.pending){this.launchIncome(s.pending,this.supplyHud()?.nativeElement??null);this.update(collect(s));this.sound.play('collect');this.haptic(12);}}
+  protected retry():void{if(this.stage.isOpen()||this.settingsOpen())return;this.touchDrag.cancel();this.flashes.set([]);this.paused.set(false);this.selected.set(null);this.shovel.set(false);this.inform('');this.update(initialState(this.config()));}
   protected roleText(index:number):string {
     const d=this.config().defenders[index];
     switch(d.role){

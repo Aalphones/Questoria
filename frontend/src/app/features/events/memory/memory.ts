@@ -1,3 +1,4 @@
+import { learningControls } from '../learning-controls';
 import { learningHaptic } from '../learning-haptic';
 import { GameSound } from '../../../services/game-sound.service';
 import {
@@ -81,6 +82,7 @@ export class Memory {
   protected readonly activePosition = signal(0);
 
   constructor() {
+    learningControls();
     this.destroyRef.onDestroy(()=>this.stopSound?.());
     this.run.trackInteraction({ matched: this.matched, seen: this.seen, mistakes: this.mistakes });
     afterNextRender(() => {
@@ -148,17 +150,19 @@ export class Memory {
 
   protected moveFocus(event: KeyboardEvent, position: number): void {
     const columns = this.columns();
-    const column = position % columns;
-    let next: number;
-    switch (event.key) {
-      case 'ArrowLeft': next = column === 0 ? position : position - 1; break;
-      case 'ArrowRight': next = column === columns - 1 ? position : position + 1; break;
-      case 'ArrowUp': next = position - columns; break;
-      case 'ArrowDown': next = position + columns; break;
-      default: return;
+    const delta=event.key==='ArrowLeft'?-1:event.key==='ArrowRight'?1:event.key==='ArrowUp'?-columns:event.key==='ArrowDown'?columns:0;
+    if(!delta)return;
+    const cards=this.cards();
+    let next=position+delta;
+    while(next>=0&&next<cards.length){
+      if(Math.abs(delta)===1&&Math.floor(next/columns)!==Math.floor(position/columns))return;
+      if(!this.isMatched(cards[next])&&(!this.comparing()||this.isOpen(cards[next]))){
+        this.buttons()[next]?.nativeElement.focus();
+        event.preventDefault();return;
+      }
+      next+=delta;
     }
-    event.preventDefault();
-    if (next !== position) this.buttons()[next]?.nativeElement.focus();
+
   }
 
   protected finish(): void {

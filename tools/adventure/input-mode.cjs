@@ -30,7 +30,7 @@ const esbuild=require('../../frontend/node_modules/esbuild');
   global.cancelAnimationFrame=id=>frames.delete(id);
   const tick=()=>{const work=[...frames];frames.clear();work.forEach(([,fn])=>fn());};
   const touch=()=>{const event=new Event('pointerdown');Object.assign(event,{pointerType:'touch'});window.dispatchEvent(event);};
-  const pad=(axes=[0,0],pressed=[],mapping='standard')=>({index:0,connected:true,mapping,axes,buttons:Array.from({length:17},(_,i)=>({pressed:pressed.includes(i)}))});
+  const pad=(axes=[0,0],pressed=[],mapping='standard')=>({index:0,connected:true,mapping,axes,buttons:Array.from({length:17},(_,i)=>({pressed:pressed.includes(i),value:pressed.includes(i)?1:0}))});
   const mode=new InputModeService();
   assert.equal(mode.mode(),'touch');assert(mode.showTouchControls());
   window.dispatchEvent(Object.assign(new Event('keydown'),{key:'ArrowRight'}));
@@ -46,6 +46,14 @@ const esbuild=require('../../frontend/node_modules/esbuild');
   pads=[pad()];tick();assert.equal(mode.mode(),'touch'); // release alone does not steal
   pads=[pad([0,0],[0])];tick();assert.equal(mode.mode(),'gamepad');
   pads=[];tick();assert.equal(mode.mode(),'touch');assert(mode.showTouchControls());
+  window.dispatchEvent(Object.assign(new Event('pointerdown'),{pointerType:'mouse'}));assert.equal(mode.device(),'mouse');assert.equal(mode.mode(),'keyboard');
+  window.dispatchEvent(Object.assign(new Event('keydown'),{key:'Tab'}));assert.equal(mode.device(),'keyboard');
+  pads=[pad(),{...pad(),index:1,id:'second'}];tick();assert(mode.controllerConnected());
+  pads=[pad(),{...pad([.9,0]),index:1,id:'second'}];tick();assert.equal(mode.gamepad().index,1);
+  window.dispatchEvent(new Event('blur'));assert.equal(mode.gamepad(),null);
+  window.dispatchEvent(new Event('focus'));assert.equal(mode.gamepad().index,1);
+  document.hidden=true;document.dispatchEvent(new Event('visibilitychange'));assert.equal(mode.gamepad(),null);
+  document.hidden=false;document.dispatchEvent(new Event('visibilitychange'));assert.equal(mode.gamepad().index,1);
   cleanup();assert.equal(frames.size,0);
 
   const controls=new PlatformerControls({isPlaying:()=>true,pauseRequested:()=>{paused++},touchDetected:()=>{},keyboardDetected:()=>{},gestureMade:()=>{}});
@@ -59,12 +67,13 @@ const esbuild=require('../../frontend/node_modules/esbuild');
   assert.equal(controls.read().run,-1);
   controls.updateGamepad(pad([0,0],[14]),false);assert.equal(controls.read().run,0);
   controls.updateGamepad(pad(),false);controls.updateGamepad(pad([0,0],[15]));
-  assert.equal(controls.read().run,1); // immediate first input after touch
+  assert.equal(controls.read().run,0); // handover requires neutral
+  controls.updateGamepad(pad());controls.updateGamepad(pad([0,0],[15]));assert.equal(controls.read().run,1);
   controls.setAssistedMode(true);controls.updateGamepad(pad());controls.updateGamepad(pad([0,1]));
   assert.equal(controls.read().run,0);
   controls.updateGamepad(pad());controls.updateGamepad(pad([0,0],[15]));
   assert.equal(controls.read().run,1);
-  controls.updateGamepad(pad([0,0],[9]));assert.equal(paused,1);assert.equal(controls.read().run,0);
+  controls.updateGamepad(pad([0,0],[9]));assert.equal(paused,2);assert.equal(controls.read().run,0);
   // Haptic helper rate-limits and never throws on unsupported hardware.
   assert(buzz>=1);const before=buzz;pulseHaptic();pulseHaptic();assert(buzz-before<=1);
   console.log('Input modality, controller attach/detach, platformer actions and haptics: passed');

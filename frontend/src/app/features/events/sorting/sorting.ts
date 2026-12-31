@@ -1,3 +1,4 @@
+import { learningControls } from '../learning-controls';
 import { learningHaptic } from '../learning-haptic';
 import {
   ChangeDetectionStrategy,
@@ -167,6 +168,7 @@ export class Sorting {
   /** Vor dieser Aufgabe abgeschlossene Aufgaben — daraus werden die Fortschrittspunkte. */
 
   constructor() {
+    learningControls(()=>{if(!this.pickPlace.selectedItemId())return false;this.pickPlace.clearSelection();return true;});
     this.run.trackInteraction({ placements: this.placements, mistakeCount: this.mistakeCount });
     this.destroyRef.onDestroy(() => {clearTimeout(this.wrongTimeout);for(const timer of this.dropTimers)clearTimeout(timer);});
   }

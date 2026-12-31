@@ -133,3 +133,5 @@
 .memory__number {font-size:.75rem;line-height:1.4;}
 .memory__pairs {padding:.15rem;gap:.3rem;}
 .memory__pairs span{inline-size:1.45rem;block-size:1.45rem;}
+
+button:not(:disabled):active:not([aria-disabled="true"]){filter:brightness(.92);}

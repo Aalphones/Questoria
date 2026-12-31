@@ -2,7 +2,9 @@ import { command, initialStrategy, isStrategyConfig, restoreStrategy, strategyBa
   type StrategyConfig, type StrategyState } from './simulation';
 
 type Step = {kind:'advance';ticks:number}|{kind:'build';type:string;x:number;y:number}|
-  {kind:'train';type:string;structure:string}|{kind:'research';type:string}|{kind:'move';troop:string;x:number;y:number};
+  {kind:'train';type:string;structure:string}|{kind:'research';type:string}|{kind:'move';troop:string;x:number;y:number}|
+  {kind:'moba_pick';troop:string;type:string;position:string}|{kind:'moba_direction';troop:string;dx:number;dy:number}|
+  {kind:'moba_buy';troop:string;type:string}|{kind:'moba_attack';troop:string;target:string};
 export interface StrategyProbePlan { readonly event_index?:number; readonly steps:readonly Step[] }
 export interface StrategyProbeReport {
   readonly phase:StrategyState['phase']; readonly tick:number; readonly sequence:number;
@@ -27,7 +29,7 @@ export async function runStrategyProbe(raw:unknown, plan:StrategyProbePlan):Prom
         state=strategyBatch(config,state,Math.min(20,ticks));
         await new Promise<void>(resolve=>setTimeout(resolve,0));
       }
-    }else if(['build','train','research','move'].includes(step.kind)){
+    }else if(['build','train','research','move','moba_pick','moba_direction','moba_buy','moba_attack'].includes(step.kind)){
       const decision=command(config,state,{...step,seq:state.sequence+1});
       if(decision.ok)state=decision.state;else rejected.push({step:index,reason:decision.reason});
     }else throw Error('Unbekannter Prüfschritt.');

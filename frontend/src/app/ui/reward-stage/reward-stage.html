@@ -1,9 +1,9 @@
 <div class="stage" [class.stage--open]="isOpen()" [class.stage--summary]="summary()" [class.stage--paused]="paused()" [class.stage--single]="summary() && tiles().length===1">
   <div class="stage__rays" aria-hidden="true"></div>
   @if (presentation() === 'chest') {
-    <button class="stage__object stage__chest" type="button" aria-label="Schatztruhe öffnen"
+    <button class="stage__object stage__chest" type="button" aria-label="Schatztruhe öffnen" data-gamepad-default
       [disabled]="isOpen() || loading()" (pointerdown)="startTear($event)"
-      (pointerup)="endChestTap($event)" (pointercancel)="cancelTear()" (lostpointercapture)="cancelTear()"
+      (pointerup)="endChestTap($event)" (pointercancel)="cancelTear($event)" (lostpointercapture)="cancelTear($event)"
       (click)="chestClick($event)">
       <span class="chest-art" aria-hidden="true">
         <img class="chest-art__closed" src="deco/reward-chest-closed.webp" draggable="false" alt="" />
@@ -11,10 +11,10 @@
       </span>
     </button>
   } @else if (presentation() === 'booster' && (!isOpen() || !canReveal())) {
-    <button class="stage__object stage__pack" type="button" aria-label="Kartenpack öffnen oder aufreißen"
+    <button class="stage__object stage__pack" type="button" aria-label="Kartenpack öffnen oder aufreißen" data-gamepad-default
       (pointerdown)="startTear($event)" (pointerup)="endTear($event)"
-      (pointercancel)="cancelTear()" (lostpointercapture)="cancelTear()"
-      [disabled]="isOpen() || loading()" (click)="open()">
+      (pointercancel)="cancelTear($event)" (lostpointercapture)="cancelTear($event)"
+      [disabled]="isOpen() || loading()" (click)="chestClick($event)">
       <span class="pack__seal"></span>
       <span class="pack__wrapper"><span class="pack__star">✦</span><strong>Questoria</strong><small>✦ ✦ ✦</small></span>
     </button>
@@ -27,7 +27,7 @@
     @if (current(); as card) {
     <div class="stage__turn">
       <p class="stage__counter">{{ index() + 1 }} / {{ cards().length }}</p>
-      <button type="button" class="stage__flip" [class.stage__flip--front]="revealed()" [disabled]="paused()"
+      <button type="button" class="stage__flip" data-gamepad-default [class.stage__flip--front]="revealed()" [disabled]="paused()"
         [attr.aria-label]="revealed() ? card.name : 'Karte umdrehen'" [attr.aria-disabled]="revealed() || paused()" (click)="flip()">
         <span class="stage__face stage__back">✦</span>
         @if (revealed()) {

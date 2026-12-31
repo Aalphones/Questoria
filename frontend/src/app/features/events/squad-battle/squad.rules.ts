@@ -1,8 +1,10 @@
+import { ControlArt, isControlArt } from '../../../services/control-art';
+
 export type Role = 'tank'|'attacker'|'healer'|'support'|'controller';
 export type Effect = 'damage'|'heal'|'shield'|'poison'|'weakness'|'cleanse'|'drain'|'taunt'|'expose'|'regenerate';
 export interface Ability {
   id:string; label:string; effect:Effect; target:'enemy'|'ally'|'self'|'all_enemies'|'all_allies';
-  power:number; cooldown:number; duration?:number; requires_tag?:string; bonus_below_half?:number; ignore_front?:boolean;
+  power:number; cooldown:number; duration?:number; requires_tag?:string; bonus_below_half?:number; ignore_front?:boolean; sprite_asset_id?:string;
 }
 export function abilityDescription(a:Ability):string {
  const duration=a.duration??2;
@@ -27,7 +29,7 @@ export interface Hero {
 }
 export interface SquadConfig {
   title:string; roster_id:string; team_size:number; heroes:Hero[]; waves:Hero[][];
-  background?:string; reinforcements?:number; synergy?:{tag:string; count:number; shield:number};
+  background?:string; control_art?:ControlArt; reinforcements?:number; synergy?:{tag:string; count:number; shield:number};
 }
 export interface Roster { levels:Record<string,number>; team:string[]; revision:number; ranks?:Record<string,number>; equipment?:Record<string,Record<string,string>>; }
 export interface RosterWrite { expectedRevision:number; team:string[]; purchases:Purchase[]; session:string }
@@ -56,12 +58,12 @@ export function isRoster(x:unknown):x is Roster {
 }
 export function isSquadConfig(x:unknown):x is SquadConfig {
  const c=x as SquadConfig;
- const ability=(a:Ability)=>!!a&&validId(a.id)&&label(a.label)&&['damage','heal','shield','poison','weakness','cleanse','drain','taunt','expose','regenerate'].includes(a.effect)&&['enemy','ally','self','all_enemies','all_allies'].includes(a.target)&&int(a.power,1,100)&&int(a.cooldown,0,9)&&(a.duration===undefined||int(a.duration,1,6))&&(a.requires_tag===undefined||validId(a.requires_tag))&&(a.bonus_below_half===undefined||int(a.bonus_below_half,1,100))&&(a.ignore_front===undefined||typeof a.ignore_front==='boolean');
+ const ability=(a:Ability)=>!!a&&validId(a.id)&&label(a.label)&&['damage','heal','shield','poison','weakness','cleanse','drain','taunt','expose','regenerate'].includes(a.effect)&&['enemy','ally','self','all_enemies','all_allies'].includes(a.target)&&int(a.power,1,100)&&int(a.cooldown,0,9)&&(a.duration===undefined||int(a.duration,1,6))&&(a.requires_tag===undefined||validId(a.requires_tag))&&(a.bonus_below_half===undefined||int(a.bonus_below_half,1,100))&&(a.ignore_front===undefined||typeof a.ignore_front==='boolean')&&(a.sprite_asset_id===undefined||typeof a.sprite_asset_id==='string'&&/^[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(png|webp|jpe?g|avif|gif)$/i.test(a.sprite_asset_id));
  const gear=(g:Gear)=>!!g&&validId(g.slot)&&catalogId(g.item_id)&&label(g.label)&&(g.hp===undefined||int(g.hp,0,500))&&(g.attack===undefined||int(g.attack,0,100))&&(g.speed===undefined||int(g.speed,0,25))&&(g.shield===undefined||int(g.shield,0,100))&&!!((g.hp??0)+(g.attack??0)+(g.speed??0)+(g.shield??0));
  const hero=(h:Hero)=>!!h&&validId(h.id)&&label(h.name)&&['tank','attacker','healer','support','controller'].includes(h.role)&&int(h.hp,1,2000)&&int(h.attack,1,200)&&int(h.speed,1,100)&&Array.isArray(h.abilities)&&h.abilities.length>=1&&h.abilities.length<=4&&h.abilities.every(ability)&&unique(h.abilities.map(a=>a.id))&&h.abilities.some(a=>a.cooldown===0&&!a.requires_tag&&a.effect==='damage'&&a.target==='enemy')&&(!h.tags||(Array.isArray(h.tags)&&h.tags.length<=10&&h.tags.every(validId)))&&(h.max_level===undefined||int(h.max_level,1,60))&&(h.recruit_cost===undefined||(int(h.recruit_cost,1,10000)&&catalogId(h.fragment_item_id)))&&(h.train_cost===undefined||(int(h.train_cost,1,10000)&&catalogId(h.train_resource_id)))
  &&(h.max_rank===undefined?h.rank_cost===undefined&&h.rank_item_id===undefined&&h.rank_resource_id===undefined:int(h.max_rank,2,5)&&int(h.rank_cost,1,10000)&&((catalogId(h.rank_item_id)&&h.rank_resource_id===undefined)||(catalogId(h.rank_resource_id)&&h.rank_item_id===undefined)))
  &&(h.equipment===undefined||Array.isArray(h.equipment)&&h.equipment.length<=12&&h.equipment.every(gear)&&new Set(h.equipment.map(g=>g.slot)).size<=4&&unique(h.equipment.map(g=>g.slot+':'+g.item_id)));
- return !!c&&label(c.title)&&validId(c.roster_id)&&int(c.team_size,1,5)&&Array.isArray(c.heroes)&&c.heroes.length>=1&&c.heroes.length<=64&&c.heroes.every(hero)&&unique(c.heroes.map(h=>h.id))&&c.heroes.some(h=>h.starter)&&Array.isArray(c.waves)&&c.waves.length>=1&&c.waves.length<=5&&c.waves.every(w=>Array.isArray(w)&&w.length>=1&&w.length<=5&&w.every(hero)&&unique(w.map(h=>h.id)))&&(c.reinforcements===undefined||int(c.reinforcements,0,200))&&(!c.synergy||(validId(c.synergy.tag)&&int(c.synergy.count,2,5)&&int(c.synergy.shield,1,100)));
+ return !!c&&(c.control_art===undefined||isControlArt(c.control_art))&&label(c.title)&&validId(c.roster_id)&&int(c.team_size,1,5)&&Array.isArray(c.heroes)&&c.heroes.length>=1&&c.heroes.length<=64&&c.heroes.every(hero)&&unique(c.heroes.map(h=>h.id))&&c.heroes.some(h=>h.starter)&&Array.isArray(c.waves)&&c.waves.length>=1&&c.waves.length<=5&&c.waves.every(w=>Array.isArray(w)&&w.length>=1&&w.length<=5&&w.every(hero)&&unique(w.map(h=>h.id)))&&(c.reinforcements===undefined||int(c.reinforcements,0,200))&&(!c.synergy||(validId(c.synergy.tag)&&int(c.synergy.count,2,5)&&int(c.synergy.shield,1,100)));
 }
 export function prepare(c:Pick<SquadConfig,'heroes'|'team_size'>, stored:Roster|undefined, resources:Readonly<Record<string,number>>,items:Readonly<Record<string,number>>, purchases:Purchase[], team?:string[]):Preparation|null {
  if(purchases.length>100)return null;

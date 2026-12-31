@@ -14,8 +14,8 @@
         <button type="button" [attr.aria-pressed]="inputMode.touchOverride()" (click)="toggleTouch()">{{inputMode.touchOverride()?'Automatische Eingabewahl':'Bildschirmtasten immer zeigen'}}</button>
         <p class="hill-help" aria-label="Steuerung">
 
-            @if(inputMode.mode()==='gamepad'){<span>RT/A · {{gasLabel()}}</span><span>LT · ▰</span>@if(garage().nitro>0){<span>B · ⚡</span>}}
-            @else if(inputMode.mode()==='keyboard'){<span>↑ · {{gasLabel()}}</span><span>↓ · ▰</span>@if(garage().nitro>0){<span>␣ · ⚡</span>}}
+            @if(inputMode.mode()==='gamepad'){<span>RT/A · {{gasLabel()}}</span>@if(config().brake_control){<span>LT · ▰</span>}<span>Start · Pause</span>@if(garage().nitro>0){<span>B · ⚡</span>}}
+            @else if(inputMode.mode()==='keyboard'){<span>↑ · {{gasLabel()}}</span>@if(config().brake_control){<span>↓ · ▰</span>}<span>P · Pause</span>@if(garage().nitro>0){<span>␣ · ⚡</span>}}
             @else{<span>Pedale gedrückt halten. Bei Bedarf Auto-Gas wählen.</span>}
                   </p>
         @if(s.phase==='ready'){@if(canUpgrade()){
@@ -35,20 +35,20 @@
     </details>
     @if(s.phase==='driving'&&externalSession()!==null){<button class="hill-pause" type="button" (click)="pause()" aria-label="Pause">Ⅱ</button>}
     @if(s.phase==='driving'||s.phase==='ready'){
-      @if(s.phase==='driving'&&paused()&&!fault()&&!optionsOpen()){
+      @if(s.phase==='driving'&&paused()&&!fault()&&!optionsOpen()&&!externalPaused()){
         <button class="resume" type="button" (click)="resume()" aria-label="Weiterfahren">▶</button>
       }
-      @if(!paused()&&!fault()&&!optionsOpen()){
-        @if(inputMode.showTouchControls()){
+      @if(!paused()&&!fault()&&!optionsOpen()&&!externalPaused()){
+        @if(screenControls()){
           <div class="pedals">
             <div class="drive-pedals">
-            @if(config().brake_control === true){<button type="button" class="brake pedal" [class.pressed]="pedalBrake()" aria-label="Bremsen" title="Bremse"
-              (pointerdown)="hold($event,'brake')" (pointerup)="release($event)" (pointercancel)="release($event)" (lostpointercapture)="release($event)"><span aria-hidden="true">▰</span></button>}
-              @if(garage().nitro>0){
+            @if(config().brake_control === true){<button type="button" class="brake pedal" [class.pressed]="pedalBrake()" aria-label="Bremsen" title="Bremse" [style.background-image]="controlBackground('bezel')"
+              (pointerdown)="hold($event,'brake')" (pointerup)="release($event)" (pointercancel)="release($event)" (lostpointercapture)="release($event)">@if(controlArt('brake');as art){<img [src]="art" alt="" (error)="controlArtFailed(art)" class="control-art">}@else{<span aria-hidden="true">▰</span>}</button>}
+              @if(garage().nitro>0&&s.nitroLeft>0){
                 <button type="button" class="boost pedal" [class.pressed]="pedalNitro()" [disabled]="s.nitroLeft===0"
-                  [attr.aria-label]="boostLabel()" [attr.title]="boostLabel()"
+                  [attr.aria-label]="boostLabel()" [attr.title]="boostLabel()" [style.background-image]="controlBackground('bezel')"
                   (pointerdown)="hold($event,'nitro')" (pointerup)="release($event)" (pointercancel)="release($event)" (lostpointercapture)="release($event)">
-                  @if(config().vehicle_kind==='mount'){
+                  @if(controlArt('boost');as art){<img [src]="art" alt="" (error)="controlArtFailed(art)" class="control-art">}@else if(config().vehicle_kind==='mount'){
                     <svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#f3a448" stroke="#81462e" stroke-width="2" d="M17 25Q15 14 29 18Q44 21 41 35L16 57Z"/><path fill="#70bb69" d="M30 20L27 5 35 14 41 4 41 19 55 12 43 27Z"/><path stroke="#b86936" stroke-width="2" d="m23 30 9 2m-13 9 6 1"/></svg>
                   }@else{
                     <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="17" y="12" width="30" height="45" rx="9" fill="#426d96" stroke="#d7f0f3" stroke-width="3"/><rect x="24" y="5" width="16" height="11" rx="3" fill="#c6d9d4"/><path fill="#ffe397" d="M34 22 22 37h10l-2 13 13-19H32Z"/></svg>
@@ -57,9 +57,9 @@
                 </button>
               }
             </div>
-              <button type="button" class="gas pedal" [class.pressed]="pedalGas()||autoGas()" [attr.aria-label]="gasLabel()" [attr.title]="gasLabel()"
+              <button type="button" class="gas pedal" [class.pressed]="pedalGas()||autoGas()" [attr.aria-label]="gasLabel()" [attr.title]="gasLabel()" [style.background-image]="controlBackground('bezel')"
                 (pointerdown)="hold($event,'gas')" (pointerup)="release($event)" (pointercancel)="release($event)" (lostpointercapture)="release($event)">
-                @if(config().vehicle_kind==='mount'){
+                @if(controlArt('gas');as art){<img [src]="art" alt="" (error)="controlArtFailed(art)" class="control-art">}@else if(config().vehicle_kind==='mount'){
                   <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M19 11Q10 26 15 44Q21 60 32 60Q43 60 49 44Q54 26 45 11L38 19Q43 30 40 42Q37 50 32 50Q27 50 24 42Q21 30 26 19Z" fill="#b9c9b9" stroke="#334d41" stroke-width="3"/><circle cx="19" cy="27" r="2" fill="#334d41"/><circle cx="45" cy="27" r="2" fill="#334d41"/><circle cx="23" cy="44" r="2" fill="#334d41"/><circle cx="41" cy="44" r="2" fill="#334d41"/></svg>
                 }@else{
                   <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="17" y="4" width="30" height="56" rx="9" fill="#d9e8d8" stroke="#34564b" stroke-width="3"/><path stroke="#34564b" stroke-width="3" stroke-linecap="round" d="M24 15h16M24 24h16M24 33h16M24 42h16M24 51h16"/></svg>

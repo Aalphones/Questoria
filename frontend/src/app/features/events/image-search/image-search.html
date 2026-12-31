@@ -22,7 +22,7 @@
   }
 </header>
 <section class="image-search__stage" aria-label="Suchbild">
-  <button #area type="button" class="image-search__area" [class.zoomable]="advanced()" [style.--image-aspect]="aspect()"
+  <button #area type="button" class="image-search__area" data-board-canvas data-gamepad-default aria-label="Suchbild. Pfeile bewegen Suchzeiger, Enter oder A sucht. Umschalt und Pfeile verschieben das vergrößerte Bild." (blur)="hideKeyCursor()" [class.zoomable]="advanced()" [style.--image-aspect]="aspect()"
     (wheel)="wheel($event)" (pointerdown)="down($event)"
     (lostpointercapture)="up($event)" (keydown)="moveKey($event)">
     <span class="image-search__world" [style.transform]="'translate('+pan().x+'px,'+pan().y+'px) scale('+zoom()+')'">
@@ -62,6 +62,7 @@
       </span>
     }
     </span>
+    @if(keyCursorVisible()){<span class="image-search__key-cursor" aria-hidden="true" [style.left.%]="keyCursor().x*100" [style.top.%]="keyCursor().y*100">⊕</span>}
   </button>
   <ul class="visually-hidden image-search__keyboard-targets">
     @for (view of targetViews(); track view.index) {

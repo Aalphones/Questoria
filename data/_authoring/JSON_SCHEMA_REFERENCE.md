@@ -1776,8 +1776,17 @@ normierte Mittelpunktanker `x,y,w,h` in 0–1 für Trefferzonen und Kleidungsbil
 Ein Kleidungsstück kann mehrere Slots belegen, z. B. Kleid Oberkörper+Beine;
 das neue Teil ersetzt automatisch kollidierende Teile. `layer` steuert die
 Zeichenreihenfolge (0–100), `thumbnail.sprite` optional für die Vorschau.
-Zieh ein Teil an den markierten Körperbereich (Puzzle-Snap); alternativ Teil
-und Ziel antippen, mit × ausziehen oder alles zurücksetzen. Optional konkretes
+Der Schrank liegt dauerhaft unten. Ein horizontales Wischen scrollt nativ, ein
+Zug nach oben hebt das Teil aus dem Schrank. Maus kann horizontal scrollen oder
+ziehen; alternativ Teil und Ziel antippen, mit × ausziehen oder zurücksetzen.
+Optional `wardrobe_background` (Rolle background) als gerenderte leere Schrankkulisse;
+`items[].preview_scale` 0.4–1.2 steuert nur die Vorschau, die echten Anker bleiben unabhängig.
+`figure.rest_frames`, `blink_frames`, `react_frames` (je 1–12 Sprite-Dateien),
+`frame_ms` 80–600, optional `figure.motion_id` für die Reaktion aus der globalen
+Animationsbibliothek. Alle Ganzkörperframes müssen dieselbe aufrechte Pose,
+Leinwand und Anker besitzen: nur Kopf, Blick und Mimik verändern; niemals
+abgetrennte Gliedmaßen oder unterschiedliche Körpergröße. Fehlende optionale
+Frames nutzen die Grundfigur, reduzierte Bewegung bleibt beim Ruhebild. Optional konkretes
 `goal.required_items` und/oder `goal.required_slots`; ohne Ziel ist das Spiel
 frei und jederzeit abschließbar. Keine Bewertung von Geschmack, Körper oder
 Erscheinung. Optionale kurze Aufgabe/Vertonung, sonst ikonische Steuerung.
@@ -2476,6 +2485,7 @@ nicht aus dem Bild. Optional `background` (Grundbild in Weltkoordinaten),
 `vehicles[].sprite`, `obstacles[].sprite` und `scenery[].sprite`
 (geschützte Asset-IDs). `theme` garden/workbench/courtyard wählt die
 native Illustration, wenn keine eigenen Bilder vorliegen.
+Optional `ground_texture`, `road_texture`, `edge_texture`, `ramp_texture` je `{texture_asset_id,meters,role?}`: unterschiedliche nahtlose Rastermedien der Rolle `texture` (Standard) oder explizit `background` für bereits so registrierte Worker-Rasterbilder (PNG/WebP/JPEG), `meters` 0,25–24 bestimmt die Wiederholbreite im Weltkoordinatensystem; die Bildproportionen bleiben erhalten. `ground_texture` wiederholt den Landschaftsboden, ein vollständiges `background`-Kartenbild hat Vorrang. Die Fahrbahn und Schulter bleiben beim Kamerawechsel ortsfest, die Rampentextur folgt deren Ausrichtung. `edge_style` `natural` oder `curbs`, `lane_markings` `subtle`, `none` oder `classic`. Naturmaterialien erhalten dezente Erdschatten und Reifenverdichtung, automatische Spurhilfe bleibt sichtbar. Keine Physik-/Toränderung; alte Strecken ohne diese Felder behalten die bisherige Darstellung.
 
 - `id`, `title`, `mode` (training, time_trial, race), `width`/`height`
   30–240, `road_width` 6–14, `waypoints` (4–24 {x,y}, geschlossen),
@@ -2659,6 +2669,10 @@ Stadtvorteile sind im Zahnrad gebündelt.
 ### Soloparteien (strategy_simulation)
 
 Optional `factions` mit zwei bis acht eindeutigen Seiten `player`, `enemy`, `ai2` bis `ai7`, genau ein Mensch. Jeder Bot besitzt getrennte Ressourcen, tatsächliche Produktionsaufträge, Rekrutierung, Forschung und Epochen. Team und symmetrische Startbeziehungen, optional akzeptierte diplomatische Angebote und getrennte Sicht mit konfigurierter Bündnissicht, optionaler Sichtlinie und dauerhaftem Erkundungsbitset. Siegziel defeat verlangt Ausschalten der ursprünglich feindlichen Parteien, nicht bloß einen Pakt. Keine Multiplayerfunktion. Kompatibel: Grundwirtschaft, Kampf, Gelände, Taktik, Szenarien und Rundenfluss, Entwicklung ohne binäre Diplomatie/Fog/Kampagne sowie lokale Lager, Routen, Einwohner, Bedarf und Arbeitskräfte mit einem gemeinsamen endlichen Händlerkonto (bei aktivem logistics benötigt jede KI ein eigenes profile.local). Große Karten im Basismodul; Management, Operations und andere noch binär gebundene Spezialmodule werden in dieser Kombination derzeit ausdrücklich abgelehnt. Beispiele `factions_lab`, technische 4-/8-Parteien-Probes.
+
+### Solo-MOBA (strategy_simulation)
+
+Opt-in `moba` im selben Strategiekern, ohne Mehrspieler oder separates Simulationssystem. Referenz: `tools/strategy/moba-fixture.json` (20 Heldentypen, 80 aktive Fähigkeiten, 20 passive Effekte, fünf Positionen, drei Wege, neutrale Lager). Für das Weltdesign sind eigene konsistente Sprites, Karten- und Effektmedien einzusetzen. `moba.selection` ist der einmalige Charakter-/Rollenwechsel vor Tick 1. `moba_pick` wählt aus `characters` und `positions`, `moba_direction` steuert den festen `player_hero` mit dx/dy -1..1, Null beendet die Bewegung. `moba_attack` priorisiert ein Ziel (null löst den Fokus), `moba_buy` kauft Equipment am eigenen Kern. Aktive Fähigkeiten nutzen die gewohnten ability-Befehle, Passives werden automatisch ausgelöst. Bots übernehmen übrige Rollen; neutrale Lager und zwei Arten großer Lagerbelohnungen können Team-Buffs gewähren. Minions, geordnete Türme, gegnerischer Kern und Respawns verwenden echte Simulationsregeln. Optional `lanes[].minions` und `enemy_minions` (1–6 Typen, Wiederholungen erlaubt) mischen Wellen deterministisch. Nur im MOBA-Profil: `effect:dash` verwendet ground-target via ability_area, target ally, area_radius 1, amount/range 1–6; keine Wanddurchquerung. `effect:stun`, target enemy, amount 1, duration_ticks 1–120, stoppt echte Bewegung, Standardangriff und aktive Fähigkeiten; kein Gebäudestun. Das Journal sichert Wahl, Bewegung, Zielfixierung und Kauf; Restore spielt diese deterministisch wieder ab. Der Modus bleibt rasterbasiert; kontinuierliche Physik, ausgefeilte taktische Team-Planung oder komplette visuelle Welten sind nicht Teil dieses Kernprofils.
 
 ### Missionsübergreifende Werkstatt in Strategieproduktion (V2)
 

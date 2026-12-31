@@ -1,0 +1,3967 @@
+{
+  "id": "sphaerenbruch-arena",
+  "title": "Sphärenbruch – Drei Pfade",
+  "instruction": "Wähle deine Figur und Rolle. Durchbrich die Türme einer Spur und zerstöre den gegnerischen Sphärenkern.",
+  "columns": 36,
+  "rows": 36,
+  "duration_ticks": 5000,
+  "blocked": [
+    {
+      "x": 17,
+      "y": 0
+    },
+    {
+      "x": 18,
+      "y": 0
+    },
+    {
+      "x": 17,
+      "y": 1
+    },
+    {
+      "x": 18,
+      "y": 1
+    },
+    {
+      "x": 17,
+      "y": 2
+    },
+    {
+      "x": 18,
+      "y": 2
+    },
+    {
+      "x": 17,
+      "y": 3
+    },
+    {
+      "x": 18,
+      "y": 3
+    },
+    {
+      "x": 17,
+      "y": 9
+    },
+    {
+      "x": 18,
+      "y": 9
+    },
+    {
+      "x": 17,
+      "y": 10
+    },
+    {
+      "x": 18,
+      "y": 10
+    },
+    {
+      "x": 17,
+      "y": 11
+    },
+    {
+      "x": 18,
+      "y": 11
+    },
+    {
+      "x": 17,
+      "y": 12
+    },
+    {
+      "x": 18,
+      "y": 12
+    },
+    {
+      "x": 17,
+      "y": 13
+    },
+    {
+      "x": 18,
+      "y": 13
+    },
+    {
+      "x": 17,
+      "y": 14
+    },
+    {
+      "x": 18,
+      "y": 14
+    },
+    {
+      "x": 17,
+      "y": 15
+    },
+    {
+      "x": 18,
+      "y": 15
+    },
+    {
+      "x": 17,
+      "y": 21
+    },
+    {
+      "x": 18,
+      "y": 21
+    },
+    {
+      "x": 17,
+      "y": 22
+    },
+    {
+      "x": 18,
+      "y": 22
+    },
+    {
+      "x": 17,
+      "y": 23
+    },
+    {
+      "x": 18,
+      "y": 23
+    },
+    {
+      "x": 17,
+      "y": 24
+    },
+    {
+      "x": 18,
+      "y": 24
+    },
+    {
+      "x": 17,
+      "y": 25
+    },
+    {
+      "x": 18,
+      "y": 25
+    },
+    {
+      "x": 17,
+      "y": 26
+    },
+    {
+      "x": 18,
+      "y": 26
+    },
+    {
+      "x": 17,
+      "y": 27
+    },
+    {
+      "x": 18,
+      "y": 27
+    },
+    {
+      "x": 17,
+      "y": 33
+    },
+    {
+      "x": 18,
+      "y": 33
+    },
+    {
+      "x": 17,
+      "y": 34
+    },
+    {
+      "x": 18,
+      "y": 34
+    },
+    {
+      "x": 17,
+      "y": 35
+    },
+    {
+      "x": 18,
+      "y": 35
+    },
+    {
+      "x": 9,
+      "y": 11
+    },
+    {
+      "x": 10,
+      "y": 11
+    },
+    {
+      "x": 9,
+      "y": 12
+    },
+    {
+      "x": 12,
+      "y": 12
+    },
+    {
+      "x": 13,
+      "y": 12
+    },
+    {
+      "x": 12,
+      "y": 13
+    },
+    {
+      "x": 14,
+      "y": 10
+    },
+    {
+      "x": 15,
+      "y": 10
+    },
+    {
+      "x": 14,
+      "y": 11
+    },
+    {
+      "x": 9,
+      "y": 25
+    },
+    {
+      "x": 10,
+      "y": 25
+    },
+    {
+      "x": 9,
+      "y": 26
+    },
+    {
+      "x": 12,
+      "y": 24
+    },
+    {
+      "x": 13,
+      "y": 24
+    },
+    {
+      "x": 12,
+      "y": 25
+    },
+    {
+      "x": 14,
+      "y": 26
+    },
+    {
+      "x": 15,
+      "y": 26
+    },
+    {
+      "x": 14,
+      "y": 27
+    },
+    {
+      "x": 26,
+      "y": 11
+    },
+    {
+      "x": 27,
+      "y": 11
+    },
+    {
+      "x": 26,
+      "y": 12
+    },
+    {
+      "x": 23,
+      "y": 12
+    },
+    {
+      "x": 24,
+      "y": 12
+    },
+    {
+      "x": 23,
+      "y": 13
+    },
+    {
+      "x": 21,
+      "y": 10
+    },
+    {
+      "x": 22,
+      "y": 10
+    },
+    {
+      "x": 21,
+      "y": 11
+    },
+    {
+      "x": 26,
+      "y": 25
+    },
+    {
+      "x": 27,
+      "y": 25
+    },
+    {
+      "x": 26,
+      "y": 26
+    },
+    {
+      "x": 23,
+      "y": 24
+    },
+    {
+      "x": 24,
+      "y": 24
+    },
+    {
+      "x": 23,
+      "y": 25
+    },
+    {
+      "x": 21,
+      "y": 26
+    },
+    {
+      "x": 22,
+      "y": 26
+    },
+    {
+      "x": 21,
+      "y": 27
+    }
+  ],
+  "resources": [
+    {
+      "id": "gold",
+      "label": "Sphärengold",
+      "initial": 30,
+      "capacity": 9999
+    }
+  ],
+  "buildings": [
+    {
+      "id": "core",
+      "label": "Sphärenkern",
+      "width": 1,
+      "height": 1,
+      "health": 210,
+      "costs": [],
+      "build_ticks": 1
+    },
+    {
+      "id": "tower",
+      "label": "Außenwachturm",
+      "width": 1,
+      "height": 1,
+      "health": 72,
+      "costs": [],
+      "build_ticks": 1
+    },
+    {
+      "id": "inner-tower",
+      "label": "Kernwachturm",
+      "width": 1,
+      "height": 1,
+      "health": 98,
+      "costs": [],
+      "build_ticks": 1
+    }
+  ],
+  "units": [
+    {
+      "id": "basalt",
+      "label": "Basalt",
+      "health": 160,
+      "move_ticks": 5,
+      "damage": 11,
+      "range": 1,
+      "attack_ticks": 16,
+      "projectile_ticks": 1,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "velya",
+      "label": "Velya",
+      "health": 142,
+      "move_ticks": 5,
+      "damage": 10,
+      "range": 2,
+      "attack_ticks": 15,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "oryn",
+      "label": "Oryn",
+      "health": 152,
+      "move_ticks": 6,
+      "damage": 12,
+      "range": 1,
+      "attack_ticks": 17,
+      "projectile_ticks": 1,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "kest",
+      "label": "Kest",
+      "health": 108,
+      "move_ticks": 3,
+      "damage": 14,
+      "range": 1,
+      "attack_ticks": 12,
+      "projectile_ticks": 1,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "solenne",
+      "label": "Solenne",
+      "health": 84,
+      "move_ticks": 5,
+      "damage": 14,
+      "range": 4,
+      "attack_ticks": 16,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "noxari",
+      "label": "Noxari",
+      "health": 90,
+      "move_ticks": 5,
+      "damage": 12,
+      "range": 4,
+      "attack_ticks": 15,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "ilyon",
+      "label": "Ilyon",
+      "health": 94,
+      "move_ticks": 5,
+      "damage": 10,
+      "range": 4,
+      "attack_ticks": 16,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "vespara",
+      "label": "Vespara",
+      "health": 100,
+      "move_ticks": 5,
+      "damage": 11,
+      "range": 3,
+      "attack_ticks": 15,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "liora",
+      "label": "Liora",
+      "health": 86,
+      "move_ticks": 4,
+      "damage": 17,
+      "range": 5,
+      "attack_ticks": 12,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "varek",
+      "label": "Varek",
+      "health": 94,
+      "move_ticks": 5,
+      "damage": 18,
+      "range": 4,
+      "attack_ticks": 15,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "tavi",
+      "label": "Tavi",
+      "health": 78,
+      "move_ticks": 3,
+      "damage": 14,
+      "range": 4,
+      "attack_ticks": 10,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "nyra",
+      "label": "Nyra",
+      "health": 92,
+      "move_ticks": 4,
+      "damage": 16,
+      "range": 5,
+      "attack_ticks": 13,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "eira",
+      "label": "Eira",
+      "health": 102,
+      "move_ticks": 5,
+      "damage": 8,
+      "range": 3,
+      "attack_ticks": 17,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "tulum",
+      "label": "Tulum",
+      "health": 158,
+      "move_ticks": 6,
+      "damage": 9,
+      "range": 1,
+      "attack_ticks": 18,
+      "projectile_ticks": 1,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "belan",
+      "label": "Belan",
+      "health": 110,
+      "move_ticks": 5,
+      "damage": 10,
+      "range": 3,
+      "attack_ticks": 16,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "silex",
+      "label": "Silex",
+      "health": 104,
+      "move_ticks": 5,
+      "damage": 11,
+      "range": 4,
+      "attack_ticks": 17,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "fenrik",
+      "label": "Fenrik",
+      "health": 113,
+      "move_ticks": 3,
+      "damage": 15,
+      "range": 1,
+      "attack_ticks": 13,
+      "projectile_ticks": 1,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "asha",
+      "label": "Asha",
+      "health": 102,
+      "move_ticks": 3,
+      "damage": 13,
+      "range": 2,
+      "attack_ticks": 11,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "kivu",
+      "label": "Kivu",
+      "health": 132,
+      "move_ticks": 4,
+      "damage": 12,
+      "range": 2,
+      "attack_ticks": 14,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "ulmar",
+      "label": "Ulmar",
+      "health": 140,
+      "move_ticks": 5,
+      "damage": 16,
+      "range": 1,
+      "attack_ticks": 17,
+      "projectile_ticks": 1,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "creep",
+      "label": "Sphärenwächter",
+      "health": 32,
+      "move_ticks": 5,
+      "damage": 7,
+      "range": 2,
+      "attack_ticks": 11,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "camp-unit",
+      "label": "Waldgeist",
+      "health": 42,
+      "move_ticks": 7,
+      "damage": 4,
+      "range": 2,
+      "attack_ticks": 19,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "major-unit",
+      "label": "Urgeist",
+      "health": 140,
+      "move_ticks": 8,
+      "damage": 9,
+      "range": 3,
+      "attack_ticks": 15,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "creep-ranged",
+      "label": "Sphärenschütze",
+      "health": 22,
+      "move_ticks": 6,
+      "damage": 9,
+      "range": 4,
+      "attack_ticks": 15,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    },
+    {
+      "id": "creep-heavy",
+      "label": "Sphärenbrecher",
+      "health": 55,
+      "move_ticks": 7,
+      "damage": 9,
+      "range": 2,
+      "attack_ticks": 16,
+      "projectile_ticks": 2,
+      "costs": [],
+      "train_ticks": 1
+    }
+  ],
+  "starting_buildings": [
+    {
+      "id": "home",
+      "type": "core",
+      "side": "player",
+      "x": 2,
+      "y": 18
+    },
+    {
+      "id": "away",
+      "type": "core",
+      "side": "enemy",
+      "x": 33,
+      "y": 18
+    },
+    {
+      "id": "p-top-tower",
+      "type": "tower",
+      "side": "player",
+      "x": 13,
+      "y": 5
+    },
+    {
+      "id": "p-top-inner",
+      "type": "inner-tower",
+      "side": "player",
+      "x": 8,
+      "y": 7
+    },
+    {
+      "id": "e-top-tower",
+      "type": "tower",
+      "side": "enemy",
+      "x": 22,
+      "y": 5
+    },
+    {
+      "id": "e-top-inner",
+      "type": "inner-tower",
+      "side": "enemy",
+      "x": 27,
+      "y": 7
+    },
+    {
+      "id": "p-mid-tower",
+      "type": "tower",
+      "side": "player",
+      "x": 13,
+      "y": 17
+    },
+    {
+      "id": "p-mid-inner",
+      "type": "inner-tower",
+      "side": "player",
+      "x": 8,
+      "y": 19
+    },
+    {
+      "id": "e-mid-tower",
+      "type": "tower",
+      "side": "enemy",
+      "x": 22,
+      "y": 17
+    },
+    {
+      "id": "e-mid-inner",
+      "type": "inner-tower",
+      "side": "enemy",
+      "x": 27,
+      "y": 19
+    },
+    {
+      "id": "p-bot-tower",
+      "type": "tower",
+      "side": "player",
+      "x": 13,
+      "y": 29
+    },
+    {
+      "id": "p-bot-inner",
+      "type": "inner-tower",
+      "side": "player",
+      "x": 8,
+      "y": 31
+    },
+    {
+      "id": "e-bot-tower",
+      "type": "tower",
+      "side": "enemy",
+      "x": 22,
+      "y": 29
+    },
+    {
+      "id": "e-bot-inner",
+      "type": "inner-tower",
+      "side": "enemy",
+      "x": 27,
+      "y": 31
+    }
+  ],
+  "starting_units": [
+    {
+      "id": "player-hero",
+      "type": "basalt",
+      "x": 4,
+      "y": 16,
+      "side": "player"
+    },
+    {
+      "id": "player-mid",
+      "type": "solenne",
+      "x": 4,
+      "y": 18,
+      "side": "player"
+    },
+    {
+      "id": "player-carry",
+      "type": "liora",
+      "x": 4,
+      "y": 20,
+      "side": "player"
+    },
+    {
+      "id": "player-support",
+      "type": "eira",
+      "x": 5,
+      "y": 20,
+      "side": "player"
+    },
+    {
+      "id": "player-jungle",
+      "type": "fenrik",
+      "x": 4,
+      "y": 19,
+      "side": "player"
+    },
+    {
+      "id": "enemy-solo",
+      "type": "velya",
+      "x": 31,
+      "y": 16,
+      "side": "enemy"
+    },
+    {
+      "id": "enemy-mid",
+      "type": "noxari",
+      "x": 31,
+      "y": 18,
+      "side": "enemy"
+    },
+    {
+      "id": "enemy-carry",
+      "type": "varek",
+      "x": 31,
+      "y": 20,
+      "side": "enemy"
+    },
+    {
+      "id": "enemy-support",
+      "type": "tulum",
+      "x": 30,
+      "y": 20,
+      "side": "enemy"
+    },
+    {
+      "id": "enemy-jungle",
+      "type": "asha",
+      "x": 31,
+      "y": 19,
+      "side": "enemy"
+    }
+  ],
+  "protect": "home",
+  "goal": {
+    "kind": "defeat"
+  },
+  "terrain": {
+    "tiles": [
+      {
+        "x": 17,
+        "y": 0,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 18,
+        "y": 0,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 17,
+        "y": 1,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 18,
+        "y": 1,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 17,
+        "y": 2,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 18,
+        "y": 2,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 17,
+        "y": 3,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 18,
+        "y": 3,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 17,
+        "y": 4,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 18,
+        "y": 4,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 17,
+        "y": 5,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 18,
+        "y": 5,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 17,
+        "y": 6,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 18,
+        "y": 6,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 17,
+        "y": 7,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 18,
+        "y": 7,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 17,
+        "y": 8,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 18,
+        "y": 8,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 17,
+        "y": 9,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 18,
+        "y": 9,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 17,
+        "y": 10,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 18,
+        "y": 10,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 17,
+        "y": 11,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 18,
+        "y": 11,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 17,
+        "y": 12,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 18,
+        "y": 12,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 17,
+        "y": 13,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 18,
+        "y": 13,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 17,
+        "y": 14,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 18,
+        "y": 14,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 17,
+        "y": 15,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 18,
+        "y": 15,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 17,
+        "y": 16,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 18,
+        "y": 16,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 17,
+        "y": 17,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 18,
+        "y": 17,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 17,
+        "y": 18,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 18,
+        "y": 18,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 17,
+        "y": 19,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 18,
+        "y": 19,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 17,
+        "y": 20,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 18,
+        "y": 20,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 17,
+        "y": 21,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 18,
+        "y": 21,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 17,
+        "y": 22,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 18,
+        "y": 22,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 17,
+        "y": 23,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 18,
+        "y": 23,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 17,
+        "y": 24,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 18,
+        "y": 24,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 17,
+        "y": 25,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 18,
+        "y": 25,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 17,
+        "y": 26,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 18,
+        "y": 26,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 17,
+        "y": 27,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 18,
+        "y": 27,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 17,
+        "y": 28,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 18,
+        "y": 28,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 17,
+        "y": 29,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 18,
+        "y": 29,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 17,
+        "y": 30,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 18,
+        "y": 30,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 17,
+        "y": 31,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 18,
+        "y": 31,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 17,
+        "y": 32,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 18,
+        "y": 32,
+        "surface": "land",
+        "height": 0,
+        "biome": "Brücke"
+      },
+      {
+        "x": 17,
+        "y": 33,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 18,
+        "y": 33,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 17,
+        "y": 34,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 18,
+        "y": 34,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 17,
+        "y": 35,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 18,
+        "y": 35,
+        "surface": "water",
+        "height": 0,
+        "biome": "Sphärenfluss"
+      },
+      {
+        "x": 9,
+        "y": 11,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 10,
+        "y": 11,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 9,
+        "y": 12,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 12,
+        "y": 12,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 13,
+        "y": 12,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 12,
+        "y": 13,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 14,
+        "y": 10,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 15,
+        "y": 10,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 14,
+        "y": 11,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 9,
+        "y": 25,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 10,
+        "y": 25,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 9,
+        "y": 26,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 12,
+        "y": 24,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 13,
+        "y": 24,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 12,
+        "y": 25,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 14,
+        "y": 26,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 15,
+        "y": 26,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 14,
+        "y": 27,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 26,
+        "y": 11,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 27,
+        "y": 11,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 26,
+        "y": 12,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 23,
+        "y": 12,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 24,
+        "y": 12,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 23,
+        "y": 13,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 21,
+        "y": 10,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 22,
+        "y": 10,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 21,
+        "y": 11,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 26,
+        "y": 25,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 27,
+        "y": 25,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 26,
+        "y": 26,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 23,
+        "y": 24,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 24,
+        "y": 24,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 23,
+        "y": 25,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 21,
+        "y": 26,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 22,
+        "y": 26,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 21,
+        "y": 27,
+        "surface": "rock",
+        "height": 0,
+        "biome": "Felsklippe"
+      },
+      {
+        "x": 3,
+        "y": 17,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 5,
+        "y": 13,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 6,
+        "y": 9,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 8,
+        "y": 6,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 12,
+        "y": 6,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 15,
+        "y": 6,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 19,
+        "y": 6,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 23,
+        "y": 6,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 27,
+        "y": 6,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 29,
+        "y": 9,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 30,
+        "y": 13,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 32,
+        "y": 17,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 3,
+        "y": 18,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 6,
+        "y": 18,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 9,
+        "y": 18,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 12,
+        "y": 18,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 15,
+        "y": 18,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 19,
+        "y": 18,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 23,
+        "y": 18,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 26,
+        "y": 18,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 29,
+        "y": 18,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 32,
+        "y": 18,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 3,
+        "y": 19,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 5,
+        "y": 23,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 6,
+        "y": 27,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 8,
+        "y": 30,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 12,
+        "y": 30,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 15,
+        "y": 30,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 19,
+        "y": 30,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 23,
+        "y": 30,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 27,
+        "y": 30,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 29,
+        "y": 27,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 30,
+        "y": 23,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 32,
+        "y": 19,
+        "surface": "land",
+        "height": 0,
+        "biome": "Spur"
+      },
+      {
+        "x": 10,
+        "y": 13,
+        "surface": "land",
+        "height": 0,
+        "biome": "Waldlichtung"
+      },
+      {
+        "x": 25,
+        "y": 13,
+        "surface": "land",
+        "height": 0,
+        "biome": "Waldlichtung"
+      },
+      {
+        "x": 10,
+        "y": 22,
+        "surface": "land",
+        "height": 0,
+        "biome": "Waldlichtung"
+      },
+      {
+        "x": 25,
+        "y": 22,
+        "surface": "land",
+        "height": 0,
+        "biome": "Waldlichtung"
+      },
+      {
+        "x": 14,
+        "y": 21,
+        "surface": "land",
+        "height": 0,
+        "biome": "Waldlichtung"
+      },
+      {
+        "x": 21,
+        "y": 15,
+        "surface": "land",
+        "height": 0,
+        "biome": "Waldlichtung"
+      },
+      {
+        "x": 16,
+        "y": 10,
+        "surface": "land",
+        "height": 0,
+        "biome": "Uraltar"
+      },
+      {
+        "x": 19,
+        "y": 26,
+        "surface": "land",
+        "height": 0,
+        "biome": "Uraltar"
+      }
+    ],
+    "movement": [],
+    "fortifications": [
+      {
+        "building": "tower",
+        "kind": "tower",
+        "weapon": {
+          "damage": 10,
+          "range": 4,
+          "attack_ticks": 14,
+          "projectile_ticks": 2
+        }
+      },
+      {
+        "building": "inner-tower",
+        "kind": "tower",
+        "weapon": {
+          "damage": 13,
+          "range": 4,
+          "attack_ticks": 14,
+          "projectile_ticks": 2
+        }
+      }
+    ],
+    "collapse": "retreat"
+  },
+  "development": {
+    "heroes": [
+      {
+        "unit": "basalt",
+        "thresholds": [
+          25,
+          70,
+          145,
+          250
+        ],
+        "xp_hit": 2,
+        "xp_kill": 14,
+        "talents": [
+          {
+            "id": "kraft",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 3
+          },
+          {
+            "id": "meisterschaft",
+            "label": "Meisterschaft",
+            "level": 4,
+            "damage_bonus": 5
+          }
+        ]
+      },
+      {
+        "unit": "velya",
+        "thresholds": [
+          25,
+          70,
+          145,
+          250
+        ],
+        "xp_hit": 2,
+        "xp_kill": 14,
+        "talents": [
+          {
+            "id": "kraft",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 3
+          },
+          {
+            "id": "meisterschaft",
+            "label": "Meisterschaft",
+            "level": 4,
+            "damage_bonus": 5
+          }
+        ]
+      },
+      {
+        "unit": "oryn",
+        "thresholds": [
+          25,
+          70,
+          145,
+          250
+        ],
+        "xp_hit": 2,
+        "xp_kill": 14,
+        "talents": [
+          {
+            "id": "kraft",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 3
+          },
+          {
+            "id": "meisterschaft",
+            "label": "Meisterschaft",
+            "level": 4,
+            "damage_bonus": 5
+          }
+        ]
+      },
+      {
+        "unit": "kest",
+        "thresholds": [
+          25,
+          70,
+          145,
+          250
+        ],
+        "xp_hit": 2,
+        "xp_kill": 14,
+        "talents": [
+          {
+            "id": "kraft",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 3
+          },
+          {
+            "id": "meisterschaft",
+            "label": "Meisterschaft",
+            "level": 4,
+            "damage_bonus": 5
+          }
+        ]
+      },
+      {
+        "unit": "solenne",
+        "thresholds": [
+          25,
+          70,
+          145,
+          250
+        ],
+        "xp_hit": 2,
+        "xp_kill": 14,
+        "talents": [
+          {
+            "id": "kraft",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 5
+          },
+          {
+            "id": "meisterschaft",
+            "label": "Meisterschaft",
+            "level": 4,
+            "damage_bonus": 7
+          }
+        ]
+      },
+      {
+        "unit": "noxari",
+        "thresholds": [
+          25,
+          70,
+          145,
+          250
+        ],
+        "xp_hit": 2,
+        "xp_kill": 14,
+        "talents": [
+          {
+            "id": "kraft",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 5
+          },
+          {
+            "id": "meisterschaft",
+            "label": "Meisterschaft",
+            "level": 4,
+            "damage_bonus": 7
+          }
+        ]
+      },
+      {
+        "unit": "ilyon",
+        "thresholds": [
+          25,
+          70,
+          145,
+          250
+        ],
+        "xp_hit": 2,
+        "xp_kill": 14,
+        "talents": [
+          {
+            "id": "kraft",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 5
+          },
+          {
+            "id": "meisterschaft",
+            "label": "Meisterschaft",
+            "level": 4,
+            "damage_bonus": 7
+          }
+        ]
+      },
+      {
+        "unit": "vespara",
+        "thresholds": [
+          25,
+          70,
+          145,
+          250
+        ],
+        "xp_hit": 2,
+        "xp_kill": 14,
+        "talents": [
+          {
+            "id": "kraft",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 5
+          },
+          {
+            "id": "meisterschaft",
+            "label": "Meisterschaft",
+            "level": 4,
+            "damage_bonus": 7
+          }
+        ]
+      },
+      {
+        "unit": "liora",
+        "thresholds": [
+          25,
+          70,
+          145,
+          250
+        ],
+        "xp_hit": 2,
+        "xp_kill": 14,
+        "talents": [
+          {
+            "id": "kraft",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 6
+          },
+          {
+            "id": "meisterschaft",
+            "label": "Meisterschaft",
+            "level": 4,
+            "damage_bonus": 8
+          }
+        ]
+      },
+      {
+        "unit": "varek",
+        "thresholds": [
+          25,
+          70,
+          145,
+          250
+        ],
+        "xp_hit": 2,
+        "xp_kill": 14,
+        "talents": [
+          {
+            "id": "kraft",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 6
+          },
+          {
+            "id": "meisterschaft",
+            "label": "Meisterschaft",
+            "level": 4,
+            "damage_bonus": 8
+          }
+        ]
+      },
+      {
+        "unit": "tavi",
+        "thresholds": [
+          25,
+          70,
+          145,
+          250
+        ],
+        "xp_hit": 2,
+        "xp_kill": 14,
+        "talents": [
+          {
+            "id": "kraft",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 6
+          },
+          {
+            "id": "meisterschaft",
+            "label": "Meisterschaft",
+            "level": 4,
+            "damage_bonus": 8
+          }
+        ]
+      },
+      {
+        "unit": "nyra",
+        "thresholds": [
+          25,
+          70,
+          145,
+          250
+        ],
+        "xp_hit": 2,
+        "xp_kill": 14,
+        "talents": [
+          {
+            "id": "kraft",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 6
+          },
+          {
+            "id": "meisterschaft",
+            "label": "Meisterschaft",
+            "level": 4,
+            "damage_bonus": 8
+          }
+        ]
+      },
+      {
+        "unit": "eira",
+        "thresholds": [
+          25,
+          70,
+          145,
+          250
+        ],
+        "xp_hit": 2,
+        "xp_kill": 14,
+        "talents": [
+          {
+            "id": "kraft",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 2
+          },
+          {
+            "id": "meisterschaft",
+            "label": "Meisterschaft",
+            "level": 4,
+            "damage_bonus": 4
+          }
+        ]
+      },
+      {
+        "unit": "tulum",
+        "thresholds": [
+          25,
+          70,
+          145,
+          250
+        ],
+        "xp_hit": 2,
+        "xp_kill": 14,
+        "talents": [
+          {
+            "id": "kraft",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 2
+          },
+          {
+            "id": "meisterschaft",
+            "label": "Meisterschaft",
+            "level": 4,
+            "damage_bonus": 4
+          }
+        ]
+      },
+      {
+        "unit": "belan",
+        "thresholds": [
+          25,
+          70,
+          145,
+          250
+        ],
+        "xp_hit": 2,
+        "xp_kill": 14,
+        "talents": [
+          {
+            "id": "kraft",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 2
+          },
+          {
+            "id": "meisterschaft",
+            "label": "Meisterschaft",
+            "level": 4,
+            "damage_bonus": 4
+          }
+        ]
+      },
+      {
+        "unit": "silex",
+        "thresholds": [
+          25,
+          70,
+          145,
+          250
+        ],
+        "xp_hit": 2,
+        "xp_kill": 14,
+        "talents": [
+          {
+            "id": "kraft",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 2
+          },
+          {
+            "id": "meisterschaft",
+            "label": "Meisterschaft",
+            "level": 4,
+            "damage_bonus": 4
+          }
+        ]
+      },
+      {
+        "unit": "fenrik",
+        "thresholds": [
+          25,
+          70,
+          145,
+          250
+        ],
+        "xp_hit": 2,
+        "xp_kill": 14,
+        "talents": [
+          {
+            "id": "kraft",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 4
+          },
+          {
+            "id": "meisterschaft",
+            "label": "Meisterschaft",
+            "level": 4,
+            "damage_bonus": 6
+          }
+        ]
+      },
+      {
+        "unit": "asha",
+        "thresholds": [
+          25,
+          70,
+          145,
+          250
+        ],
+        "xp_hit": 2,
+        "xp_kill": 14,
+        "talents": [
+          {
+            "id": "kraft",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 4
+          },
+          {
+            "id": "meisterschaft",
+            "label": "Meisterschaft",
+            "level": 4,
+            "damage_bonus": 6
+          }
+        ]
+      },
+      {
+        "unit": "kivu",
+        "thresholds": [
+          25,
+          70,
+          145,
+          250
+        ],
+        "xp_hit": 2,
+        "xp_kill": 14,
+        "talents": [
+          {
+            "id": "kraft",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 4
+          },
+          {
+            "id": "meisterschaft",
+            "label": "Meisterschaft",
+            "level": 4,
+            "damage_bonus": 6
+          }
+        ]
+      },
+      {
+        "unit": "ulmar",
+        "thresholds": [
+          25,
+          70,
+          145,
+          250
+        ],
+        "xp_hit": 2,
+        "xp_kill": 14,
+        "talents": [
+          {
+            "id": "kraft",
+            "label": "Kraft",
+            "level": 2,
+            "damage_bonus": 4
+          },
+          {
+            "id": "meisterschaft",
+            "label": "Meisterschaft",
+            "level": 4,
+            "damage_bonus": 6
+          }
+        ]
+      }
+    ],
+    "abilities": [
+      {
+        "id": "basalt-skill-1",
+        "label": "Felsfaust",
+        "unit": "basalt",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 24,
+        "range": 2,
+        "cooldown_ticks": 45,
+        "costs": []
+      },
+      {
+        "id": "basalt-skill-2",
+        "label": "Riss",
+        "unit": "basalt",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 20,
+        "range": 4,
+        "cooldown_ticks": 70,
+        "costs": [],
+        "area_radius": 2
+      },
+      {
+        "id": "basalt-skill-3",
+        "label": "Schutzhaltung",
+        "unit": "basalt",
+        "target": "self",
+        "effect": "shield",
+        "amount": 38,
+        "range": 0,
+        "cooldown_ticks": 95,
+        "costs": [],
+        "duration_ticks": 55
+      },
+      {
+        "id": "basalt-skill-4",
+        "label": "Bergsturz",
+        "unit": "basalt",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 52,
+        "range": 4,
+        "cooldown_ticks": 165,
+        "costs": [],
+        "area_radius": 3
+      },
+      {
+        "id": "velya-skill-1",
+        "label": "Schildstoß",
+        "unit": "velya",
+        "target": "enemy",
+        "effect": "stun",
+        "amount": 1,
+        "range": 2,
+        "cooldown_ticks": 35,
+        "costs": [],
+        "duration_ticks": 18
+      },
+      {
+        "id": "velya-skill-2",
+        "label": "Sonnenlanze",
+        "unit": "velya",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 30,
+        "range": 5,
+        "cooldown_ticks": 65,
+        "costs": []
+      },
+      {
+        "id": "velya-skill-3",
+        "label": "Schutzkreis",
+        "unit": "velya",
+        "target": "ally",
+        "effect": "shield",
+        "amount": 25,
+        "range": 4,
+        "cooldown_ticks": 100,
+        "costs": [],
+        "area_radius": 2,
+        "duration_ticks": 45
+      },
+      {
+        "id": "velya-skill-4",
+        "label": "Bollwerk",
+        "unit": "velya",
+        "target": "self",
+        "effect": "shield",
+        "amount": 66,
+        "range": 0,
+        "cooldown_ticks": 170,
+        "costs": [],
+        "duration_ticks": 75
+      },
+      {
+        "id": "oryn-skill-1",
+        "label": "Wurzelschlag",
+        "unit": "oryn",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 22,
+        "range": 2,
+        "cooldown_ticks": 42,
+        "costs": []
+      },
+      {
+        "id": "oryn-skill-2",
+        "label": "Dornenfeld",
+        "unit": "oryn",
+        "target": "enemy",
+        "effect": "slow",
+        "amount": 48,
+        "range": 4,
+        "cooldown_ticks": 80,
+        "costs": [],
+        "area_radius": 2,
+        "duration_ticks": 35
+      },
+      {
+        "id": "oryn-skill-3",
+        "label": "Rindenhaut",
+        "unit": "oryn",
+        "target": "self",
+        "effect": "shield",
+        "amount": 46,
+        "range": 0,
+        "cooldown_ticks": 110,
+        "costs": [],
+        "duration_ticks": 75
+      },
+      {
+        "id": "oryn-skill-4",
+        "label": "Waldwoge",
+        "unit": "oryn",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 48,
+        "range": 5,
+        "cooldown_ticks": 160,
+        "costs": [],
+        "area_radius": 2
+      },
+      {
+        "id": "kest-skill-1",
+        "label": "Doppelschlag",
+        "unit": "kest",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 32,
+        "range": 2,
+        "cooldown_ticks": 38,
+        "costs": []
+      },
+      {
+        "id": "kest-skill-2",
+        "label": "Wirbeltritt",
+        "unit": "kest",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 19,
+        "range": 3,
+        "cooldown_ticks": 58,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "kest-skill-3",
+        "label": "Ausweichen",
+        "unit": "kest",
+        "target": "ally",
+        "effect": "dash",
+        "amount": 4,
+        "range": 4,
+        "cooldown_ticks": 72,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "kest-skill-4",
+        "label": "Sturmkreis",
+        "unit": "kest",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 42,
+        "range": 3,
+        "cooldown_ticks": 140,
+        "costs": [],
+        "area_radius": 3
+      },
+      {
+        "id": "solenne-skill-1",
+        "label": "Sonnenstrahl",
+        "unit": "solenne",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 32,
+        "range": 7,
+        "cooldown_ticks": 48,
+        "costs": []
+      },
+      {
+        "id": "solenne-skill-2",
+        "label": "Lichtfeld",
+        "unit": "solenne",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 23,
+        "range": 6,
+        "cooldown_ticks": 65,
+        "costs": [],
+        "area_radius": 2
+      },
+      {
+        "id": "solenne-skill-3",
+        "label": "Flammenstoß",
+        "unit": "solenne",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 30,
+        "range": 5,
+        "cooldown_ticks": 72,
+        "costs": []
+      },
+      {
+        "id": "solenne-skill-4",
+        "label": "Sternenfall",
+        "unit": "solenne",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 65,
+        "range": 7,
+        "cooldown_ticks": 175,
+        "costs": [],
+        "area_radius": 3
+      },
+      {
+        "id": "noxari-skill-1",
+        "label": "Dunkelfunke",
+        "unit": "noxari",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 30,
+        "range": 6,
+        "cooldown_ticks": 45,
+        "costs": []
+      },
+      {
+        "id": "noxari-skill-2",
+        "label": "Schattenfessel",
+        "unit": "noxari",
+        "target": "enemy",
+        "effect": "stun",
+        "amount": 1,
+        "range": 5,
+        "cooldown_ticks": 63,
+        "costs": [],
+        "duration_ticks": 24
+      },
+      {
+        "id": "noxari-skill-3",
+        "label": "Vakuumfeld",
+        "unit": "noxari",
+        "target": "enemy",
+        "effect": "slow",
+        "amount": 50,
+        "range": 6,
+        "cooldown_ticks": 88,
+        "costs": [],
+        "area_radius": 2,
+        "duration_ticks": 40
+      },
+      {
+        "id": "noxari-skill-4",
+        "label": "Nachtbruch",
+        "unit": "noxari",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 60,
+        "range": 7,
+        "cooldown_ticks": 180,
+        "costs": [],
+        "area_radius": 3
+      },
+      {
+        "id": "ilyon-skill-1",
+        "label": "Eissplitter",
+        "unit": "ilyon",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 32,
+        "range": 6,
+        "cooldown_ticks": 48,
+        "costs": []
+      },
+      {
+        "id": "ilyon-skill-2",
+        "label": "Frostwall",
+        "unit": "ilyon",
+        "target": "enemy",
+        "effect": "stun",
+        "amount": 1,
+        "range": 4,
+        "cooldown_ticks": 82,
+        "costs": [],
+        "duration_ticks": 24
+      },
+      {
+        "id": "ilyon-skill-3",
+        "label": "Kältering",
+        "unit": "ilyon",
+        "target": "enemy",
+        "effect": "slow",
+        "amount": 55,
+        "range": 5,
+        "cooldown_ticks": 95,
+        "costs": [],
+        "area_radius": 3,
+        "duration_ticks": 50
+      },
+      {
+        "id": "ilyon-skill-4",
+        "label": "Gletscher",
+        "unit": "ilyon",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 56,
+        "range": 7,
+        "cooldown_ticks": 172,
+        "costs": [],
+        "area_radius": 3
+      },
+      {
+        "id": "vespara-skill-1",
+        "label": "Säurekugel",
+        "unit": "vespara",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 26,
+        "range": 5,
+        "cooldown_ticks": 42,
+        "costs": []
+      },
+      {
+        "id": "vespara-skill-2",
+        "label": "Nebel",
+        "unit": "vespara",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 21,
+        "range": 5,
+        "cooldown_ticks": 70,
+        "costs": [],
+        "area_radius": 3
+      },
+      {
+        "id": "vespara-skill-3",
+        "label": "Heiltrank",
+        "unit": "vespara",
+        "target": "ally",
+        "effect": "heal",
+        "amount": 42,
+        "range": 4,
+        "cooldown_ticks": 100,
+        "costs": []
+      },
+      {
+        "id": "vespara-skill-4",
+        "label": "Kesselwelle",
+        "unit": "vespara",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 52,
+        "range": 6,
+        "cooldown_ticks": 170,
+        "costs": [],
+        "area_radius": 2
+      },
+      {
+        "id": "liora-skill-1",
+        "label": "Pfeilsalve",
+        "unit": "liora",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 23,
+        "range": 6,
+        "cooldown_ticks": 55,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "liora-skill-2",
+        "label": "Sprungschuss",
+        "unit": "liora",
+        "target": "ally",
+        "effect": "dash",
+        "amount": 3,
+        "range": 4,
+        "cooldown_ticks": 65,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "liora-skill-3",
+        "label": "Markierung",
+        "unit": "liora",
+        "target": "enemy",
+        "effect": "slow",
+        "amount": 45,
+        "range": 6,
+        "cooldown_ticks": 80,
+        "costs": [],
+        "duration_ticks": 50
+      },
+      {
+        "id": "liora-skill-4",
+        "label": "Sternenpfeil",
+        "unit": "liora",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 72,
+        "range": 9,
+        "cooldown_ticks": 180,
+        "costs": []
+      },
+      {
+        "id": "varek-skill-1",
+        "label": "Impuls",
+        "unit": "varek",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 32,
+        "range": 6,
+        "cooldown_ticks": 45,
+        "costs": []
+      },
+      {
+        "id": "varek-skill-2",
+        "label": "Schnellfeuer",
+        "unit": "varek",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 19,
+        "range": 4,
+        "cooldown_ticks": 63,
+        "costs": [],
+        "area_radius": 2
+      },
+      {
+        "id": "varek-skill-3",
+        "label": "Rückstoß",
+        "unit": "varek",
+        "target": "self",
+        "effect": "shield",
+        "amount": 24,
+        "range": 0,
+        "cooldown_ticks": 75,
+        "costs": [],
+        "duration_ticks": 25
+      },
+      {
+        "id": "varek-skill-4",
+        "label": "Sturmprojektil",
+        "unit": "varek",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 84,
+        "range": 8,
+        "cooldown_ticks": 190,
+        "costs": []
+      },
+      {
+        "id": "tavi-skill-1",
+        "label": "Steinwurf",
+        "unit": "tavi",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 22,
+        "range": 5,
+        "cooldown_ticks": 35,
+        "costs": []
+      },
+      {
+        "id": "tavi-skill-2",
+        "label": "Sprint",
+        "unit": "tavi",
+        "target": "ally",
+        "effect": "dash",
+        "amount": 4,
+        "range": 4,
+        "cooldown_ticks": 64,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "tavi-skill-3",
+        "label": "Streuschuss",
+        "unit": "tavi",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 25,
+        "range": 5,
+        "cooldown_ticks": 72,
+        "costs": [],
+        "area_radius": 2
+      },
+      {
+        "id": "tavi-skill-4",
+        "label": "Kometenhagel",
+        "unit": "tavi",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 52,
+        "range": 7,
+        "cooldown_ticks": 155,
+        "costs": [],
+        "area_radius": 3
+      },
+      {
+        "id": "nyra-skill-1",
+        "label": "Mondsichel",
+        "unit": "nyra",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 28,
+        "range": 6,
+        "cooldown_ticks": 44,
+        "costs": []
+      },
+      {
+        "id": "nyra-skill-2",
+        "label": "Doppelwurf",
+        "unit": "nyra",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 37,
+        "range": 5,
+        "cooldown_ticks": 67,
+        "costs": []
+      },
+      {
+        "id": "nyra-skill-3",
+        "label": "Seitenschritt",
+        "unit": "nyra",
+        "target": "ally",
+        "effect": "dash",
+        "amount": 3,
+        "range": 4,
+        "cooldown_ticks": 85,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "nyra-skill-4",
+        "label": "Vollmond",
+        "unit": "nyra",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 58,
+        "range": 6,
+        "cooldown_ticks": 168,
+        "costs": [],
+        "area_radius": 3
+      },
+      {
+        "id": "eira-skill-1",
+        "label": "Lichtstrahl",
+        "unit": "eira",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 18,
+        "range": 5,
+        "cooldown_ticks": 50,
+        "costs": []
+      },
+      {
+        "id": "eira-skill-2",
+        "label": "Heilblüte",
+        "unit": "eira",
+        "target": "ally",
+        "effect": "heal",
+        "amount": 45,
+        "range": 5,
+        "cooldown_ticks": 75,
+        "costs": []
+      },
+      {
+        "id": "eira-skill-3",
+        "label": "Schirm",
+        "unit": "eira",
+        "target": "ally",
+        "effect": "shield",
+        "amount": 35,
+        "range": 5,
+        "cooldown_ticks": 90,
+        "costs": [],
+        "duration_ticks": 60
+      },
+      {
+        "id": "eira-skill-4",
+        "label": "Morgenkreis",
+        "unit": "eira",
+        "target": "ally",
+        "effect": "heal",
+        "amount": 60,
+        "range": 5,
+        "cooldown_ticks": 180,
+        "costs": [],
+        "area_radius": 3
+      },
+      {
+        "id": "tulum-skill-1",
+        "label": "Stoß",
+        "unit": "tulum",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 22,
+        "range": 2,
+        "cooldown_ticks": 47,
+        "costs": []
+      },
+      {
+        "id": "tulum-skill-2",
+        "label": "Schutzblase",
+        "unit": "tulum",
+        "target": "ally",
+        "effect": "shield",
+        "amount": 24,
+        "range": 4,
+        "cooldown_ticks": 75,
+        "costs": [],
+        "area_radius": 2,
+        "duration_ticks": 45
+      },
+      {
+        "id": "tulum-skill-3",
+        "label": "Energiepolster",
+        "unit": "tulum",
+        "target": "ally",
+        "effect": "shield",
+        "amount": 42,
+        "range": 4,
+        "cooldown_ticks": 100,
+        "costs": [],
+        "duration_ticks": 70
+      },
+      {
+        "id": "tulum-skill-4",
+        "label": "Festung",
+        "unit": "tulum",
+        "target": "ally",
+        "effect": "shield",
+        "amount": 55,
+        "range": 5,
+        "cooldown_ticks": 175,
+        "costs": [],
+        "area_radius": 3,
+        "duration_ticks": 80
+      },
+      {
+        "id": "belan-skill-1",
+        "label": "Sporen",
+        "unit": "belan",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 15,
+        "range": 5,
+        "cooldown_ticks": 48,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "belan-skill-2",
+        "label": "Heimgeschenk",
+        "unit": "belan",
+        "target": "ally",
+        "effect": "heal",
+        "amount": 39,
+        "range": 4,
+        "cooldown_ticks": 65,
+        "costs": []
+      },
+      {
+        "id": "belan-skill-3",
+        "label": "Rankenschild",
+        "unit": "belan",
+        "target": "ally",
+        "effect": "shield",
+        "amount": 32,
+        "range": 4,
+        "cooldown_ticks": 95,
+        "costs": [],
+        "duration_ticks": 55
+      },
+      {
+        "id": "belan-skill-4",
+        "label": "Pilzfeld",
+        "unit": "belan",
+        "target": "enemy",
+        "effect": "slow",
+        "amount": 60,
+        "range": 5,
+        "cooldown_ticks": 160,
+        "costs": [],
+        "area_radius": 3,
+        "duration_ticks": 65
+      },
+      {
+        "id": "silex-skill-1",
+        "label": "Prisma",
+        "unit": "silex",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 24,
+        "range": 6,
+        "cooldown_ticks": 55,
+        "costs": []
+      },
+      {
+        "id": "silex-skill-2",
+        "label": "Lichtbarriere",
+        "unit": "silex",
+        "target": "ally",
+        "effect": "shield",
+        "amount": 27,
+        "range": 5,
+        "cooldown_ticks": 82,
+        "costs": [],
+        "area_radius": 2,
+        "duration_ticks": 50
+      },
+      {
+        "id": "silex-skill-3",
+        "label": "Resonanz",
+        "unit": "silex",
+        "target": "ally",
+        "effect": "heal",
+        "amount": 24,
+        "range": 4,
+        "cooldown_ticks": 97,
+        "costs": [],
+        "area_radius": 2
+      },
+      {
+        "id": "silex-skill-4",
+        "label": "Kristallhimmel",
+        "unit": "silex",
+        "target": "ally",
+        "effect": "shield",
+        "amount": 48,
+        "range": 5,
+        "cooldown_ticks": 170,
+        "costs": [],
+        "area_radius": 3,
+        "duration_ticks": 75
+      },
+      {
+        "id": "fenrik-skill-1",
+        "label": "Krallenstoß",
+        "unit": "fenrik",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 30,
+        "range": 2,
+        "cooldown_ticks": 40,
+        "costs": []
+      },
+      {
+        "id": "fenrik-skill-2",
+        "label": "Sprung",
+        "unit": "fenrik",
+        "target": "ally",
+        "effect": "dash",
+        "amount": 4,
+        "range": 4,
+        "cooldown_ticks": 66,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "fenrik-skill-3",
+        "label": "Jagdruf",
+        "unit": "fenrik",
+        "target": "self",
+        "effect": "shield",
+        "amount": 27,
+        "range": 0,
+        "cooldown_ticks": 92,
+        "costs": [],
+        "duration_ticks": 55
+      },
+      {
+        "id": "fenrik-skill-4",
+        "label": "Rudelsturm",
+        "unit": "fenrik",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 48,
+        "range": 4,
+        "cooldown_ticks": 148,
+        "costs": [],
+        "area_radius": 2
+      },
+      {
+        "id": "asha-skill-1",
+        "label": "Sandschnitt",
+        "unit": "asha",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 24,
+        "range": 3,
+        "cooldown_ticks": 35,
+        "costs": []
+      },
+      {
+        "id": "asha-skill-2",
+        "label": "Wirbel",
+        "unit": "asha",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 26,
+        "range": 3,
+        "cooldown_ticks": 62,
+        "costs": [],
+        "area_radius": 2
+      },
+      {
+        "id": "asha-skill-3",
+        "label": "Rückzug",
+        "unit": "asha",
+        "target": "ally",
+        "effect": "dash",
+        "amount": 3,
+        "range": 4,
+        "cooldown_ticks": 77,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "asha-skill-4",
+        "label": "Dünensturm",
+        "unit": "asha",
+        "target": "enemy",
+        "effect": "slow",
+        "amount": 65,
+        "range": 5,
+        "cooldown_ticks": 156,
+        "costs": [],
+        "area_radius": 3,
+        "duration_ticks": 70
+      },
+      {
+        "id": "kivu-skill-1",
+        "label": "Wasserstoß",
+        "unit": "kivu",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 27,
+        "range": 4,
+        "cooldown_ticks": 42,
+        "costs": []
+      },
+      {
+        "id": "kivu-skill-2",
+        "label": "Sprungwelle",
+        "unit": "kivu",
+        "target": "ally",
+        "effect": "dash",
+        "amount": 3,
+        "range": 4,
+        "cooldown_ticks": 62,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "kivu-skill-3",
+        "label": "Flutmantel",
+        "unit": "kivu",
+        "target": "self",
+        "effect": "shield",
+        "amount": 42,
+        "range": 0,
+        "cooldown_ticks": 92,
+        "costs": [],
+        "duration_ticks": 65
+      },
+      {
+        "id": "kivu-skill-4",
+        "label": "Strudel",
+        "unit": "kivu",
+        "target": "enemy",
+        "effect": "slow",
+        "amount": 70,
+        "range": 5,
+        "cooldown_ticks": 166,
+        "costs": [],
+        "area_radius": 3,
+        "duration_ticks": 60
+      },
+      {
+        "id": "ulmar-skill-1",
+        "label": "Axthieb",
+        "unit": "ulmar",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 38,
+        "range": 2,
+        "cooldown_ticks": 55,
+        "costs": []
+      },
+      {
+        "id": "ulmar-skill-2",
+        "label": "Bergsprung",
+        "unit": "ulmar",
+        "target": "ally",
+        "effect": "dash",
+        "amount": 3,
+        "range": 4,
+        "cooldown_ticks": 70,
+        "costs": [],
+        "area_radius": 1
+      },
+      {
+        "id": "ulmar-skill-3",
+        "label": "Donnerstoß",
+        "unit": "ulmar",
+        "target": "enemy",
+        "effect": "stun",
+        "amount": 1,
+        "range": 3,
+        "cooldown_ticks": 88,
+        "costs": [],
+        "duration_ticks": 24
+      },
+      {
+        "id": "ulmar-skill-4",
+        "label": "Felsorkan",
+        "unit": "ulmar",
+        "target": "enemy",
+        "effect": "damage",
+        "amount": 63,
+        "range": 4,
+        "cooldown_ticks": 178,
+        "costs": [],
+        "area_radius": 3
+      }
+    ],
+    "equipment": [
+      {
+        "id": "klinge",
+        "label": "Splitterklinge",
+        "damage_bonus": 4
+      },
+      {
+        "id": "lichtstern",
+        "label": "Lichtstern",
+        "damage_bonus": 8
+      }
+    ],
+    "fog": {
+      "unit_range": 7,
+      "building_range": 5
+    }
+  },
+  "moba": {
+    "player_hero": "player-hero",
+    "enemy_core": "away",
+    "heroes": [
+      {
+        "unit": "player-hero",
+        "lane": "top",
+        "position": "solo"
+      },
+      {
+        "unit": "player-mid",
+        "lane": "mid",
+        "position": "mid"
+      },
+      {
+        "unit": "player-carry",
+        "lane": "bot",
+        "position": "carry"
+      },
+      {
+        "unit": "player-support",
+        "lane": "bot",
+        "position": "support"
+      },
+      {
+        "unit": "player-jungle",
+        "lane": "mid",
+        "position": "jungle"
+      },
+      {
+        "unit": "enemy-solo",
+        "lane": "top",
+        "position": "solo"
+      },
+      {
+        "unit": "enemy-mid",
+        "lane": "mid",
+        "position": "mid"
+      },
+      {
+        "unit": "enemy-carry",
+        "lane": "bot",
+        "position": "carry"
+      },
+      {
+        "unit": "enemy-support",
+        "lane": "bot",
+        "position": "support"
+      },
+      {
+        "unit": "enemy-jungle",
+        "lane": "mid",
+        "position": "jungle"
+      }
+    ],
+    "lanes": [
+      {
+        "id": "top",
+        "minion": "creep",
+        "path": [
+          {
+            "x": 3,
+            "y": 17
+          },
+          {
+            "x": 5,
+            "y": 13
+          },
+          {
+            "x": 6,
+            "y": 9
+          },
+          {
+            "x": 8,
+            "y": 6
+          },
+          {
+            "x": 12,
+            "y": 6
+          },
+          {
+            "x": 15,
+            "y": 6
+          },
+          {
+            "x": 19,
+            "y": 6
+          },
+          {
+            "x": 23,
+            "y": 6
+          },
+          {
+            "x": 27,
+            "y": 6
+          },
+          {
+            "x": 29,
+            "y": 9
+          },
+          {
+            "x": 30,
+            "y": 13
+          },
+          {
+            "x": 32,
+            "y": 17
+          }
+        ],
+        "player_towers": [
+          "p-top-tower",
+          "p-top-inner"
+        ],
+        "enemy_towers": [
+          "e-top-tower",
+          "e-top-inner"
+        ],
+        "minions": [
+          "creep",
+          "creep-ranged",
+          "creep-heavy"
+        ],
+        "enemy_minions": [
+          "creep",
+          "creep-ranged",
+          "creep-heavy"
+        ]
+      },
+      {
+        "id": "mid",
+        "minion": "creep",
+        "path": [
+          {
+            "x": 3,
+            "y": 18
+          },
+          {
+            "x": 6,
+            "y": 18
+          },
+          {
+            "x": 9,
+            "y": 18
+          },
+          {
+            "x": 12,
+            "y": 18
+          },
+          {
+            "x": 15,
+            "y": 18
+          },
+          {
+            "x": 19,
+            "y": 18
+          },
+          {
+            "x": 23,
+            "y": 18
+          },
+          {
+            "x": 26,
+            "y": 18
+          },
+          {
+            "x": 29,
+            "y": 18
+          },
+          {
+            "x": 32,
+            "y": 18
+          }
+        ],
+        "player_towers": [
+          "p-mid-tower",
+          "p-mid-inner"
+        ],
+        "enemy_towers": [
+          "e-mid-tower",
+          "e-mid-inner"
+        ],
+        "minions": [
+          "creep",
+          "creep-ranged",
+          "creep-heavy"
+        ],
+        "enemy_minions": [
+          "creep",
+          "creep-ranged",
+          "creep-heavy"
+        ]
+      },
+      {
+        "id": "bot",
+        "minion": "creep",
+        "path": [
+          {
+            "x": 3,
+            "y": 19
+          },
+          {
+            "x": 5,
+            "y": 23
+          },
+          {
+            "x": 6,
+            "y": 27
+          },
+          {
+            "x": 8,
+            "y": 30
+          },
+          {
+            "x": 12,
+            "y": 30
+          },
+          {
+            "x": 15,
+            "y": 30
+          },
+          {
+            "x": 19,
+            "y": 30
+          },
+          {
+            "x": 23,
+            "y": 30
+          },
+          {
+            "x": 27,
+            "y": 30
+          },
+          {
+            "x": 29,
+            "y": 27
+          },
+          {
+            "x": 30,
+            "y": 23
+          },
+          {
+            "x": 32,
+            "y": 19
+          }
+        ],
+        "player_towers": [
+          "p-bot-tower",
+          "p-bot-inner"
+        ],
+        "enemy_towers": [
+          "e-bot-tower",
+          "e-bot-inner"
+        ],
+        "minions": [
+          "creep",
+          "creep-ranged",
+          "creep-heavy"
+        ],
+        "enemy_minions": [
+          "creep",
+          "creep-ranged",
+          "creep-heavy"
+        ]
+      }
+    ],
+    "selection": {
+      "characters": [
+        "basalt",
+        "velya",
+        "oryn",
+        "kest",
+        "solenne",
+        "noxari",
+        "ilyon",
+        "vespara",
+        "liora",
+        "varek",
+        "tavi",
+        "nyra",
+        "eira",
+        "tulum",
+        "belan",
+        "silex",
+        "fenrik",
+        "asha",
+        "kivu",
+        "ulmar"
+      ],
+      "positions": [
+        {
+          "id": "solo",
+          "label": "Solo-Spur",
+          "lane": "top",
+          "kind": "lane"
+        },
+        {
+          "id": "mid",
+          "label": "Mittelspur",
+          "lane": "mid",
+          "kind": "lane"
+        },
+        {
+          "id": "carry",
+          "label": "Duo-Träger",
+          "lane": "bot",
+          "kind": "lane"
+        },
+        {
+          "id": "support",
+          "label": "Begleitung",
+          "lane": "bot",
+          "kind": "roam"
+        },
+        {
+          "id": "jungle",
+          "label": "Wildnis",
+          "lane": "mid",
+          "kind": "jungle"
+        }
+      ]
+    },
+    "wave_ticks": 110,
+    "wave_size": 3,
+    "first_wave_tick": 15,
+    "respawn_ticks": 95,
+    "camps": [
+      {
+        "id": "p-nord",
+        "unit": "camp-unit",
+        "point": {
+          "x": 10,
+          "y": 13
+        },
+        "respawn_ticks": 95,
+        "reward_xp": 18,
+        "reward_gold": 10
+      },
+      {
+        "id": "e-nord",
+        "unit": "camp-unit",
+        "point": {
+          "x": 25,
+          "y": 13
+        },
+        "respawn_ticks": 95,
+        "reward_xp": 18,
+        "reward_gold": 10
+      },
+      {
+        "id": "p-sued",
+        "unit": "camp-unit",
+        "point": {
+          "x": 10,
+          "y": 22
+        },
+        "respawn_ticks": 95,
+        "reward_xp": 18,
+        "reward_gold": 10
+      },
+      {
+        "id": "e-sued",
+        "unit": "camp-unit",
+        "point": {
+          "x": 25,
+          "y": 22
+        },
+        "respawn_ticks": 95,
+        "reward_xp": 18,
+        "reward_gold": 10
+      },
+      {
+        "id": "p-wildnis",
+        "unit": "camp-unit",
+        "point": {
+          "x": 14,
+          "y": 21
+        },
+        "respawn_ticks": 130,
+        "reward_xp": 24,
+        "reward_gold": 14
+      },
+      {
+        "id": "e-wildnis",
+        "unit": "camp-unit",
+        "point": {
+          "x": 21,
+          "y": 15
+        },
+        "respawn_ticks": 130,
+        "reward_xp": 24,
+        "reward_gold": 14
+      },
+      {
+        "id": "nord-uraltar",
+        "unit": "major-unit",
+        "point": {
+          "x": 16,
+          "y": 10
+        },
+        "respawn_ticks": 320,
+        "reward_xp": 45,
+        "reward_gold": 24,
+        "first_spawn_tick": 100,
+        "buff": {
+          "damage_bonus": 5,
+          "duration_ticks": 180
+        }
+      },
+      {
+        "id": "sued-uraltar",
+        "unit": "major-unit",
+        "point": {
+          "x": 19,
+          "y": 26
+        },
+        "respawn_ticks": 320,
+        "reward_xp": 45,
+        "reward_gold": 24,
+        "first_spawn_tick": 100,
+        "buff": {
+          "damage_bonus": 6,
+          "duration_ticks": 180
+        }
+      }
+    ],
+    "passives": [
+      {
+        "unit": "basalt",
+        "label": "Schutzhaut",
+        "kind": "low_health_shield",
+        "amount": 35,
+        "cooldown_ticks": 110,
+        "duration_ticks": 60
+      },
+      {
+        "unit": "velya",
+        "label": "Standhaft",
+        "kind": "low_health_shield",
+        "amount": 25,
+        "cooldown_ticks": 90,
+        "duration_ticks": 45
+      },
+      {
+        "unit": "oryn",
+        "label": "Wurzelkraft",
+        "kind": "heal_on_hit",
+        "amount": 7,
+        "cooldown_ticks": 40
+      },
+      {
+        "unit": "kest",
+        "label": "Rückenwind",
+        "kind": "move_speed",
+        "amount": 20
+      },
+      {
+        "unit": "solenne",
+        "label": "Glutfunke",
+        "kind": "bonus_attack",
+        "amount": 10,
+        "cooldown_ticks": 55
+      },
+      {
+        "unit": "noxari",
+        "label": "Nachhall",
+        "kind": "kill_cooldown",
+        "amount": 12,
+        "cooldown_ticks": 75
+      },
+      {
+        "unit": "ilyon",
+        "label": "Frostspur",
+        "kind": "bonus_attack",
+        "amount": 8,
+        "cooldown_ticks": 49
+      },
+      {
+        "unit": "vespara",
+        "label": "Destillat",
+        "kind": "heal_on_hit",
+        "amount": 6,
+        "cooldown_ticks": 32
+      },
+      {
+        "unit": "liora",
+        "label": "Präzision",
+        "kind": "bonus_attack",
+        "amount": 12,
+        "cooldown_ticks": 40
+      },
+      {
+        "unit": "varek",
+        "label": "Aufladung",
+        "kind": "bonus_attack",
+        "amount": 15,
+        "cooldown_ticks": 60
+      },
+      {
+        "unit": "tavi",
+        "label": "Flitzschritt",
+        "kind": "move_speed",
+        "amount": 25
+      },
+      {
+        "unit": "nyra",
+        "label": "Mondrhythmus",
+        "kind": "kill_cooldown",
+        "amount": 10,
+        "cooldown_ticks": 65
+      },
+      {
+        "unit": "eira",
+        "label": "Fürsorge",
+        "kind": "heal_on_hit",
+        "amount": 10,
+        "cooldown_ticks": 60
+      },
+      {
+        "unit": "tulum",
+        "label": "Puffer",
+        "kind": "low_health_shield",
+        "amount": 38,
+        "cooldown_ticks": 120,
+        "duration_ticks": 60
+      },
+      {
+        "unit": "belan",
+        "label": "Kräutersaft",
+        "kind": "heal_on_hit",
+        "amount": 9,
+        "cooldown_ticks": 42
+      },
+      {
+        "unit": "silex",
+        "label": "Kristallschutz",
+        "kind": "low_health_shield",
+        "amount": 27,
+        "cooldown_ticks": 95,
+        "duration_ticks": 55
+      },
+      {
+        "unit": "fenrik",
+        "label": "Jagdtrieb",
+        "kind": "kill_cooldown",
+        "amount": 14,
+        "cooldown_ticks": 63
+      },
+      {
+        "unit": "asha",
+        "label": "Sandlauf",
+        "kind": "move_speed",
+        "amount": 22
+      },
+      {
+        "unit": "kivu",
+        "label": "Quellkraft",
+        "kind": "heal_on_hit",
+        "amount": 8,
+        "cooldown_ticks": 44
+      },
+      {
+        "unit": "ulmar",
+        "label": "Beuteinstinkt",
+        "kind": "bonus_attack",
+        "amount": 13,
+        "cooldown_ticks": 45
+      }
+    ],
+    "gold": {
+      "resource": "gold",
+      "kill": 8,
+      "items": [
+        {
+          "equipment": "klinge",
+          "cost": 20
+        },
+        {
+          "equipment": "lichtstern",
+          "cost": 75
+        }
+      ]
+    }
+  },
+  "scale": "large"
+}

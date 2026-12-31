@@ -1,3 +1,5 @@
+import { InputModeService } from '../../../services/input-mode.service';
+import { learningControls } from '../learning-controls';
 import {frameImage,keycapImage,skinInk} from '../../../ui/learning-skin/learning-skin';
 import { learningHaptic } from '../learning-haptic';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal,viewChild } from '@angular/core';
@@ -40,6 +42,11 @@ export class TextInput {
 
   private readonly field=viewChild<ElementRef<HTMLInputElement>>('answerField');
   private composing=false;
+  private readonly inputDevice=inject(InputModeService);
+  protected readonly controllerText=computed(()=>!this.hasKeypad()&&this.inputDevice.mode()==='gamepad');
+  protected readonly lettersUpper=signal(false);
+  protected readonly symbols=signal(false);
+  protected readonly controllerKeys=computed(()=>Array.from(this.symbols()?'0123456789.,!?-+:/()@':this.lettersUpper()?'QWERTZUIOPÜASDFGHJKLÖÄYXCVBNMẞ':'qwertzuiopüasdfghjklöäyxcvbnmß'));
   private readonly retries = signal(0);
   private readonly firstAnswer = signal('');
   protected readonly value = signal('');
@@ -50,6 +57,7 @@ export class TextInput {
   protected readonly isMissed = signal(false);
 
   constructor() {
+    learningControls();
     this.run.trackInteraction({ firstTryCorrect: this.firstTryCorrect, firstAnswer: this.firstAnswer, retries: this.retries, solved: this.solved, value: this.value });
   }
 
@@ -98,6 +106,9 @@ export class TextInput {
   }
 
   protected clear(): void { this.enter('');const field=this.field()?.nativeElement;if(field){field.value='';field.setSelectionRange(0,0);} }
+
+  protected toggleCase():void {this.lettersUpper.update(v=>!v);}
+  protected toggleSymbols():void {this.symbols.update(v=>!v);}
 
   protected erase(): void {
     this.editKeypad(null);

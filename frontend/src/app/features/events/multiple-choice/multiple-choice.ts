@@ -1,3 +1,4 @@
+import { learningControls } from '../learning-controls';
 import { learningHaptic } from '../learning-haptic';
 import { GameSound } from '../../../services/game-sound.service';
 import {
@@ -96,6 +97,7 @@ export class MultipleChoice {
   private readonly multiSolved = signal(false);
 
   constructor() {
+    learningControls(()=>{if(!this.multi()||this.solved()||!this.selectionCount())return false;this.clearSelections();return true;});
     inject(DestroyRef).onDestroy(()=> this.stopSound?.());
     this.run.trackInteraction({ firstPick: this.firstPick, pickedIndexes: this.pickedIndexes, firstMultiPick:this.firstMultiPick, multiAttempts:this.multiAttempts, multiSolved:this.multiSolved });
   }

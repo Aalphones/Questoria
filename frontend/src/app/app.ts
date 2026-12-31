@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { BoardNavigation } from './features/events/assembly/board-navigation';
+import { InputModeService } from './services/input-mode.service';
+import { ChangeDetectionStrategy, Component, afterNextRender, DestroyRef, inject, ElementRef } from '@angular/core';
+import { Router, RouterOutlet } from '@angular/router';
 
 import { suppressPlayBrowserGesture } from './ui/play-browser-gesture';
 import { DraftPreviewService } from './services/draft-preview.service';
@@ -33,5 +35,14 @@ export class App {
     // Beide lauschen ab dem Start auf die erste Berührung, auch wenn noch kein Screen sie braucht.
     inject(MusicService);
     inject(GameSound);
+    const input=inject(InputModeService),router=inject(Router),host=inject(ElementRef<HTMLElement>),destroy=inject(DestroyRef);
+    afterNextRender(()=>{
+      const stage=(host.nativeElement as HTMLElement).querySelector<HTMLElement>('main.stage');
+      if(!stage)return;
+      const detach=new BoardNavigation(stage,false,{blocked:()=>input.mode()!=='gamepad'||!!document.querySelector('dialog:modal')||
+        !(/^(?:\/|\/sammlung|\/profile|\/theme\/[^/]+\/(?:timeline|map(?:\/[^/]+)?|level|collection))$/.test(router.url.split('?')[0]))}).attach();
+      destroy.onDestroy(detach);
+    });
+
   }
 }

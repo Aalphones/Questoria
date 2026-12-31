@@ -1,3 +1,4 @@
+import { learningControls } from '../learning-controls';
 import {frameImage,skinInk} from '../../../ui/learning-skin/learning-skin';
 import { learningHaptic } from '../learning-haptic';
 import {
@@ -119,6 +120,7 @@ export class NumberLine {
   /** Vor dieser Aufgabe abgeschlossene Aufgaben — daraus werden die Fortschrittspunkte. */
 
   constructor() {
+    learningControls(()=>{if(!this.railPointer)return false;this.cursor.set(this.railPointer.original);this.endRail();return true;});
     this.run.trackInteraction({ foundValue: this.foundValue, mistakeCount: this.mistakeCount });
     this.destroyRef.onDestroy(() => {clearTimeout(this.wrongTimeout);this.endRail();});
   }

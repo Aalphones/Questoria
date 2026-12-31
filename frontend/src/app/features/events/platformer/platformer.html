@@ -25,13 +25,14 @@
         </div>
       </details>
     }
-    <details class="qst-mechanic-options platformer__local-options" #options>
+    <details class="qst-mechanic-options platformer__local-options" #options tabindex="-1" (toggle)="optionsChanged(options.open)" (keydown.escape)="options.open=false">
       <summary aria-label="Optionen">⚙</summary>
       <div class="qst-mechanic-options__panel">
         <button type="button" [attr.aria-pressed]="inputMode.touchOverride()" (click)="inputMode.toggleTouchControls(); options.open=false; returnFocus()">{{ inputMode.touchOverride() ? 'Bildschirmtasten automatisch' : 'Bildschirmtasten immer anzeigen' }}</button>
         @if (assistAvailable()) {
           <button type="button" [attr.aria-pressed]="assistedRun().enabled || fingerMode()" (click)="toggleAssistMode(); options.open=false">{{ assistedRun().enabled ? 'Zu Tasten wechseln' : fingerMode() ? 'Zu Auto-Lauf wechseln' : 'Zu Fingersteuerung wechseln' }}</button>
         }
+        <p>{{ keyHelp() }}</p>
         @if (help(); as text) { <p>{{ text }}</p> }
       </div>
     </details>
@@ -62,8 +63,8 @@
   [class.platformer__run-pad--visible]="showButtonPads() && !assistedRun().enabled"
   aria-hidden="true"
 >
-  <span class="platformer__key platformer__key--left"><qst-icon name="previous" /></span>
-  <span class="platformer__key platformer__key--right"><qst-icon name="next" /></span>
+  <span class="platformer__key platformer__key--left" [style.background-image]="controlBackground('bezel')">@if(controlArt('left');as art){<img class="platformer__control-art" [src]="art" alt="" (error)="controlArtFailed(art)">}@else{<qst-icon name="previous" />}</span>
+  <span class="platformer__key platformer__key--right" [style.background-image]="controlBackground('bezel')">@if(controlArt('right');as art){<img class="platformer__control-art" [src]="art" alt="" (error)="controlArtFailed(art)">}@else{<qst-icon name="next" />}</span>
 </div>
 @if (assistedRun().enabled && showButtonPads()) {
   <div class="platformer__assist-pad" role="group" aria-label="Auto-Lauf Steuerung">
@@ -87,8 +88,8 @@
   [class.platformer__jump-pad--visible]="showButtonPads()"
   aria-hidden="true"
 >
-  <span class="platformer__key platformer__key--jump">
-    <qst-icon name="jump" />
+  <span class="platformer__key platformer__key--jump" [style.background-image]="controlBackground('bezel')">
+    @if(controlArt('jump');as art){<img class="platformer__control-art" [src]="art" alt="" (error)="controlArtFailed(art)">}@else{<qst-icon name="jump" />}
     @if (assistedRun().enabled) {<span class="platformer__assist-hint">Tipp / ↑</span>}
     @if (skills().hasUmbrella) {
       <qst-icon class="platformer__glide" name="glide" />

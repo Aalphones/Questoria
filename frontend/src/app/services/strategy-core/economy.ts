@@ -1,3 +1,4 @@
+import {automaticLogistics,automaticTransportNeeded} from './logistics';
 import { populationPool } from './housing';
 import {outageAt} from './scenario-hazards';
 import {isLarge} from './large-battlefield';
@@ -50,7 +51,8 @@ export function workforce(s:StrategyState):{total:number;assigned:number;free:nu
 export function initialEconomy(c:StrategyConfig,s:StrategyState):EconomyState{
   let free=workforce(s).total;const jobs:Record<string,JobState>={},tiers:Record<string,TierState>={},maintenance:Record<string,MaintenanceState>={};
   for(const b of s.structures){const j=b.side==='player'?jobFor(c,b):undefined;if(j){const workers=Math.min(free,j.initial);jobs[b.id]={workers};free-=workers;}if(b.side==='player'&&c.economy?.tiers?.some(t=>t.building===b.type))tiers[b.id]={level:0,good:0,bad:0};const m=c.economy?.maintenance?.find(m=>m.building===b.type);if(b.side==='player'&&m)maintenance[b.id]={next:m.interval_ticks,paid:true};}
-  return {jobs,tiers,maintenance,suppliers:Object.fromEntries((c.economy?.suppliers??[]).map(v=>[v.id,{cash:v.cash,stock:Object.fromEntries(v.stock.map(r=>[r.resource_id,r.amount]))}]))};
+  const initial={jobs,tiers,maintenance,suppliers:Object.fromEntries((c.economy?.suppliers??[]).map(v=>[v.id,{cash:v.cash,stock:Object.fromEntries(v.stock.map(r=>[r.resource_id,r.amount]))}]))};
+  return automaticLogistics(s)?reconcileEconomy(c,{...s,economy:initial})!:initial;
 }
 export function assignWorkforce(c:StrategyConfig,s:StrategyState,cmd:WorkforceCommand):{ok:true;economy:EconomyState}|{ok:false;reason:string}{
   const b=s.structures.find(b=>b.id===cmd.site&&b.side==='player'),j=b&&jobFor(c,b);if(!s.economy||!j||!int(cmd.workers,0,j.slots))return {ok:false,reason:'unavailable'};
@@ -74,6 +76,19 @@ export function reconcileEconomy(c:StrategyConfig,s:StrategyState):EconomyState|
   const free=Object.entries(s.civic?.homes??{}).filter(([id])=>s.structures.some(b=>b.id===id&&b.hp>0&&b.side==='player')).reduce((n,[,h])=>n+h.residents,0);
   const live=s.structures.filter(b=>own(s,b)&&!!jobFor(c,b)).map(b=>({id:b.id,needed:s.economy!.jobs[b.id]?.workers??0}));const missing=allocateShortage([...live].reverse(),live.reduce((n,j)=>n+j.needed,0)-free);
   for(const b of s.structures){if(!own(s,b))continue;const j=jobFor(c,b);if(j){const workers=(s.economy.jobs[b.id]?.workers??0)-(missing.get(b.id)??0);jobs[b.id]={workers};}if(c.economy?.tiers?.some(t=>t.building===b.type)&&b.ready<=s.tick)tiers[b.id]=s.economy.tiers[b.id]??{level:0,good:0,bad:0};const m=c.economy?.maintenance?.find(m=>m.building===b.type);if(m&&b.ready<=s.tick)maintenance[b.id]=s.economy.maintenance[b.id]??{next:s.tick+m.interval_ticks,paid:true};}
+  if(automaticLogistics(s)){
+    let available=free;const transportNeeded=automaticTransportNeeded(c,s);
+    const ordered=s.structures.filter(b=>own(s,b)&&!!jobFor(c,b)).map(b=>{
+      const job=jobFor(c,b)!;
+      const building=def(c,b.type),construct=b.ready>s.tick;
+      const rank=construct?(job.roles.includes('construction')?110:0):
+        job.roles.includes('transport')&&transportNeeded?100:job.roles.includes('recipe')&&building?.recipe?90:
+        job.roles.includes('service')?80:job.roles.includes('production')?70:job.roles.includes('training')&&b.training?65:job.roles.includes('research')?60:job.roles.includes('transport')?50:40;
+      return {b,job,rank};
+    }).sort((a,b)=>b.rank-a.rank||a.b.id.localeCompare(b.b.id));
+    for(const {b,job,rank} of ordered){const workers=rank>0&&available>=job.minimum?job.minimum:0;jobs[b.id]={workers};available-=workers;}
+    for(const {b,job,rank} of ordered){if(rank===0||!jobs[b.id]?.workers)continue;const desired=job.roles.includes('transport')&&transportNeeded?Math.min(job.slots,c.logistics?.max_carriers??job.slots):Math.min(job.slots,Math.max(job.initial,job.minimum));const add=Math.min(available,Math.max(0,desired-jobs[b.id].workers));jobs[b.id]={workers:jobs[b.id].workers+add};available-=add;}
+  }
   return {...s.economy,jobs,tiers,maintenance};
 }
 export function advanceEconomy(c:StrategyConfig,s:StrategyState):Pick<StrategyState,'economy'|'resources'>{

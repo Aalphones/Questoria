@@ -17,7 +17,7 @@ button:disabled { cursor: default; }
 .crop { display: block; width: 100%; height: 100%; background-repeat: no-repeat; pointer-events: none; }
 .tray { display: flex; width: min(100%, 40rem); gap: .3rem; overflow-x: auto; align-items: center; padding: .4rem;
   min-height: 4.5rem; border-radius: .7rem; background: #eee2c9; }
-.piece { flex: 0 0 4.4rem; position: relative; height: 4.4rem; padding: .2rem; touch-action: none; }
+.piece { flex: 0 0 4.4rem; position: relative; height: 4.4rem; padding: .2rem; touch-action:pan-y; }
 .piece.selected { border-color: #16646c; background: #e4f9ea; box-shadow: 0 0 0 2px #347f8a; }
 .piece small { position: absolute; bottom: 0; right: 0; border-radius: .4rem; background: #fff; padding: .1rem; }
 .tools, .metrics { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem; }
@@ -68,7 +68,7 @@ button:disabled { cursor: default; }
 /* Rail scrolls in its long axis; a perpendicular gesture lifts the part. Keep the unzoomed board entirely visible. */
 .scroll-board { touch-action:pan-x pan-y; overscroll-behavior:contain; }
 .tray { touch-action:pan-y; overscroll-behavior:contain; }
-.piece { touch-action:none; }
+.piece { touch-action:pan-y; }
 .placed { touch-action:manipulation; }
 .placed.movable { touch-action:none; }
 .slot { touch-action:manipulation; }
@@ -109,7 +109,7 @@ button:disabled { cursor: default; }
   .tools {max-height:24cqh;padding-bottom:max(.25rem,env(safe-area-inset-bottom));}
 }
 
-@media(orientation:portrait),(max-width:680px){.tray{touch-action:pan-x}.piece{touch-action:none}.tray{flex-wrap:nowrap;justify-content:flex-start;}}
+@media(orientation:portrait),(max-width:680px){.tray{touch-action:pan-x}.piece{touch-action:pan-x}.tray{flex-wrap:nowrap;justify-content:flex-start;}}
 
 .tray-shell{display:flex;flex-direction:column;min-width:0;min-height:0;gap:.2rem;background:#c7af9166;border-radius:.5rem;}
 .tray-shell .tray{flex:1;background:transparent;border:0;}
@@ -126,3 +126,5 @@ button:disabled { cursor: default; }
 .compact-sequence .tray {display:flex;flex-wrap:nowrap;overflow-x:auto;min-width:0;height:4.2rem;align-items:center;}
 .compact-sequence .piece {flex:0 0 3.8rem;width:3.8rem;height:3.8rem;font-size:clamp(1rem,3cqw,2rem);}
 .compact-sequence .placed,.compact-sequence .slot {font-size:clamp(1rem,4cqw,2.4rem);}
+
+.compact-sequence .tray,.compact-sequence .piece {touch-action:pan-x;}

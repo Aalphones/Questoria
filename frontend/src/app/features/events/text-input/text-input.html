@@ -18,7 +18,7 @@
       class="text-input__field"
       [class.text-input__field--wrong]="isMissed()"
       type="text"
-      [attr.inputmode]="hasKeypad() ? 'none' : inputMode()"
+      [attr.inputmode]="hasKeypad() || controllerText() ? 'none' : inputMode()"
       autocomplete="off"
       autocapitalize="off"
       [disabled]="solved()"
@@ -47,6 +47,17 @@
           ⌫
         </button>
 
+      </div>
+    }
+    @if (controllerText() && !solved()) {
+      <div class="controller-keyboard" aria-label="Buchstaben mit dem Controller wählen">
+        @for (letter of controllerKeys(); track letter) {
+          <button type="button" class="controller-key" (click)="press(letter)">{{letter}}</button>
+        }
+        <button type="button" class="controller-key wide" [attr.aria-pressed]="lettersUpper()" (click)="toggleCase()" aria-label="Groß- oder Kleinbuchstaben">⇧</button>
+        <button type="button" class="controller-key wide" [attr.aria-pressed]="symbols()" (click)="toggleSymbols()">{{symbols()?'ABC':'123'}}</button>
+        <button type="button" class="controller-key wide" (click)="press(' ')" aria-label="Leerzeichen">␣</button>
+        <button type="button" class="controller-key wide" (click)="erase()" aria-label="Letztes Zeichen löschen">⌫</button>
       </div>
     }
   </form>

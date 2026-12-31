@@ -9,3 +9,5 @@
 .group-dock-tools{display:flex;gap:3px;flex-wrap:wrap}.group-dock-tools button{min-height:44px;flex:1;padding:3px 6px;border-radius:7px;background:#315753;border:1px solid #688f7e;font-size:.78rem}
 .selection-portraits{display:flex;gap:3px;flex-wrap:wrap;max-height:110px;overflow:auto;align-content:start}.selection-portraits button{width:42px;height:42px;border-radius:8px;background:#456b64;border:1px solid #688f7e;padding:3px}.selection-portraits img{width:100%;height:100%;object-fit:contain}.selection-portraits i{font-size:1.5rem;color:#ffe08c;font-style:normal}.group-formation summary{min-height:35px;display:grid;align-items:center;font-size:.8rem;cursor:pointer}
 @media (orientation:portrait){.selection-portraits{max-height:46px;flex-wrap:nowrap;overflow-x:auto}.selection-portraits button{flex:0 0 42px}.group-dock-tools{flex-wrap:nowrap}}
+
+.map-key-cursor{position:absolute;z-index:10;pointer-events:none;border:3px solid #fff3a0;border-radius:6px;box-shadow:0 0 0 2px #193535,0 0 10px #ffe48e;box-sizing:border-box}.map-viewport:focus-visible{outline:2px solid #fbe0a0;outline-offset:-2px}

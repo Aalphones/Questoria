@@ -7,3 +7,15 @@ export function scrollRail(rail:HTMLElement,direction:number):void {
   const amount=Math.max(44,(horizontal?rail.clientWidth:rail.clientHeight)*.75);
   rail.scrollBy({left:horizontal?amount*direction:0,top:horizontal?0:amount*direction,behavior:'smooth'});
 }
+
+export function railHorizontal(rail:HTMLElement):boolean{
+  const style=getComputedStyle(rail);
+  return style.display==='flex'&&style.flexDirection!=='column' || rail.scrollWidth>rail.clientWidth+2&&rail.scrollHeight<=rail.clientHeight+2;
+}
+export function railIntent(dx:number,dy:number,horizontal:boolean):'scroll'|'drag'|null{
+  if(Math.hypot(dx,dy)<8)return null;
+  const along=Math.abs(horizontal?dx:dy),across=Math.abs(horizontal?dy:dx);
+  if(along>across*1.15)return 'scroll';
+  if(across>along*1.15)return 'drag';
+  return Math.hypot(dx,dy)>=20?(along>across?'scroll':'drag'):null;
+}

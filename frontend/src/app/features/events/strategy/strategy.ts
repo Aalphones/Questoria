@@ -1,3 +1,8 @@
+import {mobaTargetAllowed} from '../../../services/strategy-core/moba';
+import { EMPTY_POSES, poseDuration, poseFrame, unitFrames, updatePoses, type UnitPose } from './unit-frames';
+import { STOP, equalDirection, keyDirection, stickDirection } from './moba-input';
+import {ActionPad,padButton} from '../action-pad';
+import type { ControlArtKey } from '../../../services/control-art';
 import {appendPaintStroke,paintAnchors,paintEntities} from '../../../services/strategy-core/grid-paint';
 import {transportPose} from '../../../services/strategy-core/operations-curve';
 import type {OpsVehicleRun} from '../../../services/strategy-core/operations.types';
@@ -46,14 +51,14 @@ import {actionsLeft, nextWorldRound, roundOf} from '../../../services/strategy-c
 import { EpisodeRun } from '../../episode/episode-run';
 import { StrategyGestures, type PointerInput, type Marquee } from './strategy-gestures';
 import { MAX_GROUP, rectangleSelection, extendSelection, toggleSelection, brushSelection, cleanControlGroups } from './strategy-selection';
-import { approachTarget } from './strategy-target';
+import { approachTarget, assistedTarget } from './strategy-target';
 import { BoardNavigation } from '../assembly/board-navigation';
 import { StagePause } from '../../episode/stage-pause';
 
 @Component({
   selector: 'qst-strategy',imports:[SolvedTransition,PullTab,OperationsPanel,ManagementPanel,ManagementMap],
   templateUrl: './strategy.html',
-  styleUrls: ['./strategy.scss','./strategy-board.scss','./strategy-mobile.scss','./strategy-research.scss','./strategy-logistics.scss','./strategy-civic.scss','./strategy-economy.scss','./strategy-development.scss','./strategy-terrain.scss','./strategy-controls.scss','./strategy-projectile.scss','./strategy-construction.scss','./strategy-large.scss','./strategy-tactics.scss','./strategy-factions.scss','./strategy-paint.scss'],
+  styleUrls: ['./strategy.scss','./strategy-board.scss','./strategy-mobile.scss','./strategy-research.scss','./strategy-logistics.scss','./strategy-civic.scss','./strategy-economy.scss','./strategy-development.scss','./strategy-terrain.scss','./strategy-controls.scss','./strategy-projectile.scss','./strategy-construction.scss','./strategy-large.scss','./strategy-tactics.scss','./strategy-factions.scss','./strategy-paint.scss','./strategy-clean.scss','./strategy-moba.scss'],
   host: { class: 'episode-stage-fill' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -95,8 +100,132 @@ export class Strategy {
   protected readonly wallEnd=signal<Cell|null>(null);
   protected readonly gateKind=signal<string|null>(null);
   protected readonly grouping=signal(false);
-  protected readonly mouseMode=signal(typeof matchMedia==='undefined'||!matchMedia('(pointer:coarse)').matches);
-  protected readonly touchControls=computed(()=>!this.mouseMode()||this.inputMode.touchOverride());
+  protected readonly mapCursor=signal<Cell|null>(null);
+  protected readonly mobaConfig=computed(()=>this.config().moba);
+  protected readonly mobaSetup=computed(()=>!!this.mobaConfig()?.selection&&this.state()?.moba?.selection===null);
+  protected readonly mobaHero=computed(()=>this.state()?.troops.find(u=>u.id===this.mobaConfig()?.player_hero));
+  protected readonly mobaPassive=computed(()=>this.mobaConfig()?.passives?.find(p=>p.unit===this.mobaHero()?.type));
+  protected readonly mobaRole=computed(()=>this.mobaConfig()?.selection?.positions.find(p=>p.id===this.state()?.moba?.selection?.position));
+  protected readonly mobaCharacter=signal<string|null>(null);
+  protected readonly mobaPosition=signal<string|null>(null);
+  protected readonly mobaShop=signal(false);
+  protected readonly mobaStick=signal<Cell>(STOP);
+  protected readonly mobaAim=signal<{point:Cell;valid:boolean}|null>(null);
+  private mobaSkillPointer:{id:number;start:Cell;ability:AbilityDef;el:HTMLElement;moved:boolean}|null=null;
+  private mobaSkillGuard=0;
+  private mobaIntent:Cell=STOP;
+  private mobaPointer:number|null=null;
+  private mobaStickElement:HTMLElement|null=null;
+  private mobaKeys=new Set<string>();
+  private mobaPad=new Set<number>();
+  private readonly mobaPadGate=new ActionPad();
+  private mobaSource:'touch'|'keyboard'|'pad'|null=null;
+  private mobaPlaying():boolean{return !!this.mobaConfig()&&!this.mobaSetup()&&!this.paused()&&!this.stage.isOpen()&&!this.fault()&&this.state()?.phase==='active'&&!this.mobaShop()&&!this.doc.hidden;}
+  protected mobaArt(key:ControlArtKey):string|null{const image=this.config().control_art?.[key];return image?this.content.assetUrl(this.context(),image):null;}
+  protected mobaRespawn():number{const s=this.state(),id=this.mobaConfig()?.player_hero;return s&&id?Math.max(0,(s.moba?.respawns[id]??0)-s.tick):0;}
+  protected mobaPick():void{
+    const s=this.state(),m=this.mobaConfig(),type=this.mobaCharacter(),position=this.mobaPosition();if(!s||!m||!type||!position||this.writing()||!this.mobaSetup())return;
+    const next=command(this.config(),s,{kind:'moba_pick',seq:s.sequence+1,troop:m.player_hero,type,position});if(!next.ok){this.notice.set('Held oder Rolle nicht verfügbar');return;}
+    this.selected.set(m.player_hero);void this.save(next.state,true).then(()=>{if(this.state()?.moba?.selection)this.paused.set(false);});
+  }
+  protected mobaStickDown(event:PointerEvent):void{
+    if(this.mobaPointer!==null||event.button!==0||!this.mobaPlaying())return;const el=event.currentTarget;if(!(el instanceof HTMLElement))return;
+    event.preventDefault();this.mobaSource='touch';this.mobaPointer=event.pointerId;this.mobaStickElement=el;try{el.setPointerCapture(event.pointerId);}catch{/* document fallback */}this.mobaStickMove(event);
+  }
+  protected mobaStickMove(event:PointerEvent):void{
+    if(this.mobaPointer!==event.pointerId||!this.mobaStickElement)return;event.preventDefault();const r=this.mobaStickElement.getBoundingClientRect(),radius=Math.max(1,Math.min(r.width,r.height)/2),x=(event.clientX-r.left-r.width/2)/radius,y=(event.clientY-r.top-r.height/2)/radius,d=Math.max(1,Math.hypot(x,y));
+    this.mobaStick.set({x:x/d,y:y/d});this.setMobaIntent(stickDirection(x,y),'touch');
+  }
+  protected mobaStickUp(event:PointerEvent):void{if(this.mobaPointer!==event.pointerId)return;this.resetMobaInput();this.flushMobaIntent();}
+  private resetMobaInput():void{
+    const el=this.mobaStickElement,id=this.mobaPointer;this.mobaPointer=null;this.mobaStickElement=null;
+    if(el&&id!==null)try{if(el.hasPointerCapture(id))el.releasePointerCapture(id);}catch{/* lost */}
+    this.mobaKeys.clear();this.mobaPad.clear();this.mobaPadGate.block();this.mobaSource=null;this.mobaStick.set(STOP);this.mobaIntent=STOP;
+  }
+  private setMobaIntent(p:Cell,source:'touch'|'keyboard'|'pad'):void{if(!this.mobaPlaying())return;this.mobaSource=source;if(!equalDirection(p,this.mobaIntent)){this.mobaIntent=p;this.flushMobaIntent();}}
+  private flushMobaIntent():boolean{
+    const s=this.state(),u=this.mobaHero();if(!s?.moba||s.phase!=='active'||!u||this.paused()||this.stage.isOpen()||this.doc.hidden||this.fault()||this.writing()||equalDirection(s.moba.direction,this.mobaIntent))return false;
+    this.apply({kind:'moba_direction',seq:s.sequence+1,troop:u.id,dx:this.mobaIntent.x,dy:this.mobaIntent.y});return true;
+  }
+  private mobaKey(event:KeyboardEvent,down:boolean,host:HTMLElement):boolean{
+    if(!this.mobaConfig()||!this.mobaPlaying()||event.ctrlKey||event.metaKey||event.altKey||event.target instanceof Element&&event.target.closest('input,textarea,select,[contenteditable=true]'))return false;
+    if(this.doc.activeElement!==this.doc.body&&!host.contains(this.doc.activeElement))return false;
+    const key=event.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright'].includes(key)){
+      if(key.startsWith('arrow')&&event.target!==this.viewport().nativeElement&&this.doc.activeElement!==this.doc.body)return false;
+      if(down)this.mobaKeys.add(key);else this.mobaKeys.delete(key);this.setMobaIntent(keyDirection(this.mobaKeys),'keyboard');event.preventDefault();return true;
+    }
+    if(!down||event.repeat)return false;
+    const index=['q','w','e','r'].indexOf(key);if(index>=0||['1','2','3','4'].includes(key)){const a=this.troopAbilities()[index>=0?index:Number(key)-1];if(a)this.mobaSkill(a,false);event.preventDefault();return true;}
+    return false;
+  }
+  private pollMobaPad():void{
+    if(!this.mobaConfig())return;
+    if(!this.mobaPlaying())this.mobaPadGate.block();
+    const sample=this.mobaPadGate.read(this.inputMode.gamepad(),this.inputMode.mode()==='gamepad');
+    if(!this.mobaPlaying()){this.mobaPadGate.block();this.mobaPad.clear();return;}
+    if(sample.lost&&this.mobaPlaying()){this.resetMobaInput();this.menu();return;}
+    const pad=sample.pad;if(!pad||!this.mobaPlaying()){if(this.mobaSource==='pad'){this.resetMobaInput();this.flushMobaIntent();}this.mobaPad.clear();return;}
+    const next=new Set(pad.buttons.flatMap((_,i)=>padButton(pad,i)?[i]:[]));
+    const [x=0,y=0]=pad.axes;this.setMobaIntent(stickDirection(x,y,.38),'pad');
+    for(const [i,button] of [0,2,3,1].entries())if(next.has(button)&&!this.mobaPad.has(button)){const a=this.troopAbilities()[i];if(a)this.mobaSkill(a,true);}
+    if(next.has(5)&&!this.mobaPad.has(5))this.toggleMobaShop();
+    if(next.has(7)&&!this.mobaPad.has(7))this.mobaAttack();
+    if(next.has(9)&&!this.mobaPad.has(9))this.menu();
+    this.mobaPad=next;
+  }
+  protected toggleMobaShop():void{this.resetMobaInput();this.flushMobaIntent();this.mobaShop.update(v=>!v);if(!this.mobaShop()&&this.mobaHero())this.selected.set(this.mobaHero()!.id);}
+  protected mobaBuy(type:string):void{const s=this.state(),u=this.mobaHero();if(s&&u&&!this.writing())this.apply({kind:'moba_buy',seq:s.sequence+1,troop:u.id,type});}
+  protected mobaBuyReady(type:string):boolean{const s=this.state(),u=this.mobaHero();return !!s&&!!u&&!this.writing()&&command(this.config(),s,{kind:'moba_buy',seq:s.sequence+1,troop:u.id,type}).ok;}
+  private mobaSetTarget(target:string|null):void{
+    const s=this.state(),u=this.mobaHero();if(!s||!u||!this.mobaPlaying()||this.writing())return;
+    if(s.moba?.lockedTarget===target)return;
+    this.apply({kind:'moba_attack',seq:s.sequence+1,troop:u.id,target});
+  }
+  protected mobaAttack():void{
+    const s=this.state(),u=this.mobaHero();if(!s||!u||!this.mobaPlaying()||this.writing())return;
+    if(s.moba?.lockedTarget){this.mobaSetTarget(null);return;}
+    const hit=[...this.mapTroops(s),...s.structures].filter(e=>e.side!==u.side&&e.hp>0&&this.entityVisible(e)&&mobaTargetAllowed(this.config(),s,u,e)).sort((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(b.x-u.x,b.y-u.y)||a.id.localeCompare(b.id))[0];
+    if(hit)this.mobaSetTarget(hit.id);else this.notice.set('Kein sichtbares Angriffsziel');
+  }
+  private neutralMobaWhilePaused():void{
+    const s=this.state(),u=this.mobaHero();if(!s?.moba||!u||s.phase!=='active'||this.writing()||this.fault()||equalDirection(s.moba.direction,STOP))return;
+    const result=command(this.config(),s,{kind:'moba_direction',seq:s.sequence+1,troop:u.id,dx:0,dy:0});if(result.ok)void this.save(result.state,true);
+  }
+  protected mobaSkillTap(a:AbilityDef,event:MouseEvent):void{if(event.detail!==0&&performance.now()<this.mobaSkillGuard)return;this.mobaSkill(a,this.touchControls()||this.padControls());}
+  protected skillAimDown(event:PointerEvent,a:AbilityDef):void{
+    if(event.pointerType==='mouse'||a.target==='self'||!this.mobaPlaying()||this.mobaSkillPointer||event.button!==0)return;
+    const el=event.currentTarget;if(!(el instanceof HTMLElement))return;this.mobaSkillPointer={id:event.pointerId,start:{x:event.clientX,y:event.clientY},ability:a,el,moved:false};try{el.setPointerCapture(event.pointerId);}catch{/* fallback via window */}
+  }
+  private skillAimPoint(event:PointerEvent):Cell|null{const r=this.viewport().nativeElement.getBoundingClientRect();return this.mapCell({x:event.clientX-r.left,y:event.clientY-r.top});}
+  private aimTarget(point:Cell,a:AbilityDef):Troop|Structure|null{const s=this.state(),u=this.mobaHero();if(!s||!u)return null;return [...this.mapTroops(s),...s.structures].find(e=>this.entityVisible(e)&&('ready' in e?contains(footprintAt(e,this.width(e as Structure),this.height(e as Structure)),point):terrainTroopOccupies(this.config(),e,point))&&abilityReason(this.config(),s,u,a,e)===null)??null;}
+  private aimCan(point:Cell,a:AbilityDef):boolean{const s=this.state(),u=this.mobaHero();return !!s&&!!u&&(a.area_radius?!abilityAreaReason(this.config(),s,u,a,point):!!this.aimTarget(point,a));}
+  protected skillAimMove(event:PointerEvent):void{const aim=this.mobaSkillPointer;if(!aim||aim.id!==event.pointerId)return;if(!aim.moved&&Math.hypot(event.clientX-aim.start.x,event.clientY-aim.start.y)<12)return;aim.moved=true;if(event.cancelable)event.preventDefault();const p=this.skillAimPoint(event);this.mobaAim.set(p?{point:p,valid:this.aimCan(p,aim.ability)}:null);}
+  protected skillAimUp(event:PointerEvent):void{const aim=this.mobaSkillPointer;if(!aim||aim.id!==event.pointerId)return;if(aim.moved){const p=this.skillAimPoint(event),s=this.state(),u=this.mobaHero();this.mobaSkillGuard=performance.now()+450;if(event.cancelable)event.preventDefault();if(p&&s&&u&&!this.writing()&&this.mobaPlaying()&&this.aimCan(p,aim.ability)){if(aim.ability.area_radius)this.apply({kind:'ability_area',seq:s.sequence+1,troop:u.id,type:aim.ability.id,x:p.x,y:p.y});else{const hit=this.aimTarget(p,aim.ability);if(hit)this.apply({kind:'ability',seq:s.sequence+1,troop:u.id,type:aim.ability.id,target:hit.id});}}}this.clearSkillAim();}
+  protected skillAimCancel(event:PointerEvent):void{if(this.mobaSkillPointer?.id===event.pointerId){this.mobaSkillGuard=performance.now()+450;this.clearSkillAim();}}
+  private clearSkillAim():void{const aim=this.mobaSkillPointer;this.mobaSkillPointer=null;this.mobaAim.set(null);if(aim)try{if(aim.el.hasPointerCapture(aim.id))aim.el.releasePointerCapture(aim.id);}catch{/* already lost */}}
+  protected mobaSkill(a:AbilityDef,assist=false):void{
+    const s=this.state(),u=this.mobaHero();if(!s||!u||!this.mobaPlaying()||this.writing()||this.cooldown(a)>0)return;this.selected.set(u.id);
+    if(a.target==='self'){this.selectAbility(a);return;}
+    if(assist&&a.effect==='dash'){
+      const nearest=[...this.mapTroops(s),...s.structures].filter(e=>e.hp>0&&this.entityVisible(e)&&hostile(s,u.side,e.side)&&mobaTargetAllowed(this.config(),s,u,e)).sort((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(b.x-u.x,b.y-u.y)||a.id.localeCompare(b.id))[0];
+      const direction=equalDirection(this.mobaIntent,STOP)?nearest?{x:nearest.x-u.x,y:nearest.y-u.y}:STOP:this.mobaIntent;
+      const limit=Math.min(a.amount,a.range),length=Math.hypot(direction.x,direction.y),points:{point:Cell;alignment:number;distance:number}[]=[];
+      if(length)for(let dy=-limit;dy<=limit;dy++)for(let dx=-limit;dx<=limit;dx++){
+        const distance=Math.hypot(dx,dy),dot=dx*direction.x+dy*direction.y;
+        if(!distance||dot<=0)continue;
+        const point={x:u.x+dx,y:u.y+dy};if(!abilityAreaReason(this.config(),s,u,a,point))points.push({point,alignment:dot/(distance*length),distance});
+      }
+      points.sort((p,q)=>q.alignment-p.alignment||q.distance-p.distance||p.point.y-q.point.y||p.point.x-q.point.x);
+      if(points.length){const p=points[0].point;this.apply({kind:'ability_area',seq:s.sequence+1,troop:u.id,type:a.id,x:p.x,y:p.y});return;}
+      this.selectAbility(a);return;
+    }
+    if(assist){const candidates=[...this.mapTroops(s),...s.structures].filter(e=>this.entityVisible(e)&&(a.area_radius?!abilityAreaReason(this.config(),s,u,a,e)&&((a.target==='enemy')===hostile(s,u.side,e.side)):abilityReason(this.config(),s,u,a,e)===null)).sort((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(b.x-u.x,b.y-u.y)||a.id.localeCompare(b.id));const hit=candidates[0];if(hit){if(a.area_radius){if(!abilityAreaReason(this.config(),s,u,a,hit)){this.apply({kind:'ability_area',seq:s.sequence+1,troop:u.id,type:a.id,x:hit.x,y:hit.y});return;}}else{this.apply({kind:'ability',seq:s.sequence+1,troop:u.id,type:a.id,target:hit.id});return;}}}
+    this.selectAbility(a);
+  }
+
+  protected readonly touchControls=computed(()=>this.inputMode.showTouchControls());
+  protected readonly padControls=computed(()=>this.inputMode.mode()==='gamepad');
+  protected readonly mapCommandHint=computed(()=>this.padControls()?'A · Ziel':this.touchControls()?'↗ Ziel':this.inputMode.device()==='keyboard'?'Enter · Ziel':'↗ Rechtsklick');
   protected readonly band=signal<Marquee|null>(null);
   protected readonly brushMode=signal(false);
   private readonly brushPreview=signal<readonly string[]>([]);
@@ -229,6 +358,11 @@ export class Strategy {
   private readonly board = viewChild.required<ElementRef<HTMLElement>>('board');
   protected readonly canRetry = signal(false);
   protected readonly hits = signal<ReadonlySet<string>>(new Set());
+  private readonly poseClock=signal(0);
+  private readonly poses=signal(EMPTY_POSES);
+  protected readonly deathFrames=computed(()=>{const clock=this.poseClock(),c=this.config();return this.poses().deaths.flatMap(d=>{const animation=unitFrames(c,d.type);if(!animation||clock-d.since>=poseDuration(animation,'death',d.facing))return [];const frame=poseFrame(animation,d,clock);return frame?[{...d,src:this.content.assetUrl(this.context(),frame)}]:[];});});
+  private unitFrame(u:Troop):string|null{const animation=unitFrames(this.config(),u.type);if(!animation)return null;const clock=this.poseClock(),fallback:UnitPose={type:u.type,facing:u.side==='player'?'right':'left',motion:'idle',since:0};const pose=this.poses().live[u.id]??fallback;const frame=poseFrame(animation,pose,clock);return frame?this.content.assetUrl(this.context(),frame):null;}
+
   private readonly sound=inject(GameSound);
   protected readonly projectiles=new ProjectilePresentation(()=>this.config(),p=>this.visiblePoint(p),id=>this.sound.playFile(this.content.assetUrl(this.context(),id)),id=>{
     const s=this.state(),e=s&&[...s.troops,...s.structures].find(e=>e.id===id);return e&&this.entityVisible(e)?e:undefined;
@@ -236,7 +370,7 @@ export class Strategy {
   protected readonly projectileAreas=computed(()=>[...this.projectiles.areas(),...this.projectiles.abilityAreas()]);
   protected readonly otherImpacts=signal<readonly (Cell & {id:string})[]>([]);
   protected projectileAsset(id:string):string{return this.content.assetUrl(this.context(),id);}
-  protected meleePose(id:string):string|null{const p=this.projectiles.poses().get(id);return p?'translate('+p.x+'%,'+p.y+'%) rotate('+p.angle+'deg)':null;}
+  protected meleePose(id:string):string|null{const u=this.state()?.troops.find(u=>u.id===id);if(u&&this.unitFrame(u))return null;const p=this.projectiles.poses().get(id);return p?'translate('+p.x+'%,'+p.y+'%) rotate('+p.angle+'deg)':null;}
   protected readonly orderMarker=signal<Cell|null>(null);
   private markerTimer:ReturnType<typeof setTimeout>|null=null;
   protected readonly tiles = computed(() => {
@@ -275,16 +409,21 @@ export class Strategy {
   constructor(){
     const destroy=inject(DestroyRef);
     const host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    destroy.onDestroy(new BoardNavigation(host).attach());
-    effect(()=>{if(this.stage.isOpen()||this.paused())untracked(()=>{this.gestures?.reset();this.queuedInput=null;this.projectiles.clear();});});
-    effect(()=>{const s=this.state();if(s)untracked(()=>this.pruneSelection(s));});
-    const keys=(event:KeyboardEvent)=>this.controlKey(event,host);
-    this.doc.addEventListener('keydown',keys);destroy.onDestroy(()=>this.doc.removeEventListener('keydown',keys));
+    destroy.onDestroy(new BoardNavigation(host,true,{blocked:()=>this.mobaPlaying(),cancel:()=>{if(this.mobaShop()){this.toggleMobaShop();return true;}return false;}}).attach());
+    effect(()=>{if(this.stage.isOpen()||this.paused())untracked(()=>{this.resetMobaInput();this.clearSkillAim();this.gestures?.reset();this.queuedInput=null;this.projectiles.clear();this.neutralMobaWhilePaused();});});
+    effect(()=>{const s=this.state();if(s)untracked(()=>{this.pruneSelection(s);if(this.mobaHero()&&this.selected()!==this.mobaHero()!.id)this.selected.set(this.mobaHero()!.id);});});
+    const keys=(event:KeyboardEvent)=>{if(!this.mobaKey(event,true,host))this.controlKey(event,host);};
+    const keyup=(event:KeyboardEvent)=>{this.mobaKey(event,false,host);};this.doc.addEventListener('keydown',keys);this.doc.addEventListener('keyup',keyup);
+    const resetMoba=()=>{this.resetMobaInput();this.clearSkillAim();};this.doc.defaultView?.addEventListener('blur',resetMoba);const endStick=(e:PointerEvent)=>{this.mobaStickUp(e);this.skillAimUp(e);};const cancelStick=(e:PointerEvent)=>{this.mobaStickUp(e);this.skillAimCancel(e);};const moveStick=(e:PointerEvent)=>{this.mobaStickMove(e);this.skillAimMove(e);};this.doc.defaultView?.addEventListener('pointerup',endStick);this.doc.defaultView?.addEventListener('pointercancel',cancelStick);this.doc.defaultView?.addEventListener('pointermove',moveStick,{passive:false});
+    const padTimer=setInterval(()=>this.pollMobaPad(),60);
+    const visualTimer=setInterval(()=>{if(!this.doc.hidden&&!this.paused()&&!this.stage.isOpen()&&this.state()?.phase==='active'&&this.config().units.some(u=>!!unitFrames(this.config(),u.id)))this.poseClock.update(t=>t+1);},50);
+    destroy.onDestroy(()=>{this.doc.removeEventListener('keydown',keys);this.doc.removeEventListener('keyup',keyup);this.doc.defaultView?.removeEventListener('blur',resetMoba);this.doc.defaultView?.removeEventListener('pointerup',endStick);this.doc.defaultView?.removeEventListener('pointercancel',cancelStick);this.doc.defaultView?.removeEventListener('pointermove',moveStick);clearInterval(padTimer);clearInterval(visualTimer);this.resetMobaInput();});
     const hide=()=>{if(this.doc.hidden){this.paused.set(true);this.saveView();this.flush();}};
     this.doc.addEventListener('visibilitychange',hide);
     const timer=setInterval(()=>{
       const s=this.state();
-      if(this.turnBased()||this.operationsWorkspace()||!s||s.phase!=='active'||this.paused()||this.writing()||this.fault()||this.doc.hidden||this.stage.isOpen())return;
+      if(this.turnBased()||this.mobaSetup()||this.operationsWorkspace()||!s||s.phase!=='active'||this.paused()||this.writing()||this.fault()||this.doc.hidden||this.stage.isOpen())return;
+      if(this.flushMobaIntent())return;
       const batch=collectProjectileBatch(s),next=strategyBatch(this.config(),s,5,batch.observe);void this.save(next,false,batch.finish(next));
     },250);
     destroy.onDestroy(()=>{this.destroyed=true;this.projectiles.clear();this.flush();clearInterval(timer);if(this.markerTimer!==null)clearTimeout(this.markerTimer);this.doc.removeEventListener('visibilitychange',hide);});
@@ -298,7 +437,7 @@ export class Strategy {
         const next=restoreStrategy(this.config(),external,this.campaign());
         if(!next){this.paused.set(true);this.fault.set('Der gespeicherte Partiestand passt nicht zur Regelversion.');return;}
         if(JSON.stringify(next)===JSON.stringify(current))return;
-        this.paused.set(true);this.state.set(next);this.queuedInput=null;
+        this.paused.set(true);this.poses.set(EMPTY_POSES);this.poseClock.set(0);this.state.set(next);this.queuedInput=null;
         if(next.view){this.selected.set(next.view.selected);this.buildKind.set(next.view.build);this.camera.set({zoom:next.view.zoom,x:next.view.x,y:next.view.y});this.researchOpen.set(next.view.research_open??false);this.routesOpen.set(next.view.routes_open??false);this.selectedTech.set(next.view.selected_tech??null);this.restoreGroups(next);}
       });
     });
@@ -311,14 +450,14 @@ export class Strategy {
         update();if(typeof ResizeObserver!=='undefined'){const resize=new ResizeObserver(update);resize.observe(view);resize.observe(map);destroy.onDestroy(()=>resize.disconnect());}
       }
       const gestures=new StrategyGestures({
-        tap:(point,input)=>{const p=this.mapCell(point);if(p)this.pointerTap(p,input);},
+        tap:(point,input)=>{const p=this.mapCell(point);if(p){this.mapCursor.set(null);this.pointerTap(p,input,this.mapPoint(point));}},
         order:point=>{const p=this.mapCell(point);if(p)this.issueOrder(p);},
         marquee:(box,complete)=>this.marqueeSelection(box,complete),
         touchMarquee:()=>this.brushMode(),
         paintMode:()=>!!this.buildKind()||this.demolishPaint(),
         paint:(segment,complete)=>this.paintGesture(segment,complete),
         brush:(segment,complete)=>this.brushSelection(segment,complete),
-        mode:mouse=>{this.mouseMode.set(mouse);if(mouse)this.brushMode.set(false);},
+        mode:mouse=>{if(mouse)this.brushMode.set(false);},
         pan:(x,y)=>this.shiftCamera(x,y),
         zoom:(factor,anchor)=>this.zoomCamera(factor,anchor),
       });
@@ -362,6 +501,7 @@ export class Strategy {
     return d?.sprite_asset_id?this.content.assetUrl(this.context(),d.sprite_asset_id):null;
   }
   protected entitySprite(e:Structure|Troop):string|null{
+    if(!('ready' in e)){const frame=this.unitFrame(e);if(frame)return frame;}
     if('ready' in e&&e.rotation!==undefined){const oriented=orientedSprite(this.config().buildings.find(b=>b.id===e.type),e.rotation);if(oriented)return this.content.assetUrl(this.context(),oriented);}
     const s=this.state(),asset=s&&modernSprite(this.config(),s,e.side,'ready' in e?'building':'unit',e.type);
     return asset?this.content.assetUrl(this.context(),asset):this.sprite(e.type);
@@ -521,10 +661,39 @@ export class Strategy {
     this.brushPreview.update(v=>extendSelection(v,brushSelection(this.config(),this.mapTroops(s),this.mapPoint(segment.from),this.mapPoint(segment.to)),true));
     if(complete){this.selection(extendSelection(this.currentSelection(),this.brushPreview(),true),true);this.brushMode.set(false);this.brushPreview.set([]);}
   }
-  private pointerTap(p:Cell,input:PointerInput):void{
-    if(!input.mouse){if(this.brushMode()){const s=this.state(),u=s&&this.ownUnits(s).find(u=>terrainTroopOccupies(this.config(),u,p));if(u)this.groupToggle(u.id);return;}this.tap(p);return;}
+  protected mapKey(event:KeyboardEvent):void{
+    if(this.mobaConfig()&&!this.mobaSetup())return;
+    const s=this.state();if(!s||s.phase!=='active'||this.paused()||this.stage.isOpen()||event.altKey||event.ctrlKey||event.metaKey)return;
+    const arrows:Record<string,Cell>={ArrowLeft:{x:-1,y:0},ArrowRight:{x:1,y:0},ArrowUp:{x:0,y:-1},ArrowDown:{x:0,y:1}};
+    const delta=arrows[event.key];
+    const c=this.config(),base=this.entity()??s.structures.find(b=>b.id===c.protect)??{x:Math.floor(c.columns/2),y:Math.floor(c.rows/2)};
+    const last=this.mapCursor()??{x:base.x,y:base.y};
+    if(delta){event.preventDefault();event.stopPropagation();const next={x:Math.max(0,Math.min(c.columns-1,last.x+delta.x)),y:Math.max(0,Math.min(c.rows-1,last.y+delta.y))};this.mapCursor.set(next);this.revealMapCursor(next);return;}
+    if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();if(event.repeat)return;this.mapCursor.set(last);this.tap(last);return;}
+    if(event.key==='Escape'&&(this.selected()!==null||this.group().length||this.buildKind()||this.shellDrawerOpen())){event.preventDefault();event.stopPropagation();this.mapCursor.set(null);this.clearSelection();this.closeShellDrawer();}
+  }
+  protected focusMapCursor():void{const s=this.state(),p=this.entity()??s?.structures.find(b=>b.id===this.config().protect);if(p&&!this.mapCursor()){const next={x:p.x,y:p.y};this.mapCursor.set(next);this.revealMapCursor(next);}}
+  private revealMapCursor(p:Cell):void{
+    const map=this.board().nativeElement.getBoundingClientRect(),view=this.viewport().nativeElement.getBoundingClientRect(),c=this.config();
+    if(!map.width||!map.height)return;
+    if(this.largeMap()&&Math.min(map.width/c.columns,map.height/c.rows)<24){const board=this.board().nativeElement,tile=Math.min(board.offsetWidth/c.columns,board.offsetHeight/c.rows);if(tile>0){const zoom=Math.min(LARGE_ZOOM,Math.max(1,36/tile));this.camera.set(this.constrain(zoom,(c.columns/2-p.x-.5)*board.offsetWidth/c.columns*zoom,(c.rows/2-p.y-.5)*board.offsetHeight/c.rows*zoom));return;}}
+    const m=this.board().nativeElement.getBoundingClientRect(),x=m.left+(p.x+.5)*m.width/c.columns,y=m.top+(p.y+.5)*m.height/c.rows,margin=32;
+    if(x<view.left+margin||x>view.right-margin||y<view.top+margin||y>view.bottom-margin)this.shiftCamera(view.left+view.width/2-x,view.top+view.height/2-y);
+  }
+  private touchAssist(p:Cell,point:Cell):boolean{
+    const s=this.state();if(!s||this.paused()||this.stage.isOpen()||this.writing()||this.buildKind()||this.demolishPaint()||this.rallyPicking()||this.shipping()||this.grouping()||this.boarding()||this.editingRoute()||this.terrainAction()||this.escortPicking())return false;
+    const selected=this.entity(),ability=this.selectedAbility();if(selected&&!ability)return false; // normal move is always literal
+    const visible=this.mapTroops(s).filter(u=>this.entityVisible(u)&&(u.level??0)===(this.upperLayer()?1:0));
+    if(visible.some(u=>terrainTroopOccupies(this.config(),u,p))||s.structures.some(b=>this.entityVisible(b)&&contains(footprintAt(b,this.width(b),this.height(b)),p)))return false;
+    const map=this.board().nativeElement.getBoundingClientRect(),c=this.config(),tile=Math.min(map.width/c.columns,map.height/c.rows);if(tile<=0)return false;
+    const candidates=visible.filter(u=>ability?this.abilityTarget(u):u.side==='player').map(u=>({entity:u,center:{x:u.x+this.troopSize(u)/2,y:u.y+this.troopSize(u)/2}}));
+    const target=assistedTarget(point,candidates,Math.min(.75,15/tile));if(!target)return false;this.chooseEntity(target.id);return true;
+  }
+  private pointerTap(p:Cell,input:PointerInput,point:Cell):void{
+    if(this.mobaConfig()){this.tap(p);return;}
+    if(!input.mouse){if(!this.brushMode()&&this.touchAssist(p,point))return;if(this.brushMode()){const s=this.state(),u=s&&this.ownUnits(s).find(u=>terrainTroopOccupies(this.config(),u,p));if(u)this.groupToggle(u.id);return;}this.tap(p);return;}
     const s=this.state();if(!s||this.paused()||this.stage.isOpen())return;
-    if(this.escortPicking()||this.buildKind()||this.demolishPaint()||this.terrainAction()||this.editingRoute()||this.boarding()||this.selectedAbility()||this.shipping()){this.tap(p);return;}
+    if(this.escortPicking()||this.buildKind()||this.demolishPaint()||this.terrainAction()||this.editingRoute()||this.boarding()||this.selectedAbility()||this.shipping()||this.rallyPicking()){this.tap(p);return;}
     const own=this.ownUnits(s).find(u=>terrainTroopOccupies(this.config(),u,p)&&(u.level??0)===(this.upperLayer()?1:0));
     if(input.shift){if(own)this.groupToggle(own.id);return;}
     const hit=own??this.mapTroops(s).find(u=>terrainTroopOccupies(this.config(),u,p))??s.structures.find(b=>this.entityVisible(b)&&contains(footprintAt(b,this.width(b),this.height(b)),p));
@@ -532,16 +701,25 @@ export class Strategy {
   }
   private issueOrder(p:Cell):void{
     const s=this.state();if(!s||s.phase!=='active'||this.paused()||this.stage.isOpen())return;
-    if(this.writing()){this.queueInput(()=>this.issueOrder(p));return;}if(this.escortPicking()){this.tap(p);return;}const ids=this.currentSelection();if(!ids.length)return;
+    if(this.writing()){this.queueInput(()=>this.issueOrder(p));return;}if(this.mobaConfig()||this.escortPicking()){this.tap(p);return;}const ids=this.currentSelection();if(!ids.length)return;
     const enemy=[...this.mapTroops(s),...s.structures].find(e=>hostile(s,'player',e.side)&&this.entityVisible(e)&&('ready' in e?contains(footprintAt(e,this.width(e as Structure),this.height(e as Structure)),p):terrainTroopOccupies(this.config(),e,p)));
     if(ids.length===1){const u=s.troops.find(x=>x.id===ids[0])!;const target=enemy?approachTarget(this.config(),s,u,enemy):{...p,...(this.config().terrain?{level:this.upperLayer()?1 as const:0 as const}:{})};if(!target){this.notice.set('Kein freier Weg zum Gegner.');return;}this.apply({kind:'move',seq:s.sequence+1,troop:u.id,...target});return;}
     this.apply({kind:'formation',seq:s.sequence+1,troops:ids,...p,...(this.config().terrain?{level:this.upperLayer()?1 as const:0 as const}:{}),pattern:this.formationPattern(),heading:this.formationHeading(),...(enemy?{target:enemy.id}:{})});
   }
   protected build(type:string):void{this.buildRotation.set(0);this.brushMode.set(false);this.clearTools();this.cancelLine();this.grouping.set(false);this.group.set([]);this.shipping.set(null);this.routesOpen.set(false);this.diplomacyOpen.set(false);this.selectedAbility.set(null);if(this.locked(type,'building')){this.showResearchFor(type,'building');return;}this.buildKind.set(this.buildKind()===type?null:type);this.selected.set(null);this.notice.set('Antippen oder über freie Felder ziehen');}
-  protected select(id:string):void{this.brushMode.set(false);this.selectedEncounter.set(null);this.clearTools();this.cancelLine();this.grouping.set(false);this.group.set([]);this.researchOpen.set(false);this.routesOpen.set(false);this.diplomacyOpen.set(false);this.selectedAbility.set(null);this.selected.set(id);this.buildKind.set(null);this.notice.set('');}
+  protected select(id:string):void{this.brushMode.set(false);this.selectedEncounter.set(null);this.clearTools();this.cancelLine();this.grouping.set(false);this.group.set([]);this.researchOpen.set(false);this.routesOpen.set(false);this.diplomacyOpen.set(false);this.selectedAbility.set(null);this.selected.set(id);this.buildKind.set(null);this.notice.set('');const building=this.state()?.structures.find(b=>b.id===id&&b.side==='player');if(building){this.managementOpen.set(false);this.operationsOpen.set(false);this.shellDrawerOpen.set(true);}}
   protected tap(p:Cell):void{
     const s=this.state();if(!s||s.phase!=='active'||this.paused()||this.stage.isOpen())return;
     if(this.writing()){this.queueInput(()=>this.tap(p));return;}
+    if(this.mobaConfig()){
+      const u=this.mobaHero();if(!u||this.mobaSetup()||this.mobaShop())return;this.selected.set(u.id);
+      if(this.tryAreaAbility(s,p))return;
+      const hit=[...this.mapTroops(s),...s.structures].find(e=>this.entityVisible(e)&&('ready' in e?contains(footprintAt(e,this.width(e as Structure),this.height(e as Structure)),p):terrainTroopOccupies(this.config(),e,p)));
+      const ability=this.selectedAbility();if(ability){if(hit&&this.abilityTarget(hit)){this.apply({kind:'ability',seq:s.sequence+1,troop:u.id,type:ability,target:hit.id});this.selectedAbility.set(null);}else this.notice.set('Gültiges Ziel wählen');return;}
+      if(this.mobaPointer!==null)return;this.mobaIntent=STOP;
+      if(hit&&hit.side!==u.side&&mobaTargetAllowed(this.config(),s,u,hit)){this.mobaSetTarget(hit.id);return;}
+      if(!hit)this.apply({kind:'move',seq:s.sequence+1,troop:u.id,...p});return;
+    }
     if(this.escortPicking()){const hit=[...this.mapTroops(s),...s.structures].find(e=>this.entityVisible(e)&&('ready' in e?contains(footprintAt(e,this.width(e as Structure),this.height(e as Structure)),p):terrainTroopOccupies(this.config(),e,p)));if(hit)this.selectEscortTarget(s,hit);else this.notice.set('Eigene oder verbündete Figur wählen');return;}
     if(this.demolishPaint()){this.paintStroke.set([p]);return;}
     if(this.tryAreaAbility(s,p))return;
@@ -673,6 +851,15 @@ export class Strategy {
   protected lootReachable(l:HeroLoot):boolean{const u=this.selectedTroop();return !!u&&!!this.heroDefinition()&&Math.abs(u.x-l.x)+Math.abs(u.y-l.y)<=1;}
   protected collectLoot(l:HeroLoot):void{const s=this.state(),u=this.selectedTroop();if(s&&u&&this.lootReachable(l)&&!this.writing()&&!this.paused())this.apply({kind:'hero_loot',seq:s.sequence+1,troop:u.id,type:l.id});}
   protected resourceLabel(key:string):string{return this.config().resources.find(r=>r.id===key)?.label??key;}
+  protected resourceImage(key:string):string|null{const asset=this.config().resources.find(r=>r.id===key)?.icon_asset_id;return asset?this.content.assetUrl(this.context(),asset):null;}
+  protected resourceIcon(key:string):string|null{
+    const v=(key+' '+this.resourceLabel(key)).toLocaleLowerCase('de-DE');
+    const icons:[RegExp,string][]=[[/\b(coin|coins|geld|münze|münzen|gold|money|cash|credits|euro)\b/u,'🪙'],[/\b(water|wasser)\b/u,'💧'],[/\b(bread|brot|brote)\b/u,'🍞'],[/\b(grain|korn|getreide|weizen|wheat|bran|kleie)\b/u,'🌾'],[/\b(flour|mehl)\b/u,'🥣'],[/\b(wood|timber|holz|logs)\b/u,'🪵'],[/\b(stone|stein|steine|erz|ore)\b/u,'🪨'],[/\b(energy|energie|power|strom)\b/u,'⚡'],[/\b(food|essen|nahrung|apple|apfel)\b/u,'🍎'],[/\b(iron|metal|metall|eisen|stahl)\b/u,'⚙'],[/\b(clay|ton|brick|ziegel)\b/u,'🧱'],[/\b(thread|garn|wool|wolle)\b/u,'🧶'],[/\b(supply|supplies|vorrat|vorräte|material)\b/u,'📦']];
+    return icons.find(([pattern])=>pattern.test(v))?.[1]??null;
+  }
+  protected readonly hasOwnTroops=computed(()=>!!this.state()?.troops.some(u=>u.side==='player'&&u.hp>0));
+  protected automaticTrade():boolean{return this.automaticSupply()&&this.config().logistics?.trade_automation!=='manual';}
+
   protected storageFor(b:Structure|Troop):LocalStorage[]{return this.config().buildings.find(d=>d.id===b.type)?.storage??[];}
   protected residents():number{const s=this.state();return s?population(s):0;}
   protected household(b:Structure){return this.state()?.civic?.homes[b.id];}
@@ -684,6 +871,9 @@ export class Strategy {
   protected jobsFor(b:Structure){return b.side==='player'?jobFor(this.config(),b):undefined;}
   protected opponentHousehold(b:Structure){const s=this.state();return b.side==='player'?undefined:s?.factions?.bots[b.side]?.local?.civic?.homes[b.id]??s?.opponentLocal?.civic?.homes[b.id];}
   protected visibleOpponentCarriers(){const s=this.state();const carriers=s?.factions?Object.entries(s.factions.bots).flatMap(([side,b])=>(b.local?.logistics.carriers??[]).map(p=>({...p,id:side+'-'+p.id}))):s?.opponentLocal?.logistics.carriers??[];return carriers.filter(p=>this.visiblePoint(p));}
+  protected automaticSupply():boolean{return this.state()?.logistics?.automation==='automatic';}
+  protected activeSupplyTrips():number{return this.state()?.logistics?.carriers.length??0;}
+  protected automaticBlocked():number{return this.state()?.logistics?.carriers.filter(p=>p.stalled).length??0;}
   protected workersAt(b:Structure):number{return this.state()?.economy?.jobs[b.id]?.workers??0;}
   protected freeWorkers():number{const s=this.state();return s?workforce(s).free:0;}
   protected maintaining(b:Structure):boolean{return this.state()?.economy?.maintenance[b.id]?.paid!==false;}
@@ -746,6 +936,7 @@ export class Strategy {
     const s=this.state(),hit=s&&[...s.structures,...s.troops].find(e=>e.id===id);
     if(!s||!hit||!this.entityVisible(hit)||this.paused()||this.stage.isOpen())return;
     if(this.writing()){this.queueInput(()=>this.chooseEntity(id));return;}
+    if(this.mobaConfig()){this.tap(hit);return;}
     if(this.escortPicking()){this.selectEscortTarget(s,hit);return;}
     if(this.rallyPicking()||this.buildKind()||this.demolishPaint()||this.grouping()||this.boarding()||this.editingRoute()||this.terrainAction()||(this.upperLayer()&&this.entity()&&'targetX' in this.entity()!)){this.tap(hit);return;}
     this.targetEntity(s,hit);
@@ -857,7 +1048,7 @@ export class Strategy {
     const s=this.state();if(!s||this.writing()||this.paused()||this.stage.isOpen()||this.fault())return;
     const result=command(this.config(),s,cmd);
     if(!result.ok){this.notice.set(({turn_budget:'Keine Aktionen übrig. Runde beenden.',terrain:'Hier ist kein Baugrund.',rotation:'Drehung nicht verfügbar.',protected:'Dieser Standort ist fest eingeplant.',active_reservation:'Auftrag zuerst abschließen.',stock_reserved:'Lager oder Lieferung noch belegt.',people_present:'Personen oder Fahrzeuge befinden sich hier.',occupied:'Feld belegt.',insufficient:'Vorrat fehlt.',route:'Kein freier Weg.',unavailable:'Gebäude noch nicht bereit.',limit:'Einheitenlimit erreicht.',workforce:'Keine freien Arbeitskräfte.',research_locked:'Forschung fehlt.',facility:'Forschungsgebäude fehlt.',queue:'Warteschlange voll.',already:'Schon eingereiht.',excluded:'Forschungszweig ausgeschlossen.',era:'Epoche fehlt.',cooldown:'Noch nicht bereit.',casting:'Fähigkeit wird vorbereitet.',moving:'Zum Wirken anhalten.',range:'Ziel außer Reichweite.',target:'Falsches Ziel.'} as Record<string,string>)[result.reason]??'Befehl nicht möglich.');return;}
-    pulseHaptic(12,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);
+    if(cmd.kind!=='moba_direction')pulseHaptic(12,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);
     this.notice.set('');if(cmd.kind==='escort')this.escortPicking.set(null);if(cmd.kind==='disband'){this.clearSelection();this.closeShellDrawer();}if(cmd.kind==='building_rally')this.rallyPicking.set(null);if(cmd.kind==='building_demolish'||cmd.kind==='building_demolish_batch'){this.selected.set(null);this.clearTools();}if(cmd.kind==='route'){this.shipping.set(null);this.routesOpen.set(true);}if(cmd.kind==='move'||cmd.kind==='build')this.markOrder(cmd);if(cmd.kind==='build'||cmd.kind==='fortify'){this.buildKind.set(null);this.cancelLine();}if(cmd.kind==='build_batch'){this.paintStroke.set([]);this.cancelLine();}if(cmd.kind==='formation'){this.brushMode.set(false);this.markOrder(cmd);}if(cmd.kind==='waypoints'){this.editingRoute.set(false);this.plannedRoute.set([]);}if(cmd.kind==='embark')this.notice.set('An Bord.');if(cmd.kind==='terrain_action'){this.markOrder(cmd);this.terrainAction.set(null);}
     void this.save(result.state);
   }
@@ -889,6 +1080,7 @@ export class Strategy {
         this.otherImpacts.set(damaged.filter(e=>!targets.has(e.id)).map(e=>({x:e.x,y:e.y,id:e.id+':'+next.tick})));
         if(next.phase!==previous.phase)pulseHaptic(32,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);
       }
+      if(previous&&this.config().units.some(u=>!!unitFrames(this.config(),u.id)))this.poses.set(updatePoses(this.config(),previous,next,this.poses(),this.poseClock(),projectileBatch?.shots??[],u=>canSee(this.config(),previous,'player',u),u=>this.troopSize(u)));
       this.state.set(next);
       // Only after a successful authoritative journal commit. The same saved area
       // command is not replayed for audiovisual side effects on resume/retry.
@@ -897,7 +1089,7 @@ export class Strategy {
         const troop=previous.troops.find(u=>u.id===last.troop),ability=this.config().development?.abilities?.find(a=>a.id===last.type&&a.unit===troop?.type) as (AbilityDef & {area_radius?:number;visual?:AbilityAreaVisual})|undefined;
         if(ability?.area_radius&&this.visiblePoint({x:last.x,y:last.y}))this.projectiles.castArea(String(last.seq),{x:last.x,y:last.y},{...(ability.visual??{style:'ring'}),radius:ability.area_radius},ability.visual?.sound_asset_id);
       }
-      if(projectileBatch&&!this.paused()&&!this.stage.isOpen())this.projectiles.play(projectileBatch);else if(next.tick===0)this.projectiles.reset();this.pending=null;this.canRetry.set(false);this.fault.set('');this.flushInput();
+      if(projectileBatch&&!this.paused()&&!this.stage.isOpen())this.projectiles.play(projectileBatch);else if(next.tick===0)this.projectiles.reset();this.pending=null;this.canRetry.set(false);this.fault.set('');if(this.paused()||this.stage.isOpen()||this.doc.hidden)this.neutralMobaWhilePaused();else this.flushInput();
     }
     else{this.queuedInput=null;this.paused.set(true);this.fault.set('Speichern fehlgeschlagen. Letzter sicherer Stand bleibt erhalten.');}
   }

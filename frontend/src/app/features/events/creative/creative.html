@@ -54,7 +54,7 @@
   <div class="workspace">
     @if (!mixer()) {
       <div class="art-area">
-      <svg #canvas class="canvas" [class.drop-ready]="paletteGhost()?.valid" viewBox="0 0 100 100" role="img" aria-label="Dein Kunstwerk. Pfeile bewegen den Cursor, Umschalt und Pfeile malen, Enter setzt Werkzeug." data-board-canvas [attr.aria-disabled]="readOnly() ? true : null" [attr.tabindex]="readOnly() ? -1 : 0" (keydown)="keyboard($event)" (keyup)="keyReleased($event)" (blur)="finishKeyboard()"
+      <svg #canvas class="canvas" [class.drop-ready]="paletteGhost()?.valid" viewBox="0 0 100 100" role="img" aria-label="Dein Kunstwerk. Pfeile bewegen den Cursor, Umschalt und Pfeile malen, Enter setzt Werkzeug." data-board-canvas [attr.aria-disabled]="readOnly() ? true : null" [attr.tabindex]="readOnly() ? -1 : 0" (keydown)="keyboard($event)" (keyup)="keyReleased($event)" (blur)="cancelKeyboard()"
         (pointerdown)="start($event)" (pointermove)="move($event)" (pointerup)="end($event)" (pointerleave)="leave()"
         (pointercancel)="cancel($event)" (lostpointercapture)="cancel($event)">
         <rect width="100" height="100" fill="#fffffa" />

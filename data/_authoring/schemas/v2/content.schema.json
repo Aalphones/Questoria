@@ -7082,9 +7082,86 @@
       ],
       "additionalProperties": false
     },
+    "control_art": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "bezel": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif|gif)$"
+        },
+        "knob": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif|gif)$"
+        },
+        "steer": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif|gif)$"
+        },
+        "drive": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif|gif)$"
+        },
+        "gas": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif|gif)$"
+        },
+        "brake": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif|gif)$"
+        },
+        "boost": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif|gif)$"
+        },
+        "left": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif|gif)$"
+        },
+        "right": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif|gif)$"
+        },
+        "up": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif|gif)$"
+        },
+        "down": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif|gif)$"
+        },
+        "jump": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif|gif)$"
+        },
+        "slide": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif|gif)$"
+        },
+        "action": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif|gif)$"
+        }
+      }
+    },
     "platformer_config": {
       "type": "object",
       "properties": {
+        "control_art": {"$ref": "#/$defs/control_art"},
         "level": {
           "type": "array",
           "items": {
@@ -14762,9 +14839,24 @@
       "then": {"required": ["loop_asset_id"], "not": {"required": ["step_asset_id"]}},
       "else": {"required": ["step_asset_id"], "not": {"required": ["loop_asset_id"]}}
     },
+    "micro_rally_material": {
+      "type": "object",
+      "required": ["texture_asset_id", "meters"],
+      "additionalProperties": false,
+      "properties": {
+        "texture_asset_id": {
+          "type": "string",
+          "maxLength": 255,
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g)$"
+        },
+        "role": {"enum": ["texture", "background"]},
+        "meters": {"type": "number", "minimum": 0.25, "maximum": 24}
+      }
+    },
     "micro_rally_config": {
       "type": "object",
       "properties": {
+        "control_art": {"$ref": "#/$defs/control_art"},
         "music_asset_id": {"$ref": "#/$defs/vehicle_audio_asset"},
         "id": {
           "type": "string",
@@ -14799,6 +14891,12 @@
           "minimum": 30,
           "maximum": 240
         },
+        "ground_texture": {"$ref": "#/$defs/micro_rally_material"},
+        "road_texture": {"$ref": "#/$defs/micro_rally_material"},
+        "edge_texture": {"$ref": "#/$defs/micro_rally_material"},
+        "ramp_texture": {"$ref": "#/$defs/micro_rally_material"},
+        "edge_style": {"enum": ["curbs", "natural"]},
+        "lane_markings": {"enum": ["classic", "subtle", "none"]},
         "road_width": {
           "type": "number",
           "minimum": 6,
@@ -15128,9 +15226,41 @@
       ],
       "additionalProperties": false
     },
+    "runner_material": {
+      "type": "object",
+      "required": [
+        "texture_asset_id",
+        "meters"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "texture_asset_id": {
+          "type": "string",
+          "maxLength": 255,
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g)$"
+        },
+        "role": {
+          "enum": [
+            "texture",
+            "background"
+          ]
+        },
+        "meters": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 24
+        }
+      }
+    },
     "runner_config": {
       "type": "object",
       "properties": {
+        "background_fit": {"enum": ["cover", "contain"], "default": "cover"},
+        "show_piece_labels": {"type": "boolean", "default": false},
+        "lane_markings": {"type": "boolean", "default": false},
+        "side_texture": {"$ref": "#/$defs/runner_material"},
+        "road_texture": {"$ref": "#/$defs/runner_material"},
+        "control_art": {"$ref": "#/$defs/control_art"},
         "profile": {
           "enum": [
             "ground",
@@ -15521,16 +15651,40 @@
               "additionalProperties": false
             },
             "slide": {
-              "type": "object",
-              "properties": {
-                "sprite": {
-                  "$ref": "#/$defs/relativeMedia"
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "sprite": {
+                      "$ref": "#/$defs/relativeMedia"
+                    }
+                  },
+                  "required": [
+                    "sprite"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 12,
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "sprite": {
+                        "$ref": "#/$defs/relativeMedia"
+                      },
+                      "mirror_x": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "sprite"
+                    ],
+                    "additionalProperties": false
+                  }
                 }
-              },
-              "required": [
-                "sprite"
-              ],
-              "additionalProperties": false
+              ]
             },
             "flight": {
               "type": "array",
@@ -19363,6 +19517,20 @@
             "sprite": {
               "$ref": "#/$defs/file"
             },
+            "rest_frames": {
+              "type": "array", "minItems": 1, "maxItems": 12,
+              "items": {"$ref": "#/$defs/file"}
+            },
+            "blink_frames": {
+              "type": "array", "minItems": 1, "maxItems": 12,
+              "items": {"$ref": "#/$defs/file"}
+            },
+            "react_frames": {
+              "type": "array", "minItems": 1, "maxItems": 12,
+              "items": {"$ref": "#/$defs/file"}
+            },
+            "frame_ms": {"type": "integer", "minimum": 80, "maximum": 600},
+            "motion_id": {"$ref": "#/$defs/motionId"},
             "alt": {
               "type": "string",
               "minLength": 1,
@@ -19382,6 +19550,7 @@
         "background": {
           "$ref": "#/$defs/file"
         },
+        "wardrobe_background": {"$ref": "#/$defs/file"},
         "question": {
           "type": "string",
           "maxLength": 400
@@ -19464,6 +19633,7 @@
                 ],
                 "additionalProperties": false
               },
+              "preview_scale": {"type": "number", "minimum": 0.4, "maximum": 1.2},
               "category": {
                 "type": "string",
                 "minLength": 1,
@@ -19791,6 +19961,7 @@
     "squad_ability": {
       "type": "object",
       "properties": {
+        "sprite_asset_id": {"$ref": "#/$defs/file"},
         "id": {
           "type": "string",
           "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$",
@@ -20129,6 +20300,7 @@
     "squad_battle_config": {
       "type": "object",
       "properties": {
+        "control_art": {"$ref": "#/$defs/control_art"},
         "title": {
           "type": "string",
           "minLength": 1,
@@ -21813,7 +21985,9 @@
                   "damage",
                   "heal",
                   "shield",
-                  "slow"
+                  "slow",
+                  "dash",
+                  "stun"
                 ]
               },
               "amount": {
@@ -21924,7 +22098,7 @@
             "additionalProperties": false
           },
           "minItems": 0,
-          "maxItems": 24
+          "maxItems": 80
         },
         "heroes": {
           "type": "array",
@@ -22024,7 +22198,7 @@
             "additionalProperties": false
           },
           "minItems": 0,
-          "maxItems": 12
+          "maxItems": 20
         },
         "loot": {
           "type": "array",
@@ -22342,9 +22516,178 @@
       "required": [],
       "additionalProperties": false
     },
+    "strategy_unit_sprite_animation": {
+      "type": "object",
+      "required": [
+        "frame_ticks"
+      ],
+      "minProperties": 2,
+      "additionalProperties": false,
+      "properties": {
+        "frame_ticks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "idle": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "left": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 16,
+              "items": {
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif)$"
+              }
+            },
+            "right": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 16,
+              "items": {
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif)$"
+              }
+            }
+          }
+        },
+        "run": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "left": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 16,
+              "items": {
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif)$"
+              }
+            },
+            "right": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 16,
+              "items": {
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif)$"
+              }
+            }
+          }
+        },
+        "attack": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "left": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 16,
+              "items": {
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif)$"
+              }
+            },
+            "right": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 16,
+              "items": {
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif)$"
+              }
+            }
+          }
+        },
+        "cast": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "left": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 16,
+              "items": {
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif)$"
+              }
+            },
+            "right": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 16,
+              "items": {
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif)$"
+              }
+            }
+          }
+        },
+        "death": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "left": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 16,
+              "items": {
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif)$"
+              }
+            },
+            "right": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 16,
+              "items": {
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif)$"
+              }
+            }
+          }
+        }
+      }
+    },
     "strategy_simulation_config": {
       "type": "object",
       "properties": {
+        "control_art": {"$ref": "#/$defs/control_art"},
+        "moba": {
+          "type": "object", "additionalProperties": false,
+          "required": ["player_hero", "enemy_core", "heroes", "lanes", "wave_ticks", "wave_size", "respawn_ticks"],
+          "properties": {
+            "player_hero": {"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"},
+            "enemy_core": {"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"},
+            "heroes": {"type":"array","minItems":2,"maxItems":10,"items":{"type":"object","additionalProperties":false,"required":["unit","lane"],"properties":{"unit":{"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"},"lane":{"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"},"position":{"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"}}}},
+            "lanes": {"type":"array","minItems":1,"maxItems":3,"items":{"type":"object","additionalProperties":false,"required":["id","path","minion"],"properties":{"id":{"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"},"minion":{"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"},"enemy_minion":{"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"},"minions":{"type":"array","minItems":1,"maxItems":6,"items":{"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"}},"enemy_minions":{"type":"array","minItems":1,"maxItems":6,"items":{"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"}},"player_towers":{"type":"array","maxItems":5,"uniqueItems":true,"items":{"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"}},"enemy_towers":{"type":"array","maxItems":5,"uniqueItems":true,"items":{"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"}},"path":{"type":"array","minItems":2,"maxItems":32,"items":{"type":"object","additionalProperties":false,"required":["x","y"],"properties":{"x":{"type":"integer","minimum":0,"maximum":127},"y":{"type":"integer","minimum":0,"maximum":127}}}}}}},
+            "wave_ticks":{"type":"integer","minimum":30,"maximum":1200},
+            "wave_size":{"type":"integer","minimum":1,"maximum":6},
+            "first_wave_tick":{"type":"integer","minimum":1,"maximum":1200},
+            "respawn_ticks":{"type":"integer","minimum":20,"maximum":600},
+            "selection":{"type":"object","additionalProperties":false,"required":["characters","positions"],"properties":{"characters":{"type":"array","minItems":10,"maxItems":20,"uniqueItems":true,"items":{"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"}},"positions":{"type":"array","minItems":5,"maxItems":5,"items":{"type":"object","additionalProperties":false,"required":["id","label","lane"],"properties":{"id":{"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"},"label":{"type":"string","minLength":1,"maxLength":80},"kind":{"enum":["lane","jungle","roam"]},"lane":{"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"}}}}}},
+            "passives":{"type":"array","maxItems":20,"items":{"type":"object","additionalProperties":false,"required":["unit","label","kind","amount"],"properties":{"unit":{"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"},"label":{"type":"string","minLength":1,"maxLength":80},"kind":{"enum":["heal_on_hit","bonus_attack","low_health_shield","move_speed","kill_cooldown"]},"amount":{"type":"integer","minimum":1,"maximum":1000},"cooldown_ticks":{"type":"integer","minimum":1,"maximum":1200},"duration_ticks":{"type":"integer","minimum":1,"maximum":1200},"sprite_asset_id":{"type":"string","pattern":"^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\\.(png|webp|svg|jpe?g|avif)$"}}}},
+            "camps":{"type":"array","maxItems":16,"items":{"type":"object","additionalProperties":false,"required":["id","unit","point","respawn_ticks","reward_xp"],"properties":{"id":{"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"},"unit":{"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"},"point":{"type":"object","additionalProperties":false,"required":["x","y"],"properties":{"x":{"type":"integer","minimum":0,"maximum":127},"y":{"type":"integer","minimum":0,"maximum":127}}},"respawn_ticks":{"type":"integer","minimum":40,"maximum":3600},"first_spawn_tick":{"type":"integer","minimum":1,"maximum":3600},"reward_xp":{"type":"integer","minimum":0,"maximum":10000},"reward_gold":{"type":"integer","minimum":0,"maximum":10000},"buff":{"type":"object","additionalProperties":false,"required":["damage_bonus","duration_ticks"],"properties":{"damage_bonus":{"type":"integer","minimum":1,"maximum":100},"duration_ticks":{"type":"integer","minimum":20,"maximum":3600}}}}}},
+            "gold":{"type":"object","additionalProperties":false,"required":["resource","kill","items"],"properties":{"resource":{"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"},"kill":{"type":"integer","minimum":1,"maximum":10000},"items":{"type":"array","maxItems":12,"items":{"type":"object","additionalProperties":false,"required":["equipment","cost"],"properties":{"equipment":{"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"},"cost":{"type":"integer","minimum":1,"maximum":100000}}}}}}
+          }
+        },
         "scale": {"const": "large"},
         "terrain": {
           "$ref": "#/$defs/strategy_terrain_config"
@@ -22419,6 +22762,7 @@
                 "minLength": 1,
                 "maxLength": 160
               },
+              "icon_asset_id": {"$ref": "#/$defs/relativeMedia"},
               "initial": {
                 "type": "integer",
                 "minimum": 0,
@@ -22745,10 +23089,11 @@
         "units": {
           "type": "array",
           "minItems": 0,
-          "maxItems": 12,
+          "maxItems": 36,
           "items": {
             "type": "object",
             "properties": {
+              "sprite_animation": {"$ref": "#/$defs/strategy_unit_sprite_animation"},
               "id": {
                 "type": "string",
                 "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
@@ -23182,6 +23527,9 @@
         "logistics": {
           "type": "object",
           "properties": {
+            "automation": {"enum": ["automatic", "manual"], "default": "automatic"},
+            "trade_automation": {"enum": ["automatic", "manual"], "default": "automatic"},
+            "trade_reserve": {"type": "integer", "minimum": 0, "maximum": 100000},
             "track_production": {
               "type": "boolean"
             },
@@ -26266,6 +26614,7 @@
     "hill_climb_config": {
       "type": "object",
       "properties": {
+        "control_art": {"$ref": "#/$defs/control_art"},
         "stability": {"enum": ["balanced", "challenging", "forgiving"]},
         "sound_profile": {"$ref": "#/$defs/vehicle_sound_profile"},
         "music_asset_id": {"$ref": "#/$defs/vehicle_audio_asset"},

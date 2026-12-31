@@ -4,7 +4,7 @@ const esbuild=require('../../frontend/node_modules/esbuild');
 const result=esbuild.buildSync({stdin:{contents:`export * from './services/strategy-core/simulation';export * from './services/strategy-core/logistics';`,resolveDir:path.join(__dirname,'../../frontend/src/app'),loader:'ts'},bundle:true,write:false,platform:'node',format:'cjs'});
 const mod={exports:{}};new Function('module','exports',result.outputFiles[0].text)(mod,mod.exports);
 const {initialStrategy,isStrategyConfig,advanceStrategy,command,restoreStrategy,readStrategySnapshot,reservedInbound,siteRecipeStatus}=mod.exports;
-const c=JSON.parse(fs.readFileSync(path.join(__dirname,'logistics-fixture.json'),'utf8'));
+const c=JSON.parse(fs.readFileSync(path.join(__dirname,'logistics-fixture.json'),'utf8'));c.logistics.automation='manual'; // explicit legacy route/worker exercise; automation-probe covers defaults.
 const legacy=JSON.parse(fs.readFileSync(path.join(__dirname,'fixture.json'),'utf8'));
 assert(isStrategyConfig(c));assert(isStrategyConfig(legacy));
 const old=initialStrategy(legacy);assert(!('logistics' in old));assert.deepEqual(restoreStrategy(legacy,JSON.stringify(old)),old);

@@ -1,12 +1,11 @@
+import { learningControls } from '../learning-controls';
 import { learningHaptic } from '../learning-haptic';
-import { bindGamepadFocus } from '../scene-media/gamepad-focus';
 import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
-  ElementRef,
   inject,
   input,
   signal,
@@ -97,10 +96,12 @@ export class LightSequence {
     this.isRepeat() || this.guided() ? (this.stage() === 'answering' ? 'Du spielst' : 'Hörbereit') : 'Du spielst');
   protected readonly playingRecording = signal(false);
   protected readonly instrument = computed(() => this.config().instrument_background !== undefined);
-  protected readonly padBank=signal(this.document.defaultView?.matchMedia('(pointer:coarse) and (max-width:48rem)').matches??false);
+  private readonly compactTouch=this.document.defaultView?.matchMedia('(pointer:coarse) and (max-width:60rem), (pointer:coarse) and (max-height:30rem)');
+  private manualPadMode=false;
+  protected readonly padBank=signal(this.compactTouch?.matches??false);
   protected readonly scenePads=computed(()=>this.instrument()&&!this.padBank());
   protected readonly useHitShape=computed(()=>!this.instrument()||this.scenePads());
-  protected togglePadBank():void {this.padBank.update(v=>!v);}
+  protected togglePadBank():void {this.manualPadMode=true;this.padBank.update(v=>!v);}
 
 
   protected readonly isRepeat = computed(() => this.config().mode === 'repeat');
@@ -156,9 +157,10 @@ export class LightSequence {
   });
 
   constructor() {
-    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    const gamepad = bindGamepadFocus(host);
-    inject(DestroyRef).onDestroy(gamepad);
+    learningControls(()=>{if(!this.playingRecording())return false;this.halt();this.playingRecording.set(false);return true;});
+    const resize=(event:MediaQueryListEvent):void=>{if(!this.manualPadMode)this.padBank.set(event.matches);};
+    this.compactTouch?.addEventListener('change',resize);
+    inject(DestroyRef).onDestroy(()=>this.compactTouch?.removeEventListener('change',resize));
     this.run.trackInteraction({ reached: this.reached, answers: this.answers, mistakes: this.mistakes, rhythmTapCount:this.taps });
 
     afterNextRender(()=> {
@@ -237,7 +239,7 @@ export class LightSequence {
     else {this.mistakes.update(n=>n+1);this.feedback.set('miss');}
   }
   protected tapKey(event: KeyboardEvent): void {
-    if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.isComposing || event.key==='Enter'||event.key===' ') return;
     const view = this.signals().find(v => v.key?.toLowerCase() === event.key.toLowerCase());
     if(view) {event.preventDefault();this.tap(view);}
   }

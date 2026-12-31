@@ -20,7 +20,7 @@
           <button type="button" [attr.aria-pressed]="inputMode.touchOverride()" (click)="inputMode.toggleTouchControls()">{{inputMode.touchOverride()?'Automatische Eingabewahl':'Bildschirmtasten immer zeigen'}}</button>
             @if(inputMode.mode()==='gamepad'){<p>Stick / Steuerkreuz · A · B · Start</p>}
             @else if(inputMode.mode()==='keyboard'){<p>Pfeile · Leertaste @if(compiledConfig().profile==='flight'){· X (Boost)} · P (Pause)</p>}
-            @else {<p>Wischen oder Bildschirmtasten @if(compiledConfig().profile==='flight'){· Impuls / Boost}</p>}
+            @else {<p>Wischen: Spur wechseln @if(compiledConfig().profile==='ground'){· nach oben springen, nach unten rutschen · Tippen springt}@else if(compiledConfig().profile==='flight'){· oben/unten Höhe wechseln · Tippen Impuls · ⚡ Boost}@else {· auf eine Bahn tippen}</p>}
           <button type="button" (click)="runnerMenu.open=false">Fertig</button>
         </div>
       </details>
@@ -34,16 +34,19 @@
     }
     @if(feedback()){<output class="feedback" aria-live="polite">{{feedback()}}</output>}
     @if(player.result==='running'&&(active()||awaitingFirstInput())&&!optionsOpen()){
-      @if(inputMode.showTouchControls()) {<div class="controls">
-        <div class="control-group"><button type="button" class="arrow" (pointerdown)="pressControl($event,'left')" (click)="activateControl($event,'left')" aria-label="Spur links">←</button><button type="button" class="arrow" (pointerdown)="pressControl($event,'right')" (click)="activateControl($event,'right')" aria-label="Spur rechts">→</button></div>
+      @if(inputMode.touchOverride()) {<div class="controls">
+        <div class="control-group"><button type="button" class="arrow" (pointerdown)="pressControl($event,'left')" (click)="activateControl($event,'left')" aria-label="Spur links" [style.background-image]="controlBackground('bezel')">@if(controlArt('left');as art){<img class="control-art" [src]="art" alt="" (error)="controlArtFailed(art)">}@else{←}</button><button type="button" class="arrow" (pointerdown)="pressControl($event,'right')" (click)="activateControl($event,'right')" aria-label="Spur rechts" [style.background-image]="controlBackground('bezel')">@if(controlArt('right');as art){<img class="control-art" [src]="art" alt="" (error)="controlArtFailed(art)">}@else{→}</button></div>
         @if(compiledConfig().profile!=='troop'){
           <div class="control-group actions">
-            <button type="button" (pointerdown)="pressControl($event,'up')" (click)="activateControl($event,'up')">{{compiledConfig().profile==='flight'?'↑ Hoch':'↑ Sprung'}}</button>
-            <button type="button" (pointerdown)="pressControl($event,'down')" (click)="activateControl($event,'down')">{{compiledConfig().profile==='flight'?'↓ Tief':'↓ Rutschen'}}</button>
-            @if(compiledConfig().profile==='flight'){<button type="button" (pointerdown)="pressControl($event,'action')" (click)="activateControl($event,'action')">Impuls</button><button type="button" (pointerdown)="pressControl($event,'boost')" (click)="activateControl($event,'boost')">Boost</button>}
+            <button type="button" (pointerdown)="pressControl($event,'up')" (click)="activateControl($event,'up')" [attr.aria-label]="compiledConfig().profile==='flight'?'Hoch':'Springen'" [style.background-image]="controlBackground('bezel')">@if(controlArt(compiledConfig().profile==='flight'?'up':'jump');as art){<img class="control-art" [src]="art" alt="" (error)="controlArtFailed(art)">}@else{ {{compiledConfig().profile==='flight'?'↑ Hoch':'↑ Sprung'}} }</button>
+            <button type="button" (pointerdown)="pressControl($event,'down')" (click)="activateControl($event,'down')" [attr.aria-label]="compiledConfig().profile==='flight'?'Tief':'Rutschen'" [style.background-image]="controlBackground('bezel')">@if(controlArt(compiledConfig().profile==='flight'?'down':'slide');as art){<img class="control-art" [src]="art" alt="" (error)="controlArtFailed(art)">}@else{ {{compiledConfig().profile==='flight'?'↓ Tief':'↓ Rutschen'}} }</button>
+            @if(compiledConfig().profile==='flight'){<button type="button" (pointerdown)="pressControl($event,'action')" (click)="activateControl($event,'action')" aria-label="Impuls" [style.background-image]="controlBackground('bezel')">@if(controlArt('action');as art){<img class="control-art" [src]="art" alt="" (error)="controlArtFailed(art)">}@else{Impuls}</button><button type="button" (pointerdown)="pressControl($event,'boost')" (click)="activateControl($event,'boost')" aria-label="Boost" [style.background-image]="controlBackground('bezel')">@if(controlArt('boost');as art){<img class="control-art" [src]="art" alt="" (error)="controlArtFailed(art)">}@else{Boost}</button>}
           </div>
         }
-      </div>}
+      </div>}@else if(inputMode.device()==='touch'||inputMode.device()==='mouse'){
+        @if(awaitingFirstInput()){<span class="gesture-hint">{{compiledConfig().profile==='troop'?'Bahn antippen oder wischen':compiledConfig().profile==='flight'?'Wischen zum Fliegen · Tippen für Impuls':'Wischen zum Laufen · Tippen zum Springen'}}</span>}
+        @if(compiledConfig().profile==='flight'){<button type="button" class="single-boost" aria-label="Boost" (pointerdown)="pressControl($event,'boost')" (click)="activateControl($event,'boost')" [style.background-image]="controlBackground('bezel')">@if(controlArt('boost');as art){<img class="control-art" [src]="art" alt="" (error)="controlArtFailed(art)">}@else{⚡}</button>}
+      }
     }@else if(!optionsOpen()){
       <div class="overlay">
         @if(player.result==='running'){

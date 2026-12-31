@@ -9,8 +9,9 @@ import { ContentService } from '../../../services/content.service';
 import { GameSound } from '../../../services/game-sound.service';
 import { NarrationService } from '../../../services/narration.service';
 import { EpisodeRun } from '../../episode/episode-run';
+import { BoardNavigation } from '../assembly/board-navigation';
 import { PointerInput, inRect, touchSlop } from '../assembly/pointer-input';
-import { lifted, scrollRail } from '../assembly/palette-drag';
+import { railHorizontal,railIntent, scrollRail } from '../assembly/palette-drag';
 import { fitInteractionScene, taskFocus } from './scene-layout';
 import { StagePause } from '../../episode/stage-pause';
 import type { Action, Frame, InteractionConfig, InteractionState, SceneLayer } from './interaction-scene.types';
@@ -85,7 +86,7 @@ export class InteractionScene {
   protected readonly canUndo = signal(false);
   private readonly history: InteractionState[] = [];
   private readonly pointer = new PointerInput();
-  private toolOrigin: {x:number;y:number;id:string} | null = null;
+  private toolOrigin: {x:number;y:number;id:string;rail:HTMLElement|null;horizontal:boolean;scroll:number;scrolling:boolean} | null = null;
   private gestureTouch=false;
   private touchStart = 0;
   private holdTimer: ReturnType<typeof setInterval> | undefined;
@@ -108,10 +109,10 @@ export class InteractionScene {
     return fitInteractionScene(width,height,focus);
   });
   private reduceMotion = false;
-  private gamepadDirection = 0;
-  private gamepadPressed = false;
 
   constructor() {
+    const navigation=new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,false,()=>this.pause.isOpen()).attach();
+    this.destroy.onDestroy(navigation);
     this.run.trackInteraction({ interactionScene: this.saved, mistakes: this.mistakes });
     effect(cleanup=>{
       const feedback=this.feedback(),paused=this.presentationPaused();
@@ -141,10 +142,9 @@ export class InteractionScene {
       const measure=()=>this.size.set({width:view.clientWidth,height:view.clientHeight});
       const observer=new ResizeObserver(measure);observer.observe(view);measure();
       this.destroy.onDestroy(()=>observer.disconnect());
-      let frame = 0, last = 0, lastPoll = 0;
+      let frame = 0, last = 0;
       const tick = (now:number) => {
         if (!this.pause.isOpen() && !document.hidden) {
-          if (now - lastPoll >= 50) { this.pollController(); lastPoll = now; }
           const wall = Date.now();
           if (this.reaction() && wall >= this.reactionTimeout) this.reaction.set(null);
           if (this.particles().some(p=>wall-p.born>650)) this.particles.update(list=>list.filter(p=>wall-p.born<=650));
@@ -234,13 +234,12 @@ export class InteractionScene {
   }
   protected toolStart(event: PointerEvent, id: string): void {
     if (this.pause.isOpen() || this.finished || !this.pointer.start(event)) return;
-    if(event.cancelable)event.preventDefault();
+    if(event.pointerType!=='touch'&&event.cancelable)event.preventDefault();
     this.swallowToolClick=false;
     this.gestureTouch=event.pointerType==='touch';
-    this.toolOrigin={x:event.clientX,y:event.clientY,id};
+    const rail=(event.currentTarget as HTMLElement).closest<HTMLElement>('.tool-list'),horizontal=!!rail&&railHorizontal(rail);
+    this.toolOrigin={x:event.clientX,y:event.clientY,id,rail,horizontal,scroll:rail?(horizontal?rail.scrollLeft:rail.scrollTop):0,scrolling:false};
     this.dragTool=false;this.gestureHistory=false;
-    this.chooseTool(id);
-    this.carry.set({x:event.clientX,y:event.clientY});
   }
   protected pointerStart(event: PointerEvent): void {
     if (this.pause.isOpen() || !this.pointer.start(event)) return;
@@ -270,8 +269,10 @@ export class InteractionScene {
     if (!this.pointer.owns(event) || this.pause.isOpen()) return;
     if(this.toolOrigin && !this.dragTool) {
       const dx=event.clientX-this.toolOrigin.x,dy=event.clientY-this.toolOrigin.y;
-      if(!lifted(dx,dy))return;
-      this.dragTool=true;this.swallowToolClick=true;
+      const origin=this.toolOrigin,intent=origin.scrolling?'scroll':railIntent(dx,dy,origin.horizontal);
+      if(!intent)return;
+      if(intent==='scroll'){origin.scrolling=true;this.swallowToolClick=true;if(!this.gestureTouch&&origin.rail){if(origin.horizontal)origin.rail.scrollLeft=origin.scroll-dx;else origin.rail.scrollTop=origin.scroll-dy;}return;}
+      this.chooseTool(origin.id);this.dragTool=true;this.swallowToolClick=true;
     }
     const samples=event.getCoalescedEvents?.()??[];
     for(const sample of samples.length?[...samples,event]:[event]) {
@@ -333,7 +334,11 @@ export class InteractionScene {
     if(!this.pointer.owns(event))return; // contact may already have completed the action
     const point=this.point(event),inside=this.visibleContact(event);
     const action=inside?(this.touching()??this.findAction(point.x,point.y)):undefined;
-    if(this.toolOrigin&&!this.dragTool){this.stopTouch();return;} // tap selection already happened on DOWN
+    if(this.toolOrigin&&!this.dragTool){
+      const origin=this.toolOrigin;this.stopTouch();
+      if(!origin.scrolling){this.chooseTool(origin.id);this.swallowToolClick=true;}
+      return;
+    }
     if(action&&this.nearZone(action,point.x,point.y)) {
       if(action.gesture==='tap'||action.gesture==='drop')this.apply(action);
       // For a stroke, the release itself never applies progress.
@@ -345,10 +350,11 @@ export class InteractionScene {
     this.stopTouch();
   }
   protected pointerCancel(event: PointerEvent): void {
-    if (this.pointer.owns(event))this.stopTouch();
+    if (this.pointer.owns(event)){this.swallowToolClick=!!this.toolOrigin&&(this.dragTool||this.toolOrigin.scrolling);this.stopTouch();}
   }
   /** Eine gleichwertige Alternative für Tastatur, Schalter und Klick ohne Ziehen. */
   protected alternative(action: Action): void {
+    if(this.finished||this.pause.isOpen()||!this.choices().some(a=>a.id===action.id))return;
     if (action.tool !== this.currentTool().id) {
       this.notice.set('Wähle zuerst das passende Werkzeug.');
       return;
@@ -379,27 +385,6 @@ export class InteractionScene {
     } else {
       this.finish({ kind: 'story', details });
     }
-  }
-  private pollController(): void {
-    // Gleiche sichtbare Bedienelemente wie Tastatur – kein unsichtbarer zweiter Spielpfad.
-    const pad = typeof navigator.getGamepads === 'function'
-      ? Array.from(navigator.getGamepads()).find(gamepad => gamepad?.connected)
-      : undefined;
-    if (!pad || this.finished || document.hidden) { this.gamepadDirection = 0; this.gamepadPressed = false; return; }
-    const button = (index: number): boolean => pad.buttons[index]?.pressed ?? false;
-    const axisX = pad.axes[0] ?? 0;
-    const axisY = pad.axes[1] ?? 0;
-    const direction = button(14) || button(12) || axisX < -.65 || axisY < -.65 ? -1 :
-      button(15) || button(13) || axisX > .65 || axisY > .65 ? 1 : 0;
-    const controls = Array.from(this.stage().nativeElement.closest('.panel')?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? []);
-    const position = controls.findIndex(control => control === document.activeElement);
-    if (direction && direction !== this.gamepadDirection && controls.length) {
-      controls[(position < 0 ? 0 : (position + direction + controls.length) % controls.length)].focus();
-    }
-    const pressed = button(0);
-    if (pressed && !this.gamepadPressed && position >= 0) controls[position].click();
-    this.gamepadDirection = direction;
-    this.gamepadPressed = pressed;
   }
   private point(event: PointerEvent): { x: number; y: number } {
     const r = this.stage().nativeElement.getBoundingClientRect();

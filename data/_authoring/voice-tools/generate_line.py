@@ -1,6 +1,6 @@
 """Eine Sprachzeile mit den vorhandenen Generatoren als MP3 speichern.
 
-Orpheus-Aufnahmen werden geprüft (check_speech.py) und bei Abweichung neu erzeugt. Bleibt jeder Versuch
+Qwen3-/Piper-Aufnahmen werden geprüft (check_speech.py) und bei Abweichung neu erzeugt. Bleibt jeder Versuch
 fehlerhaft, entsteht keine neue Datei und das Skript endet mit Code 3.
 """
 
@@ -15,26 +15,41 @@ import numpy as np
 
 from voice_lines import CastingEntry, convert_to_mp3, trim_silence, write_wav
 
-ORPHEUS_ATTEMPTS = 4
+SPEECH_ATTEMPTS = 4
 SENTENCE_ATTEMPTS = 2
 SENTENCE_PAUSE_SECONDS = 0.25
-SYLLABLE_PAUSE_SECONDS = 0.35
+SYLLABLE_PAUSE_SECONDS = 0.38
 REJECTED = 3
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--engine", choices=("orpheus", "kokoro"), required=True)
+    parser.add_argument("--engine", choices=("qwen3", "piper", "kokoro"), required=True)
     parser.add_argument("--voice", required=True)
     parser.add_argument("--text", required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--ipa", help="Nur Piper: explizite eSpeak-Phoneme, Silbentrennung |; Solltext bleibt --text")
     args = parser.parse_args()
     if args.out.suffix != ".mp3":
         parser.error("--out braucht eine MP3-Zieldatei")
 
+    ipa = None
+    if args.ipa is not None:
+        ipa = [p.strip() for p in args.ipa.split("|")]
+        if (args.engine != "piper" or len(ipa) > 24 or
+                any(not p or len(p) > 48 or not re.fullmatch(r"[a-zA-ZäöüÄÖÜɐ-˿̀-ͯᴀ-ᶿˈˌːˑ .-]+", p) for p in ipa)):
+            parser.error("--ipa braucht explizite Piper/eSpeak-Phoneme")
     casting = CastingEntry(engine=args.engine, voice=args.voice, speed=1.0, language=args.voice[0])
-    if args.engine == "orpheus":
-        speak_orpheus(casting, args.text, args.out)
+    if args.engine in ("qwen3", "piper"):
+        from local_tts import asr_ready, make_voice
+        try:
+            if not asr_ready():
+                raise RuntimeError("asr unavailable")
+            engine = make_voice(args.engine, args.voice)
+        except Exception:
+            print("Sprachmodell oder lokale Spracherkennung nicht verfügbar", file=sys.stderr)
+            sys.exit(4)
+        speak_checked(engine, args.text, args.out, ipa)
         return
 
     from generate_kokoro import HttpBackend, TorchBackend
@@ -57,19 +72,17 @@ def save_parts(parts: list[np.ndarray], rate: int, pause_seconds: float, target:
     save(np.concatenate(separated[:-1]), rate, target)
 
 
-def speak_orpheus(casting: CastingEntry, text: str, target: Path) -> None:
+def speak_checked(engine, text: str, target: Path, ipa: list[str] | None = None) -> None:
     from check_speech import SpeechCheck
-    from generate_orpheus import DEFAULT_MODEL_ID, OrpheusEngine
 
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
     check = SpeechCheck()
-    engine = OrpheusEngine(model_id=DEFAULT_MODEL_ID, device="cuda", load_4bit=False)
-
     def synthesize(line: str, attempt: int) -> tuple[np.ndarray, int]:
-        settings = argparse.Namespace(max_new_tokens=2000, temperature=0.6, top_p=0.95, repetition_penalty=1.1,
-                                      extra_seconds=2 * attempt)
-        return engine.synthesize(line, casting, settings)
+        samples, rate = engine.synthesize(line, attempt)
+        if not len(samples) or not np.isfinite(samples).all() or np.max(np.abs(samples)) < .0001:
+            raise RuntimeError("empty or invalid speech")
+        return samples, rate
 
     def render(line: str, attempt: int, candidate: Path) -> tuple[np.ndarray, int, list[str]]:
         samples, rate = synthesize(line, attempt)
@@ -88,11 +101,11 @@ def speak_orpheus(casting: CastingEntry, text: str, target: Path) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=target.parent) as temp:
         candidate = Path(temp) / "candidate.mp3"
-        if syllable_line:
-            for _ in range(ORPHEUS_ATTEMPTS):
+        if syllable_line or ipa:
+            for attempt in range(SPEECH_ATTEMPTS):
                 parts = []
-                for syllable in syllables:
-                    samples, rate = synthesize(syllable, 0)
+                for syllable in (["[[ " + value + " ]]" for value in ipa] if ipa else syllables):
+                    samples, rate = synthesize(syllable, attempt)
                     parts.append(samples)
                 save_parts(parts, rate, SYLLABLE_PAUSE_SECONDS, candidate)
                 problems = check.problems(candidate, text)
@@ -123,7 +136,7 @@ def render_sentences(
         return problems
 
     if len(sentences) == 1:
-        for attempt in range(1, ORPHEUS_ATTEMPTS):
+        for attempt in range(1, SPEECH_ATTEMPTS):
             _, _, problems = render(text, attempt, candidate)
             if not problems:
                 break
@@ -144,7 +157,7 @@ def render_sentences(
         problems = problems_for(candidate, text)
 
     if problems:
-        _, _, problems = render(text, ORPHEUS_ATTEMPTS - 1, candidate)
+        _, _, problems = render(text, SPEECH_ATTEMPTS - 1, candidate)
     return problems
 
 

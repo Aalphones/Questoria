@@ -163,7 +163,11 @@ final class StrategyDevelopmentRules
             if (isset($a['windup_ticks'], $a['area_radius']) || isset($a['interrupt_on_damage']) && !isset($a['windup_ticks'])) {
                 throw new DraftError('invalid_definition', "$p/windup_ticks");
             }
-            if (in_array($a['effect'], ['shield', 'slow'], true) !== isset($a['duration_ticks']) || ($a['effect'] === 'slow' && $a['amount'] > 90)) {
+            if (in_array($a['effect'], ['shield', 'slow', 'stun'], true) !== isset($a['duration_ticks']) || ($a['effect'] === 'slow' && $a['amount'] > 90)) {
+                throw new DraftError('invalid_definition', "$p/effect");
+            }
+            if ($a['effect'] === 'dash' && ($a['target'] !== 'ally' || ($a['area_radius'] ?? null) !== 1 || $a['amount'] > 6 || $a['range'] < 1 || $a['range'] > 6 || isset($a['windup_ticks']))
+                || $a['effect'] === 'stun' && ($a['target'] !== 'enemy' || $a['amount'] !== 1 || ($a['duration_ticks'] ?? 0) > 120)) {
                 throw new DraftError('invalid_definition', "$p/effect");
             }
             if (isset($a['talent']) && !array_any($heroes[$a['unit']]['talents'] ?? [], static fn (array $t): bool => $t['id'] === $a['talent'])) {

@@ -20,7 +20,7 @@
   >
     @for (card of cards(); track card.id; let position = $index) {
       <button
-        #cardButton
+        #cardButton data-gamepad-target
         type="button"
         class="memory__card"
         [class.memory__card--open]="isOpen(card)"

@@ -1,3 +1,4 @@
+import { learningControls } from '../learning-controls';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, afterNextRender, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import type { MissionData } from '../../../models/dynamic-data.types';
 import type { EventContext } from '../../../models/event-runtime.types';
@@ -52,6 +53,7 @@ export class DataStep implements OnInit {
   });
 
   constructor() {
+    learningControls();
     const host = inject<ElementRef<HTMLElement>>(ElementRef);
     const visibility = () => this.hidden.set(this.doc.hidden);
     this.doc.addEventListener('visibilitychange', visibility);
@@ -65,7 +67,7 @@ export class DataStep implements OnInit {
       if (!face) return;
       const element = host.nativeElement;
       (element.querySelector('button') ?? element.querySelector<HTMLElement>('[tabindex]'))?.focus();
-      if (face.sound || this.narration.mode() === 'listen') this.speak(face);
+      if (face.sound || this.narration.mode() === 'listen' && this.readableWords(face).length) this.speak(face);
       const images = Array.from(element.querySelectorAll('img'));
       if (images.every(img => img.complete)) this.imagesReady.set(true);
       else {
@@ -141,13 +143,16 @@ export class DataStep implements OnInit {
     return labels.length ? labels.join(', ') : 'Bild';
   }
 
-  protected canSpeak(face:Face):boolean{return !!face.sound || face.items.some(item=>!!item.text || item.hidden) || !!face.layers?.some(layer=>!!layer.label)}
+  private readableWords(face:Face):string[]{
+    return [
+      ...(face.layers ?? []).flatMap(layer => layer.label ? [layer.label] : []),
+      ...face.items.filter(item=>!item.hidden&&!!item.text).map(item=>this.narration.textFor(item.text,item.simple)),
+    ].filter((line):line is string=>!!line?.trim());
+  }
+  protected canSpeak(face:Face):boolean{return !!face.sound || this.readableWords(face).length>0;}
 
   protected speak(face: Face): void {
-    const words = [
-      ...(face.layers ?? []).flatMap(layer => layer.label ? [layer.label] : []),
-      ...face.items.map(item => item.hidden ? 'Verdeckt' : this.narration.textFor(item.text, item.simple)),
-    ];
+    const words=this.readableWords(face);
     if (!words.length && !face.sound) return;
     this.narration.speak(words.join('. '), face.sound ? this.url(face.sound) : undefined);
   }

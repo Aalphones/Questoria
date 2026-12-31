@@ -1,5 +1,7 @@
+import { BoardNavigation } from '../events/assembly/board-navigation';
+import { InputModeService } from '../../services/input-mode.service';
 import {campaignFor} from '../../services/strategy-core/campaign';
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { WorldContext } from '../../models/content.types';
 import type { EventContext } from '../../models/event-runtime.types';
@@ -53,6 +55,12 @@ export class SingleGame {
   protected readonly ready=computed(()=>!!this.config()&&this.inventory().releaseId===this.world()?.release_id);
   protected readonly equipped=computed(()=>this.config()?.cosmetics?.find(c=>c.id===this.stats().equipped&&(!c.unlock_item_id||(this.inventory().items[c.unlock_item_id]??0)>0)));
   protected readonly hasCity=computed(()=>!!this.world()?.base_id);
+  constructor(){
+    const host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,mode=inject(InputModeService),destroy=inject(DestroyRef);
+    const inChild=()=>{const active=host.ownerDocument.activeElement;return !!active?.closest('qst-card-duel,qst-strategy,qst-micro-rally,qst-hill-single')||active===host.ownerDocument.body&&!!(this.duel()||this.rally()||this.hill()||this.strategyActive());};
+    destroy.onDestroy(new BoardNavigation(host,true,{blocked:inChild,cancel:()=>{if(this.confirmAbandon()){this.confirmAbandon.set(false);return true;}return false;}}).attach());
+    effect(cleanup=>{if(this.match()?.phase!=='finished'||this.cardAnimating()||this.starting()||mode.mode()!=='gamepad')return;const timer=setTimeout(()=>host.querySelector<HTMLButtonElement>('.summary button')?.focus(),0);cleanup(()=>clearTimeout(timer));});
+  }
   protected asset(id:string){const w=this.world();return w?this.content.assetUrl(w,id):''}
   protected owned(key?:string){return !key||(this.inventory().items[key]??0)>0}
   private async dispatch(input:WorldActionInput,notify=true){

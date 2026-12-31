@@ -21,11 +21,13 @@
   <div class="studio">
     <div class="figure-area">
       <div class="figure" #stage>
-        <img class="base" [src]="url(config().figure.sprite)" [alt]="config().figure.alt ?? 'Figur'" draggable="false">
+        <div class="figure-art" [qstMotion]="reactionMotion()" [motionCatalog]="context().motionCatalog">
+        <img class="base" [src]="url(bodySprite())" [alt]="config().figure.alt ?? 'Figur'" draggable="false">
         @for (item of equipped(); track item.id) {
           <img class="garment" [class.inserted]="inserted()===item.id" [src]="url(item.sprite)" alt=""
-            [style.left.%]="item.x*100" [style.top.%]="item.y*100" [style.width.%]="item.w*100" [style.height.%]="item.h*100" [style.z-index]="item.layer??0" draggable="false">
+            [style.left.%]="item.x*100" [style.top.%]="item.y*100" [style.width.%]="item.w*100" [style.height.%]="item.h*100" [style.z-index]="item.layer??0" [style.--arrive-x.px]="arrival().x" [style.--arrive-y.px]="arrival().y" draggable="false">
         }
+        </div>
         @if (selectedItem(); as item) {
           @for (slot of config().slots; track slot.id) {
             @if (item.slots.includes(slot.id)) {
@@ -38,11 +40,11 @@
       </div>
 
     </div>
-    <aside class="wardrobe">
+    <aside class="wardrobe" [class.authored]="!!config().wardrobe_background" [style.background-image]="config().wardrobe_background ? 'url('+url(config().wardrobe_background ?? '')+')' : null">
       <nav class="categories" aria-label="Kleidungskategorien">
-        <button type="button" [attr.aria-pressed]="category()===''" (click)="category.set('')">Alle</button>
+        <button type="button" [attr.aria-pressed]="category()===''" aria-label="Alle Kleidungsstücke" title="Alle" (click)="selectCategory('')"><span aria-hidden="true">▦</span></button>
         @for (name of categories(); track name) {
-          <button type="button" [attr.aria-pressed]="category()===name" (click)="category.set(name)">{{ name }}</button>
+          <button type="button" [attr.aria-pressed]="category()===name" [attr.aria-label]="name" [attr.title]="name" (click)="selectCategory(name)"><img [src]="url(categoryIcon(name))" alt="" draggable="false"></button>
         }
       </nav>
       <div class="clothes-shell">
@@ -54,7 +56,7 @@
               [attr.aria-pressed]="selected()===item.id" [attr.aria-label]="item.label" [attr.title]="item.label"
               (click)="select(item,$event)" (pointerdown)="start($event,item)" (pointermove)="move($event)" (pointerup)="release($event)"
               (pointercancel)="interrupt($event)" (lostpointercapture)="interrupt($event)">
-              <img [src]="url(item.thumbnail?.sprite ?? item.sprite)" alt="" draggable="false">
+              <img [src]="url(item.thumbnail?.sprite ?? item.sprite)" [style.--preview-scale]="item.preview_scale??.85" alt="" draggable="false">
               @if (worn().includes(item.id)) { <b>✓</b> }
             </button>
             @if (worn().includes(item.id)) { <button type="button" class="remove" [attr.aria-label]="item.label+' ausziehen'" (click)="remove(item.id)">×</button> }
@@ -67,7 +69,7 @@
   </div>
   @if (ghost(); as drag) {
     @if (selectedItem(); as item) {
-      <img class="ghost" [class.snapped]="snap()!==null" [src]="url(item.thumbnail?.sprite ?? item.sprite)" alt=""
+      <img class="ghost" [class.snapped]="snap()!==null" [src]="url(item.sprite)" alt=""
         [style.left.px]="drag.x" [style.top.px]="drag.y" [style.width.px]="drag.w" [style.height.px]="drag.h">
     }
   }

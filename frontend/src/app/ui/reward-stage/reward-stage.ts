@@ -3,9 +3,10 @@ import type {MotionCatalog} from '../../services/motion/motion';
 import { DOCUMENT } from '@angular/common';
 import { VisibleDelay, rewardDwellMs, rewardSummaryReady } from './visible-delay';
 import { NarrationService } from '../../services/narration.service';
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, effect, inject, input, output, signal } from '@angular/core';
 import { pulseHaptic } from '../../services/haptics';
 import { GameSound } from '../../services/game-sound.service';
+import {bindGamepadFocus} from '../../features/events/scene-media/gamepad-focus';
 import { StagePause } from '../../features/episode/stage-pause';
 import { ReadAloudButton } from '../read-aloud-button/read-aloud-button';
 
@@ -84,10 +85,12 @@ export class RewardStage {
   });
 
   constructor() {
-    const visibility=()=>this.hidden.set(this.doc.hidden);
+    const detach=bindGamepadFocus(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,()=>this.paused());
+    const visibility=()=>{this.hidden.set(this.doc.hidden);if(this.doc.hidden)this.cancelTear();};
+    effect(()=>{if(this.paused())this.cancelTear();});
     this.doc.addEventListener('visibilitychange',visibility);
     inject(DestroyRef).onDestroy(()=>{
-      this.doc.removeEventListener('visibilitychange',visibility);
+      detach();this.doc.removeEventListener('visibilitychange',visibility);
       for(const timer of [this.openingDelay,this.flipDelay,this.flipImageDelay,this.imageDelay,this.finishDelay])timer.destroy();
     });
     this.imageDelay.reset(3500);
@@ -138,7 +141,7 @@ export class RewardStage {
   }
 
   protected startTear(event: PointerEvent): void {
-    if (!event.isPrimary || event.button !== 0 || this.opening()) return;
+    if (!event.isPrimary || event.button !== 0 || this.opening() || this.paused() || this.tearStart) return;
     this.tearStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
     this.skipChestClick=false;
     try {(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);} catch { /* native click fallback */ }
@@ -146,15 +149,15 @@ export class RewardStage {
 
   protected endTear(event: PointerEvent): void {
     const start = this.tearStart;
-    this.tearStart = null;
     if (start?.id !== event.pointerId) return;
+    this.tearStart = null;
     if (Math.hypot(event.clientX - start.x, event.clientY - start.y) >= 24) this.open();
   }
 
   protected endChestTap(event: PointerEvent): void {
     const start=this.tearStart;
-    this.tearStart=null;
     if (start?.id!==event.pointerId) return;
+    this.tearStart=null;
     this.skipChestClick=Math.hypot(event.clientX-start.x,event.clientY-start.y)>24;
     if (!this.skipChestClick) this.open();
   }
@@ -164,7 +167,9 @@ export class RewardStage {
     this.skipChestClick=false;
   }
 
-  protected cancelTear(): void {
+  protected cancelTear(event?:PointerEvent): void {
+    if(!this.tearStart||event&&this.tearStart.id!==event.pointerId)return;
+    this.skipChestClick=true;
     this.tearStart = null;
   }
 

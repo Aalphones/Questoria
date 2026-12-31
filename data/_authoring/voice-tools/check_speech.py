@@ -65,7 +65,11 @@ class SpeechCheck:
     def __init__(self) -> None:
         from faster_whisper import WhisperModel
 
-        self.model = WhisperModel(WHISPER_MODEL, device="cpu", compute_type="int8", local_files_only=True)
+        from local_tts import asr_path
+
+        self.model = WhisperModel(str(asr_path(WHISPER_MODEL)), device="cpu", compute_type="int8", local_files_only=True)
+        self.medium = None
+        self.medium_checked = False
 
     def problems(self, recording: Path, expected: str) -> list[str]:
         problems, _ = self.inspect(recording, expected)
@@ -75,7 +79,23 @@ class SpeechCheck:
         command = ["ffmpeg", "-v", "error", "-i", str(recording), "-f", "f32le", "-ac", "1", "-ar", str(RATE), "-"]
         pcm = subprocess.run(command, check=True, capture_output=True, timeout=60).stdout
         samples = np.frombuffer(pcm, np.float32)
-        segments, _ = self.model.transcribe(
+        found, cut = self._inspect_samples(samples, expected, self.model)
+        if found and cut is None:
+            if not self.medium_checked:
+                self.medium_checked = True
+                try:
+                    from faster_whisper import WhisperModel
+                    from local_tts import asr_path
+                    self.medium = WhisperModel(str(asr_path("medium")), device="cpu", compute_type="int8", local_files_only=True)
+                except Exception:
+                    pass
+            if self.medium is not None:
+                return self._inspect_samples(samples, expected, self.medium)
+        return found, cut
+
+    @staticmethod
+    def _inspect_samples(samples, expected, model):
+        segments, _ = model.transcribe(
             samples, language="de", beam_size=5, temperature=0.0,
             condition_on_previous_text=False, word_timestamps=True)
         spoken = [word for segment in segments for word in (segment.words or [])]

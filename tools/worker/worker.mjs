@@ -10,6 +10,7 @@ import { deliver, retryDelivery } from './delivery.mjs';
 import { loadProfile, profileFile, RenderError, renderSize, outputSizeArgs } from './profile.mjs';
 import { scene } from './scene.mjs';
 import { audio, audioCapabilities, audioModels } from './audio.mjs';
+import { speechRoute, speechPython } from './speech-routes.mjs';
 import { speechCapabilities } from './speech-capabilities.mjs';
 import { beginRender, findRender, maySubmitRender, renderPrefix } from './render-ledger.mjs';
 import { configure, graphOf, referenceMegapixels, verify, workflows } from './workflows.mjs';
@@ -133,18 +134,20 @@ async function citySprite(dir, raw, python, tools, footprint, model) {
 
 async function speech(input, dir) {
   const tools = join(toolkit, 'voice-tools');
-  const useTorchKokoro = input.engine === 'kokoro' && input.voice !== 'martin';
-  const python = join(tools, useTorchKokoro ? '.venv-kokoro' : '.venv-orpheus', 'Scripts/python.exe');
+  const route = speechRoute(input);
+  if (!route) throw new RenderError('speech_unavailable');
+  const python = speechPython(tools,route.env);
   const target = join(dir, 'voice.mp3');
   try {
-    await run(python, [join(tools, 'generate_line.py'), '--engine', input.engine,
-      '--voice=' + input.voice, '--text=' + input.prompt, '--out', target], { ...options, env: {...options.env, HF_HUB_OFFLINE:'1', TRANSFORMERS_OFFLINE:'1'} });
+    await run(python, [join(tools, 'generate_line.py'), '--engine', route.engine,
+      '--voice=' + route.voice, '--text=' + input.prompt, '--out', target], { ...options, env: {...options.env, HF_HUB_OFFLINE:'1', TRANSFORMERS_OFFLINE:'1'} });
   } catch (error) {
     // Code 3: jeder Versuch hatte fehlende, falsche oder zusätzliche Wörter.
+    if (error.code === 4) throw new RenderError('speech_unavailable');
     if (error.code !== 3) throw error;
     throw new RenderError('speech_mismatch', /abgewiesen: (.*)/.exec(String(error.stderr))?.[1].trim() ?? '');
   }
-  return { bytes: await readFile(target), role: 'voice', extension: 'mp3', mime: 'audio/mpeg', model: input.engine };
+  return { bytes: await readFile(target), role: 'voice', extension: 'mp3', mime: 'audio/mpeg', model: route.engine };
 }
 
 async function processNext(call, type, profile, report, capability) {
@@ -159,10 +162,10 @@ async function processNext(call, type, profile, report, capability) {
     job.type = type;
     let media = await deliveryCache.load(job);
     if (!media) {
-      if (type === 'speech' && !capability.voices.includes(job.input.voice)) throw new RenderError('speech_unavailable');
+      if (type === 'speech' && !capability.voices.includes(speechRoute(job.input)?.voice)) throw new RenderError('speech_unavailable');
       if (type === 'speech' || type === 'scene_compile') {
         await report({ stage: 'render', job_id: job.job_id,
-          model: type === 'scene_compile' ? 'scene' : job.input.engine === 'kokoro' ? 'Kokoro' : 'Orpheus' });
+          model: type === 'scene_compile' ? 'scene' : speechRoute(job.input).model });
       }
       console.log('[1/3] ' + type + ' erzeugen für ' + job.job_id);
       dir = await mkdtemp(join(tmp, 'job-'));
@@ -248,7 +251,7 @@ async function main() {
     if (Date.now() < retryTelemetryAfter) return;
     try {
       await call('report_worker', {
-        version: '1.1.3',
+        version: '1.1.4',
         platform: ['win32', 'linux', 'darwin'].includes(process.platform) ? process.platform : 'other',
         types: ['scene_compile', ...(availableSpeech.voices.length ? ['speech'] : []), 'image', ...Object.keys(availableAudio)],
         models: ['Krea2', 'Flux2', ...availableSpeech.models, 'scene', ...Object.keys(availableAudio).map(type => audioModels[type])],

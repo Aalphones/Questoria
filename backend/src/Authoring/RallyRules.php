@@ -68,6 +68,23 @@ final class RallyRules
 
     public static function check(array $config, string $path): void
     {
+        foreach (['ground_texture', 'road_texture', 'edge_texture', 'ramp_texture'] as $name) {
+            if (!array_key_exists($name, $config)) {
+                continue;
+            }
+            $material = $config[$name];
+            if (!is_array($material) || array_diff(array_keys($material), ['texture_asset_id', 'meters', 'role']) !== []
+                || (array_key_exists('role', $material) && !in_array($material['role'], ['texture', 'background'], true)) || !is_string($material['texture_asset_id'] ?? null)
+                || !preg_match('/^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g)$/D', $material['texture_asset_id'])
+                || strlen($material['texture_asset_id']) > 255 || (!is_int($material['meters'] ?? null) && !is_float($material['meters'] ?? null))
+                || !is_finite((float) $material['meters']) || $material['meters'] < .25 || $material['meters'] > 24) {
+                throw new DraftError('invalid_value', "$path/$name", hint: 'Geschützte Rastertextur und Wiederholbreite 0,25–24 m.');
+            }
+        }
+        if (array_key_exists('edge_style', $config) && !in_array($config['edge_style'], ['curbs', 'natural'], true)
+            || array_key_exists('lane_markings', $config) && !in_array($config['lane_markings'], ['classic', 'subtle', 'none'], true)) {
+            throw new DraftError('invalid_value', "$path/lane_markings");
+        }
         $road = $config['road_width'];
         $points = $config['waypoints'];
         $n = count($points);

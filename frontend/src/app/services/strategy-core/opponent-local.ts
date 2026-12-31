@@ -19,7 +19,9 @@ export function localOpponentConfig(c:StrategyConfig,actor:FactionSide='enemy'):
   return terrainProjection({...c,factions:undefined,opponent:undefined,goal:{kind:'defeat'},starting_buildings:c.starting_buildings.map(b=>{const {stock,...rest}=b;return {...rest,side:switchSide(b.side,actor),...(b.side===actor&&stock!==undefined?{stock}:{})};}),starting_units:c.starting_units.map(u=>({...u,side:switchSide(u.side,actor)})),logistics:{...c.logistics!,starting_routes:local.starting_routes??[],plans:local.plans,max_carriers:local.max_carriers??c.logistics!.max_carriers}},c);
 }
 export function isOpponentLocalConfig(c:StrategyConfig):boolean{
-  const local=c.opponent?.local;if(local===undefined)return true;if(!obj(local as unknown)||!c.logistics)return false;
+  const local=c.opponent?.local;if(local===undefined)return true;// PHP associative decoding of an empty authored object may serialize it as [];
+  // accept only the empty legacy array, not arbitrary malformed lists.
+  if((!obj(local as unknown)&&!(Array.isArray(local)&&local.length===0))||!c.logistics)return false;
   return isLogisticsConfig(localOpponentConfig(c));
 }
 function actorView(s:StrategyState,l:OpponentLocalState,actor:FactionSide='enemy'):StrategyState{

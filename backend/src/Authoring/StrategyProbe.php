@@ -18,6 +18,10 @@ final class StrategyProbe
             'train' => ['type' => $id, 'structure' => $id],
             'research' => ['type' => $id],
             'move' => ['troop' => $id, 'x' => $coord, 'y' => $coord],
+            'moba_pick' => ['troop' => $id, 'type' => $id, 'position' => $id],
+            'moba_direction' => ['troop' => $id, 'dx' => ['type' => 'integer', 'minimum' => -1, 'maximum' => 1], 'dy' => ['type' => 'integer', 'minimum' => -1, 'maximum' => 1]],
+            'moba_buy' => ['troop' => $id, 'type' => $id],
+            'moba_attack' => ['troop' => $id, 'target' => $id],
         ];
         $choices = [];
         foreach ($forms as $kind => $fields) {

@@ -134,3 +134,13 @@
   background:var(--learning-keycap-image) center / contain no-repeat;
   filter:brightness(1.06) drop-shadow(0 .18rem .13rem #36241655);
 }
+
+/* Only a controller needs the extra letter keyboard. Native phone keyboards
+   and direct desktop typing remain the default. */
+.controller-keyboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:.3rem;inline-size:min(100%,47rem);max-block-size:100%;overflow:auto;align-content:start;}
+.controller-key{min-inline-size:44px;min-block-size:44px;border:1px solid var(--look-line);border-radius:.5rem;background:var(--look-paper);color:var(--look-on-paper);font:700 1.15rem var(--font-body);touch-action:manipulation;}
+.controller-key:focus-visible{outline:3px solid var(--look-focus-inner);outline-offset:-3px;}
+.controller-key:active{translate:0 2px;background:var(--look-primary);color:var(--look-on-primary);}
+.controller-key.wide{grid-column:span 2;}
+.text-input__form:has(.controller-keyboard) .code-reader{min-block-size:44px;}
+@container(min-width:32rem) and (max-height:22rem){.text-input__form:has(.controller-keyboard){grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-content:center;align-items:center;}.controller-keyboard{max-block-size:100cqh;}}

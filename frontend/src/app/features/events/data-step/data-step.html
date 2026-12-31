@@ -36,7 +36,7 @@
     }
     @if (phase === 'blocked') { <div class="blocked"><span aria-hidden="true">🔒</span><p>Diesmal bleibt das Ergebnis verdeckt.</p></div> }
     @if (phase === 'covered' && display()?.trigger === 'confirmation') {
-      <button type="button" class="visual-reveal" [attr.aria-label]="side.button ?? 'Aufdecken'" (click)="uncover()"><span class="reveal-chip"><i aria-hidden="true">✦</i>{{side.button ?? 'Aufdecken'}}</span></button>
+      <button type="button" class="visual-reveal" data-gamepad-default [attr.aria-label]="side.button ?? 'Aufdecken'" (click)="uncover()"><span class="reveal-chip"><i aria-hidden="true">✦</i>{{side.button ?? 'Aufdecken'}}</span></button>
     }
   </section>
 

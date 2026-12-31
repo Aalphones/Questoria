@@ -9,7 +9,7 @@ import { StagePause } from '../../episode/stage-pause';
 import { EpisodeRun } from '../../episode/episode-run';
 import { EMPTY_CONTEXT, writeOutput } from '../../../services/data-context';
 import { PointerInput, inRect, touchSlop } from './pointer-input';
-import { lifted, scrollRail } from './palette-drag';
+import { lifted, scrollRail,railHorizontal,railIntent } from './palette-drag';
 import { BoardNavigation } from './board-navigation';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { BoardConfig, BoardPart, BoardSlot, Placement, arrangementAnswer, assemblyResult, availableCount, automaticBoard, completedBoard, fullBoard, cropClip, initialState, restoredBoard, projectDefinition, assemblyProjectBytes, MAX_ASSEMBLY_PROJECT_BYTES, MAX_ASSEMBLY_RESULT_BYTES, MAX_ASSEMBLY_PROJECTS,
@@ -98,7 +98,7 @@ export class Assembly {
   protected readonly cursor = signal<readonly [number, number]>([.5,.5]);
   protected readonly ghost = signal<{ x: number; y: number } | null>(null);
   private swallowClick = false;
-  private drag: { x:number; y:number; offsetX:number; offsetY:number; part:BoardPart; touch:boolean; lifted:boolean; placed?:Placement } | null = null;
+  private drag: { x:number; y:number; offsetX:number; offsetY:number; part:BoardPart; touch:boolean; lifted:boolean; placed?:Placement; rail?:HTMLElement; horizontal?:boolean; scrolling?:boolean; scrollStart?:number } | null = null;
   private history: { placed: readonly Placement[]; cuts: readonly number[] }[] = [];
   private future: typeof this.history = [];
   private serial = 0;
@@ -144,7 +144,7 @@ export class Assembly {
         if(complete && signature!==this.lastWrong){this.lastWrong=signature;this.attempts.update(n=>n+1);this.notice.set("Fast! Ordne noch etwas um.");}
       });
     });
-    const navigation = new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement);
+    const navigation = new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,false,()=>this.pause.isOpen());
     const detach = navigation.attach();
     const interrupt = () => { if (document.hidden) this.abortDrag(); };
     document.addEventListener('visibilitychange', interrupt);
@@ -295,16 +295,15 @@ export class Assembly {
   protected startDrag(event: PointerEvent, part: BoardPart): void {
     if (this.pause.isOpen() || this.done() || !this.gesture.start(event)) return;
     this.swallowClick = false;
-    if(event.cancelable)event.preventDefault();
+    if(event.pointerType!=='touch'&&event.cancelable)event.preventDefault();
     this.stopReturn();
     const tray=(event.currentTarget as HTMLElement).closest<HTMLElement>('.tray');
-    const horizontal=tray && getComputedStyle(tray).display==='flex';
+    const horizontal=!!tray&&railHorizontal(tray);
     const touch=event.pointerType==='touch';
     const rect=this.board()?.nativeElement.getBoundingClientRect();
     const offset=touch?Math.min(24,Math.max(14,(horizontal ? (rect?.height ?? 170)*(part.h??.19) : (rect?.width??250)*(part.w??.16))*.18)):0;
     this.drag = {x:event.clientX,y:event.clientY,offsetX:horizontal?0:-offset,offsetY:horizontal?-offset:0,
-      touch,part,lifted:false};
-    if(this.selected()!==part.id)this.select(part);
+      touch,part,lifted:false,rail:tray??undefined,horizontal,scrollStart:tray?(horizontal?tray.scrollLeft:tray.scrollTop):0};
   }
   protected startPlacedDrag(event: PointerEvent, placement: Placement): void {
     if(event.isPrimary&&!this.gesture.active)this.swallowClick=false;
@@ -334,7 +333,15 @@ export class Assembly {
     const drag=this.drag;
     if (!drag.lifted) {
       const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
-      if(!lifted(dx,dy))return;
+      if(drag.rail){
+        const intent=drag.scrolling?'scroll':railIntent(dx,dy,!!drag.horizontal);
+        if(!intent)return;
+        if(intent==='scroll'){
+          drag.scrolling=true;
+          if(!drag.touch){if(drag.horizontal)drag.rail.scrollLeft=(drag.scrollStart??0)-dx;else drag.rail.scrollTop=(drag.scrollStart??0)-dy;}
+          return;
+        }
+      }else if(!lifted(dx,dy))return;
       drag.lifted=true;
       const previous=drag.placed;
       if (previous) { this.selected.set(previous.part); this.angle.set(previous.angle);
@@ -364,6 +371,7 @@ export class Assembly {
     const p=this.activePart(),rawPos=this.dragLogical({x:event.clientX,y:event.clientY});
     const pos=rawPos ? (this.dragLogical(this.dragPoint(event))??rawPos) : undefined,target=this.snapped();
     this.drag=null;this.snapped.set(null);this.gesture.release();
+    if(drag.scrolling){this.swallowClick=true;this.ghost.set(null);return;}
     if (!moved || !p) { this.ghost.set(null);return; }
     this.swallowClick=true;
     const slot=target && this.activeSlots().find(item=>item.id===target);
@@ -396,7 +404,7 @@ export class Assembly {
     clearTimeout(this.returnTimer);this.returning.set(false);this.ghost.set(null);
   }
   protected cancelDrag(event:PointerEvent):void {
-    if (this.gesture.owns(event)) this.abortDrag();
+    if (this.gesture.owns(event)){this.swallowClick=!!this.drag?.scrolling||!!this.drag?.lifted;this.abortDrag();}
   }
   private abortDrag():void {
     this.drag=null;this.snapped.set(null);this.gesture.release();

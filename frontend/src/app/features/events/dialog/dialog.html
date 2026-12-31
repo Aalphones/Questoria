@@ -64,5 +64,5 @@
     <strong>Auto {{ auto() ? '✓' : 'Ⅱ' }}</strong>
     <span class="dialog__meter" aria-hidden="true"><span [style.--line-progress]="lineProgress().current / lineProgress().total"></span></span>
   </button>
-  <button type="button" class="dialog__nav dialog__nav--next" (click)="next()" [attr.aria-label]="atEnd() ? 'Gespräch abschließen' : 'Nächste Zeile'"><qst-icon name="next"/></button>
+  <button type="button" class="dialog__nav dialog__nav--next" data-gamepad-default (click)="next()" [attr.aria-label]="atEnd() ? 'Gespräch abschließen' : 'Nächste Zeile'"><qst-icon name="next"/></button>
 </nav>

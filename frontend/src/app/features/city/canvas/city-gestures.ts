@@ -44,48 +44,48 @@ export class CityGestures {
       const rect = canvas.getBoundingClientRect();
       return localPoint({x:event.clientX,y:event.clientY},{x:rect.left,y:rect.top});
     };
+    const owner=canvas.ownerDocument,win=owner.defaultView??window;
+    const within=(point: Point)=>{const r=canvas.getBoundingClientRect();return point.x>=0&&point.y>=0&&point.x<r.width&&point.y<r.height;};
+    const capt=(id:number)=>{try{canvas.setPointerCapture(id);}catch{/* Window fallback. */}};
+    const release=(id:number)=>{try{if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);}catch{/* already lost */}};
+    const reset=()=>{const ids=[...this.pointers.keys()];this.reset();ids.forEach(release);};
     const onDown = (event: PointerEvent): void => {
-      if (event.button === 0) this.onDown(event.pointerId, locate(event));
-      else if(event.button===1 && this.pointers.size===0){
-        event.preventDefault();
-        this.onDown(event.pointerId,locate(event));
-        this.mode='pan';this.lastMoveTime=performance.now();
-        try {canvas.setPointerCapture(event.pointerId);} catch { /* release still cancels when captured */ }
-      }
+      if(this.pointers.has(event.pointerId)||this.pointers.size>=2)return;
+      if(event.button!==0&&!(event.pointerType==='mouse'&&event.button===1&&this.pointers.size===0))return;
+      this.onDown(event.pointerId,locate(event));
+      if(event.button===1){this.mode='pan';this.lastMoveTime=performance.now();}
+      if(event.cancelable)event.preventDefault();
+      canvas.focus({preventScroll:true});capt(event.pointerId);
     };
     const onMove = (event: PointerEvent): void => {
-      const isStarting = this.onMove(event.pointerId, locate(event));
-      if (!isStarting) return;
-      // Erst jetzt einfangen: Ein reiner Tipp soll nichts festhalten.
-      try {
-        canvas.setPointerCapture(event.pointerId);
-      } catch {
-        // Der Finger ist schon weg, dann gibt es nichts zu fangen.
-      }
+      const p=locate(event);
+      if(!this.pointers.has(event.pointerId)){if(event.target===canvas)this.onMove(event.pointerId,p);return;}
+      if(event.cancelable)event.preventDefault();
+      // A captured finger can leave the viewport. Never extend a road/paint stroke outside it.
+      if(this.mode==='act'&&!within(p)){reset();return;}
+      this.onMove(event.pointerId,p);
     };
-    const onUp = (event: PointerEvent): void => this.onUp(event.pointerId, locate(event));
-    const onCancel = (event: PointerEvent): void => this.onCancel(event.pointerId);
+    const onUp = (event: PointerEvent): void => {
+      if(!this.pointers.has(event.pointerId))return;
+      const p=locate(event);if(!within(p)&&(this.mode==='tap'||this.mode==='act')){reset();return;}
+      // Include a final in-bounds point not reported as pointermove before the release.
+      if(within(p)&&this.mode==='act'&&pointDistance(this.pointers.get(event.pointerId)!,p)>0)this.onMove(event.pointerId,p);
+      this.onUp(event.pointerId,p);release(event.pointerId);
+    };
+    const onCancel = (event: PointerEvent): void => {if(this.pointers.has(event.pointerId))reset();};
     const onWheel = (event: WheelEvent): void => {
-      event.preventDefault();
-      this.handlers.coast(STILL);
-      this.handlers.zoom(event.deltaY < 0 ? WHEEL_STEP : 1 / WHEEL_STEP, locate(event));
+      event.preventDefault();this.handlers.coast(STILL);
+      if(event.deltaY)this.handlers.zoom(event.deltaY < 0 ? WHEEL_STEP : 1 / WHEEL_STEP, locate(event));
     };
-
-    canvas.addEventListener('pointerdown', onDown);
-    canvas.addEventListener('pointermove', onMove);
-    canvas.addEventListener('pointerup', onUp);
-    canvas.addEventListener('pointercancel', onCancel);
-    canvas.addEventListener('lostpointercapture', onCancel);
-    canvas.addEventListener('wheel', onWheel, { passive: false });
-
-    return () => {
-      canvas.removeEventListener('pointerdown', onDown);
-      canvas.removeEventListener('pointermove', onMove);
-      canvas.removeEventListener('pointerup', onUp);
-      canvas.removeEventListener('pointercancel', onCancel);
-      canvas.removeEventListener('lostpointercapture', onCancel);
-      canvas.removeEventListener('wheel', onWheel);
-    };
+    const hide=()=>{if(owner.hidden)reset();};
+    canvas.addEventListener('pointerdown',onDown,{passive:false});
+    canvas.addEventListener('lostpointercapture',onCancel);
+    win.addEventListener('pointermove',onMove,{passive:false});win.addEventListener('pointerup',onUp);win.addEventListener('pointercancel',onCancel);win.addEventListener('blur',reset);win.addEventListener('resize',reset);
+    owner.addEventListener('visibilitychange',hide);canvas.addEventListener('wheel',onWheel,{passive:false});
+    return ()=>{reset();canvas.removeEventListener('pointerdown',onDown);canvas.removeEventListener('lostpointercapture',onCancel);win.removeEventListener('pointermove',onMove);win.removeEventListener('pointerup',onUp);win.removeEventListener('pointercancel',onCancel);win.removeEventListener('blur',reset);win.removeEventListener('resize',reset);owner.removeEventListener('visibilitychange',hide);canvas.removeEventListener('wheel',onWheel);};
+  }
+  private reset():void{
+    if(this.mode==='act')this.handlers.abort();this.pointers.clear();this.mode='tap';this.velocity=STILL;this.handlers.coast(STILL);this.handlers.cursorChanged('idle');
   }
 
   private onDown(pointerId: number, point: Point): void {
@@ -167,10 +167,4 @@ export class CityGestures {
     this.mode = 'tap';
   }
 
-  private onCancel(pointerId: number): void {
-    if (!this.pointers.delete(pointerId)) return;
-    if (this.mode === 'act') this.handlers.abort();
-    this.mode = this.pointers.size === 0 ? 'tap' : 'pan';
-    this.handlers.cursorChanged('idle');
-  }
 }

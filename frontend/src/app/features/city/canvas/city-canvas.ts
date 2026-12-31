@@ -75,7 +75,7 @@ const ARROW_STEPS: Readonly<Record<string, Cell>> = {
 };
 
 type OwnDrag =
-  | { readonly kind: 'ghost'; readonly grip: Cell }
+  | { readonly kind: 'ghost'; readonly grip: Cell; readonly original?:Cell; readonly direct?:boolean }
   | { readonly kind: 'road' | 'paint'; last: Cell }
   | { readonly kind: 'bubbles' };
 
@@ -104,6 +104,7 @@ export class CityCanvas {
   readonly things = input.required<readonly CityThing[]>();
   readonly tool = input<CityTool>('look');
   readonly ghost = input<CityGhost | null>(null);
+  readonly directMove = input(false);
   readonly movingId = input<string | null>(null);
   readonly selectedId = input<string | null>(null);
   readonly marks = input<readonly CellMark[]>([]);
@@ -127,6 +128,8 @@ export class CityCanvas {
 
   readonly pressed = output<CityHit>();
   readonly ghostMoved = output<Cell>();
+  readonly directMoveStarted=output<string>();
+  readonly directMoveAborted=output<void>();
   readonly strokeMoved = output<readonly Cell[]>();
   readonly strokeEnded = output<void>();
   readonly strokeAborted = output<void>();
@@ -370,7 +373,12 @@ export class CityCanvas {
       const { x, y, width, height } = ghost;
       const reach = { x: x - 1, y: y - 1, columns: width + 2, rows: height + 2 };
       if (!contains(reach, cell)) return false;
-      this.ownDrag = { kind: 'ghost', grip: { x: cell.x - x, y: cell.y - y } };
+      this.ownDrag = { kind: 'ghost', grip: { x: cell.x - x, y: cell.y - y }, original:{x,y} };
+    } else if(this.directMove()&&!this.isBusy()&&this.tool()==='look'){
+      const thing=this.things().find(t=>t.id===this.thingUnder(point)&&!t.isLandmark);
+      if(!thing)return false;
+      this.directMoveStarted.emit(thing.id);
+      this.ownDrag={kind:'ghost',direct:true,grip:{x:clamp(cell.x-thing.x,0,thing.width-1),y:clamp(cell.y-thing.y,0,thing.height-1)},original:{x:thing.x,y:thing.y}};
     } else if (this.tool() === 'road' || this.tool() === 'paint') {
       this.ownDrag = { kind: this.tool() === 'paint'?'paint':'road', last: cell };
       this.strokeMoved.emit([cell]);
@@ -407,8 +415,9 @@ export class CityCanvas {
   }
 
   private abortDrag(): void {
-    const kind = this.ownDrag?.kind;
+    const drag=this.ownDrag,kind=drag?.kind;
     this.ownDrag = null;
+    if(drag?.kind==='ghost'){if(drag.direct)this.directMoveAborted.emit();else if(drag.original)this.ghostMoved.emit(drag.original);}
     if (kind === 'road' || kind === 'paint') this.strokeAborted.emit();
     // Was schon eingesammelt aussieht, wird auch eingesammelt.
     if (kind === 'bubbles') this.sweepEnded.emit();

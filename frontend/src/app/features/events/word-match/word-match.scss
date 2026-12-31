@@ -73,3 +73,5 @@
 @media(prefers-reduced-motion:reduce){.attached-word{animation:none;}.word-match__word,.word-match__image{transition:none;}}
 
 .word-match__board:has(.word-match__word--selected,.word-match__word.dragging) .word-match__image:not(:disabled){box-shadow:inset 0 0 0 2px var(--look-primary);}
+
+button:not(:disabled):active:not([aria-disabled="true"]){filter:brightness(.92);}

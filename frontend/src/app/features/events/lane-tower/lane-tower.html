@@ -1,6 +1,6 @@
 @if(state(); as s){
   <section class="tower" [attr.inert]="stage.isOpen()?'':null" [style.--lanes]="config().lanes" [style.--depth]="config().depth">
-    <header class="tower-hud">
+    <header class="tower-hud" [attr.inert]="settingsOpen()?'':null">
       <h2 class="visually-hidden">{{config().title}}</h2>
       <div #supplyHud class="supply" [attr.aria-label]="config().resource_label+': '+s.supply">
         <span class="energy-orb" aria-hidden="true">✦</span><strong>{{s.supply}}</strong>
@@ -15,7 +15,7 @@
       @if(s.phase==='running'&&nextWave()){<div class="wave-time" [attr.aria-label]="'Nächste Welle in '+secondsToWave()+' Sekunden'">◷ {{secondsToWave()}}</div>}
       <button type="button" class="gear" (click)="settings()" aria-label="Spielhilfe und Einstellungen">⚙</button>
     </header>
-    <div class="battle">
+    <div class="battle" [attr.inert]="settingsOpen()?'':null">
       <div class="board" [style.background-image]="config().background?'url('+url(config().background!)+')':null">
         @for(lane of lanes();track lane){
           <div class="lane-strip" [class.warning]="warning(lane)" [style.--lane]="lane+1" aria-hidden="true"></div>
@@ -61,23 +61,24 @@
       }
     </div>
     @if(active()){
-      <div class="tower-dock">
-        @if(trayOverflow()){<button type="button" class="tray-arrow" [disabled]="!trayBack()||!canInteract()" (click)="scrollTray(-1)" aria-label="Vorherige Verteidiger">‹</button>}
+      <div class="tower-dock" [attr.inert]="settingsOpen() || paused()?'':null">
+        @if(trayOverflow()&&!touchMode){<button type="button" class="tray-arrow" [disabled]="!trayBack()||!canInteract()" (click)="scrollTray(-1)" aria-label="Vorherige Verteidiger">‹</button>}
         <div #palette class="palette" aria-label="Verteidiger" (scroll)="updateTray()">
           @for(d of defenders();track d.id){
             <button type="button" class="defender-card" [class.selected]="selected()===d.index" [class.locked]="!!unavailable(d.index,s)" [disabled]="!!unavailable(d.index,s)||!canInteract()"
-              [attr.aria-pressed]="selected()===d.index" [attr.aria-label]="d.label+', '+d.cost+' '+config().resource_label+', '+roleText(d.index)+(unavailable(d.index,s)?', '+unavailable(d.index,s):'')" [title]="d.label+' · '+roleText(d.index)" (pointerdown)="dragStart($event,d.index)" (click)="tapDefender($event,d.index)">
+              [attr.data-gamepad-default]="d.index===0?'':null" [attr.aria-pressed]="selected()===d.index" [attr.aria-label]="d.label+', '+d.cost+' '+config().resource_label+', '+roleText(d.index)+(unavailable(d.index,s)?', '+unavailable(d.index,s):'')" [title]="d.label+' · '+roleText(d.index)+(keyboardMode()&&d.index<9?' ('+(d.index+1)+')':'')" (pointerdown)="dragStart($event,d.index)" (click)="tapDefender($event,d.index)">
               <span class="card-icon" aria-hidden="true">{{roleIcon(d)}}</span>
               <span class="card-art">@if(d.sprite_asset_id){<img [src]="url(d.sprite_asset_id)" alt="" draggable="false">}@else{<b class="unit-glyph">{{roleIcon(d)}}</b>}</span>
               <strong class="cost"><span>✦</span>{{d.cost}}</strong>
+              @if(keyboardMode()&&d.index<9){<span class="key-hint" aria-hidden="true">{{d.index+1}}</span>}
               @if(s.cooldowns[d.index]>s.tick){<i class="cooldown" [style.height.%]="100*(s.cooldowns[d.index]-s.tick)/(d.cooldown||1)"></i>}
               @if((d.unlock_wave??1)>wave()){<span class="lock-marker">🔒</span>}
             </button>
           }
         </div>
-        @if(trayOverflow()){<button type="button" class="tray-arrow" [disabled]="!trayForward()||!canInteract()" (click)="scrollTray(1)" aria-label="Weitere Verteidiger">›</button>}
+        @if(trayOverflow()&&!touchMode){<button type="button" class="tray-arrow" [disabled]="!trayForward()||!canInteract()" (click)="scrollTray(1)" aria-label="Weitere Verteidiger">›</button>}
         <div class="dock-bar">
-          <button type="button" class="shovel" [class.selected]="shovel()" [attr.aria-pressed]="shovel()" (click)="chooseShovel()" [attr.aria-label]="s.phase==='planning'?'Figur zurücknehmen':'Figur entfernen'">
+          <button type="button" class="shovel" [class.selected]="shovel()" [attr.aria-pressed]="shovel()" (click)="shovel()?clearSelection():chooseShovel()" [attr.aria-label]="s.phase==='planning'?'Figur zurücknehmen':'Figur entfernen'">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 3 3-1 6 6-2 2-3-3-3 3 5 5 3-3 2 2-3 6-6 2-4-4 2-6 3-3z"/></svg>
           </button>
           @if(s.phase==='planning'){<button type="button" class="primary start-match" (click)="start()" aria-label="Verteidigung beginnen">▶</button>}
@@ -90,7 +91,6 @@
         <header><span>⚙</span><button (click)="settings()" aria-label="Schließen">×</button></header>
         <p>{{config().instruction}}</p><button (click)="speak()">🔊 Anhören</button>
         <button [attr.aria-pressed]="slow()" (click)="slow.set(!slow())">{{slow()?'½×':'1×'}} Tempo</button>
-        <button class="primary" (click)="settings()">Fertig</button>
       </section></div>
     }
     @if(dragGhost();as g){<span class="drag-ghost" [class.over-board]="hoverTile()!==null" aria-hidden="true" [style.left.px]="g.x" [style.top.px]="g.y">
@@ -99,4 +99,4 @@
   </section>
 }
 
-<qst-solved-transition [solved]="state()?.phase==='won'" [blocked]="settingsOpen()" [badge]="false" [delayMs]="1500" (completed)="done()" />
+<qst-solved-transition [solved]="state()?.phase==='won'" [blocked]="settingsOpen()||stage.isOpen()||paused()" [badge]="false" [delayMs]="1500" (completed)="done()" />

@@ -3,7 +3,8 @@ import {structureFootprint} from './structure-geometry';
 import {opsUtilityReady} from './operations.utility';
 import { terrainCarrierPassable, terrainCarrierPath, scenarioCellBlocked } from './terrain';
 import {prepareRecipe, remainingCapacity} from './economic-primitives';
-import {canWork, carrierCapacity, economyWorkStatus} from './economy';
+import {canWork, carrierCapacity, economyWorkStatus, effectiveHousing, marketPrice} from './economy';
+import {housingFor,tradeCommand} from './civic';
 import type { Material } from '../../models/economy.types';
 import type { DataObject } from '../../models/dynamic-data.types';
 import { aggregate } from '../material.rules';
@@ -17,7 +18,7 @@ export interface RouteDefinition {source:string;target:string;resource_id:string
 export interface PlanStop {site:string;resource_id:string;amount:number;reserve:number;wait_ticks:number}
 export interface RoutePlan {id:string;active:boolean;stops:PlanStop[]}
 export interface PlanProgress extends DataObject {id:string;leg:number;readyAt:number;x:number|null;y:number|null}
-export interface LogisticsConfig {step_ticks:number;max_carriers:number;carrier_sprite_asset_id?:string;starting_routes?:RouteDefinition[];plans?:RoutePlan[];track_production?:boolean}
+export interface LogisticsConfig {automation?:'automatic'|'manual';trade_automation?:'automatic'|'manual';trade_reserve?:number;step_ticks:number;max_carriers:number;carrier_sprite_asset_id?:string;starting_routes?:RouteDefinition[];plans?:RoutePlan[];track_production?:boolean}
 export interface SiteStock extends DataObject {stock:Balances;remaining:number}
 export type DeliveryRoute = DataObject & {id:string;source:string;target:string;resource_id:string;amount:number;plan?:PlanProgress;reserve?:number;fallbacks?:string[]};
 export type Carrier = DataObject & {
@@ -25,7 +26,7 @@ export type Carrier = DataObject & {
   x:number;y:number;nextMove:number;returning:boolean;stalled:boolean;fallbacks?:string[];
 };
 export type LogisticsState = DataObject & {
-  sites:Record<string,SiteStock>;routes:DeliveryRoute[];carriers:Carrier[];
+  automation?:'automatic';sites:Record<string,SiteStock>;routes:DeliveryRoute[];carriers:Carrier[];
   delivered:Record<string,Balances>;nextCarrier:number;produced?:Record<string,Balances>;routeCursor?:number;
 };
 export type LogisticsCommand =
@@ -54,7 +55,7 @@ export function isLogisticsConfig(c:StrategyConfig):boolean {
   const hasSites=c.buildings.some(b=>b.storage!==undefined||b.recipe!==undefined)||c.starting_buildings.some(b=>b.stock!==undefined);
   if(!c.logistics)return !hasSites&&c.goal.kind!=='delivery'&&c.goal.destination===undefined;
   const l=c.logistics;
-  if(!object(l)||(l.track_production!==undefined&&typeof l.track_production!=='boolean')||!integer(l.step_ticks,1,200)||!integer(l.max_carriers,1,MAX_CARRIERS)||
+  if(!object(l)||(l.automation!==undefined&&l.automation!=='automatic'&&l.automation!=='manual')||(l.trade_automation!==undefined&&!['automatic','manual'].includes(l.trade_automation))||(l.trade_reserve!==undefined&&(!c.civic||!integer(l.trade_reserve,0,c.resources.find(r=>r.id===c.civic?.currency)?.capacity??0)))||(l.track_production!==undefined&&typeof l.track_production!=='boolean')||!integer(l.step_ticks,1,200)||!integer(l.max_carriers,1,MAX_CARRIERS)||
     (l.carrier_sprite_asset_id!==undefined&&(typeof l.carrier_sprite_asset_id!=='string'||!/^[-a-zA-Z0-9_][a-zA-Z0-9_.-]*\.(png|webp|svg|jpe?g|avif)$/i.test(l.carrier_sprite_asset_id))))return false;
   for(const b of c.buildings){
     if(b.storage!==undefined&&(!rows<LocalStorage>(b.storage,1,6,r=>known(c,r.resource_id)&&integer(r.capacity,1,100000))||new Set(b.storage.map(r=>r.resource_id)).size!==b.storage.length))return false;
@@ -82,7 +83,7 @@ export function isLogisticsConfig(c:StrategyConfig):boolean {
   return c.goal.destination===undefined;
 }
 export function initialLogistics(c:StrategyConfig):LogisticsState {
-  return {sites:Object.fromEntries(c.starting_buildings.filter(b=>b.side==='player'&&c.buildings.find(d=>d.id===b.type)?.storage).map(b=>[b.id,{stock:Object.fromEntries(aggregate(b.stock??[])!),remaining:0}])),
+  return {...(c.logistics?.automation!=='manual'?{automation:'automatic' as const}:{}),sites:Object.fromEntries(c.starting_buildings.filter(b=>b.side==='player'&&c.buildings.find(d=>d.id===b.type)?.storage).map(b=>[b.id,{stock:Object.fromEntries(aggregate(b.stock??[])!),remaining:0}])),
     routes:[...(c.logistics?.starting_routes??[]).map((r,i)=>({...r,id:'start-'+i})),...(c.logistics?.plans??[]).filter(p=>p.active).map((p,i)=>planRoute(p,'plan-'+i,0,p.stops[0].wait_ticks))],carriers:[],delivered:{},nextCarrier:1,...(c.economy||c.logistics?.track_production?{produced:{}}:{}),...(c.economy||c.logistics?.plans?.length?{routeCursor:0}:{})};
 }
 function planRoute(p:RoutePlan,id:string,leg=0,readyAt=0,x:number|null=null,y:number|null=null):DeliveryRoute{const a=p.stops[leg],b=p.stops[(leg+1)%p.stops.length];return {id,source:a.site,target:b.site,resource_id:a.resource_id,amount:a.amount,plan:{id:p.id,leg,readyAt,x,y}};}
@@ -166,6 +167,105 @@ export function logisticsRouteStatus(c:StrategyConfig,s:StrategyState,r:Delivery
   if(l.carriers.length>=carrierCapacity(c,s))return 'waiting';
   return departureTarget(c,s,l,r,a)?'ready':'blocked';
 }
+/** No extra warehouse queue: real consumption determines demand and reserves stock. */
+export const automaticLogistics=(s:StrategyState):boolean=>s.logistics?.automation==='automatic';
+interface AutomaticNeed {site:string;key:string;amount:number;priority:number;goal?:number}
+export function automaticNeeds(c:StrategyConfig,s:StrategyState,l:LogisticsState):AutomaticNeed[]{
+  const result=new Map<string,AutomaticNeed>();
+  const add=(b:Structure,key:string,amount:number,priority:number,goal?:number)=>{
+    amount=Math.min(capacity(c,b,key),amount);if(amount<=0)return;
+    const k=`${b.id}/${key}`,old=result.get(k);
+    result.set(k,{site:b.id,key,amount:Math.max(old?.amount??0,amount),priority:Math.max(old?.priority??0,priority),...(goal!==undefined||old?.goal!==undefined?{goal:Math.max(goal??0,old?.goal??0)}:{})});
+  };
+  for(const b of s.structures){
+    if(b.side!=='player'||b.hp<=0||b.ready>s.tick||!l.sites[b.id])continue;
+    const home=housingFor(c,b),h=s.civic?.homes[b.id];
+    if(home){const effective=effectiveHousing(c,s,b,home),residents=Math.max(1,h?.residents??0);for(const [key,n] of aggregate(effective.needs)!)add(b,key,n*residents*2,3);}
+    const r=recipe(c,b);
+    if(r)for(const [key,n] of aggregate(r.inputs)!)add(b,key,n*2,2);
+    // Export stock is useful, but never repeatedly import/sell on the player's behalf.
+    for(const o of c.civic?.offers??[])if(o.market===b.type&&o.direction==='export'&&(s.civic?.trades[o.id]??0)<o.lots)add(b,o.resource_id,o.amount,1);
+    // Existing management services consume actual local materials. Refill one full service batch, never debit guests or supplier money here.
+    for(const o of c.management?.offers??[])if(o.site===b.id&&s.management?.offers[o.id]?.open!==false){
+      for(const [key,n] of aggregate([...(o.materials??[]),...(o.process??[]).flatMap(p=>p.materials??[])])??[])add(b,key,n*(o.material_scope==='batch'?1:o.capacity),2);
+    }
+    for(const task of c.operations?.tasks??[])if((task.source??task.site)===b.id&&task.auto!==false&&s.tick>=task.release_tick&&(task.deadline_tick===undefined||s.tick<=task.deadline_tick)&&s.operations?.tasks.some(t=>t.id===task.id&&['pending','open','blocked'].includes(t.phase))){for(const [key,n] of aggregate(task.materials??[])??[])add(b,key,n,2);}
+  }
+  const goal=(site:string|undefined,key:string|undefined,n:number|undefined)=>{if(!site||!key||!n)return;const b=own(s,site);if(!ready(s,b))return;const left=n-(l.delivered[site]?.[key]??0)-reservedInbound(l,site,key);if(left>0)add(b,key,left,2,n);};
+  if(c.goal.kind==='delivery')goal(c.goal.destination,c.goal.resource,c.goal.amount);
+  for(const g of c.scenario?.goals??[])if(g.kind==='delivery')goal(g.site,g.resource,g.amount);
+  // Branch inventory policies own their budgets, reserve and explicit transport source. Do not bypass them.
+  const governed=new Set((c.operations?.branches??[]).flatMap(b=>(b.inventory??[]).map(r=>`${r.target}/${r.resource_id}`)));
+  return [...result.entries()].filter(([k])=>!governed.has(k)).map(([,v])=>v);
+}
+function automaticShortage(c:StrategyConfig,l:LogisticsState,b:Structure,n:AutomaticNeed):number{
+  const reserved=reservedInbound(l,b.id,n.key),stock=l.sites[b.id]?.stock[n.key]??0;
+  const missing=Math.max(0,n.amount-stock-reserved);
+  return Math.min(freeSpace(c,l,b,n.key),n.goal===undefined?missing:Math.max(missing,n.goal-(l.delivered[b.id]?.[n.key]??0)-reserved));
+}
+function automaticReserve(c:StrategyConfig,l:LogisticsState,needs:readonly AutomaticNeed[],b:Structure,key:string):number{
+  // Consumers may give away genuine surplus, never their own buffer or a manually protected reserve.
+  const explicit=l.routes.filter(r=>r.source===b.id&&r.resource_id===key).map(r=>sourceReserve(c,r));
+  const branch=(c.operations?.branches??[]).flatMap(x=>(x.inventory??[]).filter(r=>r.source===b.id&&r.resource_id===key).map(r=>r.reserve));
+  return Math.max(0,...explicit,...branch,...needs.filter(n=>n.site===b.id&&n.key===key&&n.priority>1).map(n=>n.amount));
+}
+export function automaticTransportNeeded(c:StrategyConfig,s:StrategyState):boolean{
+  const l=s.logistics;if(!l)return false;if(l.carriers.length)return true;
+  const needs=automaticNeeds(c,s,l);
+  return needs.some(n=>{const target=own(s,n.site);return !!target&&automaticShortage(c,l,target,n)>0&&s.structures.some(a=>a.side==='player'&&a.id!==target.id&&a.ready<=s.tick&&(l.sites[a.id]?.stock[n.key]??0)>automaticReserve(c,l,needs,a,n.key));});
+}
+function automaticDispatch(c:StrategyConfig,s:StrategyState,l:LogisticsState,maxNew=MAX_CARRIERS):void{
+  if(!automaticLogistics(s)||!c.logistics||s.tick%Math.min(8,c.logistics.step_ticks)!==0)return;
+  const needs=automaticNeeds(c,s,l),limit=Math.min(carrierCapacity(c,s),l.carriers.length+maxNew);if(l.carriers.length>=limit||!needs.length)return;
+  // Rotate equal-priority destinations on every departure. Smaller shortages are not starved by one large home.
+  const ordered=[...needs].sort((a,b)=>a.site.localeCompare(b.site)||a.key.localeCompare(b.key));
+  const offset=(l.nextCarrier-1+Math.floor(s.tick/Math.min(8,c.logistics.step_ticks)))%ordered.length;
+  const rank=[...ordered.slice(offset),...ordered.slice(0,offset)];
+  if(l.nextCarrier%3!==0)rank.sort((a,b)=>b.priority-a.priority);
+  // Do not repeatedly search blocked routes every tick when no geometry/stock changes. Limit failed route probes per tick.
+  let probes=0;
+  for(const n of rank){
+    if(l.carriers.length>=limit||probes>=24)break;
+    const b=own(s,n.site);if(!ready(s,b))continue;
+    const missing=automaticShortage(c,l,b,n);if(missing<=0)continue;
+    const sources=s.structures.filter(a=>a.side==='player'&&a.hp>0&&a.ready<=s.tick&&a.id!==b.id&&!!l.sites[a.id]&&
+      (l.sites[a.id].stock[n.key]??0)>automaticReserve(c,l,needs,a,n.key)).sort((a,z)=>(Math.abs(a.x-b.x)+Math.abs(a.y-b.y))-(Math.abs(z.x-b.x)+Math.abs(z.y-b.y))||a.id.localeCompare(z.id));
+    for(const a of sources){
+      if(probes++>=24)break;
+      const start=departure(c,s,a,b);if(!start)continue;
+      const site=l.sites[a.id],amount=Math.min(missing,(site.stock[n.key]??0)-automaticReserve(c,l,needs,a,n.key));if(amount<=0)continue;
+      const paid=debit(site.stock,[{resource_id:n.key,amount}],key=>known(c,key));if(!paid.ok)continue;
+      site.stock=paid.resources;const id=l.nextCarrier++;
+      l.carriers.push({id,route:'auto-'+id,source:a.id,target:b.id,resource_id:n.key,amount,...start,nextMove:s.tick+c.logistics.step_ticks,returning:false,stalled:false});break;
+    }
+  }
+}
+/** One bounded market transaction per interval: authorized authored offers only.
+ * Buy missing consumables, or sell actual surplus to fund that purchase/currency goal.
+ * Existing trade reducer checks supplier, lot, money, storage and worker availability.
+ * This is called only for the player, never a projected opponent or explicit branch policy. */
+export function advanceAutomaticTrade(c:StrategyConfig,s:StrategyState):StrategyState{
+  const l=s.logistics,market=c.civic;
+  if(!l||!market||!s.civic||!automaticLogistics(s)||c.logistics?.trade_automation==='manual'||s.tick%20!==0)return s;
+  const needs=automaticNeeds(c,s,l).filter(n=>n.priority>1),currency=market.currency,money=s.resources[currency]??0,reserve=c.logistics?.trade_reserve??0;
+  const live=s.structures.filter(b=>b.side==='player'&&b.hp>0&&b.ready<=s.tick&&l.sites[b.id]);
+  const total=(key:string)=>live.reduce((n,b)=>n+(l.sites[b.id]?.stock[key]??0),0)+l.carriers.filter(p=>p.resource_id===key).reduce((n,p)=>n+p.amount,0);
+  const demand=(key:string)=>needs.filter(n=>n.key===key).reduce((n,d)=>n+d.amount,0);
+  const governed=(site:string,offer:string)=>(c.operations?.branches??[]).some(b=>b.purchases?.some(p=>p.building===site&&p.offer===offer));
+  const offers=market.offers.filter(o=>(s.civic!.trades[o.id]??0)<o.lots);
+  const possibleImports=offers.filter(o=>o.direction==='import'&&demand(o.resource_id)>total(o.resource_id)).flatMap(o=>live.filter(b=>b.type===o.market&&!governed(b.id,o.id)&&freeSpace(c,l,b,o.resource_id)>=o.amount&&needs.some(n=>n.key===o.resource_id&&n.site!==b.id&&(()=>{const target=own(s,n.site);return !!target&&automaticShortage(c,l,target,n)>0&&!!departure(c,s,b,target);})()||n.key===o.resource_id&&n.site===b.id)).map(b=>({o,b,price:marketPrice(c,s,o)}))).sort((a,b)=>a.price-b.price||a.o.id.localeCompare(b.o.id)||a.b.id.localeCompare(b.b.id));
+  for(const {o,b,price} of possibleImports){if(money-price<reserve)continue;const result=tradeCommand(c,s,{kind:'trade',seq:s.sequence+1,offer:o.id,site:b.id});if(result.ok)return result.state;}
+  const needFunds=possibleImports.some(p=>money-p.price<reserve),currencyGoal=c.goal.kind==='stockpile'&&c.goal.resource===currency&&(c.goal.amount??0)>money||c.scenario?.goals.some(g=>g.kind==='stockpile'&&g.resource===currency&&g.amount>money);
+  if(!needFunds&&!currencyGoal)return s;
+  for(const o of offers.filter(o=>o.direction==='export'&&!market.offers.some(i=>i.direction==='import'&&i.resource_id===o.resource_id)).sort((a,b)=>a.id.localeCompare(b.id))){
+    if(total(o.resource_id)-demand(o.resource_id)<o.amount)continue;
+    for(const b of live.filter(b=>b.type===o.market).sort((a,b)=>a.id.localeCompare(b.id))){
+      if((l.sites[b.id]?.stock[o.resource_id]??0)-automaticReserve(c,l,needs,b,o.resource_id)<o.amount)continue;
+      const result=tradeCommand(c,s,{kind:'trade',seq:s.sequence+1,offer:o.id,site:b.id});if(result.ok)return result.state;
+    }
+  }
+  return s;
+}
 /** One deterministic simulation tick. Loading consumes source stock and
  * reserves destination space in the same transaction. Cargo belongs to the
  * visible carrier until deposit or destruction; it is never credited twice. */
@@ -222,6 +322,8 @@ export function advanceLogistics(c:StrategyConfig,s:StrategyState):LogisticsStat
       if(paid.ok){site.stock=paid.resources;site.remaining=r.duration_ticks;}
     }
   }
+  // Alternate a single priority departure with explicitly authored routes. Remaining capacity is automatic.
+  if(l.routes.length&&l.nextCarrier%2===0)automaticDispatch(c,s,l,1);
   const ordered=l.routeCursor===undefined?l.routes:[...l.routes.slice(l.routeCursor%Math.max(1,l.routes.length)),...l.routes.slice(0,l.routeCursor%Math.max(1,l.routes.length))];
   for(const r of ordered){
     if(l.carriers.length>=carrierCapacity(c,s))break;
@@ -235,6 +337,7 @@ export function advanceLogistics(c:StrategyConfig,s:StrategyState):LogisticsStat
     site.stock=paid.resources;
     l.carriers.push({id:l.nextCarrier++,route:r.id,source:a.id,target:b.id,resource_id:r.resource_id,amount:r.amount,...start,nextMove:s.tick+c.logistics.step_ticks,returning:false,stalled:false,...(r.fallbacks?.length?{fallbacks:[r.target,...r.fallbacks].filter(k=>k!==b.id)}:{})});if(l.routeCursor!==undefined)l.routeCursor=(l.routes.indexOf(r)+1)%Math.max(1,l.routes.length);
   }
+  automaticDispatch(c,s,l);
   return l;
 }
 export function validRouteOptions(v:{source:string;target:string;reserve?:number;fallbacks?:string[]}):boolean{return (v.reserve===undefined||integer(v.reserve,0,100000))&&(v.fallbacks===undefined||fallbacks(v.fallbacks,v.source,v.target));}
@@ -249,6 +352,7 @@ export function readLogistics(value:unknown,c?:StrategyConfig,large=false):value
     !rows<Carrier>(l.carriers,0,MAX_CARRIERS,p=>integer(p.id,1,1000000)&&id(p.route)&&id(p.source)&&id(p.target)&&id(p.resource_id)&&integer(p.amount,1,100000)&&integer(p.x,0,large||c&&isLarge(c)?127:19)&&integer(p.y,0,large||c&&isLarge(c)?127:19)&&integer(p.nextMove,0,large||c&&isLarge(c)?12200:6200)&&typeof p.returning==='boolean'&&typeof p.stalled==='boolean'&&(p.fallbacks===undefined||Array.isArray(p.fallbacks)&&p.fallbacks.length<=3&&p.fallbacks.every(k=>id(k)&&k!==p.source)&&new Set(p.fallbacks).size===p.fallbacks.length))||
     !integer(l.nextCarrier,1,1000000)||new Set(l.routes.map(r=>r.id)).size!==l.routes.length||new Set(l.carriers.map(p=>p.id)).size!==l.carriers.length||
     l.carriers.some(p=>p.id>=l.nextCarrier)||new Set(l.carriers.map(p=>p.route)).size!==l.carriers.length)return false;
+  if(l.automation!==undefined&&l.automation!=='automatic')return false;
   if(l.routeCursor!==undefined&&!integer(l.routeCursor,0,MAX_ROUTES))return false;
   if(l.produced!==undefined&&(!object(l.produced)||Object.keys(l.produced).length>148||!Object.entries(l.produced).every(([key,v])=>id(key)&&balances(v))))return false;
   return !c||!!c.logistics&&l.carriers.length<=c.logistics.max_carriers;

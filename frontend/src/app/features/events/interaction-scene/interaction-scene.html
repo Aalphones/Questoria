@@ -59,6 +59,14 @@
         </div>
       }
     }
+    @for(a of sceneActions();track a.id){
+      @if (choices().includes(a) && currentTool().id===a.tool) {
+        <button type="button" class="scene-key-target" [style.left.%]="(a.zone.x+a.zone.width/2)*100" [style.top.%]="(a.zone.y+a.zone.height/2)*100"
+          [style.width.%]="a.zone.width*100" [style.height.%]="a.zone.height*100" [attr.aria-label]="a.label+': Werkzeug anwenden'"
+          (click)="$event.detail===0 && alternative(a)" aria-describedby="scene-key-target-help"><span aria-hidden="true">⌖</span></button>
+      }
+    }
+    <span id="scene-key-target-help" class="sr-only">Mit Enter oder A das gewählte Werkzeug schrittweise anwenden.</span>
     @for (particle of particles(); track particle.id) {
       <i class="particle" [attr.data-effect]="particle.effect" [style.left.%]="particle.x*100" [style.top.%]="particle.y*100"></i>
     }

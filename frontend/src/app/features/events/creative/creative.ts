@@ -11,7 +11,7 @@ import { EpisodeRun } from '../../episode/episode-run';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { questionAudioUrlOf } from '../question-audio';
 import { PointerInput, inRect, touchSlop } from '../assembly/pointer-input';
-import { lifted,scrollRail } from '../assembly/palette-drag';
+import { lifted,scrollRail,railHorizontal,railIntent } from '../assembly/palette-drag';
 import { BoardNavigation } from '../assembly/board-navigation';
 import {
   Artwork, CreativeConfig, DrawStroke, blendHex, creativeScored, emptyArtwork, eraseAt, filledCorrectly,
@@ -85,7 +85,7 @@ export class Creative implements OnInit {
   private readonly palettePointer=new PointerInput();
   private readonly canvas=viewChild<ElementRef<SVGSVGElement>>('canvas');
   private readonly pot=viewChild<ElementRef<HTMLElement>>('pot');
-  private paletteDrag:{id:string;kind:'color'|'sticker';x:number;y:number;lifted:boolean}|null=null;
+  private paletteDrag:{id:string;kind:'color'|'sticker';x:number;y:number;lifted:boolean;scrolling:boolean;touch:boolean;rail:HTMLElement|null;horizontal:boolean;scrollStart:number}|null=null;
   private swallowPalette=false;
   protected readonly paletteGhost=signal<{id:string;kind:'color'|'sticker';x:number;y:number;valid:boolean}|null>(null);
   protected scrollPalette=scrollRail;
@@ -100,10 +100,11 @@ export class Creative implements OnInit {
   }
   protected paletteStart(event:PointerEvent,kind:'color'|'sticker',id:string):void {
     if(this.pause.isOpen()||this.readOnly()||this.pointer.active||this.stirPointer.active||!this.palettePointer.start(event))return;
-    if(event.cancelable)event.preventDefault();
+    if(event.pointerType!=='touch'&&event.cancelable)event.preventDefault();
     this.swallowPalette=false;
-    this.paletteDrag={id,kind,x:event.clientX,y:event.clientY,lifted:false};
-    this.paletteGhost.set({id,kind,x:event.clientX,y:event.clientY,valid:false});
+    const rail=(event.currentTarget as HTMLElement).closest<HTMLElement>('.palette,.sticker-rail');
+    const horizontal=!!rail&&railHorizontal(rail);
+    this.paletteDrag={id,kind,x:event.clientX,y:event.clientY,lifted:false,scrolling:false,touch:event.pointerType==='touch',rail,horizontal,scrollStart:rail?(horizontal?rail.scrollLeft:rail.scrollTop):0};
   }
   private paletteTarget(event:PointerEvent,kind:'color'|'sticker'): {point?:GesturePoint;region?:string;pot?:boolean}|null {
     if(this.mixer()){
@@ -126,8 +127,15 @@ export class Creative implements OnInit {
   protected paletteMove(event:PointerEvent):void {
     const drag=this.paletteDrag;
     if(!drag||!this.palettePointer.owns(event)||this.pause.isOpen())return;
-    if(!drag.lifted&&!lifted(event.clientX-drag.x,event.clientY-drag.y))return;
-    drag.lifted=true;
+    const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+    if(!drag.lifted){
+      if(drag.rail){
+        const intent=drag.scrolling?'scroll':railIntent(dx,dy,drag.horizontal);
+        if(!intent)return;
+        if(intent==='scroll'){drag.scrolling=true;if(!drag.touch){if(drag.horizontal)drag.rail.scrollLeft=drag.scrollStart-dx;else drag.rail.scrollTop=drag.scrollStart-dy;}return;}
+      }else if(!lifted(dx,dy))return;
+      drag.lifted=true;
+    }
     this.paletteGhost.set({id:drag.id,kind:drag.kind,x:event.clientX,y:event.clientY,valid:!!this.paletteTarget(event,drag.kind)});
   }
   protected paletteEnd(event:PointerEvent):void {
@@ -138,6 +146,7 @@ export class Creative implements OnInit {
     const target=drag.lifted?this.paletteTarget(event,drag.kind):null;
     this.cancelPalette();
     this.swallowPalette=true;
+    if(drag.scrolling)return;
     if(!drag.lifted){this.pickPalette(drag.kind,drag.id);return;}
     if(!target)return;
     if(target.pot){this.chooseColor(drag.id);return;}
@@ -149,7 +158,7 @@ export class Creative implements OnInit {
       if(canAddStroke(this.art(),stroke)){this.change({...this.art(),strokes:[...this.art().strokes,stroke]});pulseHaptic(12);}
     }
   }
-  protected paletteCancel(event:PointerEvent):void {if(this.palettePointer.owns(event))this.cancelPalette();}
+  protected paletteCancel(event:PointerEvent):void {if(this.palettePointer.owns(event)){this.swallowPalette=!!this.paletteDrag?.scrolling||!!this.paletteDrag?.lifted;this.cancelPalette();}}
   private cancelPalette():void {this.paletteDrag=null;this.palettePointer.release();this.paletteGhost.set(null);}
 
   private drawingTool:Tool|null=null;
@@ -160,7 +169,7 @@ export class Creative implements OnInit {
 
   constructor() {
     this.run.trackInteraction({ solved: this.solved, retries: this.retries, placements: this.placements, value: this.value });
-    const detach = new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement, true).attach();
+    const detach = new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement, true,()=>this.pause.isOpen()).attach();
     const interrupt=()=>{if(document.hidden)this.interrupt();};
     document.addEventListener('visibilitychange',interrupt);
     effect(()=>{if(this.pause.isOpen())untracked(()=>this.interrupt());});
@@ -289,7 +298,8 @@ export class Creative implements OnInit {
   }
   protected keyboard(event: KeyboardEvent): void {
     if (event.target !== event.currentTarget) return;
-    if (this.readOnly() || this.pointer.active) return;
+    if (this.readOnly() || this.pointer.active || this.pause.isOpen()) return;
+    if(event.key==='Escape'&&this.keyDrawing){event.preventDefault();this.cancelKeyboard();return;}
     const steps: Record<string, GesturePoint> = { ArrowLeft: [-.025,0], ArrowRight: [.025,0], ArrowUp: [0,-.025], ArrowDown: [0,.025] };
     if (steps[event.key]) {
       event.preventDefault();
@@ -331,6 +341,7 @@ export class Creative implements OnInit {
   protected keyReleased(event: KeyboardEvent): void {
     if (event.key === 'Shift') this.finishKeyboard();
   }
+  protected cancelKeyboard():void {if(this.keyDrawing){this.keyDrawing=false;this.previewStroke.set(null);}}
   protected finishKeyboard(): void {
     if (!this.keyDrawing) return;
     this.keyDrawing = false;
@@ -420,7 +431,7 @@ export class Creative implements OnInit {
     if(this.pointer.owns(event))this.finishGesture(false);
   }
   private interrupt():void {
-    this.cancelPalette();
+    this.cancelKeyboard();this.cancelPalette();
     if(this.pointer.active)this.finishGesture(false);
     this.stirPointer.release();this.previousAngle=null;
   }

@@ -1,7 +1,7 @@
 .tower-dock{display:flex;min-width:0;min-height:0;gap:.3rem;align-items:stretch;background:#112a25e8;padding:.35rem;border-radius:.75rem;border:1px solid #62886d}
 .palette{display:flex;flex:1;gap:.3rem;min-width:0;min-height:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;align-items:stretch;touch-action:pan-x pinch-zoom}
-.defender-card{touch-action:none;position:relative;cursor:grab;flex:0 0 clamp(58px,11vw,108px);height:clamp(66px,12dvh,108px);min-width:44px;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:0;place-items:center;padding:.15rem;overflow:hidden;background:linear-gradient(145deg,#d9e7ad,#9cbf78);border:2px solid #b1c88c;color:#16352b;box-shadow:inset 0 1px #eff0be,0 2px 3px #0005}
-.defender-card:active:not(:disabled){cursor:grabbing}.tray-arrow{flex:0 0 32px;width:32px;min-width:32px;padding:0;align-self:stretch;font-size:1.55rem}.tray-arrow:disabled{opacity:.35}
+.defender-card{touch-action:pan-x;position:relative;cursor:grab;flex:0 0 clamp(58px,11vw,108px);height:clamp(66px,12dvh,108px);min-width:44px;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:0;place-items:center;padding:.15rem;overflow:hidden;background:linear-gradient(145deg,#d9e7ad,#9cbf78);border:2px solid #b1c88c;color:#16352b;box-shadow:inset 0 1px #eff0be,0 2px 3px #0005}
+.defender-card:active:not(:disabled){cursor:grabbing}.tray-arrow{flex:0 0 44px;width:44px;min-width:44px;padding:0;align-self:stretch;font-size:1.55rem}.tray-arrow:disabled{opacity:.35}
 .defender-card.selected{outline:3px solid #ffe494;outline-offset:-2px;background:#f5ed9c;box-shadow:0 0 12px #fff3ab77}
 .defender-card.locked{filter:saturate(.6);opacity:.6}
 .card-art{width:100%;height:100%;min-height:0;display:grid;place-items:center}.card-art img{width:100%;height:100%;min-height:0;object-fit:contain;max-height:100%;filter:drop-shadow(0 2px 2px #40582b77)}
@@ -32,7 +32,7 @@
   .projectile{transition:bottom var(--pace) linear}.projectile i{box-shadow:0 0 6px 3px var(--shot-color),0 10px 7px 2px var(--shot-color)}
   .warning-marker{top:0;right:calc(50% - 8px);transform:rotate(90deg);font-size:1.45rem}
   .unit img{max-height:95%}.defender-card{flex-basis:clamp(58px,16vw,86px);height:clamp(68px,11dvh,86px)}.tower-dock{gap:.2rem;padding:.25rem}
-  .dock-bar{flex-direction:column}.dock-bar button{height:34px;min-height:34px;min-width:44px}
+  .dock-bar{flex-direction:column}.dock-bar button{height:44px;min-height:44px;min-width:44px}
 }
 @media(orientation:landscape) and (max-height:500px){
   .tower{grid-template-rows:40px minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);gap:.2rem;padding:.2rem}
@@ -41,3 +41,5 @@
   .supply{height:40px}.gear{min-height:44px}.wave-time{font-size:.85rem}
 }
 @media(prefers-reduced-motion:reduce){.projectile,.enemy,.unit-health i{transition:none!important}.enemy.is-walking img,.enemy.is-walking .enemy-glyph,.warning-marker,.battle-fx{animation:none!important}.income-fly{animation:none;opacity:.65}}
+
+.key-hint{position:absolute;top:2px;right:3px;background:#224837;color:#fff4c4;border-radius:4px;padding:1px 3px;font-size:.7rem;z-index:4}.defender-card:active:not(:disabled), .dock-bar button:active {filter:brightness(1.18);}

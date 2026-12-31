@@ -1,3 +1,5 @@
+import type {ControlArtKey} from '../../../services/control-art';
+import {ActionPad} from '../action-pad';
 import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { RunnerPointers } from './runner-pointer';
 import { InputModeService, pulseHaptic } from '../../../services/input-mode.service';
@@ -57,6 +59,7 @@ export class Runner {
   private accum = 0;
   private readonly pointers = new RunnerPointers();
   private previousGamepad: readonly boolean[] = [];
+  private readonly padGate=new ActionPad();
   private submitted = false;
   constructor() {
     this.run.trackInteraction({ runnerState: this.saved });
@@ -88,6 +91,10 @@ export class Runner {
       this.clearFeedback();
     });
   }
+  private readonly failedControlArt=signal<ReadonlySet<string>>(new Set());
+  protected controlArtFailed(url:string):void{this.failedControlArt.update(old=>new Set([...old,url]));}
+  protected controlArt(key:ControlArtKey):string|null{const id=this.compiledConfig().control_art?.[key];const url=id?this.content.assetUrl(this.context(),id):null;return url&&!this.failedControlArt().has(url)?url:null;}
+  protected controlBackground(key:ControlArtKey):string|null{const src=this.controlArt(key);return src?`url("${src}")`:null;}
   protected move(command: Command): void {
     if(this.awaitingFirstInput())this.start();
     if (!this.active() || this.stagePause.isOpen() || this.state()?.result !== 'running') return;
@@ -118,8 +125,8 @@ export class Runner {
     if(event.detail===0)this.move(command);
   }
   protected pointerDown(event: PointerEvent): void {
-    if(event.isPrimary&&event.button===0&&this.awaitingFirstInput())this.start();
-    if (!this.active() || this.stagePause.isOpen()) return;
+    // First actual swipe/tap starts the run; an OS-cancelled press never does.
+    if ((!this.active()&&!this.awaitingFirstInput()) || this.stagePause.isOpen() || this.optionsOpen()) return;
     if(this.pointers.begin(event,event.currentTarget as HTMLElement) && event.pointerType!=='mouse')event.preventDefault();
   }
   protected pointerMove(event:PointerEvent):void{
@@ -130,6 +137,12 @@ export class Runner {
   }
   protected pointerUp(event: PointerEvent): void {
     const command=this.pointers.finish(event);
+    if(command==='action'&&this.compiledConfig().profile==='troop'){
+      const box=this.canvas().nativeElement.getBoundingClientRect(),lane=Math.max(0,Math.min(2,Math.floor((event.clientX-box.left)/Math.max(1,box.width)*3)));
+      if(this.awaitingFirstInput())this.start();const current=this.state()?.lane??1;
+      for(let i=0;i<Math.abs(lane-current);i++)this.move(lane<current?'left':'right');
+      if(event.pointerType!=='mouse')pulseHaptic();return;
+    }
     if(command){this.move(command);if(event.pointerType!=='mouse')pulseHaptic();}
   }
   protected cancelPointer(event:PointerEvent):void{this.pointers.cancel(event.pointerId)}
@@ -141,12 +154,11 @@ export class Runner {
   protected start(): void {
     if (this.optionsOpen() || this.stagePause.isOpen() || this.state()?.result !== 'running') return;
     this.clearFeedback();
-    this.commands = []; this.pointers.clear(); this.previous=this.state(); this.lastFrame = 0; this.accum = 0;
+    this.padGate.block();this.previousGamepad=[];this.commands = []; this.pointers.clear(); this.previous=this.state(); this.lastFrame = 0; this.accum = 0;
     this.active.set(true);
   }
   protected freeze(): void {
-    if (!this.active()) return;
-    this.active.set(false); this.clearFeedback(); this.commands = []; this.pointers.clear(); this.accum = 0; this.lastFrame = 0; this.save();
+    const wasActive=this.active();this.padGate.block();this.previousGamepad=[];this.active.set(false);this.clearFeedback();this.commands=[];this.pointers.clear();this.accum=0;this.lastFrame=0;if(wasActive)this.save();
   }
   protected visibility(): void { if (document.hidden) {this.resumeAfterOptions=false;this.freeze();} }
   protected retry(): void {
@@ -167,7 +179,9 @@ export class Runner {
     if (state) this.saved.set({ ...state });
   }
   private controller(): void {
-    const pad=this.inputMode.gamepad();
+    const sample=this.padGate.read(this.inputMode.gamepad(),this.inputMode.mode()==='gamepad');
+    if(sample.lost&&this.active()){this.zone.run(()=>this.freeze());return;}
+    const pad=sample.pad;if(this.optionsOpen()||this.stagePause.isOpen()){this.padGate.block();this.previousGamepad=[];return;}
     if (!pad) { this.previousGamepad = []; return; }
     const pressed = (i: number): boolean => pad.buttons[i]?.pressed ?? false;
     const values = [(pad.axes[0] ?? 0) < -0.5 || pressed(14), (pad.axes[0] ?? 0) > 0.5 || pressed(15),
@@ -189,7 +203,7 @@ export class Runner {
   }
   private readonly loop = (now: number): void => {
     this.frame=requestAnimationFrame(this.loop);
-    if(document.hidden)return;
+    if(document.hidden){this.padGate.block();return;}
     this.controller();
     const active=this.active()&&!this.stagePause.isOpen();
     const elapsed=active&&this.lastFrame?Math.min(150,now-this.lastFrame):0;
@@ -202,7 +216,7 @@ export class Runner {
         const next=advance(this.compiledConfig(),state,this.commands);this.commands=[];
         this.zone.run(()=>{
           this.state.set(next);
-          if(next.pickups>state.pickups){this.sound.play('collect');this.showFeedback('+'+(next.pickups-state.pickups)+' Fundstücke')}
+          if(next.pickups>state.pickups){this.sound.play('collect');pulseHaptic(8)}
           else if(next.hits>state.hits){this.sound.play('gate_wrong');this.showFeedback('Treffer!')}
           else if(activeModule(this.compiledConfig(),next)?.id!==activeModule(this.compiledConfig(),state)?.id){this.sound.play('collect');this.showFeedback('✦ '+(activeModule(this.compiledConfig(),next)?.label??''));}
           else if(next.gates>state.gates||next.troop>state.troop){this.sound.play('gate_right');this.showFeedback('Trupp: '+next.troop)}

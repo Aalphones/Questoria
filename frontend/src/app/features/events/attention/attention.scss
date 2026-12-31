@@ -72,3 +72,5 @@ button{touch-action:manipulation;}
 @media (prefers-reduced-motion:reduce){.go-mode .target.signal-go,.go-mode .target.signal-stop,.go-mode .target.signal-stop.missed{animation:none;}}
 .go-hud .go-count{margin-inline-start:auto;}
 .option-help{margin:.25rem 0;font-size:.9rem;line-height:1.35;}
+
+button:not(:disabled):active:not([aria-disabled="true"]){filter:brightness(.92);}

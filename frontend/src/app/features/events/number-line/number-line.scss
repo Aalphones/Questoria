@@ -155,3 +155,5 @@
 @container(max-height:16rem){.number-line__track{min-height:6.5rem;padding-block:.3rem;}.number-line__rail{height:2.8rem;}.number-line__value{min-height:44px;}}
 
 .number-line__track[data-ink='dark'] .number-line__marker {background:radial-gradient(circle at 35% 22%,#fff5b0,#d89a3d 40%,#92511f);color:#fff8cc;border-color:#6c3e19;}
+
+button:not(:disabled):active:not([aria-disabled="true"]){filter:brightness(.92);}

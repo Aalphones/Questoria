@@ -16,7 +16,7 @@
           <span class="number-line__marker" [style.left.%]="cursorPercent()" [class.at-goal]="solved()" aria-hidden="true">◆</span>
           <input type="range" min="0" [max]="fields().length - 1" step="1" [value]="cursorIndex()" [disabled]="solved()"
             aria-label="Spielstein verschieben, mit Eingabe landen" [attr.aria-valuetext]="'Feld ' + (cursorIndex() + 1) + ' von ' + fields().length"
-            (input)="moveMarker($event)" (keydown.enter)="landMarker(); $event.preventDefault()">
+            (input)="moveMarker($event)" (keydown.enter)="landMarker(); $event.preventDefault()" (keydown.space)="landMarker(); $event.preventDefault()">
         </div>
     <ul class="number-line__fields" aria-label="Zahlenstrahl" [style.grid-template-columns]="'repeat(' + fields().length + ', 1fr)'">
       @for (field of fields(); track field.value) {

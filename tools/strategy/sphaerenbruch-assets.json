@@ -1,0 +1,368 @@
+{
+  "definition": "sphaerenbruch-arena",
+  "status": "awaiting-authored-worker-assets",
+  "coordinate_system": {
+    "columns": 36,
+    "rows": 36,
+    "origin": "northwest",
+    "x": "east",
+    "y": "south",
+    "map": "horizontal symmetry around river x17–18, three crossings at y6/18/30; the decorative background must not misrepresent lanes or collision"
+  },
+  "heroes": [
+    {
+      "id": "basalt",
+      "label": "Basalt",
+      "role": "solo",
+      "art": "massive dark obsidian stone guardian with copper seams, short broad hammer, broad silhouette",
+      "unit_sprite_path": "units[id=basalt].sprite_asset_id",
+      "unit_frame_path": "units[id=basalt].sprite_animation",
+      "passive_sprite_path": "moba.passives[unit=basalt].sprite_asset_id",
+      "ability_sprites": {
+        "basalt-skill-1": "Felsfaust",
+        "basalt-skill-2": "Riss",
+        "basalt-skill-3": "Schutzhaltung",
+        "basalt-skill-4": "Bergsturz"
+      }
+    },
+    {
+      "id": "velya",
+      "label": "Velya",
+      "role": "solo",
+      "art": "armored female dawn sentinel with wide ivory kite shield and long copper spear, red scarf",
+      "unit_sprite_path": "units[id=velya].sprite_asset_id",
+      "unit_frame_path": "units[id=velya].sprite_animation",
+      "passive_sprite_path": "moba.passives[unit=velya].sprite_asset_id",
+      "ability_sprites": {
+        "velya-skill-1": "Schildstoß",
+        "velya-skill-2": "Sonnenlanze",
+        "velya-skill-3": "Schutzkreis",
+        "velya-skill-4": "Bollwerk"
+      }
+    },
+    {
+      "id": "oryn",
+      "label": "Oryn",
+      "role": "solo",
+      "art": "ancient bark-armored dryad warrior with moss mantle and giant root gauntlets",
+      "unit_sprite_path": "units[id=oryn].sprite_asset_id",
+      "unit_frame_path": "units[id=oryn].sprite_animation",
+      "passive_sprite_path": "moba.passives[unit=oryn].sprite_asset_id",
+      "ability_sprites": {
+        "oryn-skill-1": "Wurzelschlag",
+        "oryn-skill-2": "Dornenfeld",
+        "oryn-skill-3": "Rindenhaut",
+        "oryn-skill-4": "Waldwoge"
+      }
+    },
+    {
+      "id": "kest",
+      "label": "Kest",
+      "role": "solo",
+      "art": "lean agile masked wind duelist in dark teal coat, paired curved fantasy blades, pointed silhouette",
+      "unit_sprite_path": "units[id=kest].sprite_asset_id",
+      "unit_frame_path": "units[id=kest].sprite_animation",
+      "passive_sprite_path": "moba.passives[unit=kest].sprite_asset_id",
+      "ability_sprites": {
+        "kest-skill-1": "Doppelschlag",
+        "kest-skill-2": "Wirbeltritt",
+        "kest-skill-3": "Ausweichen",
+        "kest-skill-4": "Sturmkreis"
+      }
+    },
+    {
+      "id": "solenne",
+      "label": "Solenne",
+      "role": "mid",
+      "art": "radiant star mage woman with floating tiny crystal sun, gold and ivory robes, elegant triangular silhouette",
+      "unit_sprite_path": "units[id=solenne].sprite_asset_id",
+      "unit_frame_path": "units[id=solenne].sprite_animation",
+      "passive_sprite_path": "moba.passives[unit=solenne].sprite_asset_id",
+      "ability_sprites": {
+        "solenne-skill-1": "Sonnenstrahl",
+        "solenne-skill-2": "Lichtfeld",
+        "solenne-skill-3": "Flammenstoß",
+        "solenne-skill-4": "Sternenfall"
+      }
+    },
+    {
+      "id": "noxari",
+      "label": "Noxari",
+      "role": "mid",
+      "art": "mysterious masked violet void mage, obsidian crescent staff, floating amethyst shards",
+      "unit_sprite_path": "units[id=noxari].sprite_asset_id",
+      "unit_frame_path": "units[id=noxari].sprite_animation",
+      "passive_sprite_path": "moba.passives[unit=noxari].sprite_asset_id",
+      "ability_sprites": {
+        "noxari-skill-1": "Dunkelfunke",
+        "noxari-skill-2": "Schattenfessel",
+        "noxari-skill-3": "Vakuumfeld",
+        "noxari-skill-4": "Nachtbruch"
+      }
+    },
+    {
+      "id": "ilyon",
+      "label": "Ilyon",
+      "role": "mid",
+      "art": "blue frost scholar man with flowing icy pale-blue coat, geometric frost crystal wand",
+      "unit_sprite_path": "units[id=ilyon].sprite_asset_id",
+      "unit_frame_path": "units[id=ilyon].sprite_animation",
+      "passive_sprite_path": "moba.passives[unit=ilyon].sprite_asset_id",
+      "ability_sprites": {
+        "ilyon-skill-1": "Eissplitter",
+        "ilyon-skill-2": "Frostwall",
+        "ilyon-skill-3": "Kältering",
+        "ilyon-skill-4": "Gletscher"
+      }
+    },
+    {
+      "id": "vespara",
+      "label": "Vespara",
+      "role": "mid",
+      "art": "copper-haired alchemist woman wearing emerald utility coat and glowing glass potion orb",
+      "unit_sprite_path": "units[id=vespara].sprite_asset_id",
+      "unit_frame_path": "units[id=vespara].sprite_animation",
+      "passive_sprite_path": "moba.passives[unit=vespara].sprite_asset_id",
+      "ability_sprites": {
+        "vespara-skill-1": "Säurekugel",
+        "vespara-skill-2": "Nebel",
+        "vespara-skill-3": "Heiltrank",
+        "vespara-skill-4": "Kesselwelle"
+      }
+    },
+    {
+      "id": "liora",
+      "label": "Liora",
+      "role": "carry",
+      "art": "athletic gold-and-teal forest archer woman, long mechanical-looking fantasy bow, leaf crest",
+      "unit_sprite_path": "units[id=liora].sprite_asset_id",
+      "unit_frame_path": "units[id=liora].sprite_animation",
+      "passive_sprite_path": "moba.passives[unit=liora].sprite_asset_id",
+      "ability_sprites": {
+        "liora-skill-1": "Pfeilsalve",
+        "liora-skill-2": "Sprungschuss",
+        "liora-skill-3": "Markierung",
+        "liora-skill-4": "Sternenpfeil"
+      }
+    },
+    {
+      "id": "varek",
+      "label": "Varek",
+      "role": "carry",
+      "art": "rugged bronze engineer man with chunky original fantasy energy launcher and goggles, compact silhouette",
+      "unit_sprite_path": "units[id=varek].sprite_asset_id",
+      "unit_frame_path": "units[id=varek].sprite_animation",
+      "passive_sprite_path": "moba.passives[unit=varek].sprite_asset_id",
+      "ability_sprites": {
+        "varek-skill-1": "Impuls",
+        "varek-skill-2": "Schnellfeuer",
+        "varek-skill-3": "Rückstoß",
+        "varek-skill-4": "Sturmprojektil"
+      }
+    },
+    {
+      "id": "tavi",
+      "label": "Tavi",
+      "role": "carry",
+      "art": "tiny swift foxlike humanoid ranger with orange fur, green scarf and dual slingshots",
+      "unit_sprite_path": "units[id=tavi].sprite_asset_id",
+      "unit_frame_path": "units[id=tavi].sprite_animation",
+      "passive_sprite_path": "moba.passives[unit=tavi].sprite_asset_id",
+      "ability_sprites": {
+        "tavi-skill-1": "Steinwurf",
+        "tavi-skill-2": "Sprint",
+        "tavi-skill-3": "Streuschuss",
+        "tavi-skill-4": "Kometenhagel"
+      }
+    },
+    {
+      "id": "nyra",
+      "label": "Nyra",
+      "role": "carry",
+      "art": "moonlit silver-haired woman with indigo coat and pair of floating crescent discs, tall narrow silhouette",
+      "unit_sprite_path": "units[id=nyra].sprite_asset_id",
+      "unit_frame_path": "units[id=nyra].sprite_animation",
+      "passive_sprite_path": "moba.passives[unit=nyra].sprite_asset_id",
+      "ability_sprites": {
+        "nyra-skill-1": "Mondsichel",
+        "nyra-skill-2": "Doppelwurf",
+        "nyra-skill-3": "Seitenschritt",
+        "nyra-skill-4": "Vollmond"
+      }
+    },
+    {
+      "id": "eira",
+      "label": "Eira",
+      "role": "support",
+      "art": "gentle light healer woman with pale rose and ivory robes, bell lantern, warm halo motifs",
+      "unit_sprite_path": "units[id=eira].sprite_asset_id",
+      "unit_frame_path": "units[id=eira].sprite_animation",
+      "passive_sprite_path": "moba.passives[unit=eira].sprite_asset_id",
+      "ability_sprites": {
+        "eira-skill-1": "Lichtstrahl",
+        "eira-skill-2": "Heilblüte",
+        "eira-skill-3": "Schirm",
+        "eira-skill-4": "Morgenkreis"
+      }
+    },
+    {
+      "id": "tulum",
+      "label": "Tulum",
+      "role": "support",
+      "art": "round bronze-and-jade construct guardian with oversized shield plates, stout friendly silhouette",
+      "unit_sprite_path": "units[id=tulum].sprite_asset_id",
+      "unit_frame_path": "units[id=tulum].sprite_animation",
+      "passive_sprite_path": "moba.passives[unit=tulum].sprite_asset_id",
+      "ability_sprites": {
+        "tulum-skill-1": "Stoß",
+        "tulum-skill-2": "Schutzblase",
+        "tulum-skill-3": "Energiepolster",
+        "tulum-skill-4": "Festung"
+      }
+    },
+    {
+      "id": "belan",
+      "label": "Belan",
+      "role": "support",
+      "art": "wise colorful mushroom forest herbalist male with teal cloak and carved wooden staff",
+      "unit_sprite_path": "units[id=belan].sprite_asset_id",
+      "unit_frame_path": "units[id=belan].sprite_animation",
+      "passive_sprite_path": "moba.passives[unit=belan].sprite_asset_id",
+      "ability_sprites": {
+        "belan-skill-1": "Sporen",
+        "belan-skill-2": "Heimgeschenk",
+        "belan-skill-3": "Rankenschild",
+        "belan-skill-4": "Pilzfeld"
+      }
+    },
+    {
+      "id": "silex",
+      "label": "Silex",
+      "role": "support",
+      "art": "floating blue crystal artificer humanoid, deep navy light armor and orbiting shield stones",
+      "unit_sprite_path": "units[id=silex].sprite_asset_id",
+      "unit_frame_path": "units[id=silex].sprite_animation",
+      "passive_sprite_path": "moba.passives[unit=silex].sprite_asset_id",
+      "ability_sprites": {
+        "silex-skill-1": "Prisma",
+        "silex-skill-2": "Lichtbarriere",
+        "silex-skill-3": "Resonanz",
+        "silex-skill-4": "Kristallhimmel"
+      }
+    },
+    {
+      "id": "fenrik",
+      "label": "Fenrik",
+      "role": "jungle",
+      "art": "lean wolf-like forest scout humanoid with weathered leather armor and twin obsidian claws",
+      "unit_sprite_path": "units[id=fenrik].sprite_asset_id",
+      "unit_frame_path": "units[id=fenrik].sprite_animation",
+      "passive_sprite_path": "moba.passives[unit=fenrik].sprite_asset_id",
+      "ability_sprites": {
+        "fenrik-skill-1": "Krallenstoß",
+        "fenrik-skill-2": "Sprung",
+        "fenrik-skill-3": "Jagdruf",
+        "fenrik-skill-4": "Rudelsturm"
+      }
+    },
+    {
+      "id": "asha",
+      "label": "Asha",
+      "role": "jungle",
+      "art": "swift desert huntress woman with amber cloak and curved crescent sickle, agile silhouette",
+      "unit_sprite_path": "units[id=asha].sprite_asset_id",
+      "unit_frame_path": "units[id=asha].sprite_animation",
+      "passive_sprite_path": "moba.passives[unit=asha].sprite_asset_id",
+      "ability_sprites": {
+        "asha-skill-1": "Sandschnitt",
+        "asha-skill-2": "Wirbel",
+        "asha-skill-3": "Rückzug",
+        "asha-skill-4": "Dünensturm"
+      }
+    },
+    {
+      "id": "kivu",
+      "label": "Kivu",
+      "role": "jungle",
+      "art": "compact amphibian jungle guardian with dark jade scales, turquoise staff and broad webbed feet",
+      "unit_sprite_path": "units[id=kivu].sprite_asset_id",
+      "unit_frame_path": "units[id=kivu].sprite_animation",
+      "passive_sprite_path": "moba.passives[unit=kivu].sprite_asset_id",
+      "ability_sprites": {
+        "kivu-skill-1": "Wasserstoß",
+        "kivu-skill-2": "Sprungwelle",
+        "kivu-skill-3": "Flutmantel",
+        "kivu-skill-4": "Strudel"
+      }
+    },
+    {
+      "id": "ulmar",
+      "label": "Ulmar",
+      "role": "jungle",
+      "art": "tall rugged mountain beast hunter man with broad fur-lined cloak and massive rune axe, granite tones",
+      "unit_sprite_path": "units[id=ulmar].sprite_asset_id",
+      "unit_frame_path": "units[id=ulmar].sprite_animation",
+      "passive_sprite_path": "moba.passives[unit=ulmar].sprite_asset_id",
+      "ability_sprites": {
+        "ulmar-skill-1": "Axthieb",
+        "ulmar-skill-2": "Bergsprung",
+        "ulmar-skill-3": "Donnerstoß",
+        "ulmar-skill-4": "Felsorkan"
+      }
+    }
+  ],
+  "neutral_and_wave_units": [
+    {
+      "id": "creep",
+      "label": "Sphärenwächter"
+    },
+    {
+      "id": "camp-unit",
+      "label": "Waldgeist"
+    },
+    {
+      "id": "major-unit",
+      "label": "Urgeist"
+    },
+    {
+      "id": "creep-ranged",
+      "label": "Sphärenschütze"
+    },
+    {
+      "id": "creep-heavy",
+      "label": "Sphärenbrecher"
+    }
+  ],
+  "buildings": [
+    {
+      "id": "core",
+      "label": "Sphärenkern"
+    },
+    {
+      "id": "tower",
+      "label": "Außenwachturm"
+    },
+    {
+      "id": "inner-tower",
+      "label": "Kernwachturm"
+    }
+  ],
+  "terrain_mapping": {
+    "Sphärenfluss": "water",
+    "Brücke": "land bridge",
+    "Felsklippe": "blocked rock",
+    "Spur": "land lane",
+    "Waldlichtung": "land camp",
+    "Uraltar": "neutral objective ground"
+  },
+  "control_art_keys": [
+    "bezel",
+    "knob",
+    "action"
+  ],
+  "notes": [
+    "Use actual verified asset filenames from Worker, no identifiers assumed. Units and buildings support sprite_asset_id, heroes support sprite_animation with idle/run/attack/cast/death and left/right frame arrays (1–16 distinct raster frames, frame_ticks 1–20). Passive and active skill artwork uses sprite_asset_id. Terrain textures may be attached to terrain.tiles[].sprite_asset_id by biome.",
+    "Do not stretch or composite portraits into full character sprites. Worker sprite sheets require extraction into supported per-frame raster files before binding.",
+    "Artwork is not included in this data-only config."
+  ]
+}

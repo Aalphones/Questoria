@@ -13,7 +13,7 @@
   }
  </nav>
  @if(activeTrack();as track){
-   <qst-hill-climb [config]="track.config" [context]="context()" [externalGarage]="garage()" [externalSession]="match()?.replay??'[]'" (sessionCheckpoint)="checkpoint($event)" (sessionFinished)="finish($event)"/>
+   <qst-hill-climb [config]="track.config" [context]="context()" [externalGarage]="garage()" [externalSession]="match()?.replay??'[]'" [externalPaused]="confirmAbandon()||loading()" (sessionCheckpoint)="checkpoint($event)" (sessionFinished)="finish($event)"/>
  }@else{
    <div class="track-selector">
     <div class="garage-preview">
