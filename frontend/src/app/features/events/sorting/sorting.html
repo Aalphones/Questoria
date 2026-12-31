@@ -19,7 +19,7 @@
             [attr.aria-label]="item.label"
             [qstPickSource]="item.id" [qstPickDragEnabled]="!tapOnly()">
             @if (item.imageUrl; as imageUrl) {
-              <span class="sorting__item-frame"><qst-image-slot [src]="imageUrl" [label]="item.label" [fit]="'contain'" /></span>
+              <span class="sorting__item-frame" data-drag-art><qst-image-slot [src]="imageUrl" [label]="item.label" [fit]="'contain'" /></span>
             }
             @if (labelsVisible() || !item.imageUrl) {<span class="sorting__item-label">{{ item.label }}</span>}
           </button>
@@ -33,21 +33,30 @@
         <li class="sorting__slot">
           <button type="button" class="sorting__basket"
             [class.sorting__basket--image]="!!category.imageUrl"
+            [class.sorting__basket--container]="!!category.containerUrl"
             [class.sorting__basket--receiving]="receiving(category.id)"
             [attr.aria-label]="category.ariaLabel" [qstPickTarget]="category.id"
             (placed)="onPlaced(category.id, $event)">
-            @if (category.imageUrl; as imageUrl) {
-              <span class="sorting__basket-frame"><qst-image-slot [src]="imageUrl" [label]="category.label" [fit]="'contain'" /></span>
-            }
-            @if (labelsVisible() || !category.imageUrl) {<span class="sorting__basket-label" aria-hidden="true">{{ category.label }}</span>}
-            @for (drop of drops(); track drop.id) {
-              @if(drop.category===category.id){
-                <span class="sorting__drop" aria-hidden="true">
-                  @if(drop.imageUrl;as imageUrl){<qst-image-slot [src]="imageUrl" [label]="drop.label" fit="contain" />}
-                  @else{<span>{{drop.label}}</span>}
-                </span>
+            <span class="sorting__basket-stage">
+              @if(category.containerUrl;as containerUrl){
+                <span class="sorting__container-art"><qst-image-slot [src]="containerUrl" [label]="category.label" fit="contain" /></span>
               }
-            }
+              @if (category.imageUrl; as imageUrl) {
+                <span [class]="category.containerUrl?'sorting__container-symbol':'sorting__basket-frame'"><qst-image-slot [src]="imageUrl" [label]="category.label" fit="contain" /></span>
+              }
+              @for (drop of drops(); track drop.id) {
+                @if(drop.category===category.id){
+                  <span class="sorting__drop" aria-hidden="true">
+                    @if(drop.imageUrl;as imageUrl){<qst-image-slot [src]="imageUrl" [label]="drop.label" fit="contain" />}
+                    @else{<span>{{drop.label}}</span>}
+                  </span>
+                }
+              }
+              @if(category.containerFrontUrl;as frontUrl){
+                <span class="sorting__container-front"><qst-image-slot [src]="frontUrl" label="" fit="contain" /></span>
+              }
+            </span>
+            @if (labelsVisible() || !category.imageUrl) {<span class="sorting__basket-label" aria-hidden="true">{{ category.label }}</span>}
           </button>
         </li>
       }

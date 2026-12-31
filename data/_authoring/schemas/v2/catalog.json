@@ -117,6 +117,8 @@
         "/items/*/category": "ID aus categories[].id.",
         "/show_count": "Zwischen Zahl der Körbe und min(8, Zahl der Gegenstände). Fehlt der Wert, gelten höchstens acht Gegenstände.",
         "/categories/*/image": "Asset-ID (answer).",
+        "/categories/*/container_image": "Optionale freigestellte, thematisch gestaltete Ablage (sprite) mit Öffnung oben und Schildfläche vorne. image bleibt das Antwortsymbol.",
+        "/categories/*/container_front": "Optionale genau deckungsgleiche Vorderkante (sprite) desselben Containers, verdeckt einsinkende Gegenstände.",
         "/items/*/image": "Asset-ID (answer)."
       }
     },
@@ -280,6 +282,8 @@
         "/events/*/config/presentation": "Optional für generate. Gleiches Format wie reveal. Die eigene Ziehung ist hier bereits verfügbar.",
         "/events/*/config/trigger": "Bei delay zusätzlich delay_ms, bei successful_interaction den bewerteten Vorgänger step derselben Runde ab 0 angeben.",
         "/events/*/config/visible": "Felder in items mit Text und optionalem Antwortbild. Medien als $asset oder gebundene Referenz. Hintergrund background, Ton voice. Mit layout layered_image statt items layers (Bildstapel) angeben.",
+        "/events/*/config/categories/*/container_image": "Sorting: freigestellter thematischer Container (sprite).",
+        "/events/*/config/categories/*/container_front": "Sorting: optionale exakt registrierte Vorderkante (sprite).",
         "/events/*/config/visible/layers": "Bei layout layered_image 1 bis 12 Ebenen auf einer gemeinsamen Bezugsfläche. image als $asset der Rollen sprite, illustration, prop, answer oder background aus derselben Welt. x, y in Prozent der Fläche (Mitte der Ebene), scale als Bruchteil der Flächenbreite, opacity 0 bis 1, z_index −100 bis 100. Bei Gleichstand liegt der spätere Eintrag oben.",
         "/events/*/config/presentation/visible/layers": "Bei layout layered_image 1 bis 12 Ebenen auf einer gemeinsamen Bezugsfläche. image als $asset der Rollen sprite, illustration, prop, answer oder background aus derselben Welt. x, y in Prozent der Fläche (Mitte der Ebene), scale als Bruchteil der Flächenbreite, opacity 0 bis 1, z_index −100 bis 100. Bei Gleichstand liegt der spätere Eintrag oben.",
         "/events/*/config/card_id": "Feste Karte aus cards.cards[].id oder gebundener Kartenverweis. Genau eine Vergabeart je reward: card_id, reward_id oder choice.",

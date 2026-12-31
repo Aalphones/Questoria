@@ -18,6 +18,7 @@ import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
 import { seededRandom, shuffle } from '../../../services/variation';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
+import {frameImage,skinInk} from '../../../ui/learning-skin/learning-skin';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { MISS_NOTICE } from '../../../ui/task-card/task-card.types';
 import { EpisodeRun } from '../../episode/episode-run';
@@ -90,6 +91,8 @@ export class MultipleChoice {
   private readonly pickedIndexes = signal<readonly number[]>([]);
   /** Nur der erste Tipp entscheidet über den Stern (`correctFirstTry`). */
   private readonly firstPick = signal<number | null>(null);
+  protected readonly answerArt=computed(()=>frameImage(this.config().ui_skin,id=>this.content.assetUrl(this.context(),id)));
+  protected readonly answerInk=computed(()=>skinInk(this.config().ui_skin));
   protected readonly multi = computed(() => this.config().correct_indices !== undefined);
   protected readonly selectionCount = computed(()=>this.pickedIndexes().length);
   private readonly firstMultiPick = signal<readonly number[]>([]);

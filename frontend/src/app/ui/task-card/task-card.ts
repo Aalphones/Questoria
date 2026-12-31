@@ -54,6 +54,8 @@ export class TaskCard {
   readonly solved = input<boolean>(false);
   /** Freie Atelier- und Erkundungsmodi bleiben absichtlich selbstbestimmt. */
   readonly autoAdvance = input(true);
+  readonly successBadge = input(true);
+  readonly successDelayMs = input(850);
   /** Rückmeldung zur letzten Antwort, in der Fragezeile. */
   readonly notice = input<string | null>(null);
 

@@ -13,7 +13,7 @@ import { lifted, scrollRail,railHorizontal,railIntent } from './palette-drag';
 import { BoardNavigation } from './board-navigation';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { BoardConfig, BoardPart, BoardSlot, Placement, arrangementAnswer, assemblyResult, availableCount, automaticBoard, completedBoard, fullBoard, cropClip, initialState, restoredBoard, projectDefinition, assemblyProjectBytes, MAX_ASSEMBLY_PROJECT_BYTES, MAX_ASSEMBLY_RESULT_BYTES, MAX_ASSEMBLY_PROJECTS,
-  isAvailable, isSequence, matches, metricValue, nearestSlot, rearrangePlacement, clampFreePlacement, parentOf, partsFor, removeTree, slotPosition, slotsFor } from './assembly.rules';
+  isAvailable, isSequence, matches, metricValue, nearestSlot, rearrangePlacement, clampFreePlacement, compositionFits, compositionState, parentOf, partsFor, removeTree, slotPosition, slotsFor } from './assembly.rules';
 
 /** Embedded product workbench uses the same board without claiming the episode cursor. */
 export const ASSEMBLY_EMBEDDED=new InjectionToken<boolean>('assemblyEmbedded');
@@ -84,13 +84,18 @@ export class Assembly {
   protected readonly zoom = signal(1);
   protected readonly automatic = computed(() => automaticBoard(this.config(),this.embedded));
   private lastWrong = "";
-  protected readonly compactSequence = computed(() => this.config().mode === "sequence" && this.partList().every(p => !p.image && !p.crop) && this.slotList().every(s => Math.abs((s.y ?? .5)-.5)<.2));
+  protected readonly compactSequence = computed(() => this.config().mode === "sequence" && this.partList().every(p => !p.image && !p.sprite && !p.crop) && this.slotList().every(s => Math.abs((s.y ?? .5)-.5)<.2));
   protected readonly displayRatio = computed(() => this.compactSequence() ? Math.max(this.config().ratio ?? 1.6,2.8) : this.config().ratio ?? 1.6);
   protected readonly activePart = computed(() => this.partList().find(part => part.id === this.selected()));
   protected readonly metrics = computed(() => (this.config().metrics ?? []).map(metric => ({
     label: metric.label, value: metricValue(metric, this.partList(), this.placed()), unit: metric.unit,
   })));
   protected readonly free = computed(() => this.config().mode === 'free_design');
+  protected readonly composition = computed(() => this.config().composition);
+  protected readonly warming = computed(() => this.composition()?.finish_effect === 'warm');
+  protected readonly compositionReady = computed(() => !!this.composition() && completedBoard(this.config(),this.placed(),this.cuts()));
+  protected stockPictures(part:BoardPart):number[]{return Array.from({length:Math.min(4,Math.max(0,this.count(part)))},(_,i)=>i);}
+
   protected readonly segment = computed(() => this.config().mode === 'segment');
   protected readonly sequence = computed(() => isSequence(this.config()));
   protected readonly questionText = computed(() => this.narration.textFor(this.config().question,this.config().question_simple));
@@ -130,6 +135,11 @@ export class Assembly {
           this.placed.set(this.opening);
           this.started.set(true);
         }
+        if (config.composition) {
+          if (!compositionState(config,this.placed())) {this.placed.set(this.opening);this.done.set(false);}
+          if(this.done()&&!completedBoard(config,this.placed(),this.cuts()))this.done.set(false);
+          this.cursor.set([config.composition.x,config.composition.y]);
+        }
         this.assistance.set(config.assistance ?? (config.mode === 'free_mount' ? 'none' : 'full'));
         this.serial = this.placed().length;
       });
@@ -144,7 +154,7 @@ export class Assembly {
         if(complete && signature!==this.lastWrong){this.lastWrong=signature;this.attempts.update(n=>n+1);this.notice.set("Fast! Ordne noch etwas um.");}
       });
     });
-    const navigation = new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,false,()=>this.pause.isOpen());
+    const navigation = new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,true,()=>this.pause.isOpen());
     const detach = navigation.attach();
     const interrupt = () => { if (document.hidden) this.abortDrag(); };
     document.addEventListener('visibilitychange', interrupt);
@@ -175,6 +185,8 @@ export class Assembly {
     this.angle.set(part.angles?.[0] ?? 0);
     this.scale.set(part.scales?.[0] ?? 1);
     this.mirrored.set(false);
+    const zone=this.composition();
+    if(zone&&!compositionFits(this.config(),part,this.scale(),...this.cursor()))this.cursor.set([zone.x,zone.y]);
     if (part.audio_path) this.narration.speak(part.label, this.url(part.audio_path));
   }
   protected rotate(): void {
@@ -210,9 +222,9 @@ export class Assembly {
     if (availableCount(part, state) < 1) return;
     let id: string;
     do { id = 'instance_' + ++this.serial; } while (state.some(row => row.id === id));
-    this.placed.set([...state, { id, part: part.id, slot, x, y,
-      angle: this.angle(), scale: this.scale(), mirror: this.mirrored() }]);
-    this.selected.set(null);
+    const next=[...state,{ id, part:part.id,slot,x,y,angle:this.angle(),scale:this.scale(),mirror:this.mirrored() }];
+    this.placed.set(next);
+    this.selected.set(this.composition()&&availableCount(part,next)>0?part.id:null);
     this.lastInserted.set(id);
     this.notice.set(null);
     this.sound.play('collect');pulseHaptic(12);
@@ -263,12 +275,20 @@ export class Assembly {
   protected placeFree(x: number, y: number): void {
     const part = this.activePart();
     if (!part || !this.free() || this.done()) return;
+    if(!compositionFits(this.config(),part,this.scale(),x,y))return;
     const [px,py]=clampFreePlacement(part,this.scale(),x,y);
     this.remember();
     this.add(part, '', px,py, this.placed());
   }
   protected moveCursor(dx: number, dy: number): void {
     this.cursor.update(([x,y]) => [Math.max(0, Math.min(1,x+dx)), Math.max(0,Math.min(1,y+dy))]);
+  }
+  protected boardKey(event:KeyboardEvent):void {
+    if(!this.composition()||this.done())return;
+    const delta:Record<string,readonly[number,number]>={ArrowLeft:[-.05,0],ArrowRight:[.05,0],ArrowUp:[0,-.05],ArrowDown:[0,.05]};
+    const direction=delta[event.key];
+    if(direction){event.preventDefault();event.stopPropagation();this.moveCursor(...direction);}
+    else if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();this.placeFree(...this.cursor());}
   }
   private logical(event: PointerEvent | MouseEvent): readonly [number,number] | undefined {
     const rect = this.board()?.nativeElement.getBoundingClientRect();
@@ -375,7 +395,8 @@ export class Assembly {
     if (!moved || !p) { this.ghost.set(null);return; }
     this.swallowClick=true;
     const slot=target && this.activeSlots().find(item=>item.id===target);
-    if (pos && previous && this.free()) {
+    const freeTarget=pos&&compositionFits(this.config(),p,previous?.scale??this.scale(),...pos);
+    if (pos && freeTarget && previous && this.free()) {
       // Moving a built object preserves its instance, rotation and stock; undo is one move.
       const [x,y]=clampFreePlacement(p,previous.scale,pos[0],pos[1]);
       this.remember();
@@ -389,7 +410,7 @@ export class Assembly {
       }
     } else if (pos && slot) {
       this.ghost.set(null);this.chooseSlot(slot);return;
-    } else if (pos && this.free()) {
+    } else if (pos && freeTarget && this.free()) {
       this.ghost.set(null);this.placeFree(...pos);return;
     }
     this.returning.set(true);
@@ -474,7 +495,7 @@ export class Assembly {
     } : undefined;
   }
   protected finish(): void {
-    if (!this.done()) return;
+    if (!this.done()||this.composition()&&!this.compositionReady()) return;
     if(this.embedded){this.narration.stop();this.embeddedResult.emit(assemblyResult(this.config(),this.placed()));return;}
     this.narration.stop();
     const retries = this.attempts() + Number(this.assisted());

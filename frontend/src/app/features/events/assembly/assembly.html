@@ -1,13 +1,13 @@
 <qst-task-card [autoAdvance]="!embedded" tag="Werkstatt" [question]="questionText()" [questionAudioUrl]="questionAudio()"
-  [notice]="notice()" [solved]="done() && !embedded" [fill]="true" (next)="finish()">
+  [notice]="notice()" [successBadge]="!warming()" [successDelayMs]="warming() ? 1400 : 850" [solved]="done() && !embedded" [fill]="true" (next)="finish()">
   @if (!done()) {
     <details task-card-options class="qst-mechanic-options"><summary aria-label="Optionen">⚙</summary><div class="qst-mechanic-options__panel">
       <button type="button" (click)="undo()">Rückgängig</button><button type="button" (click)="redo()">Wiederholen</button>
       <button type="button" (click)="reset()">Neu beginnen</button>
       @if (!free()) { <button type="button" (click)="hint()">Tipp</button> }
       @if (!segment()) {
-        <button type="button" (click)="zoom.set(zoom() === 1 ? 1.5 : 1)">Zoom {{ zoom() === 1 ? '+' : '−' }}</button>
-        @if (config().change_assistance !== false) { <button type="button" (click)="assistance.set(assistance() === 'full' ? 'outline' : assistance() === 'outline' ? 'none' : 'full')">Hilfe: {{ assistance() }}</button> }
+        @if (!composition()) { <button type="button" (click)="zoom.set(zoom() === 1 ? 1.5 : 1)">Zoom {{ zoom() === 1 ? '+' : '−' }}</button> }
+        @if (!composition() && config().change_assistance !== false) { <button type="button" (click)="assistance.set(assistance() === 'full' ? 'outline' : assistance() === 'outline' ? 'none' : 'full')">Hilfe: {{ assistance() }}</button> }
         @if (free() && activePart()) {
           <button type="button" (click)="moveCursor(-.05,0)">←</button><button type="button" (click)="moveCursor(.05,0)">→</button>
           <button type="button" (click)="moveCursor(0,-.05)">↑</button><button type="button" (click)="moveCursor(0,.05)">↓</button>
@@ -17,7 +17,7 @@
       @if (embedded || (config().allow_incomplete && mayStore)) { <button type="button" (click)="saveDraft()">Entwurf speichern</button> }
     </div></details>
   }
-  <div class="workspace" [class.compact-sequence]="compactSequence()" [class.workspace--done]="done()" [class.workspace--segment]="segment()">
+  <div class="workspace" [class.compact-sequence]="compactSequence()" [class.composition]="!!composition()" [class.warm-composition]="warming()" [class.workspace--done]="done()" [class.workspace--segment]="segment()">
     @if (projectMessage(); as message) { <p class="project-message" role="status">{{ message }}</p> }
     @if (segment()) {
       <div class="segment-row" aria-label="Zeichen trennen">
@@ -31,16 +31,17 @@
         }
       </div>
     } @else {
-      <div class="build-status">
+      @if (!composition()) { <div class="build-status">
         @if (free()) { <strong aria-label="Gebaute Teile">▧ {{ placed().length }}</strong> }
         @else { <strong [attr.aria-label]="filledSlots()+' von '+requiredSlots().length+' Plätzen belegt'">{{ filledSlots() }}/{{ requiredSlots().length }}</strong>
           <progress [value]="filledSlots()" [max]="requiredSlots().length || 1" aria-label="Belegte Plätze"></progress> }
-      </div>
+      </div> }
       <div class="build-area"><div #viewport class="scroll-board" [style.--board-ratio]="displayRatio()">
         <div #board class="board" [style.aspect-ratio]="displayRatio()"
           [style.width.%]="zoom()*100"
           [style.background-image]="config().background ? 'url(' + url(config().background ?? '') + ')' : 'none'"
-          (click)="clickBoard($event)" (keydown.enter)="placeFree(cursor()[0],cursor()[1])" tabindex="0">
+          (click)="clickBoard($event)" (keydown)="boardKey($event)" (keydown.enter)="!composition() && placeFree(cursor()[0],cursor()[1])"
+          [attr.data-board-canvas]="composition() ? '' : null" [attr.aria-label]="composition() ? 'Bildfläche. Pfeile bewegen, Eingabe platziert.' : null" tabindex="0">
           @if (config().illustration && (assistance() === 'full' || preview())) {
             <img class="reference" [src]="url(config().illustration ?? '')" alt="" />
           }
@@ -69,8 +70,8 @@
                 @if (item.crop) {
                   <span class="crop" [style.clip-path]="clip(item)" [style.background-image]="cropImage(item)" [style.background-size]="crop(item)"
                     [style.background-position]="cropPosition(item)"></span>
-                } @else if (item.image) {
-                  <img [src]="url(item.image)" [alt]="item.label" draggable="false" />
+                } @else if (item.sprite ?? item.image; as image) {
+                  <img [src]="url(image)" [alt]="item.label" draggable="false" />
                 } @else { <span>{{ item.label }}</span> }
               </button>
             }
@@ -83,27 +84,29 @@
           }
         </div>
       </div>
-      <div class="tray-shell">
+      @if (!composition() || !done()) { <div class="tray-shell">
         @if (tray().length>4) { <button type="button" class="rail-scroll" (click)="scrollTray(pieceRail,-1)" aria-label="Teileablage zurück">‹</button> }
       <div #pieceRail class="tray" role="group" aria-label="Teileablage">
         @for (item of tray(); track item.id) {
           <button type="button" class="piece" [class.selected]="selected() === item.id" [disabled]="done()"
-            [attr.aria-pressed]="selected() === item.id" [attr.aria-label]="item.label"
+            [attr.aria-pressed]="selected() === item.id" [attr.aria-label]="composition() ? item.label + ', noch ' + count(item) : item.label"
             (click)="clickPart(item,$event)" (pointerdown)="startDrag($event,item)" (pointermove)="dragMove($event)"
             (pointerup)="endDrag($event)" (pointercancel)="cancelDrag($event)" (lostpointercapture)="cancelDrag($event)">
             @if (item.crop) {
               <span class="crop" [style.clip-path]="clip(item)" [style.background-image]="cropImage(item)" [style.background-size]="crop(item)"
                 [style.background-position]="cropPosition(item)"></span>
-            } @else if (item.image) {
-              <img [src]="url(item.image)" [alt]="item.label" draggable="false" />
+            } @else if (item.sprite ?? item.image; as image) {
+              @if (composition()) {
+                <span class="stock-pictures" aria-hidden="true">@for (n of stockPictures(item); track n) {<img [src]="url(image)" alt="" draggable="false" />}</span>
+              } @else { <img [src]="url(image)" [alt]="item.label" draggable="false" /> }
             } @else { <span>{{ item.label }}</span> }
-            @if ((item.quantity ?? 1) > 1) { <small>×{{ count(item) }}</small> }
+            @if (!composition() && (item.quantity ?? 1) > 1 || composition() && count(item)>4) { <small>×{{ count(item) }}</small> }
           </button>
         }
-        @if (tray().length === 0) { <span aria-label="Alle Teile verwendet">✓</span> }
+        @if (tray().length === 0 && !composition()) { <span aria-label="Alle Teile verwendet">✓</span> }
       </div>
         @if (tray().length>4) { <button type="button" class="rail-scroll" (click)="scrollTray(pieceRail,1)" aria-label="Teileablage vor">›</button> }
-      </div>
+      </div> }
       </div>
       @if (ghost(); as drag) {
         @if (activePart(); as item) {
@@ -111,7 +114,7 @@
             [style.height.px]="ghostSize().height" [style.transform]="ghostTransform()" [class.snapped]="snapped() !== null" [class.returning]="returning()">
             @if (item.crop) { <span class="crop" [style.clip-path]="clip(item)" [style.background-image]="cropImage(item)" [style.background-size]="crop(item)"
               [style.background-position]="cropPosition(item)"></span> }
-            @else if (item.image) { <img [src]="url(item.image)" alt="" /> }
+            @else if (item.sprite ?? item.image; as image) { <img [src]="url(image)" alt="" /> }
             @else { {{ item.label }} }
           </div>
         }
@@ -131,7 +134,8 @@
             @if (item.mirror) { <button type="button" (click)="mirrored.set(!mirrored())" aria-label="Spiegeln">↔</button> }
           }
         }
-        @if (!automatic()) { <button type="button" class="check" (click)="check()">Fertig</button> }
+        @if (warming() && compositionReady()) { <button type="button" class="bake" (click)="check()" aria-label="Backen"><span aria-hidden="true">🔥</span> Backen</button> }
+        @else if (!composition() && !automatic()) { <button type="button" class="check" (click)="check()">Fertig</button> }
         @if (storageBlocked()) { <button type="button" (click)="continueWithoutProject()">Ohne Projektspeicherung abschließen</button> }
 
       </div>

@@ -65,6 +65,31 @@ final class AssemblyRules
         }
         $parts = VariantRules::unique($config['parts'], 'id', "$path/parts");
         $slots = VariantRules::unique($config['slots'], 'id', "$path/slots");
+        if (isset($config['composition'])) {
+            $zone = $config['composition'];
+            if ($type !== 'assembly_composer' || $mode !== 'free_design' || ($config['ratio'] ?? 0) != 1
+                || !isset($config['background']) || $slots || !empty($config['initial']) || !empty($config['metrics'])
+                || !empty($config['exclusions']) || !empty($config['solutions']) || !empty($config['allow_incomplete'])
+                || isset($config['illustration']) || count($parts) > 8
+                || $zone['x'] - $zone['radius'] < 0 || $zone['x'] + $zone['radius'] > 1
+                || $zone['y'] - $zone['radius'] < 0 || $zone['y'] + $zone['radius'] > 1) {
+                throw new DraftError('invalid_value', "$path/composition", hint: 'Quadratische freie Bildkomposition mit vollständig enthaltenem Zielkreis, ohne Steckplätze oder andere Ziele.');
+            }
+            $stock = 0;
+            foreach ($parts as $part) {
+                $stock += $part['quantity'] ?? 1;
+                if ((!isset($part['image']) && !isset($part['sprite'])) || (isset($part['image'], $part['sprite']))
+                    || !isset($part['w'], $part['h']) || ($part['quantity'] ?? 1) > 8
+                    || !empty($part['mirror']) || array_diff($part['angles'] ?? [0], [0])
+                    || array_diff($part['scales'] ?? [1], [1])
+                    || hypot($part['w'], $part['h']) / 2 > $zone['radius']) {
+                    throw new DraftError('invalid_value', "$path/parts", hint: 'Freigestellte Teile in fester Größe, vollständig innerhalb des Zielkreises.');
+                }
+            }
+            if ($stock > 24) {
+                throw new DraftError('out_of_bounds', "$path/parts", hint: 'Maximal 24 Teile pro Bildkomposition.');
+            }
+        }
         $quantity = 0;
         foreach ($parts as $part) {
             $quantity += $part['quantity'] ?? 1;

@@ -596,6 +596,10 @@ export interface AnswerOption {
 
 /** Die aufgelöste Konfiguration eines `multiple_choice`-Events (Abschnitt 5.3, ausgelagert). */
 export interface MultipleChoiceConfig {
+  /** Optional themed raster surface for text answers; image answers remain free-standing. */
+  ui_skin?: LearningUiSkin;
+  /** Scene hides redundant picture labels, never their accessible names. */
+  presentation?: 'scene' | 'labels';
   stimulus_sound_asset_id?: string;
   question: string;
   /** kurze Fassung für den Vorlesemodus, siehe Abschnitt 6 */
@@ -846,8 +850,12 @@ export interface SortingCategory {
   /** Eindeutig innerhalb der Variante — `SortingItem.category` verweist darauf. */
   id: string;
   label: string;
-  /** Freigestelltes Rendering des Zielobjekts (Korb, Tonne, Fach), in beiden Lesemodi. */
+  /** Freigestelltes Zielobjekt oder Symbol auf dem optionalen Container. */
   image?: string;
+  /** Transparent authored container with mouth above and label area on front. */
+  container_image?: string;
+  /** Optional exactly registered transparent front layer of that same container. */
+  container_front?: string;
 }
 
 /** Ein Gegenstand, der in genau einen Korb gehört (Abschnitt 5.7). */

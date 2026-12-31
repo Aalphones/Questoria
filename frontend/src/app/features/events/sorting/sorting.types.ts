@@ -37,6 +37,8 @@ export interface CategoryView {
   readonly label: string;
   readonly imageUrl: string | null;
   readonly placeholderLabel: string;
+  readonly containerUrl:string|null;
+  readonly containerFrontUrl:string|null;
   readonly placedItems: readonly PlacedItemView[];
   /** Ganzer Satz für Screenreader — der Knopf sagt sonst nur seinen Namen. */
   readonly ariaLabel: string;
@@ -111,7 +113,9 @@ function isValidShowCount(
 function isSortingCategory(category: unknown): category is SortingCategory {
   const candidate = category as Partial<SortingCategory> | null;
 
-  return isFilledText(candidate?.id) && isFilledText(candidate?.label) && isOptionalText(candidate?.image);
+  return isFilledText(candidate?.id) && isFilledText(candidate?.label) && isOptionalText(candidate?.image) &&
+    isOptionalRaster(candidate?.container_image)&&isOptionalRaster(candidate?.container_front)&&
+    (candidate?.container_front===undefined||candidate?.container_image!==undefined);
 }
 
 function isSortingItem(item: unknown): item is SortingItem {
@@ -129,6 +133,9 @@ function isFilledText(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
+function isOptionalRaster(value:unknown):boolean{
+  return value===undefined||typeof value==='string'&&/^[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(png|webp|jpe?g)$/.test(value);
+}
 function isOptionalText(value: unknown): boolean {
   return value === undefined || isFilledText(value);
 }

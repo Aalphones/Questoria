@@ -1206,6 +1206,8 @@
     "multiple_choice_config": {
       "type": "object",
       "properties": {
+        "ui_skin": {"$ref":"#/$defs/learning_frame_skin"},
+        "presentation": {"enum":["scene","labels"]},
         "question": {
           "anyOf": [
             {
@@ -1358,6 +1360,8 @@
                 "id": {
                   "$ref": "#/$defs/id"
                 },
+                "ui_skin": {"$ref":"#/$defs/learning_frame_skin"},
+                "presentation": {"enum":["scene","labels"]},
                 "question": {
                   "anyOf": [
                     {
@@ -1509,6 +1513,8 @@
                 "template": {
                   "type": "object",
                   "properties": {
+                    "ui_skin": {"$ref":"#/$defs/learning_frame_skin"},
+                    "presentation": {"enum":["scene","labels"]},
                     "question": {
                       "anyOf": [
                         {
@@ -4675,6 +4681,8 @@
                       }
                     ]
                   },
+                  "container_image": {"anyOf":[{"$ref":"#/$defs/learning_raster"},{"$ref":"#/$defs/text_binding"}]},
+                  "container_front": {"anyOf":[{"$ref":"#/$defs/learning_raster"},{"$ref":"#/$defs/text_binding"}]},
                   "image": {
                     "anyOf": [
                       {
@@ -4848,6 +4856,8 @@
                               }
                             ]
                           },
+                          "container_image": {"anyOf":[{"$ref":"#/$defs/learning_raster"},{"$ref":"#/$defs/text_binding"}]},
+                          "container_front": {"anyOf":[{"$ref":"#/$defs/learning_raster"},{"$ref":"#/$defs/text_binding"}]},
                           "image": {
                             "anyOf": [
                               {
@@ -5033,6 +5043,8 @@
                                   }
                                 ]
                               },
+                              "container_image": {"anyOf":[{"$ref":"#/$defs/learning_raster"},{"$ref":"#/$defs/text_binding"}]},
+                              "container_front": {"anyOf":[{"$ref":"#/$defs/learning_raster"},{"$ref":"#/$defs/text_binding"}]},
                               "image": {
                                 "anyOf": [
                                   {
@@ -6092,6 +6104,7 @@
         "image": {
           "$ref": "#/$defs/relativeMedia"
         },
+        "sprite": {"$ref": "#/$defs/relativeMedia"},
         "audio_path": {
           "$ref": "#/$defs/relativeMedia"
         },
@@ -6587,6 +6600,17 @@
           },
           "minItems": 0,
           "maxItems": 16
+        },
+        "composition": {
+          "type": "object",
+          "properties": {
+            "x": {"type": "number", "minimum": 0, "maximum": 1},
+            "y": {"type": "number", "minimum": 0, "maximum": 1},
+            "radius": {"type": "number", "minimum": 0.15, "maximum": 0.5},
+            "finish_effect": {"enum": ["warm"]}
+          },
+          "required": ["x", "y", "radius"],
+          "additionalProperties": false
         },
         "mode": {
           "enum": [

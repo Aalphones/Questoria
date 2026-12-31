@@ -52,6 +52,13 @@ final class VariantRules
         if (isset($c['correct_index']) && !is_array($c['correct_index']) && !isset($c['options']['$bind']) && $c['correct_index'] >= count($c['options'])) {
             throw new DraftError('out_of_bounds', "$path/correct_index");
         }
+        if ($kind === 'multiple_choice' && ($c['presentation'] ?? null) === 'scene' && !self::dynamic($c['options'])) {
+            foreach ($c['options'] as $i => $entry) {
+                if (!is_string($entry['image'] ?? null) || trim($entry['image']) === '') {
+                    throw new DraftError('missing_value', "$path/options/$i/image");
+                }
+            }
+        }
         if ($kind === 'multiple_choice' && isset($c['correct_indices'])) {
             $indices = $c['correct_indices'];
             if (isset($c['correct_index']) || !array_is_list($indices) || count($indices) < 2 || count($indices) > 12 || count(array_unique($indices)) !== count($indices)) {
@@ -162,6 +169,13 @@ final class VariantRules
             }
         }
         if (isset($c['categories']) && !self::dynamic([$c['categories'], $c['items']])) {
+            if ($kind === 'sorting') {
+                foreach ($c['categories'] as $i => $entry) {
+                    if (isset($entry['container_front']) && !isset($entry['container_image'])) {
+                        throw new DraftError('missing_value', "$path/categories/$i/container_image");
+                    }
+                }
+            }
             if ($kind === 'sorting' && ($c['presentation'] ?? null) === 'scene') {
                 foreach (['categories', 'items'] as $group) {
                     foreach ($c[$group] as $i => $entry) {

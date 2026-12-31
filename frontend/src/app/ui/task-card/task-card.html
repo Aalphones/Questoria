@@ -24,4 +24,4 @@
   }
 </div>
 
-<qst-solved-transition [solved]="solved() && autoAdvance()" (completed)="next.emit()" />
+<qst-solved-transition [solved]="solved() && autoAdvance()" [badge]="successBadge()" [delayMs]="successDelayMs()" (completed)="next.emit()" />

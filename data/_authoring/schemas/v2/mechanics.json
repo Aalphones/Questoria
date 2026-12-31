@@ -2181,6 +2181,7 @@
         "Löst reveal mit successful_interaction aus."
       ],
       "notes": [
+        "Optional presentation scene bei vollständig bebilderten Antworten blendet redundante sichtbare Namen aus, sichere zugängliche Namen bleiben. ui_skin (learning_frame_skin) optional nur für Textantworten. Bildantworten ohne Rahmen oder Kartenfläche, echte freigestellte Bildmotive verwenden; keine eingebrannten neutralen Kästen.",
         "answer ist der Index des ersten Tipps ab 0.",
         "Die richtige Antwort darf unter den eingesetzten Optionen nur einmal vorkommen.",
         "question_image zeigt eine gemeinsame Vorlage (Rolle illustration) einmal über den Antworten, statt sie in jedes Antwortbild zu malen.",
@@ -3407,6 +3408,7 @@
         "Für jeden Korb eine eigene Quelle ziehen, dann bleibt keiner leer."
       ],
       "notes": [
+        "Optional categories[].container_image (sprite) ist ein echtes freigestelltes Ablageziel mit Öffnung oben und Symbolfläche vorne. image bleibt das Symbol (answer), container_front optional exakt deckungsgleiche Vorderkante (sprite). Erfolgreiche Ablage versinkt sichtbar und bewegt den Container kurz; reduzierte Bewegung beachten. Keine einheitlichen Kästen, tatsächliche freigestellte Gegenstände und themengerechte Container. Drag-Vorschau nur das echte Bild.",
         "Mehr als acht Gegenstände nur mit show_count.",
         "answer nennt die IDs in Ablagereihenfolge."
       ],
@@ -7309,7 +7311,8 @@
       ],
       "notes": [
         "Alle Teile, Zielplätze und Regeln sind lokal deklariert. Koordinaten normalisiert 0–1. Bedienung antippen oder ziehen; Rückgängig und Hilfe jederzeit.",
-        "Bildreferenzen: image als answer, illustration als illustration, background als background; audio_path und question_audio_path als voice. IDs aus tatsächlichen Medien verwenden."
+        "Bildreferenzen: image als answer, illustration als illustration, background als background; audio_path und question_audio_path als voice. IDs aus tatsächlichen Medien verwenden.",
+        "Optionale composition {x,y,radius,finish_effect?:warm} bei free_design, ratio:1, background, slots:[]: grafische Teile mit festem w/h und quantity (bis 8 Typen, 24 Instanzen) frei vollständig im Zielkreis ablegen. Alle Teile erforderlich. Ohne Effekt automatisch fertig; warm zeigt nach Vollständigkeit Backen an, danach Wärmeeffekt und automatische Fortsetzung. Für freigestellte Teile alternativ sprite statt image (Bildrolle sprite); image behält answer."
       ],
       "examples": {
         "minimal": {

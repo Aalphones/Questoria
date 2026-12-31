@@ -6,6 +6,7 @@ export interface BoardPart {
   readonly id: string;
   readonly label: string;
   readonly image?: string;
+  readonly sprite?: string;
   readonly audio_path?: string;
   readonly tags?: readonly string[];
   readonly w?: number;
@@ -60,6 +61,13 @@ export interface InitialPlacement {
   readonly slot: string;
   readonly angle?: number;
 }
+/** Optional stock-based composition on a single circular scene. */
+export interface CompositionZone {
+  readonly x: number;
+  readonly y: number;
+  readonly radius: number;
+  readonly finish_effect?: 'warm';
+}
 export interface BoardConfig {
   readonly mode: BoardMode;
   readonly definition_id?: string;
@@ -76,6 +84,7 @@ export interface BoardConfig {
   readonly background?: string;
   readonly illustration?: string;
   readonly ratio?: number;
+  readonly composition?: CompositionZone;
   readonly assistance?: 'full' | 'outline' | 'none';
   readonly change_assistance?: boolean;
   readonly snap?: number;
@@ -197,6 +206,45 @@ export function clampFreePlacement(part:BoardPart,scale:number,x:number,y:number
   return [Math.max(w,Math.min(1-w,x)),Math.max(h,Math.min(1-h,y))];
 }
 
+/** Conservative footprint: even the rotated sprite corners fit within the edible/target zone. */
+export function compositionFits(config:BoardConfig,part:BoardPart,scale:number,x:number,y:number):boolean {
+  const z=config.composition;
+  return !z || [x,y,scale].every(Number.isFinite) && scale>0 &&
+    Math.hypot(x-z.x,y-z.y) + Math.hypot(part.w??.16,part.h??.19)*scale/2 <= z.radius+1e-8;
+}
+
+export function compositionState(config:BoardConfig,state:readonly Placement[],complete=false):boolean {
+  if(!config.composition)return true;
+  const parts=partsFor(config),ids=new Set<string>(),counts=new Map<string,number>();
+  for(const p of state){
+    const part=parts.find(v=>v.id===p.part);
+    if(!part||typeof p.id!=='string'||ids.has(p.id)||p.slot!==''||p.mirror||
+      !(part.angles??[0]).includes(p.angle)||!(part.scales??[1]).includes(p.scale)||
+      !compositionFits(config,part,p.scale,p.x,p.y))return false;
+    ids.add(p.id);const count=(counts.get(p.part)??0)+1;
+    if(count>(part.quantity??1))return false;
+    counts.set(p.part,count);
+  }
+  return !complete||parts.every(p=>(counts.get(p.id)??0)===(p.quantity??1));
+}
+
+function validComposition(config:BoardConfig):boolean {
+  const z=config.composition;
+  if(!z)return true;
+  if(config.mode!=='free_design'||config.ratio!==1||!config.background||
+    !Number.isFinite(z.x)||!Number.isFinite(z.y)||!Number.isFinite(z.radius)||z.radius<.15||z.radius>.5||
+    z.x-z.radius<0||z.x+z.radius>1||z.y-z.radius<0||z.y+z.radius>1||
+    (z.finish_effect!==undefined&&z.finish_effect!=='warm')||
+    config.slots?.length||config.initial?.length||config.metrics?.length||config.exclusions?.length||
+    config.solutions?.length||config.allow_incomplete||config.illustration)return false;
+  const parts=partsFor(config);
+  return parts.length<=8&&parts.reduce((n,p)=>n+(p.quantity??1),0)<=24&&parts.every(p=>
+    typeof (p.sprite??p.image)==='string'&&!!(p.sprite??p.image)&&!(p.sprite&&p.image)&&typeof p.w==='number'&&typeof p.h==='number'&&
+    p.w>0&&p.h>0&&Number.isInteger(p.quantity??1)&&(p.quantity??1)>=1&&(p.quantity??1)<=8&&
+    !p.mirror&&(!(p.scales?.length)||p.scales.every(s=>s===1))&&
+    (!(p.angles?.length)||p.angles.every(a=>a===0))&&compositionFits(config,p,1,z.x,z.y));
+}
+
 export function arrangementAnswer(config: BoardConfig, state: readonly Placement[]): readonly string[] {
   return slotsFor(config).flatMap(slot => state.filter(p => p.slot === slot.id).map(p => p.part));
 }
@@ -209,6 +257,7 @@ export function fullBoard(config: BoardConfig, state: readonly Placement[]): boo
 
 export function checkBoard(config: BoardConfig, state: readonly Placement[]): boolean {
   const parts = partsFor(config), slots = slotsFor(config);
+  if(!compositionState(config,state,true))return false;
   if (config.mode !== 'free_design' && !fullBoard(config, state)) return false;
   if (config.solutions?.length) {
     const answer = arrangementAnswer(config, state);
@@ -282,7 +331,7 @@ export function validBoardConfig(value: unknown): value is BoardConfig {
     conf.grid.rows > 0 && conf.grid.columns > 0 && conf.grid.rows * conf.grid.columns <= 48;
   return Array.isArray(conf.parts) && conf.parts.length > 0 && Array.isArray(conf.slots) &&
     (conf.slots.length > 0 || conf.mode === 'free_design') &&
-    (!conf.restore || restoredBoard(conf) !== undefined);
+    validComposition(conf) && (!conf.restore || restoredBoard(conf) !== undefined);
 }
 
 /** Polygon tabs use opposite signs on either side of the same shared edge. */
@@ -344,13 +393,14 @@ export function restoredBoard(config: BoardConfig): readonly Placement[] | undef
         !(part.scales ?? [1]).includes(p.scale) || (p.mirror && !part.mirror)) return undefined;
       const slot = slots.find(s => s.id === p.slot);
       if (p.slot === '' && config.mode !== 'free_design') return undefined;
+      if(config.composition&&!compositionFits(config,part,p.scale,p.x,p.y))return undefined;
       if (p.slot !== '' && (!slot || !isAvailable(slot,result) || !matches(part,slot,p.angle) ||
         result.filter(old=>old.slot===p.slot).length >= (slot.capacity ?? 1))) return undefined;
       const [x,y] = slot ? slotPosition(slot,result,parts) : [p.x,p.y];
       if (Math.hypot(x-p.x,y-p.y)>.0001) return undefined;
       result = [...result,{ id:p.id,part:p.part,slot:p.slot,x,y,angle:p.angle,scale:p.scale,mirror:p.mirror }];
     }
-    return result;
+    return compositionState(config,result)?result:undefined;
   } catch { return undefined; }
 }
 
@@ -377,7 +427,9 @@ export function projectDefinition(result: string): { definitionId: string; defin
 
 /** Open-ended projects and embedded editors require an intentional submit. */
 export function automaticBoard(config: BoardConfig, embedded = false): boolean {
-  if (embedded || config.allow_incomplete || config.mode === 'free_design') return false;
+  if (embedded || config.allow_incomplete) return false;
+  if(config.composition)return config.composition.finish_effect!=='warm';
+  if(config.mode === 'free_design') return false;
   if (config.mode === 'segment') return !!config.cuts?.length;
   return slotsFor(config).some(s => s.required !== false) || !!config.solutions?.length ||
     !!config.metrics?.some(m => m.min !== undefined || m.max !== undefined);

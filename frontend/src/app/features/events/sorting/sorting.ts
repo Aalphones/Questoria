@@ -151,6 +151,8 @@ export class Sorting {
         label: category.label,
         imageUrl: this.assetUrlOf(category.image),
         placeholderLabel: category.image ?? category.label,
+        containerUrl:this.assetUrlOf(category.container_image),
+        containerFrontUrl:this.assetUrlOf(category.container_front),
         placedItems,
         ariaLabel: ariaLabelFor(category.label, placedItems),
       };

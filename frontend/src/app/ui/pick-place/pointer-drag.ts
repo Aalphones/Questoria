@@ -116,9 +116,26 @@ export class FingerDragPreview {
   private offset:DragPoint={x:0,y:0};
   begin(source:HTMLElement, point:DragPoint):void {
     this.stop();
+    const doc=source.ownerDocument;
+    const art=source.querySelector<HTMLImageElement>('[data-drag-art] img');
+    if(art?.complete&&art.naturalWidth>0&&art.naturalHeight>0){
+      const bounds=art.getBoundingClientRect();
+      const fit=Math.min(bounds.width/art.naturalWidth,bounds.height/art.naturalHeight);
+      const width=Math.max(1,art.naturalWidth*fit),height=Math.max(1,art.naturalHeight*fit);
+      const ghost=doc.createElement('img');ghost.src=art.currentSrc||art.src;ghost.alt='';ghost.draggable=false;
+      ghost.setAttribute('aria-hidden','true');ghost.setAttribute('data-pick-drag-art','');ghost.inert=true;
+      Object.assign(ghost.style,{position:'fixed',margin:'0',inset:'auto',zIndex:'2147483000',width:width+'px',height:height+'px',
+        maxWidth:'none',maxHeight:'none',pointerEvents:'none',touchAction:'none',objectFit:'contain',background:'none',border:'0',
+        boxShadow:'none',filter:'drop-shadow(0 5px 5px #0005)',opacity:'1',userSelect:'none'});
+      // Hold the visible object at the same relative grab point. Tapping the
+      // invisible hit area instead starts it centered under the pointer.
+      const left=bounds.left+(bounds.width-width)/2,top=bounds.top+(bounds.height-height)/2;
+      this.offset={x:point.x>=left&&point.x<=left+width?left-point.x:-width/2,
+        y:point.y>=top&&point.y<=top+height?top-point.y:-height/2};
+      (doc.fullscreenElement??doc.body).append(ghost);this.image=ghost;this.move(point);return;
+    }
     const rect=source.getBoundingClientRect();
     const ghost=source.cloneNode(true) as HTMLElement;
-    const doc=source.ownerDocument;
     const style=doc.defaultView?.getComputedStyle(source);
     if(style) for(const key of style) {
       if(key.startsWith('--')) ghost.style.setProperty(key,style.getPropertyValue(key));

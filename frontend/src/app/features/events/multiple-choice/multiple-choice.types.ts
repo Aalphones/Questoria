@@ -1,4 +1,5 @@
 import { AnswerOption, MultipleChoiceConfig } from '../../../models/content.types';
+import {validLearningSkin} from '../../../ui/learning-skin/learning-skin';
 
 /** Zustand einer Antwort, nachdem sie angetippt wurde. */
 export type AnswerState = 'open' | 'selected' | 'correct' | 'wrong';
@@ -30,6 +31,8 @@ export function isMultipleChoiceConfig(config: unknown): config is MultipleChoic
   if (typeof candidate?.question !== 'string' || !Array.isArray(options) || options.length < 2) {
     return false;
   }
+  if(!validLearningSkin(candidate.ui_skin)||candidate.presentation!==undefined&&candidate.presentation!=='scene'&&candidate.presentation!=='labels')return false;
+  if(candidate.presentation==='scene'&&!options.every(o=>typeof o?.image==='string'&&!!o.image.trim()))return false;
   if (candidate.question_image !== undefined && typeof candidate.question_image !== 'string') {
     return false;
   }
