@@ -16,6 +16,9 @@ final class RoundRules
     /** Ein Kletterlevel ist nur mit Fragentoren eine Aufgabe. */
     public static function isScored(array $event, array $objects): bool
     {
+        if ($event['type'] === 'arrangement' && isset($event['config']['phoneme_blend'])) {
+            return $event['config']['phoneme_blend']['phase'] === 'independent';
+        }
         if ($event['type'] === 'grid_puzzle') {
             return isset($event['config']['assessment']);
         }

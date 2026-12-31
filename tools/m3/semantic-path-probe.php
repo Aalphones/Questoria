@@ -82,3 +82,19 @@ foreach($examples['mechanics']['grid_puzzle']['examples'] as $example){Definitio
 $refs=iterator_to_array(\App\Authoring\DraftValidator::media($chain,'/config','mission'),false);
 if(!in_array(['/config/feedback_correct_audio_path','correct.mp3','voice'],$refs,true))throw new RuntimeException('Feedback voice reference omitted');
 echo "PASS spoken opt-in semantic question/feedback/node/accepted-chain and assessed Grid question/visible label, missing voice/empty or image-only label and media-role checks.\n";
+
+// Invented asset IDs are validation fixtures only, not production recordings.
+$blend=json_decode(file_get_contents(__DIR__.'/phoneme-blend-fixture.json'),true,512,JSON_THROW_ON_ERROR);
+$check($blend);$spokenCheck('arrangement',$blend);
+foreach(['guided','practice','independent'] as $phase){$b=$blend;$b['phoneme_blend']['phase']=$phase;$check($b);if(\App\Authoring\RoundRules::isScored(['type'=>'arrangement','config'=>$b],[])!==($phase==='independent'))throw new RuntimeException('Phoneme scoring phase mismatch');}
+$refs=iterator_to_array(\App\Authoring\DraftValidator::media($blend,'/config','mission'),false);
+foreach([['/config/chain/nodes/0/audio_path','fixture-m.mp3','voice'],['/config/chain/rule/approved/0/audio_path','fixture-mama.mp3','voice'],['/config/phoneme_blend/chunks/0/audio_path','fixture-ma.mp3','voice'],['/config/phoneme_blend/result_sprite','fixture-fused.png','sprite'],['/config/phoneme_blend/reaction','fixture-open.png','sprite']] as $ref){if(!in_array($ref,$refs,true))throw new RuntimeException('Phoneme asset role missing: '.json_encode($ref));}
+$bad=$blend;unset($bad['chain']['nodes'][0]['audio_path']);$reject($bad);
+$bad=$blend;$bad['chain']['nodes'][2]['audio_path']='other.mp3';$reject($bad);
+$bad=$blend;$bad['chain']['rule']['approved'][0]['audio_path']='fixture-m.mp3';$reject($bad);
+$bad=$blend;$bad['phoneme_blend']['known_tokens']=['m','a'];$reject($bad);
+$bad=$blend;$bad['phoneme_blend']['chunks'][0]['tokens']=['a','m'];$reject($bad);
+$bad=$blend;$bad['phoneme_blend']['mic']=true;$reject($bad);
+$bad=$blend;$bad['chain']['nodes'][0]['uses']=2;$reject($bad);
+$bad=$blend;unset($bad['phoneme_blend']['result_sprite']);$reject($bad);
+echo "PASS phoneme authoring validation, protected voice and sprite roles, scored independent phase only\n";

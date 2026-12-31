@@ -126,6 +126,10 @@ Lernstufen: {optional, z. B. "matrose, navigator, kapitaen"; sonst eine Stufe ba
 
 ---
 
+### Lautwerkstatt
+
+Verwende für Lautketten `arrangement` mit `mode: "semantic_path"` und `phoneme_blend`. Lege wiederholte Laute bei Bedarf als getrennte Steine mit eigenen IDs an. Hinterlege echte Aufnahmen für die Einzellaute, für optionale Lautgruppen aus `chunks` und separat für das ganze Zielwort. Verwende `independent` für bewertetes Zusammenschleifen. Die Phasen `guided` und `practice` dienen dem Üben. Das [Schema-Beispiel](JSON_SCHEMA_REFERENCE.md#lautwerkstatt-v2) zeigt die Felder.
+
 ## Nutzungshinweise
 
 - **Die drei Bildschirme ansehen.** In der Vorschau Kapitelauswahl und Kapitelpfad am Handy hoch und quer öffnen und gegen die Abnahme in [WORLD_SCREENS.md](image-prompts/WORLD_SCREENS.md) prüfen.

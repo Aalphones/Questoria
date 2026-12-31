@@ -32,3 +32,20 @@ console.log('PASS semantic path shared fixture, graph/reuse/ordered equivalence/
 const spokenConfig={...fixtures[0].config,feedback_correct_audio_path:'correct.mp3',feedback_wrong_audio_path:'wrong.mp3'};
 assert(isSemanticPathConfig(spokenConfig));assert.deepEqual(chainAnswer(spokenConfig.chain,final.state),chainAnswer(c,final.state));
 console.log('PASS optional spoken fields preserve semantic path state and answers.');
+// Test fixture only: these invented filenames are not generated or published speech.
+const blend=JSON.parse(readFileSync('tools/m3/phoneme-blend-fixture.json','utf8'));
+assert(isSemanticPathConfig(blend));
+const {phonemeCanAppend,phonemeHint,phonemeTarget,phonemeEvidence}=await import('../../frontend/src/app/features/events/semantic-path/semantic-path.rules');
+const expected=['m1','a1','m2','a2'];assert.deepEqual(phonemeTarget(blend.chain),expected);
+const guided={...blend,phoneme_blend:{...blend.phoneme_blend,phase:'guided'}};
+let bs=emptyChain();assert(!phonemeCanAppend(guided,bs.path,'sch'));
+for(const key of expected){assert(phonemeCanAppend(guided,bs.path,key));assert.equal(phonemeHint(blend.chain,bs.path),key);bs={...bs,path:appendChain(blend.chain,bs.path,key)};}
+assert(!bs.done);assert.equal(bs.attempts,0);assert.equal(appendChain(blend.chain,bs.path,'m1'),bs.path);
+const ok=finishChain(blend.chain,bs);assert.equal(ok.result,'done');assert.deepEqual(restoreChain(blend.chain,JSON.parse(JSON.stringify(ok.state))),ok.state);
+const alt=finishChain(blend.chain,{...emptyChain(),path:['m2','a2','m1','a1']});assert.equal(alt.result,'done');
+assert.equal(phonemeHint(blend.chain,['sch']),null);assert.equal(finishChain(blend.chain,{...emptyChain(),path:['sch','a1']}).result,'incomplete');
+const badSequence=finishChain(blend.chain,{...emptyChain(),path:['sch','a1','m1','a2']});assert.equal(badSequence.state.attempts,1);
+assert(!phonemeEvidence('guided',false,false,0));assert(!phonemeEvidence('practice',false,false,0));assert(!phonemeEvidence('independent',true,false,0));assert(!phonemeEvidence('independent',false,true,0));assert(phonemeEvidence('independent',false,false,1));
+for(const mutate of [(b:any)=>delete b.chain.nodes[0].audio_path,(b:any)=>b.chain.nodes[2].audio_path='wrong.mp3',(b:any)=>b.chain.rule.approved[0].audio_path=b.chain.nodes[0].audio_path,(b:any)=>b.phoneme_blend.known_tokens=['m','a'],(b:any)=>b.phoneme_blend.chunks[0].tokens=['a','m'],(b:any)=>b.chain.nodes[0].uses=2,(b:any)=>delete b.phoneme_blend.result_sprite,(b:any)=>b.phoneme_blend.mic=true]){const bad=structuredClone(blend);mutate(bad);assert(!isSemanticPathConfig(bad));}
+const strokeTargets=expected.map((id,i)=>({id,left:20*i+5,right:20*i+15,top:0,bottom:10}));assert.deepEqual(chainHitOrder({x:0,y:5},{x:80,y:5},strokeTargets),expected);
+console.log('PASS phoneme test-only fixture: repeated token IDs, SCH one token, native touch path ordering, guidance, explicit check, alternate repeated IDs, reload, evidence gating and invalid media/config.');

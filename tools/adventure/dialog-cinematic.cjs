@@ -113,6 +113,19 @@ async function run(){
   fire(f,'start');fire(f,'end');assert.deepEqual(events.slice(-2),['F:started','F:ended']);
   narration.speak('G',undefined,event=>events.push('G:'+event));const g=utterances.at(-1);
   fire(g,'error');assert.equal(events.at(-1),'G:error');
+  // Real recording-only code path: no browser TTS, no late replay after cancellation, no false success.
+  narration.spokenEverything.set(true);
+  narration.startTask();const synthCount=utterances.length;
+  narration.speakRecording('SCH','sch.mp3',.78,event=>events.push('SCH:'+event));const sch=audios.at(-1);
+  assert.equal(sch.playbackRate,.78);fire(sch,'playing');fire(sch,'error');
+  assert.equal(events.at(-1),'SCH:error');assert.equal(utterances.length,synthCount);assert(narration.taskHearing().audioFailed);
+  narration.startTask();narration.speakRecording('M','m.mp3',1,event=>events.push('M:'+event));const m=audios.at(-1);
+  narration.speakRecording('Mama','mama.mp3',1,event=>events.push('Mama:'+event));const mama=audios.at(-1);
+  fire(m,'ended');fire(mama,'playing');fire(mama,'ended');assert.deepEqual(events.slice(-2),['Mama:started','Mama:ended']);
+  narration.startTask();blockNext=true;narration.speakRecording('a','a.mp3',1,event=>events.push('a:'+event));
+  await new Promise(resolve=>setImmediate(resolve));assert.equal(events.at(-1),'a:error');assert(!narration.autoplayBlocked());
+  narration.unlock();assert.equal(utterances.length,synthCount);assert(narration.taskHearing().audioFailed);
+  narration.spokenEverything.set(false);
   narration.toggleSound();narration.speak('H','h.mp3',event=>events.push('H:'+event));
   assert.equal(events.at(-1),'H:error');assert.equal(narration.spokenLine(),null);
   console.log('Cinematic Dialog: JSON-Schema alt/neu, Fallback/Auto-Policy, echter Ende/Fehler/Stop/Retry Audio/TTS Callback bestanden.');

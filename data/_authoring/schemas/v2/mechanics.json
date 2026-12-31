@@ -7813,6 +7813,7 @@
       "notes": [
         "Alle Teile, Zielplätze und Regeln sind lokal deklariert. Koordinaten normalisiert 0–1. Bedienung antippen oder ziehen; Rückgängig und Hilfe jederzeit.",
         "semantic_path: chain.nodes, topology free/grid/graph, min_length/max_length, rule sequence/relation/sum. Vorab geprüfte Tokenfolgen und echte Lösungszeugen. Wiederverwendung je Knoten, Rückwärtsziehen/Undo, Tap-Alternative und ausdrückliche Prüfung; Wischfehler zählen nicht. Audio am freigegebenen Ergebnis wird erst beim Treffer abgespielt.",
+        "phoneme_blend (nur semantic_path): phase guided/practice/independent, known_tokens, result_sprite, optional chunks mit echten separaten Präfixaufnahmen und reaction als sprite. Genau ein freigegebenes Wort, 2–8 eindeutige Stein-Instanzen, echte Laut- und verbundene Wortaufnahmen, keine Buchstabennamen oder synthetisches Aneinanderkleben. Guided zeigt den nächsten Stein; Übung löst automatisch; nur ausdrückliche unabhängige Bestätigung liefert Lernbelege. Mehrere kurze Runden als normale Missionsevents, danach optional reveal/interaction_scene.",
         "Bildreferenzen: image als answer, illustration als illustration, background als background; audio_path und question_audio_path als voice. IDs aus tatsächlichen Medien verwenden."
       ],
       "examples": {

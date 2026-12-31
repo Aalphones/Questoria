@@ -47,6 +47,8 @@ export class NarrationService {
   /** Der erste bewusste Start (großer Lautsprecherknopf) ist für diese Welt geschehen. */
   readonly spokenStarted = signal(false);
   private activeWorldId: string | null = null;
+  private recordingOnly=false;
+  private recordingRate=1;
 
   private readonly currentLine = signal<SpokenLine | null>(null);
   /** Was gerade zu hören ist, `null` bei Stille. */
@@ -160,6 +162,13 @@ export class NarrationService {
     return this.mode() === 'listen' ? (simple ?? full) : full;
   }
 
+  /** Phoneme lessons require the supplied recording; letter names are not sounds. */
+  speakRecording(text:string,audioUrl:string,rate:number,listener:(event:NarrationPlaybackEvent)=>void):void {
+    this.stop();
+    if(!this.soundOn()||!audioUrl){this.hasAudioFailed=true;listener('error');return;}
+    this.recordingOnly=true;this.recordingRate=rate;
+    this.playbackListener=listener;this.currentLine.set({text,audioUrl});this.playAudio(text,audioUrl);
+  }
   speak(text: string, audioUrl?: string, listener?: (event: NarrationPlaybackEvent) => void): void {
     this.stop();
 
@@ -191,7 +200,7 @@ export class NarrationService {
       void current.play().catch(() => {
         if (this.currentAudio !== current) return;
         const line = this.currentLine();
-        if (line) this.markAutoplayBlocked(line.text, line.audioUrl);
+        if (line) {if(this.recordingOnly)this.failRecording();else this.markAutoplayBlocked(line.text, line.audioUrl);}
       });
     }
     if (this.currentUtterance !== null) this.window?.speechSynthesis?.resume();
@@ -200,6 +209,7 @@ export class NarrationService {
   stop(): void {
     const audio = this.currentAudio;
     this.currentAudio = null;
+    this.recordingOnly=false;this.recordingRate=1;
     this.currentUtterance = null;
     this.playbackListener = undefined;
     this.currentLine.set(null);
@@ -236,12 +246,14 @@ export class NarrationService {
     const audioCtor = this.window?.Audio;
 
     if (!audioCtor) {
+      if(this.recordingOnly){this.failRecording();return;}
       this.speakWithSynthesis(text);
       return;
     }
 
     const audio = new audioCtor(audioUrl);
     this.currentAudio = audio;
+    audio.playbackRate=this.recordingRate;
     audio.addEventListener('playing', () => {
       if (this.currentAudio === audio) this.playbackListener?.('started');
     });
@@ -253,6 +265,7 @@ export class NarrationService {
     });
     audio.addEventListener('error', () => {
       if (this.currentAudio !== audio) return;
+      if(this.recordingOnly){this.preview.report('media_missing',this.preview.assetOf(audioUrl));this.failRecording();return;}
       // Nur in Welten mit „alles hörbar“: einmal neu laden, danach übernimmt die Computerstimme.
       if (this.spokenEverything()) {
         if (attempt === 0) {
@@ -277,9 +290,15 @@ export class NarrationService {
     });
     audio.play().catch(() => {
       if (this.currentAudio === audio && this.currentLine() !== null) {
-        this.markAutoplayBlocked(text, audioUrl);
+        if(this.recordingOnly)this.failRecording();else this.markAutoplayBlocked(text, audioUrl);
       }
     });
+  }
+
+  private failRecording():void {
+    this.hasAudioFailed=true;
+    const audio=this.currentAudio;this.currentAudio=null;
+    audio?.pause();audio?.removeAttribute('src');audio?.load();this.currentLine.set(null);this.completePlayback('error');
   }
 
   private speakWithSynthesis(text: string): void {

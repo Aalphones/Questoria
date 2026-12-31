@@ -1,11 +1,15 @@
-<qst-task-card tag="Zeichen verbinden" [question]="question()" [questionAudioUrl]="questionAudio()" [fill]="true" [notice]="notice()" [noticeAudioUrl]="noticeAudio()" [solved]="state().done && !audioPending()" (next)="finish()">
-  <div class="chain-stage" [style.background-image]="url(config().background) ? 'url(' + url(config().background) + ')' : null">
+<qst-task-card [tag]="blend() ? 'Lautwerkstatt' : 'Zeichen verbinden'" [questionVisible]="!blend()" [successBadge]="!blend()" [successDelayMs]="blend()?1100:850" [question]="question()" [questionAudioUrl]="questionAudio()" [fill]="true" [notice]="notice()" [noticeAudioUrl]="noticeAudio()" [solved]="state().done && !audioPending()" (next)="finish()">
+  <div class="chain-stage" [class.blend-stage]="!!blend()" [style.background-image]="url(config().background) ? 'url(' + url(config().background) + ')' : null">
     <div class="preview" aria-live="polite">
+      @if (merged(); as word) {<div class="word-stone">@if(url(blend()?.result_sprite);as image){<img [src]="image" alt=""/>}<strong>{{word}}</strong></div>}
+      @else if(blend()) {<span class="blend-progress" aria-hidden="true">@for(id of pathLabels();track $index){<i>{{id}}</i>}</span>}
+      @else {
       @if (pathLabels().length) {<span class="tokens">@for (label of pathLabels(); track $index){<span>{{label}}</span>}</span>}
       @if (sum() !== null){<strong aria-label="Summe">{{sum()}}</strong>}
       @if(goal()>1){<span class="progress" aria-label="Gefundene Wörter">{{state().found.length}} / {{goal()}}</span>}
+      }
     </div>
-    <div class="board" #board [class.grid]="c().topology.kind==='grid'" [style.--columns]="columns()" [style.--rows]="rows()"
+    <div class="board" #board [class.grid]="c().topology.kind==='grid'" [class.blend-board]="!!blend()" [class.blend-wrong]="!!blend() && !!notice()" [class.blend-complete]="!!merged()" [style.--columns]="columns()" [style.--rows]="rows()"
       (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="up($event)" (pointercancel)="aborted($event)" (lostpointercapture)="aborted($event)">
       <svg class="links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         <defs><marker id="chain-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#eee4cc"/></marker></defs>
@@ -13,19 +17,25 @@
         @for (edge of pathEdges(); track $index) { @if (layout()[edge.a]; as a) { @if(layout()[edge.b];as b){ <line class="selected-edge" [attr.x1]="a.x" [attr.y1]="a.y" [attr.x2]="b.x" [attr.y2]="b.y"/> } } }
       </svg>
       @for (node of c().nodes;track node.id){
-        <button type="button" class="node" [class.selected]="chosen(node.id)" [disabled]="state().done" [attr.data-chain-id]="node.id" [attr.aria-label]="node.label" [attr.aria-pressed]="chosen(node.id)"
-          [style.--row]="(node.row??0)+1" [style.--column]="(node.column??0)+1" (click)="tap(node.id,$event)">
-          @if(url(node.image??node.sprite);as image){<img [src]="image" alt="" draggable="false"/>} @else {<span class="node-label">{{node.label}}</span>}
-          @if(chosen(node.id)){<span class="ordinal" aria-hidden="true">{{order(node.id)}}</span>}
+        <button type="button" class="node" [class.selected]="chosen(node.id)" [class.sounding]="sounding()===node.id" [class.hinted]="nextHint()===node.id" [disabled]="state().done" [attr.data-chain-id]="node.id" [attr.aria-label]="node.label" [attr.aria-pressed]="chosen(node.id)"
+          [style.--fuse-x]="blend()?fuseVector(node.id).x+'px':null" [style.--fuse-y]="blend()?fuseVector(node.id).y+'px':null" [style.--row]="(node.row??0)+1" [style.--column]="(node.column??0)+1" (click)="tap(node.id,$event)">
+          @if(url(node.image??node.sprite);as image){<img [src]="image" alt="" draggable="false"/>} @else {<span class="node-label">{{node.label}}</span>} @if(blend() && node.sprite){<span class="rune-label" aria-hidden="true">{{node.label}}</span>}
+          @if(chosen(node.id)&&!blend()){<span class="ordinal" aria-hidden="true">{{order(node.id)}}</span>}
         </button>
       }
     </div>
+    @if(blend()&&notice()){<span class="visually-hidden" role="status">{{notice()}}</span>}
+    @if(merged()&&url(blend()?.reaction);as image){<img class="blend-reaction" [src]="image" alt=""/>}
     @if(goal()>1&&state().found.length){<div class="found" aria-label="Gefundene Ketten">@for(f of state().found;track f.id){<span>✓ {{labelFor(f.id)}}</span>}</div>}
   </div>
   @if(!state().done){<div task-card-action class="chain-actions">
-    @if(spokenEverything()){<button type="button" (click)="toggleListen()" [attr.aria-pressed]="listenMode()" [attr.aria-label]="listenMode()?'Hören beenden':'Zeichen anhören, ohne zu verbinden'">🔊</button>}
+    @if(blend()){
+      <button type="button" (click)="hearInstruction()" aria-label="Aufgabe anhören">❔</button>
+      <button type="button" (click)="replay()" aria-label="Laute noch einmal anhören">🔊</button>
+      <button type="button" (click)="toggleSlow()" [attr.aria-pressed]="slow()" aria-label="Langsam anhören">◷</button>
+    } @else if(spokenEverything()){<button type="button" (click)="toggleListen()" [attr.aria-pressed]="listenMode()" [attr.aria-label]="listenMode()?'Hören beenden':'Zeichen anhören, ohne zu verbinden'">🔊</button>}
     <button type="button" (click)="undo()" [disabled]="listenMode() || !state().path.length" aria-label="Letztes Zeichen zurücknehmen">↶</button>
-    <button type="button" (click)="clear()" [disabled]="listenMode() || !state().path.length" aria-label="Kette zurücksetzen">×</button>
-    <button type="button" class="check" (click)="check()" [disabled]="listenMode() || state().path.length<c().min_length" aria-label="Kette prüfen">✓</button>
+    @if(!blend()){<button type="button" (click)="clear()" [disabled]="listenMode() || !state().path.length" aria-label="Kette zurücksetzen">×</button>}
+    @if(!blend()||blend()?.phase==='independent'){<button type="button" class="check" (click)="check()" [disabled]="listenMode() || state().path.length<c().min_length" aria-label="Kette prüfen">✓</button>}
   </div>}
 </qst-task-card>

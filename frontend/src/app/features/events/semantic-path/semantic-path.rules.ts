@@ -17,10 +17,18 @@ export type ChainRule = { readonly kind: 'sequence'; readonly approved: readonly
   | { readonly kind: 'relation'; readonly operator: 'equal' | 'pairs'; readonly pairs?: readonly (readonly [string,string])[]; readonly witness: readonly string[] }
   | { readonly kind: 'sum'; readonly operator: IntegerRelation; readonly target: number; readonly witness: readonly string[] };
 export interface SemanticChain { readonly nodes: readonly ChainNode[]; readonly topology: Topology; readonly min_length: number; readonly max_length: number; readonly rule: ChainRule }
+export interface PhonemeBlend {
+  readonly phase: 'guided'|'practice'|'independent';
+  /** Pedagogically introduced graphemes, not a string to split into characters. */
+  readonly known_tokens: readonly string[];
+  readonly chunks?: readonly {readonly tokens: readonly string[]; readonly audio_path: string}[];
+  readonly result_sprite?: string;
+  readonly reaction?: string;
+}
 export interface SemanticPathConfig {
   readonly mode: 'semantic_path'; readonly question: string; readonly question_simple?: string; readonly question_audio_path?: string;
   readonly feedback_correct_audio_path?: string; readonly feedback_wrong_audio_path?: string;
-  readonly background?: string; readonly chain: SemanticChain;
+  readonly background?: string; readonly chain: SemanticChain; readonly phoneme_blend?: PhonemeBlend;
 }
 export interface FoundChain { readonly id: string; readonly path: readonly string[] }
 export interface ChainState { readonly path: readonly string[]; readonly found: readonly FoundChain[]; readonly attempts: number; readonly done: boolean }
@@ -102,7 +110,7 @@ export function chainAnswer(c: SemanticChain, state: ChainState): readonly strin
 export function isSemanticPathConfig(value: unknown): value is SemanticPathConfig {
   if(!value||typeof value!=='object')return false;
   const cfg=value as Partial<SemanticPathConfig>, c=cfg.chain;
-  if(Object.keys(cfg).some(k=>!['mode','question','question_simple','question_audio_path','feedback_correct_audio_path','feedback_wrong_audio_path','background','chain'].includes(k))||cfg.mode!=='semantic_path'||typeof cfg.question!=='string'||!cfg.question.trim()||!c||typeof c!=='object'||
+  if(Object.keys(cfg).some(k=>!['mode','question','question_simple','question_audio_path','feedback_correct_audio_path','feedback_wrong_audio_path','background','chain','phoneme_blend'].includes(k))||cfg.mode!=='semantic_path'||typeof cfg.question!=='string'||!cfg.question.trim()||!c||typeof c!=='object'||
     !Array.isArray(c.nodes)||c.nodes.length<2||c.nodes.length>20||!c.topology||!c.rule||
     !whole(c.min_length,2,12)||!whole(c.max_length,c.min_length,12))return false;
   if(!c.nodes.every(n=>n&&id(n.id)&&text(n.label)&&whole(n.uses??1,1,4)&&
@@ -124,8 +132,9 @@ export function isSemanticPathConfig(value: unknown): value is SemanticPathConfi
       !whole(r.collect??1,1,r.approved.length)||!r.approved.every(a=>a&&id(a.id)&&text(a.label)&&Array.isArray(a.variants)&&a.variants.length>=1&&a.variants.length<=8&&
       a.variants.every((v: ApprovedChain['variants'][number])=>v&&list(v.tokens)&&list(v.witness)&&v.tokens.length>=c.min_length&&v.tokens.length<=c.max_length&&
         same(v.tokens,v.witness.map((k: string)=>nodeOf(c,k)?.token??''))&&validChainDraft(c,v.witness)&&v.witness.length>=c.min_length)))return false;
-    return unique(r.approved.map(a=>a.id))&&unique(r.approved.flatMap(a=>a.variants.map((v: ApprovedChain['variants'][number])=>v.tokens.join(':'))));
+    return unique(r.approved.map(a=>a.id))&&unique(r.approved.flatMap(a=>a.variants.map((v: ApprovedChain['variants'][number])=>v.tokens.join(':'))))&&(cfg.phoneme_blend===undefined||validPhonemeBlend(cfg as SemanticPathConfig));
   }
+  if(cfg.phoneme_blend!==undefined)return false;
   if(r.kind==='relation') {
     if(!c.nodes.every(n=>id(n.entry)&&id(n.exit))||!['equal','pairs'].includes(r.operator)||!list(r.witness))return false;
     if(r.operator==='pairs'&&(!Array.isArray(r.pairs)||r.pairs.length<1||r.pairs.length>100||!r.pairs.every(p=>Array.isArray(p)&&p.length===2&&id(p[0])&&id(p[1])&&c.nodes.some(n=>n.exit===p[0])&&c.nodes.some(n=>n.entry===p[1]))||!unique(r.pairs.map(p=>p.join(':')))))return false;
@@ -133,4 +142,38 @@ export function isSemanticPathConfig(value: unknown): value is SemanticPathConfi
   }
   return r.kind==='sum'&&c.nodes.every(n=>whole(n.value,-1000000,1000000))&&whole(r.target,-12000000,12000000)&&
     ['equal','less','greater','at_most','at_least'].includes(r.operator)&&list(r.witness)&&matchedChain(c,r.witness)!==null;
+}
+
+/** Authoring must provide actual independent recordings, never generated letter-name fallback. */
+export function validPhonemeBlend(cfg: SemanticPathConfig): boolean {
+  const b=cfg.phoneme_blend, c=cfg.chain, r=c.rule;
+  if(!b||typeof b!=='object'||Object.keys(b).some(k=>!['phase','known_tokens','chunks','result_sprite','reaction'].includes(k))||
+    !['guided','practice','independent'].includes(b.phase)||!list(b.known_tokens)||!unique(b.known_tokens)||b.known_tokens.length<2||b.known_tokens.length>32||
+    c.nodes.length>8||c.max_length>8||r.kind!=='sequence'||r.approved.length!==1||(r.collect??1)!==1||r.approved[0].variants.length!==1||
+    !cfg.background||!cfg.question_audio_path||!b.result_sprite||!r.approved[0].audio_path||
+    c.nodes.some(n=>!n.token||!b.known_tokens.includes(n.token)||!n.audio_path||!n.sprite||n.image||(n.uses??1)!==1))return false;
+  const a=r.approved[0], target=a.variants[0].tokens;
+  if(c.min_length!==target.length||c.max_length!==target.length||!unique(a.variants[0].witness)||
+    new Set(c.nodes.map(n=>n.audio_path)).has(a.audio_path))return false;
+  // Repeated graphemes are distinct board identities using the same recording and visible label.
+  for(const n of c.nodes)if(c.nodes.some(m=>m.token===n.token&&(m.audio_path!==n.audio_path||m.label!==n.label)))return false;
+  if(b.reaction!==undefined&&(typeof b.reaction!=='string'||!b.reaction.trim()))return false;
+  if(b.chunks!==undefined&&(!Array.isArray(b.chunks)||b.chunks.length>6||b.chunks.some(ch=>!ch||typeof ch!=='object'||Object.keys(ch).some(k=>!['tokens','audio_path'].includes(k))||
+    !list(ch.tokens)||ch.tokens.length<2||ch.tokens.length>=target.length||!same(ch.tokens,target.slice(0,ch.tokens.length))||
+    typeof ch.audio_path!=='string'||!ch.audio_path.trim()||ch.audio_path===a.audio_path||c.nodes.some(n=>n.audio_path===ch.audio_path))||!unique(b.chunks.map(ch=>ch.tokens.join(':')))))return false;
+  return true;
+}
+export function phonemeTarget(c:SemanticChain):readonly string[]{return c.rule.kind==='sequence'?c.rule.approved[0].variants[0].witness:[];}
+export function phonemeHint(c:SemanticChain,path:readonly string[]):string|null {
+  const expected=phonemeTarget(c), tokens=expected.map(id=>nodeOf(c,id)?.token);
+  if(path.some((id,i)=>nodeOf(c,id)?.token!==tokens[i]))return null;
+  const previous=path.at(-1), next=tokens[path.length];
+  return c.nodes.find(n=>n.token===next&&!path.includes(n.id)&&(!previous||chainAdjacent(c,nodeOf(c,previous)!,n)))?.id??null;
+}
+export function phonemeCanAppend(cfg:SemanticPathConfig,path:readonly string[],id:string):boolean {
+  if(cfg.phoneme_blend?.phase!=='guided')return true;
+  const target=phonemeTarget(cfg.chain);return id===target[path.length];
+}
+export function phonemeEvidence(phase:PhonemeBlend['phase'],assisted:boolean,audioFailed:boolean,attempts:number):boolean {
+  return phase==='independent'&&!assisted&&!audioFailed&&whole(attempts,0,1000000);
 }

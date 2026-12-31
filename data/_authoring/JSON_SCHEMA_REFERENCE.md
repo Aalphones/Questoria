@@ -876,7 +876,7 @@ referenzieren generierte Welten Events, die es nicht gibt.
 | `interaction_scene` | `InteractionScene` | inline, V2, [Mitmach- und Prozessszenen](#mitmach--und-prozessszenen-v2) | nur mit `scored:true` |
 | `puzzle` | `Assembly` | inline, V2, [Puzzle/Werkbank](../../docs/mechanics/assembly.md) | nein |
 | `assembly_composer` | `Assembly` | inline, V2, [Puzzle/Werkbank](../../docs/mechanics/assembly.md) | nein |
-| `arrangement` | `Arrangement` (Assembly / Semantic Path) | inline, V2, [Puzzle/Werkbank](../../docs/mechanics/assembly.md) | nein |
+| `arrangement` | `Arrangement` (Assembly / Semantic Path) | inline, V2, [Puzzle/Werkbank](../../docs/mechanics/assembly.md), [Lautwerkstatt](#lautwerkstatt-v2) | nein |
 | `trace_path` | `TracePath` | inline, V2, Zeichenpfade | nein |
 | `creative` | `Creative` | inline, V2, Kreativatelier | nein |
 | `lane_tower` | `LaneTower` | inline, V2, [Bahnen-Verteidigung](#bahnen-verteidigung-v2) | nein |
@@ -2700,3 +2700,18 @@ Optionales Feld `strategy_simulation.config.operations.products[].project_slot`:
 Bei neuen adaptiven Spielwelten kann `difficulty_levels` den physischen Spielregeln zugeordnet werden: genau je eine Variante `game_stage: 1`, `2`, `3`, beispielsweise IDs `gentle`, `medium`, `tricky`. Ohne diese Zuordnung bleibt das bisherige Weltverhalten unverändert. Varianten ändern dann nur Raster, Hindernisse, Zugbudget und andere Spielkomplexität; fachliche Werte werden weiterhin separat aus `data_pool` mit `learning_objective` und `stage` gezogen. Beispiel: Spielstufe 3 ist ein 4×4-Raster, Fachstufe 1 liefert Zahlen bis 5; Spielstufe 1 ist ein 2×2-Raster, Fachstufe 3 liefert Zahlen bis 20. Nutze dieselbe Poolbindung in allen Spielvarianten. Profilweit kann `set_game_rule(profile_id, rule)` `auto` (wie im Spiel gewählt) oder 1–3 festlegen; `set_learning_rule` bleibt davon unabhängig. Die tatsächliche Spielvariante wird für den Lauf eingefroren, nicht bei Wiederaufnahme neu gewählt.
 
 Fachliche Evidenz stammt ausschließlich von bewusst getroffenen, eindeutig bewertbaren Antworten. Pro neue Mechanik wird die Engine-`learningEvidence`-Schnittstelle verwendet, mit stabiler Itemnummer und gegebener/erwarteter Antwort; zufällige Kaskaden, Spielausgang, Ziehen ohne Abgabe, Undo, Zeitablauf oder motorisches Verfehlen sind keine Fachantwort. Deklariere ein eindeutiges Lernziel je überprüfbarer Antwort, keine mehrdeutige Sammlung von Lernzielen. Automatische Vorlesemodalität, manuelle Vorlesehilfe, fachlicher Hinweis, Bedienerklärung und Audiofehler bleiben unterscheidbar. Keine Bewertung oder Rangliste für Spielaktivität.
+## Lautwerkstatt (V2)
+
+Setze für ein `arrangement` mit `mode: "semantic_path"` den Block `phoneme_blend`. Verwende eine Sequenzregel mit genau einem Zielwort und bekannten Lauten. Jeder Knoten braucht ein Bild und eine Einzellautaufnahme. Das Zielwort braucht eine eigene Aufnahme. Nur die Phase `independent` liefert Lernnachweise. `guided` führt durch die Kette, `practice` lässt sie frei üben.
+
+Beispiel für den Block im [vollständigen Event-Config-Beispiel](../../tools/m3/phoneme-blend-fixture.json).
+
+```json
+{
+  "phase": "independent",
+  "known_tokens": ["m", "a", "sch"],
+  "chunks": [{"tokens": ["m", "a"], "audio_path": "fixture-ma.mp3"}],
+  "result_sprite": "fixture-fused.png",
+  "reaction": "fixture-open.png"
+}
+```

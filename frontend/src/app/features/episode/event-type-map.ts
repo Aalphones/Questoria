@@ -112,6 +112,7 @@ export function isPresentationEvent(type: EventType | undefined): boolean {
  * @param climb Regel zum Kletterlevel dieses Schritts. Nur sie kennt auch ausgelagerte Level.
  */
 export function isScored(event: EpisodeEvent, climb: ClimbRule | undefined): boolean {
+  if (event.type === 'arrangement' && (event.config as {phoneme_blend?:unknown}).phoneme_blend) return (event.config as {phoneme_blend:{phase:string}}).phoneme_blend.phase==='independent';
   if (event.type === 'grid_puzzle') return !!(event.config as {assessment?:unknown}).assessment;
   if (event.type === 'interaction_scene') return (event.config as Partial<InteractionConfig>).scored === true;
   if (event.type === 'platformer') {

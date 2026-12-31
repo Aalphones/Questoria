@@ -7015,6 +7015,66 @@
         "chain": {
           "$ref": "#/$defs/semantic_chain"
         },
+        "phoneme_blend": {
+          "type": "object",
+          "properties": {
+            "phase": {
+              "enum": [
+                "guided",
+                "practice",
+                "independent"
+              ]
+            },
+            "known_tokens": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 32,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_-]{1,80}$"
+              }
+            },
+            "chunks": {
+              "type": "array",
+              "maxItems": 6,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "tokens": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 7,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9_-]{1,80}$"
+                    }
+                  },
+                  "audio_path": {
+                    "$ref": "#/$defs/relativeMedia"
+                  }
+                },
+                "required": [
+                  "tokens",
+                  "audio_path"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "result_sprite": {
+              "$ref": "#/$defs/file"
+            },
+            "reaction": {
+              "$ref": "#/$defs/file"
+            }
+          },
+          "required": [
+            "phase",
+            "known_tokens",
+            "result_sprite"
+          ],
+          "additionalProperties": false
+        },
         "mode": {
           "enum": [
             "sequence",

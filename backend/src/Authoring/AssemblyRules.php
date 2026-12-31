@@ -19,7 +19,7 @@ final class AssemblyRules
             SemanticPathRules::check($config, $path);
             return;
         }
-        if (isset($config['chain'])) {
+        if (isset($config['chain']) || isset($config['phoneme_blend'])) {
             throw new DraftError('invalid_value', "$path/chain");
         }
         if ($type === 'assembly_composer') {

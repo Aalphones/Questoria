@@ -24,3 +24,34 @@ button:disabled{opacity:.52}button:focus-visible{outline:3px solid #fff4bf;outli
 @media(prefers-reduced-motion:reduce){.node,.chain-actions button{transition:none}.node.selected,.node:active,.chain-actions button:active{transform:none}}
 
 .chain-actions button[aria-pressed="true"]{outline:3px solid var(--look-focus-inner,#ffe4a0);background:var(--look-primary,#f3cb78);color:var(--look-on-primary,#261b10)}
+
+/* The authored stones are the game objects, not text cards. */
+.blend-stage{position:relative;overflow:hidden;isolation:isolate;grid-template-rows:minmax(5rem,auto) minmax(0,1fr) auto;gap:.2rem}
+.blend-stage .preview{z-index:2;min-height:5rem;pointer-events:none}
+.blend-board{max-width:42rem;gap:clamp(.3rem,2cqw,1.3rem)}
+.blend-board .node{width:min(100%,8rem);aspect-ratio:1;border:0;background:transparent;box-shadow:none;padding:0;isolation:isolate}
+.blend-board .node img{max-height:100%;object-fit:contain;filter:drop-shadow(0 .2rem .18rem #0007)}
+.rune-label{position:absolute;inset:18%;display:grid;place-items:center;pointer-events:none;color:#fff4db;font-family:var(--look-title-font,inherit);font-size:clamp(1.3rem,6cqw,3rem);font-weight:900;text-shadow:0 2px 3px #241733,0 0 6px #241733;overflow-wrap:anywhere;line-height:1}
+.blend-board .selected-edge{stroke:#fff3a1;stroke-width:7;stroke-dasharray:12 4;filter:drop-shadow(0 0 5px #ffcf44);animation:blend-line .7s linear infinite}
+.blend-board .node.selected,.blend-board .node.sounding,.blend-board .node.hinted{border:0;filter:drop-shadow(0 0 .45rem #ffd34e);transform:scale(1.07)}
+.blend-board .node.hinted{animation:blend-hint 1.2s ease-in-out infinite alternate}
+.blend-board .node.sounding{filter:drop-shadow(0 0 .75rem #fff5ac);animation:blend-hint .3s ease-in-out infinite alternate}
+.blend-board.blend-complete{pointer-events:none}
+.blend-board .node:disabled{opacity:1}
+.blend-board.blend-complete .node:not(.selected),.blend-board.blend-complete .links{animation:blend-fuse .45s ease-in both}
+.blend-board.blend-complete .node.selected{z-index:3;animation:blend-travel .55s ease-in both}
+@keyframes blend-travel{from{transform:translate(0,0) scale(1.05);opacity:1}to{transform:translate(var(--fuse-x),var(--fuse-y)) scale(.35);filter:brightness(1.9);opacity:0}}
+.blend-progress{display:flex;gap:.2rem;font-family:var(--look-title-font,inherit);font-size:clamp(1.2rem,4cqw,2rem);text-shadow:0 2px 4px #21152b;color:#fff6b8}
+.blend-progress i{font-style:normal;animation:blend-glow .28s ease-out both}
+.word-stone{position:relative;display:grid;place-items:center;width:min(65%,16rem);height:clamp(5rem,18cqh,9rem);animation:blend-reveal .6s ease-out both;filter:drop-shadow(0 0 1rem #ffe98d)}
+.word-stone img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+.word-stone strong{position:relative;padding:0;background:none;color:#fff4db;text-shadow:0 2px 4px #241733;font-family:var(--look-title-font,inherit);font-size:clamp(1.5rem,7cqw,3.2rem);font-weight:900}
+.blend-reaction{position:absolute;bottom:2%;left:50%;width:min(80%,24rem);height:60%;object-fit:contain;transform:translateX(-50%);animation:blend-glow .65s ease-out both;pointer-events:none}
+@keyframes blend-line{to{stroke-dashoffset:-32}}
+@keyframes blend-hint{to{transform:scale(1.13);filter:drop-shadow(0 0 .85rem #fff1a1)}}
+@keyframes blend-fuse{to{opacity:0;scale:.76;filter:brightness(1.8)}}
+@keyframes blend-glow{from{opacity:0;filter:brightness(1.9)}to{opacity:1;filter:brightness(1)}}
+@keyframes blend-reveal{from{opacity:0;transform:scale(.55);filter:brightness(2)}to{opacity:1;transform:scale(1);filter:brightness(1)}}
+@media(prefers-reduced-motion:reduce){.blend-board .selected-edge,.blend-board .node.sounding,.blend-board .node.hinted,.blend-board.blend-complete,.blend-progress i,.word-stone,.blend-reaction,.blend-board.blend-complete .node,.blend-board.blend-complete .links{animation:none}.blend-board.blend-complete{visibility:hidden}.blend-board .node.selected{transform:none}}
+
+.blend-board.blend-wrong .selected-edge{stroke:#f2a371;animation:none}.blend-board.blend-wrong .node.selected{filter:drop-shadow(0 0 .45rem #f2a371)}

@@ -1,0 +1,20 @@
+{
+  "mode": "semantic_path",
+  "question": "Verbinde die Laute.",
+  "question_audio_path": "fixture-instruction.mp3",
+  "feedback_correct_audio_path": "fixture-right.mp3",
+  "feedback_wrong_audio_path": "fixture-retry.mp3",
+  "background": "fixture-stage.webp",
+  "chain": {
+    "nodes": [
+      {"id":"m1","token":"m","label":"M","sprite":"fixture-rune.png","audio_path":"fixture-m.mp3"},
+      {"id":"a1","token":"a","label":"a","sprite":"fixture-rune.png","audio_path":"fixture-a.mp3"},
+      {"id":"m2","token":"m","label":"M","sprite":"fixture-rune.png","audio_path":"fixture-m.mp3"},
+      {"id":"a2","token":"a","label":"a","sprite":"fixture-rune.png","audio_path":"fixture-a.mp3"},
+      {"id":"sch","token":"sch","label":"SCH","sprite":"fixture-rune.png","audio_path":"fixture-sch.mp3"}
+    ],
+    "topology":{"kind":"free"},"min_length":4,"max_length":4,
+    "rule":{"kind":"sequence","approved":[{"id":"mama","label":"Mama","audio_path":"fixture-mama.mp3","variants":[{"tokens":["m","a","m","a"],"witness":["m1","a1","m2","a2"]}]}]}
+  },
+  "phoneme_blend":{"phase":"independent","known_tokens":["m","a","sch"],"chunks":[{"tokens":["m","a"],"audio_path":"fixture-ma.mp3"}],"result_sprite":"fixture-fused.png","reaction":"fixture-open.png"}
+}

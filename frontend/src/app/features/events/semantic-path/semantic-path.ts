@@ -12,7 +12,7 @@ import { PointerInput } from '../assembly/pointer-input';
 import { learningControls } from '../learning-controls';
 import { learningHaptic } from '../learning-haptic';
 import { questionAudioUrlOf } from '../question-audio';
-import { appendChain, chainAdjacent, chainAnswer, chainGoal, ChainNode, ChainState, finishChain, restoreChain, retractChain, SemanticPathConfig } from './semantic-path.rules';
+import { appendChain, chainAdjacent, chainAnswer, chainGoal, ChainNode, ChainState, finishChain, restoreChain, retractChain, SemanticPathConfig, phonemeCanAppend, phonemeEvidence, phonemeHint, phonemeTarget } from './semantic-path.rules';
 
 @Component({selector:'qst-semantic-path',imports:[TaskCard],templateUrl:'./semantic-path.html',styleUrl:'./semantic-path.scss',changeDetection:ChangeDetectionStrategy.OnPush,host:{class:'episode-stage-fill'}})
 export class SemanticPath {
@@ -38,10 +38,53 @@ export class SemanticPath {
   protected readonly noticeAudio=computed(()=>this.notice()==='Prüfe deine Kette.'?this.url(this.config().feedback_wrong_audio_path)??undefined:undefined);
   protected toggleListen():void{this.cancel();this.listenMode.update(v=>!v);if(!this.listenMode())this.narration.stop();}
   private hearNode(id:string):void{const n=this.node(id);if(n){this.narration.markAssisted();this.narration.speak(n.label,this.url(n.audio_path)??undefined);}}
+  protected readonly blend=computed(()=>this.config().phoneme_blend);
+  protected readonly hinted=signal(false);
+  protected readonly slow=signal(false);
+  private readonly assisted=signal<DataValue>(false);
+  private readonly audioFailed=signal<DataValue>(false);
+  private readonly resultHeard=signal<DataValue>(false);
+  private readonly resultShowing=signal(false);
+  protected readonly sounding=signal<string|null>(null);
+  protected readonly nextHint=computed(()=>this.blend()?.phase==='guided'?phonemeTarget(this.c())[this.state().path.length]??null:this.blend()&&this.hinted()?phonemeHint(this.c(),this.state().path):null);
+  private clipQueue:{label:string;asset:string;node?:string;result?:boolean}[]=[];
+  private clipEpoch=0;
   protected readonly audioPending=signal(false);
+  private clipPlaying=false;
+  private clipTimer:ReturnType<typeof setTimeout>|undefined;
+  protected readonly merged=computed(()=>this.blend()&&this.state().done&&(!this.audioPending()||this.resultShowing())&&this.c().rule.kind==='sequence'?this.labelFor(this.state().found[0]?.id??''):null);
+  private stopClips():void{
+    ++this.clipEpoch;this.clipQueue=[];clearTimeout(this.clipTimer);this.clipPlaying=false;this.sounding.set(null);
+    if(this.blend()){this.narration.stop();this.audioPending.set(false);}
+  }
+  private enqueue(label:string,asset:string|undefined,node?:string,result=false):void {
+    if(!asset||!this.url(asset)||!this.narration.soundOn()){this.audioFailed.set(true);return;}
+    if(this.clipQueue.length>=20){this.audioFailed.set(true);return;}
+    this.clipQueue.push({label,asset,node,result});this.pump();
+  }
+  private pump():void {
+    if(this.clipPlaying||!this.clipQueue.length||this.pause.isOpen())return;
+    const clip=this.clipQueue.shift()!,epoch=this.clipEpoch;
+    this.clipPlaying=true;if(clip.result)this.resultShowing.set(true);this.sounding.set(clip.node??null);this.audioPending.set(true);
+    let ended=false;const end=(failed:boolean)=>{if(epoch!==this.clipEpoch||ended)return;ended=true;clearTimeout(this.clipTimer);if(failed)this.audioFailed.set(true);else if(clip.result)this.resultHeard.set(true);this.clipPlaying=false;this.sounding.set(null);this.audioPending.set(false);this.pump();};
+    this.clipTimer=setTimeout(()=>{if(epoch===this.clipEpoch){this.narration.stop();end(true);}},6000);
+    this.narration.speakRecording(clip.label,this.url(clip.asset)!,this.slow()?.78:1,event=>{if(event!=='started')end(event!=='ended');});
+  }
+  protected hint():void{this.assisted.set(true);this.hinted.set(true);this.narration.markAssisted();}
+  protected replay():void{
+    if(!this.blend()||this.pause.isOpen())return;this.stopClips();this.hint();
+    const path=this.state().path.length?this.state().path:phonemeTarget(this.c());
+    for(const id of path){const node=this.node(id);if(node)this.enqueue(node.label,node.audio_path,id);}
+    const rule=this.c().rule;if(rule.kind==='sequence'&&path.length===this.c().max_length&&path.every((id,i)=>this.node(id)?.token===rule.approved[0].variants[0].tokens[i]))this.enqueue(rule.approved[0].label,rule.approved[0].audio_path);
+  }
+  protected hearInstruction():void{if(!this.blend()||this.pause.isOpen())return;this.stopClips();this.enqueue(this.question(),this.config().question_audio_path);}
+  protected toggleSlow():void{this.slow.update(v=>!v);this.replay();}
+
   private audioTimer:ReturnType<typeof setTimeout>|undefined;
   protected readonly board=viewChild<ElementRef<HTMLElement>>('board');
   protected readonly layout=signal<Readonly<Record<string,Point>>>({});
+  private readonly boardSize=signal({width:0,height:0});
+  protected fuseVector(id:string):Point{const p=this.layout()[id],size=this.boardSize();return p?{x:(50-p.x)*size.width/100,y:-p.y*size.height/100}: {x:0,y:0};}
   protected readonly columns=computed(()=>this.c().topology.kind==='grid'?Math.max(...this.c().nodes.map(n=>n.column??0))+1:Math.min(5,Math.ceil(Math.sqrt(this.c().nodes.length))));
   protected readonly rows=computed(()=>this.c().topology.kind==='grid'?Math.max(...this.c().nodes.map(n=>n.row??0))+1:Math.ceil(this.c().nodes.length/this.columns()));
   protected readonly pathLabels=computed(()=>this.state().path.map(id=>this.node(id)?.label??id));
@@ -54,17 +97,17 @@ export class SemanticPath {
   private submitted=false;
   private observer:ResizeObserver|null=null;
   constructor(){
-    this.run.trackInteraction({semanticChain:this.saved});
-    learningControls(()=>{if(!this.pointer.active)return false;this.cancel();return true;});
+    this.run.trackInteraction({semanticChain:this.saved,phonemeAssisted:this.assisted,phonemeAudioFailed:this.audioFailed,phonemeResultHeard:this.resultHeard});
+    learningControls(()=>{if(!this.pointer.active)return false;this.cancel();this.stopClips();return true;});
     afterRenderEffect(()=>{this.board();this.state();untracked(()=>this.updateLayout());});
     effect(()=>{const board=this.board()?.nativeElement;this.observer?.disconnect();if(board&&typeof ResizeObserver!=='undefined'){
       this.observer=new ResizeObserver(()=>this.updateLayout());this.observer.observe(board);}
     });
-    effect(()=>{if(this.pause.isOpen())untracked(()=>this.cancel());});
-    effect(()=>{if(this.audioPending()&&this.narration.spokenLine()===null)untracked(()=>this.audioPending.set(false));});
+    effect(()=>{if(this.pause.isOpen())untracked(()=>{this.cancel();this.stopClips();});});
+    effect(()=>{if(!this.blend()&&this.audioPending()&&this.narration.spokenLine()===null)untracked(()=>this.audioPending.set(false));});
     const resize=()=>{this.cancel();this.updateLayout();};const view=this.host.ownerDocument.defaultView;
-    view?.addEventListener('resize',resize);
-    inject(DestroyRef).onDestroy(()=>{view?.removeEventListener('resize',resize);this.observer?.disconnect();this.pointer.release();clearTimeout(this.audioTimer);});
+    view?.addEventListener('resize',resize);const blur=()=>{this.cancel();this.stopClips();};view?.addEventListener('blur',blur);const visibility=()=>{if(this.host.ownerDocument.hidden)blur();};this.host.ownerDocument.addEventListener('visibilitychange',visibility);
+    inject(DestroyRef).onDestroy(()=>{view?.removeEventListener('resize',resize);view?.removeEventListener('blur',blur);this.host.ownerDocument.removeEventListener('visibilitychange',visibility);this.stopClips();this.observer?.disconnect();this.pointer.release();clearTimeout(this.audioTimer);});
   }
   private node(id:string):ChainNode|undefined{return this.c().nodes.find(n=>n.id===id);}
   protected url(asset:string|undefined):string|null{return asset?this.content.assetUrl(this.context(),asset):null;}
@@ -73,12 +116,13 @@ export class SemanticPath {
   private write(s:ChainState):void{this.saved.set({path:s.path,found:s.found.map(f=>({id:f.id,path:f.path})),attempts:s.attempts,done:s.done});}
   private append(id:string):void{
     if(this.state().done||this.pause.isOpen()||this.listenMode())return;
+    if(!phonemeCanAppend(this.config(),this.state().path,id))return;
     const before=this.state(),path=appendChain(this.c(),before.path,id);
-    if(path!==before.path){this.write({...before,path});this.notice.set(null);this.haptic(10);this.sound.play('tap');}
+    if(path!==before.path){this.write({...before,path});this.notice.set(null);this.haptic(10);if(this.blend()){const n=this.node(id)!;this.enqueue(n.label,n.audio_path,id);const tokens=path.map(k=>this.node(k)?.token);const chunk=this.blend()?.chunks?.find(ch=>ch.tokens.length===tokens.length&&ch.tokens.every((t,i)=>t===tokens[i]));if(chunk)this.enqueue(path.map(k=>this.node(k)?.label).join(''),chunk.audio_path);if(this.blend()?.phase!=='independent'&&path.length===this.c().max_length){this.completeGuided();}}else this.sound.play('tap');}
   }
   protected tap(id:string,event:MouseEvent):void{if(this.pause.isOpen()||this.state().done)return;if(event.detail>0&&Date.now()<this.suppressClickUntil)return;if(this.listenMode()){this.hearNode(id);return;}this.append(id);}
-  protected undo():void{if(this.state().done)return;this.write({...this.state(),path:retractChain(this.state().path)});this.notice.set(null);}
-  protected clear():void{if(this.state().done)return;this.write({...this.state(),path:[]});this.notice.set(null);}
+  protected undo():void{if(this.state().done)return;this.stopClips();this.write({...this.state(),path:retractChain(this.state().path)});this.notice.set(null);}
+  protected clear():void{if(this.state().done)return;this.stopClips();this.write({...this.state(),path:[]});this.notice.set(null);}
   protected down(event:PointerEvent):void{
     if(this.state().done||this.pause.isOpen()||this.listenMode())return;
     const button=(event.target as Element|null)?.closest<HTMLElement>('[data-chain-id]');
@@ -104,22 +148,34 @@ export class SemanticPath {
     }
   }
   protected up(event:PointerEvent):void{if(!this.pointer.owns(event))return;this.move(event);const g=this.gesture;if(g&&!g.moved)this.append(g.node);this.cancel();}
-  protected aborted(event:PointerEvent):void{if(this.pointer.owns(event))this.cancel();}
+  protected aborted(event:PointerEvent):void{if(this.pointer.owns(event)){this.cancel();this.stopClips();}}
   private cancel():void{if(this.pointer.active)this.suppressClickUntil=Date.now()+350;this.gesture=null;this.pointer.release();}
   private hits():Hit[]{return Array.from(this.board()?.nativeElement.querySelectorAll<HTMLElement>('[data-chain-id]')??[]).map(el=>{
     const {left,top,right,bottom}=el.getBoundingClientRect();return {id:el.dataset['chainId']!,left,top,right,bottom};});}
   private updateLayout():void{
     const board=this.board()?.nativeElement;if(!board)return;const rect=board.getBoundingClientRect();if(!rect.width||!rect.height)return;
+    if(this.boardSize().width!==rect.width||this.boardSize().height!==rect.height)this.boardSize.set({width:rect.width,height:rect.height});
     const next=Object.fromEntries(this.hits().map(h=>[h.id,{x:100*(.5*(h.left+h.right)-rect.left)/rect.width,y:100*(.5*(h.top+h.bottom)-rect.top)/rect.height}]));
     if(JSON.stringify(next)!==JSON.stringify(this.layout()))this.layout.set(next);
   }
+  private completeGuided():void{
+    const result=finishChain(this.c(),this.state());
+    if(result.result==='done'){this.write(result.state);this.playBlendResult();}
+    else if(result.result==='wrong'){this.notice.set('Versuche einen anderen Weg.');this.haptic(14);}
+    // Incorrect practice placement is reversible, never a graded attempt.
+  }
+  private playBlendResult():void{
+    const r=this.c().rule;if(r.kind==='sequence'){const a=r.approved[0];this.enqueue(a.label,a.audio_path,undefined,true);this.haptic(18);this.sound.play('gate_right');}
+  }
   protected check():void{
     if(this.pause.isOpen()||this.state().done||this.pointer.active||this.listenMode())return;
+    if(this.blend()&&this.blend()?.phase!=='independent'){this.completeGuided();return;}
+
     const result=finishChain(this.c(),this.state());this.write(result.state);
     if(result.result==='incomplete'){this.notice.set('Verbinde noch weitere Zeichen.');return;}
-    if(result.result==='wrong'){this.notice.set('Prüfe deine Kette.');this.haptic(24);this.sound.play('gate_wrong');if(this.narration.autoSpeaks()&&this.noticeAudio())this.narration.speak('Prüfe deine Kette.',this.noticeAudio());return;}
+    if(result.result==='wrong'){this.notice.set('Prüfe deine Kette.');this.haptic(24);this.sound.play('gate_wrong');if(!this.blend()&&this.narration.autoSpeaks()&&this.noticeAudio())this.narration.speak('Prüfe deine Kette.',this.noticeAudio());return;}
     if(result.result==='already'){this.notice.set('Schon gefunden.');return;}
-    this.notice.set(null);this.haptic(18);this.sound.play('gate_right');
+    this.notice.set(null);if(this.blend()){this.playBlendResult();return;}this.haptic(18);this.sound.play('gate_right');
     const rule=this.c().rule;
     const accepted=rule.kind==='sequence'?rule.approved.find(a=>a.id===result.match):undefined;
     const successAudio=accepted?.audio_path??this.config().feedback_correct_audio_path;
@@ -136,6 +192,10 @@ export class SemanticPath {
     const given=state.found.map(f=>f.path.map(id=>this.node(id)?.label??id).join(' ')).join(' · ');
     const rule=this.c().rule;
     const expected=rule.kind==='sequence'?state.found.map(f=>this.labelFor(f.id)).join(' · '):rule.kind==='sum'?`${rule.operator} ${rule.target}`:null;
+    const b=this.blend();
+    if(b){const eligible=this.resultHeard()===true&&phonemeEvidence(b.phase,this.assisted()===true,this.audioFailed()===true,state.attempts)&&!this.narration.taskHearing().audioFailed;
+      const learningEvidence=eligible?[{item:0,question:this.config().question,given,expected,correct:true,retries:state.attempts}]:[];
+      this.finishStep(b.phase==='independent'?{kind:'scored',correctFirstTry:eligible?state.attempts===0:true,retries:eligible?state.attempts:0,answer,learningEvidence}:{kind:'story',answer,learningEvidence});return;}
     const outcome={kind:'scored' as const,correctFirstTry:state.attempts===0,retries:state.attempts,answer,
       learningEvidence:[{item:0,question:this.config().question,given,expected,correct:true,retries:state.attempts}]};
     this.finishStep(outcome);
