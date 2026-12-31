@@ -1,8 +1,7 @@
 """Postprocess already approved <=2MP RC track artwork. No new base generation.
 
-Uses fixed API node chains supplied by the owner (SeedVR2.json and Upscale.json),
-then the repository's existing one-crop Flux reference graph. Only one 1024²
-crop is diffused at a time; the 8K canvas exists on the CPU. Local output only;
+Default: only SeedVR2 4K, no generative Flux refinement. Explicit legacy 8K
+mode uses 1024² crops. Local output only;
 server upload and course activation require visual/geometry review.
 """
 from __future__ import annotations
@@ -123,10 +122,13 @@ class Comfy:
     def get(self, path: str):
         return json.loads(self.request(path))
 
-    def preflight(self) -> None:
+    def preflight(self, legacy_8k: bool = False) -> None:
         # Fail before any GPU submission for missing class, incompatible input,
         # or an unavailable exact local model. No auto-download/substitution.
-        for graph in (seed_graph('source.png', 'probe'), tile_graph('source.png', 'probe', 42)):
+        graphs = [seed_graph('source.png', 'probe')]
+        if legacy_8k:
+            graphs.append(tile_graph('source.png', 'probe', 42))
+        for graph in graphs:
             for node in graph.values():
                 cls = node['class_type']
                 info = self.get('object_info/' + urllib.parse.quote(cls)).get(cls)
@@ -233,53 +235,104 @@ def export_tiles(image: Image.Image, dest: Path, edge: int, prefix: str) -> list
     return tiles
 
 
-def export_assets(canvas: Image.Image, base: Image.Image, dest: Path, source_id: str, source_hash: str) -> dict:
+def export_assets(canvas: Image.Image | None, base: Image.Image, dest: Path, source_id: str, source_hash: str) -> dict:
     # Overview is the complete small fallback. 4K/full 8K images remain
     # optional local files; the browser receives independently loaded tiles.
-    atomic_png(canvas, dest / 'course-8k.png')
+    if canvas is not None:
+        atomic_png(canvas, dest / 'course-8k.png')
     base_entry = save_asset(base, dest / 'course-4k.webp')
     overview = base.resize(scaled_size(base.size, min(1024, max(base.size))), Image.Resampling.LANCZOS)
     overview_entry = save_asset(overview, dest / 'course-overview.webp')
     base_tiles = export_tiles(base, dest, 1024, 'base-tile')
-    tiles = export_tiles(canvas, dest, 2048, 'tile')
-    w, h = canvas.size
+    tiles = export_tiles(canvas, dest, 2048, 'tile') if canvas is not None else []
+    w, h = (canvas or base).size
     # Additive manifest keys keep existing checkpoint settings compatible.
     manifest = {'version': VERSION, 'source_asset_id': source_id, 'source_sha256': source_hash,
                 'width': w, 'height': h, 'overview': overview_entry, 'base': base_entry, 'base_tiles': base_tiles, 'tiles': tiles,
-                'full_local': 'course-8k.png', 'requires_visual_geometry_review': True,
-                'noise_strength': NOISE, 'steps': STEPS, 'tile_size': TILE, 'overlap': OVERLAP}
+                'mode': 'legacy-8k' if canvas is not None else 'seed4k',
+                'requires_visual_geometry_review': True}
+    if canvas is not None:
+        manifest.update(full_local='course-8k.png', noise_strength=NOISE, steps=STEPS, tile_size=TILE, overlap=OVERLAP)
     atomic_json(dest / 'manifest.json', manifest)
     return manifest
 
 
-def process(source: Path, source_id: str, dest: Path, comfy: Comfy, dry_run: bool) -> dict:
+def validate_seed(path: Path, original: Image.Image) -> Image.Image:
+    with Image.open(path) as raw:
+        if raw.format != 'PNG':
+            raise ValueError(f'Not a SeedVR2 PNG checkpoint: {path}')
+        if raw.mode in ('RGBA', 'LA') and raw.getchannel('A').getextrema()[0] != 255:
+            raise ValueError('SeedVR2 checkpoint is not opaque')
+        result = raw.convert('RGB')
+    if not BASE * .95 <= max(result.size) <= BASE + 16 or abs(result.width/result.height/(original.width/original.height)-1) > .005:
+        raise ValueError(f'SeedVR2 checkpoint changed geometry or is not near 4K: {result.size}')
+    return result
+
+
+def process(source: Path, source_id: str, dest: Path, comfy: Comfy, dry_run: bool,
+            legacy_8k: bool = False, reuse_seed_from: Path | None = None) -> dict:
     original = open_source(source)
-    size = scaled_size(original.size, TARGET)
-    positions = plan_tiles(size)
+    base_size = scaled_size(original.size, BASE)
+    old_size = scaled_size(original.size, TARGET)
+    size = old_size if legacy_8k else base_size
+    positions = plan_tiles(size) if legacy_8k else []
     source_hash = hash_file(source)
-    settings = {'version': VERSION, 'source_asset_id': source_id, 'source_sha256': source_hash,
-                'native_size': list(original.size), 'target_size': list(size), 'seed_model': SEED_MODEL,
+    legacy_settings = {'version': VERSION, 'source_asset_id': source_id, 'source_sha256': source_hash,
+                'native_size': list(original.size), 'target_size': list(old_size), 'seed_model': SEED_MODEL,
                 'seed_vae': SEED_VAE, 'tile_size': TILE, 'overlap': OVERLAP, 'noise': NOISE, 'steps': STEPS}
-    if dry_run:
-        base_size = scaled_size(original.size, BASE)
-        print(json.dumps({**settings, 'gpu_tile_jobs': len(positions), 'asset_tiles': math.ceil(size[0]/2048)*math.ceil(size[1]/2048), 'base_asset_tiles': math.ceil(base_size[0]/1024)*math.ceil(base_size[1]/1024)}))
-        return settings
-    dest.mkdir(parents=True, exist_ok=True)
+    settings = legacy_settings if legacy_8k else {k: v for k, v in legacy_settings.items()
+                if k not in ('tile_size', 'overlap', 'noise', 'steps', 'target_size')}
+    if not legacy_8k:
+        settings.update(mode='seed4k', target_size=list(base_size), seed_graph=seed_graph('source.png', 'checkpoint'))
     settings_file = dest / 'settings.json'
     if settings_file.exists() and json.loads(settings_file.read_text()) != settings:
         raise ValueError('Checkpoint source/settings mismatch; keep existing outputs and use a separate directory')
+    if dest.exists() and not settings_file.exists() and any(dest.iterdir()):
+        raise ValueError('Refusing to overwrite an untracked output directory')
+    seed_raw = dest / 'seedvr2-raw.png'
+    cached = seed_raw if seed_raw.exists() else None
+    if reuse_seed_from is not None:
+        if reuse_seed_from.resolve() == dest.resolve():
+            raise ValueError('Reuse source must be a separate checkpoint directory')
+        previous = json.loads((reuse_seed_from / 'settings.json').read_text())
+        seed_settings = {k: v for k, v in legacy_settings.items()
+                         if k not in ('tile_size','overlap','noise','steps','target_size')}
+        seed_settings.update(mode='seed4k', target_size=list(base_size),
+                             seed_graph=seed_graph('source.png', 'checkpoint'))
+        if previous not in (legacy_settings, seed_settings):
+            raise ValueError('Source, seed model or checkpoint settings mismatch; cannot reuse')
+        prior = reuse_seed_from / 'seedvr2-raw.png'
+        validate_seed(prior, original)
+        if cached is None:
+            cached = prior
+        elif hash_file(cached) != hash_file(prior):
+            raise ValueError('Destination seed differs from the requested checkpoint')
+    if cached is not None:
+        validate_seed(cached, original)
+    if dry_run:
+        print(json.dumps({**settings, 'seed_cached': cached is not None, 'gpu_seed_jobs': int(cached is None),
+                          'gpu_tile_jobs': sum(not (dest / f'crop-{i:03d}.png').exists() for i in range(len(positions))),
+                          'asset_tiles': math.ceil(size[0]/2048)*math.ceil(size[1]/2048) if legacy_8k else 0,
+                          'base_asset_tiles': math.ceil(base_size[0]/1024)*math.ceil(base_size[1]/1024)}))
+        return settings
+    dest.mkdir(parents=True, exist_ok=True)
     if not settings_file.exists(): atomic_json(settings_file, settings)
     prefix = 'Questoria/RC-upscale/' + source_hash[:20]
-    seed_raw = dest / 'seedvr2-raw.png'
+    needs_gpu = cached is None or any(not (dest / f'crop-{i:03d}.png').exists() for i in range(len(positions)))
+    if needs_gpu:
+        comfy.preflight(legacy_8k)
+    if cached is not None and cached != seed_raw:
+        # Preserve the exact source checkpoint bytes. Never reuse refined crops.
+        tmp = seed_raw.with_suffix('.tmp.png')
+        tmp.write_bytes(cached.read_bytes())
+        tmp.replace(seed_raw)
     if not seed_raw.exists():
         upload = comfy.upload(original, source_hash[:20]+'-source.png')
         result = comfy.render(seed_graph(upload, prefix+'-seed'), '5', dest/'seed-prompt.json', prefix+'-seed')
-        if max(result.size) > BASE + 16 or abs(result.width/result.height/(original.width/original.height)-1) > .005:
-            raise ValueError(f'SeedVR2 changed source geometry or exceeded 4096: {result.size}')
-        if max(result.size) < BASE * .95:
-            raise ValueError(f'SeedVR2 output is not the expected near-4K image: {result.size}')
         atomic_png(result, seed_raw)
-    base = Image.open(seed_raw).convert('RGB').resize(scaled_size(original.size, BASE), Image.Resampling.LANCZOS)
+    base = validate_seed(seed_raw, original).resize(base_size, Image.Resampling.LANCZOS)
+    if not legacy_8k:
+        return export_assets(None, base, dest, source_id, source_hash)
     canvas = base.resize(size, Image.Resampling.LANCZOS)
     for index, (x, y, col, row) in enumerate(positions):
         box = (x, y, x+TILE, y+TILE)
@@ -310,6 +363,8 @@ def main() -> None:
     parser.add_argument('--manifest', type=Path, required=True, help='JSON list [{"asset_id":"...webp","source":"path"}]')
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--dry-run', action='store_true', help='Validate source/plan only, no ComfyUI requests')
+    parser.add_argument('--reuse-seed-from', type=Path, help='Existing batch output root with matching SeedVR2 checkpoints; no Flux crops reused')
+    parser.add_argument('--legacy-8k', action='store_true', help='Explicitly opt into old .35 Flux refinement (may invent objects)')
     args = parser.parse_args()
     items = json.loads(args.manifest.read_text(encoding='utf-8'))
     if not isinstance(items, list) or not 1 <= len(items) <= 20: parser.error('manifest must contain 1–20 sources')
@@ -323,10 +378,10 @@ def main() -> None:
         open_source(source)  # all sources checked before any GPU work
         sources.append((source, identity))
     comfy = Comfy()
-    if not args.dry_run:
-        comfy.preflight()
     for source, identity in sources:
-        process(source, identity, args.out / identity.split('.')[0], comfy, args.dry_run)
+        key = identity.split('.')[0]
+        process(source, identity, args.out / key, comfy, args.dry_run, args.legacy_8k,
+                args.reuse_seed_from / key if args.reuse_seed_from else None)
 
 
 if __name__ == '__main__':
