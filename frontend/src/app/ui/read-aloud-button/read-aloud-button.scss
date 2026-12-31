@@ -15,6 +15,11 @@
   inline-size: var(--size-frame-touch);
   block-size: var(--size-frame-touch);
   padding: 0;
+
+  &--spoken {
+    inline-size: var(--size-spoken-touch);
+    block-size: var(--size-spoken-touch);
+  }
   border: var(--border-width-frame) solid transparent;
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, currentcolor 12%, transparent);

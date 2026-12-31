@@ -13,7 +13,7 @@ final class DataFlow
 {
     /** Eventtypen, deren Komponente ihre deklarierten Ausgaben wirklich schreibt. */
     private const PRODUCERS = ['generate', 'compose', 'dialog', 'reward', 'gesture', 'logic_path', 'attention', 'interaction_scene', 'multiple_choice', 'text_input', 'sorting', 'word_match', 'memory', 'light_sequence', ...MathWorkbenchRules::TYPES, 'creative', 'trace_path', ClimbRules::TYPE, 'puzzle', 'arrangement', 'assembly_composer', 'squad_battle', 'card_duel', 'runner', 'micro_rally', 'hill_climb'];
-    private const QUESTION = ['/question' => 'text', '/question_simple' => 'text', '/question_audio_path' => 'voice'];
+    private const QUESTION = ['/question' => 'text', '/question_simple' => 'text', '/question_audio_path' => 'voice', '/feedback_correct_audio_path' => 'voice', '/feedback_wrong_audio_path' => 'voice'];
     /** Bindbare Felder je Eventtyp mit erlaubtem Datentyp, `*` steht für jeden. */
     public const FIELDS = [
         'reveal' => [
@@ -24,24 +24,24 @@ final class DataFlow
         'dialog' => ['/lines/*/text' => 'text', '/lines/*/text_simple' => 'text'],
         'reward' => ['/card_id' => 'card', '/reward_id' => 'reward'],
         'multiple_choice' => self::QUESTION + [
-            '/options' => 'list', '/options/*/label' => 'text', '/options/*/image' => 'answer', '/correct_index' => 'number',
+            '/options' => 'list', '/options/*/label' => 'text', '/options/*/image' => 'answer', '/options/*/audio_path' => 'voice', '/correct_index' => 'number',
             '/question_image' => 'illustration',
         ],
         'text_input' => self::QUESTION + ['/accepted_answers' => 'list', '/accepted_answers/*' => 'text|number'],
         'sorting' => self::QUESTION + [
-            '/categories' => 'list', '/categories/*/id' => 'text', '/categories/*/label' => 'text', '/categories/*/image' => 'answer',
-            '/items' => 'list', '/items/*/id' => 'text', '/items/*/label' => 'text', '/items/*/category' => 'text', '/items/*/image' => 'answer',
+            '/categories' => 'list', '/categories/*/id' => 'text', '/categories/*/label' => 'text', '/categories/*/image' => 'answer', '/categories/*/audio_path' => 'voice',
+            '/items' => 'list', '/items/*/id' => 'text', '/items/*/label' => 'text', '/items/*/category' => 'text', '/items/*/image' => 'answer', '/items/*/audio_path' => 'voice',
         ],
-        'word_match' => self::QUESTION + ['/pairs' => 'list', '/pairs/*/word' => 'text', '/pairs/*/image' => 'answer'],
+        'word_match' => self::QUESTION + ['/pairs' => 'list', '/pairs/*/word' => 'text', '/pairs/*/image' => 'answer', '/pairs/*/audio_path' => 'voice'],
         'memory' => self::QUESTION + [
             '/pairs' => 'list', '/pairs/*/first' => 'text|number', '/pairs/*/second' => 'text|number',
             '/pairs/*/first_image' => 'answer', '/pairs/*/second_image' => 'answer',
         ],
         'logic_path' => self::QUESTION + ['/board' => 'list', '/solution' => 'list'],
         'attention' => self::QUESTION,
-        'creative' => ['/question' => 'text', '/question_audio_path' => 'voice'],
+        'creative' => ['/question' => 'text', '/question_audio_path' => 'voice', '/feedback_correct_audio_path' => 'voice', '/feedback_wrong_audio_path' => 'voice'],
         'runner' => ['/team_power' => 'number'],
-        'trace_path' => ['/question' => 'text', '/question_audio_path' => 'voice', '/strokes' => 'list'],
+        'trace_path' => ['/question' => 'text', '/question_audio_path' => 'voice', '/feedback_correct_audio_path' => 'voice', '/feedback_wrong_audio_path' => 'voice', '/strokes' => 'list'],
         'light_sequence' => self::QUESTION + ['/sequence' => 'list', '/sequence/*' => 'text'],
         ClimbRules::TYPE => [
             '/gates/*/question' => 'text', '/gates/*/question_audio_path' => 'voice', '/gates/*/answers/*/label' => 'text',
@@ -111,6 +111,16 @@ final class DataFlow
                 foreach ($config['gates'] ?? [] as $i => $gate) {
                     if (is_string($gate['question_audio_path'] ?? null) && is_array($gate['question'])) {
                         throw new DraftError('dynamic_audio', "$base/gates/$i/question_audio_path", hint: 'Aufnahme ebenfalls aus dem Pool einsetzen oder entfernen.');
+                    }
+                }
+                foreach (['options' => 'label', 'pairs' => 'word', 'categories' => 'label', 'items' => 'label'] as $list => $textField) {
+                    if (!is_array($config[$list] ?? null)) {
+                        continue;
+                    }
+                    foreach ($config[$list] as $i => $item) {
+                        if (is_array($item) && is_string($item['audio_path'] ?? null) && is_array($item[$textField] ?? null)) {
+                            throw new DraftError('dynamic_audio', "$base/$list/$i/audio_path", hint: 'Aufnahme ebenfalls aus dem Pool einsetzen oder entfernen.');
+                        }
                     }
                 }
                 foreach ($config['lines'] ?? [] as $i => $line) {

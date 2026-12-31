@@ -20,6 +20,7 @@ import { NarrationService } from '../../../services/narration.service';
 import { seededRandom, shuffle } from '../../../services/variation';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
 import { EdgeDragScroll, DragPoint, startPointer, capturePointer, releasePointer, touchSlop, pointedElement, FingerDragPreview } from '../../../ui/pick-place/pointer-drag';
+import { ReadAloudButton } from '../../../ui/read-aloud-button/read-aloud-button';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { MISS_NOTICE } from '../../../ui/task-card/task-card.types';
 import { EpisodeRun } from '../../episode/episode-run';
@@ -44,7 +45,7 @@ const WRONG_FEEDBACK_MS = 900;
  */
 @Component({
   selector: 'qst-word-match',
-  imports: [TaskCard, ImageSlot],
+  imports: [TaskCard, ImageSlot, ReadAloudButton],
   templateUrl: './word-match.html',
   styleUrl: './word-match.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -102,6 +103,7 @@ export class WordMatch {
   private readonly isMissed = signal(false);
 
   protected readonly tapOnly=signal(false);
+  protected readonly spokenEverything = this.narration.spokenEverything;
   protected toggleTapOnly():void{if(this.pointer===null)this.tapOnly.update(v=>!v);}
   protected readonly drag = signal<{ index: number; hover: number | null } | null>(null);
   private pointer: { id: number; index: number; x: number; y: number; source:HTMLElement; threshold:number } | null = null;
@@ -117,6 +119,15 @@ export class WordMatch {
   protected readonly questionAudioUrl = computed<string | undefined>(() =>
     questionAudioUrlOf(this.content, this.context(), this.config().question_audio_path),
   );
+
+  protected readonly noticeAudioUrl = computed<string | undefined>(() => {
+    const config = this.config();
+    let audioPath: string | undefined;
+    if (this.solved()) audioPath = config.feedback_correct_audio_path;
+    else if (this.isMissed()) audioPath = config.feedback_wrong_audio_path;
+
+    return questionAudioUrlOf(this.content, this.context(), audioPath);
+  });
 
   protected readonly questionText = computed<string>(() => {
     const config = this.config();
@@ -156,6 +167,7 @@ export class WordMatch {
       return {
         pairIndex,
         word: pairs[pairIndex].word,
+        audioUrl: pairs[pairIndex].audio_path === undefined ? null : this.content.assetUrl(this.context(), pairs[pairIndex].audio_path),
         state,
         badge,
         stateLabel: stateLabelFor(state, badge),

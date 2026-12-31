@@ -47,6 +47,10 @@
 .sorting__board[data-categories='3'] .sorting__baskets{grid-template-columns:repeat(3,minmax(0,1fr));}
 .sorting__board[data-categories='4'] .sorting__baskets{grid-template-rows:repeat(2,minmax(44px,1fr));}
 .sorting__slot {display:grid;min-width:0;min-height:0;position:relative;}
+.sorting__slot:has(.sorting__speaker) {grid-template-columns:minmax(0,1fr) auto;}
+.sorting__slot>.sorting__speaker {align-self:center;justify-self:end;z-index:3;}
+.sorting__baskets .sorting__slot:has(.sorting__speaker) {grid-template-columns:minmax(0,1fr);}
+.sorting__baskets .sorting__slot>.sorting__speaker {position:absolute;inset-block-start:0;inset-inline-end:0;}
 .sorting__item,.sorting__basket {
   appearance:none;
   border:0;

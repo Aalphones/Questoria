@@ -227,3 +227,50 @@
 @media (prefers-reduced-motion: reduce) {
   .episode__presentation-event { animation: none; }
 }
+
+/* Welt mit „alles hörbar“: der erste bewusste Start ist ein großer Lautsprecher mit Handzeichen. */
+.episode__spoken-start {
+  display: grid;
+  place-items: center;
+  min-block-size: 100%;
+}
+
+.episode__spoken-button {
+  display: grid;
+  place-items: center;
+  gap: .5rem;
+  inline-size: clamp(7rem, 28vmin, 11rem);
+  block-size: clamp(7rem, 28vmin, 11rem);
+  border: 3px solid var(--look-primary, #2c6e63);
+  border-radius: 50%;
+  background: var(--look-paper, #fffdf6);
+  color: var(--look-on-paper, #14202c);
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 .5rem 1.2rem #0003;
+}
+
+.episode__spoken-button qst-icon {
+  inline-size: clamp(2.5rem, 10vmin, 4rem);
+  block-size: clamp(2.5rem, 10vmin, 4rem);
+}
+
+.episode__spoken-hand {
+  font-size: clamp(2rem, 8vmin, 3rem);
+  line-height: 1;
+  animation: spoken-hand-wave 1.1s ease-in-out infinite;
+}
+
+.episode__spoken-button:focus-visible {
+  outline: 3px solid var(--look-focus-inner, #14202c);
+  outline-offset: 4px;
+}
+
+@keyframes spoken-hand-wave {
+  0%, 100% { transform: rotate(-12deg); }
+  50% { transform: rotate(12deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .episode__spoken-hand { animation: none; }
+}

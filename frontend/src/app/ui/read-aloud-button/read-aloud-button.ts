@@ -31,6 +31,7 @@ export class ReadAloudButton {
   readonly replay = input(false);
 
   protected readonly soundOn = this.narration.soundOn;
+  protected readonly spokenEverything = this.narration.spokenEverything;
   protected readonly isSpeaking = computed<boolean>(() => {
     const line = this.narration.spokenLine();
 

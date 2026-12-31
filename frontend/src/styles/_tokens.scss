@@ -346,6 +346,8 @@
   --size-frame-gap: calc(0.625rem * var(--scale-frame));
   // Kleinste Berührungsfläche, auch bei verkleinerter Grundschrift.
   --size-frame-touch: max(44px, 2.75rem * var(--scale-frame));
+  // Lautsprecher in einer Welt mit „alles hörbar“: mindestens 48 × 48 CSS-Pixel.
+  --size-spoken-touch: max(48px, 3rem * var(--scale-frame));
   // Fortschrittsleiste über der Bühne.
   --size-frame-progress: calc(2.25rem * var(--scale-frame));
   --size-frame-round: calc(3.25rem * var(--scale-frame));

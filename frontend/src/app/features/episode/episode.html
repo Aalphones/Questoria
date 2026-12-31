@@ -46,7 +46,14 @@
         <p class="visually-hidden" role="status">Persönliche Aufgaben waren nicht erreichbar. Dieser Lauf verwendet Standardaufgaben.</p>
       }
       <div class="episode__stage">
-        @if (pendingResume(); as stored) {
+        @if (spokenGate()) {
+          <div class="episode__spoken-start">
+            <button type="button" class="episode__spoken-button" aria-label="Ton starten und zuhören" (click)="confirmSpokenStart()">
+              <span class="episode__spoken-hand" aria-hidden="true">✋</span>
+              <qst-icon name="sound" />
+            </button>
+          </div>
+        } @else if (pendingResume(); as stored) {
           <qst-resume-prompt
             (resumeRun)="startAt(stored, true)"
             (restartRun)="startAt(stored, false)"

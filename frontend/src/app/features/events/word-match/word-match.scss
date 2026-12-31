@@ -54,6 +54,8 @@
   touch-action:manipulation;padding:var(--space-1) var(--space-2);cursor:pointer;
 }
 .word-match__slot:has(.hear-option){grid-template-columns:minmax(0,1fr) auto;}
+.word-match__slot:has(qst-read-aloud-button){grid-template-columns:minmax(0,1fr) auto;}
+.word-match__slot>qst-read-aloud-button{align-self:center;margin-inline-start:var(--space-1);}
 .tap-only .word-match__word{touch-action:manipulation;}
 @keyframes attach-word{from{translate:0 .6rem;opacity:0;}to{translate:0 0;opacity:1;}}
 

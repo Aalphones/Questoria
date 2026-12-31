@@ -4,6 +4,7 @@
   [questionAudioUrl]="questionAudioUrl()"
   [solved]="solved()"
   [notice]="notice()"
+  [noticeAudioUrl]="noticeAudioUrl()"
   (next)="finish()"
 >
   <div class="multiple-choice" [class.multi-select]="multi() && !solved()" [class.has-prompt]="questionImageUrl()" [class.has-answer-images]="showAnswerImages()" [class.has-audio-only]="!questionImageUrl() && config().stimulus_sound_asset_id">
@@ -54,7 +55,14 @@
               <span class="multiple-choice__mark" aria-hidden="true">{{ mark }}</span>
             }
           </button>
-          @if(config().options[answer.index].audio_path || config().options[answer.index].sound_asset_id){
+          @if (spokenEverything()) {
+            <span class="multiple-choice__speaker-actions">
+              <qst-read-aloud-button [text]="answer.label" [audioUrl]="answer.audioUrl ?? undefined" [replay]="true" />
+              @if (config().options[answer.index].sound_asset_id) {
+                <button type="button" class="hear-option" (click)="playSound(answer.index)" [attr.aria-label]="answer.label + ': Geräusch hören'">♪</button>
+              }
+            </span>
+          } @else if (config().options[answer.index].audio_path || config().options[answer.index].sound_asset_id) {
             <button type="button" class="hear-option" (click)="playOption(answer.index)" [attr.aria-label]="answer.label + ': anhören'">♪</button>
           }
         </li>

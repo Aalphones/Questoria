@@ -4,6 +4,7 @@
   [questionAudioUrl]="questionAudioUrl()"
   [solved]="solved()"
   [notice]="notice()"
+  [noticeAudioUrl]="noticeAudioUrl()"
   (next)="finish()"
 >
   <div class="word-match__board" [class.tap-only]="tapOnly()">
@@ -72,7 +73,9 @@
                 <span class="visually-hidden">{{ stateLabel }}</span>
               }
             </button>
-            @if(config().pairs[card.pairIndex].audio_path || config().pairs[card.pairIndex].sound_asset_id){
+            @if (spokenEverything()) {
+              <qst-read-aloud-button [text]="card.word" [audioUrl]="card.audioUrl ?? undefined" [replay]="true" />
+            } @else if (config().pairs[card.pairIndex].audio_path || config().pairs[card.pairIndex].sound_asset_id) {
               <button type="button" class="hear-option" [attr.aria-label]="card.word + ' hören'" (click)="hearWord(card.pairIndex)">♪</button>
             }
           </li>

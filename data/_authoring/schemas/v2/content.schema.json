@@ -1238,6 +1238,26 @@
             }
           ]
         },
+        "feedback_correct_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "feedback_wrong_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
         "question_image": {
           "anyOf": [
             {
@@ -1278,9 +1298,7 @@
                   "sound_asset_id": {
                     "$ref": "#/$defs/file"
                   },
-                  "audio_path": {
-                    "$ref": "#/$defs/relativeMedia"
-                  }
+                  "audio_path": {"anyOf":[{"$ref":"#/$defs/relativeMedia"},{"$ref":"#/$defs/text_binding"}]}
                 },
                 "required": [
                   "label"
@@ -1838,6 +1856,26 @@
             }
           ]
         },
+        "feedback_correct_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "feedback_wrong_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
         "input_type": {
           "enum": [
             "text",
@@ -2208,6 +2246,26 @@
           ]
         },
         "question_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "feedback_correct_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "feedback_wrong_audio_path": {
           "anyOf": [
             {
               "$ref": "#/$defs/relativeMedia"
@@ -3319,6 +3377,26 @@
             }
           ]
         },
+        "feedback_correct_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "feedback_wrong_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
         "pairs": {
           "anyOf": [
             {
@@ -3350,9 +3428,7 @@
                   "sound_asset_id": {
                     "$ref": "#/$defs/file"
                   },
-                  "audio_path": {
-                    "$ref": "#/$defs/relativeMedia"
-                  }
+                  "audio_path": {"anyOf":[{"$ref":"#/$defs/relativeMedia"},{"$ref":"#/$defs/text_binding"}]}
                 },
                 "required": [
                   "word",
@@ -3779,6 +3855,26 @@
             }
           ]
         },
+        "feedback_correct_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "feedback_wrong_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
         "pairs": {
           "anyOf": [
             {
@@ -4138,6 +4234,26 @@
           ]
         },
         "question_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "feedback_correct_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "feedback_wrong_audio_path": {
           "anyOf": [
             {
               "$ref": "#/$defs/relativeMedia"
@@ -4663,6 +4779,26 @@
             }
           ]
         },
+        "feedback_correct_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "feedback_wrong_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
         "categories": {
           "anyOf": [
             {
@@ -4703,6 +4839,8 @@
                       }
                     ]
                   }
+                ,
+                  "audio_path": {"anyOf":[{"$ref":"#/$defs/relativeMedia"},{"$ref":"#/$defs/text_binding"}]}
                 },
                 "required": [
                   "id",
@@ -4766,6 +4904,8 @@
                       }
                     ]
                   }
+                ,
+                  "audio_path": {"anyOf":[{"$ref":"#/$defs/relativeMedia"},{"$ref":"#/$defs/text_binding"}]}
                 },
                 "required": [
                   "id",
@@ -5379,6 +5519,26 @@
           ]
         },
         "question_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "feedback_correct_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "feedback_wrong_audio_path": {
           "anyOf": [
             {
               "$ref": "#/$defs/relativeMedia"
@@ -6338,6 +6498,26 @@
             }
           ]
         },
+        "feedback_correct_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "feedback_wrong_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
         "audio_path": {
           "$ref": "#/$defs/relativeMedia"
         },
@@ -6515,6 +6695,26 @@
             }
           ]
         },
+        "feedback_correct_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "feedback_wrong_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
         "audio_path": {
           "$ref": "#/$defs/relativeMedia"
         },
@@ -6647,6 +6847,26 @@
           "$ref": "#/$defs/dynamic_text"
         },
         "question_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "feedback_correct_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "feedback_wrong_audio_path": {
           "anyOf": [
             {
               "$ref": "#/$defs/relativeMedia"
@@ -7222,6 +7442,26 @@
                 ]
               },
               "question_audio_path": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/relativeMedia"
+                  },
+                  {
+                    "$ref": "#/$defs/text_binding"
+                  }
+                ]
+              },
+        "feedback_correct_audio_path": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/relativeMedia"
+                  },
+                  {
+                    "$ref": "#/$defs/text_binding"
+                  }
+                ]
+              },
+        "feedback_wrong_audio_path": {
                 "anyOf": [
                   {
                     "$ref": "#/$defs/relativeMedia"
@@ -9449,6 +9689,9 @@
     "world": {
       "type": "object",
       "properties": {
+        "spoken_everything": {
+          "type": "boolean"
+        },
         "world_type": {
           "enum": [
             "adventure",
@@ -16798,6 +17041,26 @@
                 }
               ]
             },
+        "feedback_correct_audio_path": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/relativeMedia"
+                },
+                {
+                  "$ref": "#/$defs/text_binding"
+                }
+              ]
+            },
+        "feedback_wrong_audio_path": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/relativeMedia"
+                },
+                {
+                  "$ref": "#/$defs/text_binding"
+                }
+              ]
+            },
             "hint": {
               "type": "boolean"
             },
@@ -17050,6 +17313,26 @@
             }
           ]
         },
+        "feedback_correct_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "feedback_wrong_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
         "hint": {
           "type": "boolean"
         },
@@ -17243,6 +17526,26 @@
           ]
         },
         "question_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "feedback_correct_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "feedback_wrong_audio_path": {
           "anyOf": [
             {
               "$ref": "#/$defs/relativeMedia"
@@ -17815,6 +18118,26 @@
           ]
         },
         "question_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "feedback_correct_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "feedback_wrong_audio_path": {
           "anyOf": [
             {
               "$ref": "#/$defs/relativeMedia"
@@ -18434,6 +18757,26 @@
             }
           ]
         },
+        "feedback_correct_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "feedback_wrong_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
         "hint": {
           "type": "string",
           "minLength": 1
@@ -19020,6 +19363,26 @@
             }
           ]
         },
+        "feedback_correct_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "feedback_wrong_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
         "mode": {
           "enum": [
             "free",
@@ -19288,6 +19651,26 @@
           ]
         },
         "question_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "feedback_correct_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "feedback_wrong_audio_path": {
           "anyOf": [
             {
               "$ref": "#/$defs/relativeMedia"
@@ -19727,6 +20110,12 @@
           "maxLength": 400
         },
         "question_audio_path": {
+          "$ref": "#/$defs/relativeMedia"
+        },
+        "feedback_correct_audio_path": {
+          "$ref": "#/$defs/relativeMedia"
+        },
+        "feedback_wrong_audio_path": {
           "$ref": "#/$defs/relativeMedia"
         },
         "slots": {

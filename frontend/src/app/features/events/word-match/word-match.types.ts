@@ -32,6 +32,8 @@ export interface WordCardView {
   /** Index des Paares in `config.pairs`, nicht die Position auf dem Schirm. */
   readonly pairIndex: number;
   readonly word: string;
+  /** Aufnahme der Wortkarte (voice), sofern vorhanden. */
+  readonly audioUrl: string | null;
   readonly state: SlotState;
   readonly badge: string | null;
   readonly stateLabel: string | null;

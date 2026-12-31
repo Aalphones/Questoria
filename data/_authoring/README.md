@@ -16,6 +16,10 @@ Begriffe, Zahlen oder Teile, die mehrere Missionen brauchen, in Version 2 als `d
 
 In Version 2 mit `generate` aus den genannten Pools ziehen und mit `compose` kombinieren. `get_schema("mission", 2)` zeigt Auswahl, alle Operationen und dynamische Aufgaben im zweiten Beispiel. Ergebnisse nur bei Bedarf deklarieren.
 
+### Alles ist hörbar
+
+Eine Welt ab Schema v2 kann mit `spoken_everything: true` auf gesprochene Bedienung umgestellt werden. Dann braucht jeder sichtbare Text eine Aufnahme der Rolle `voice`: Dialogzeilen, Fragen, Antworten, Wortkarten, Sortier-Gegenstände und -Körbe sowie beide Rückmeldungen (`feedback_correct_audio_path`, `feedback_wrong_audio_path`). Die Vollprüfung meldet jede fehlende Aufnahme als Blocker `missing_voice` mit Pfad. Bestehende Welten lassen das Feld weg.
+
 ### Eine Mechanik nachschlagen und prüfen
 
 `get_capabilities` nennt die spielbaren Eventtypen mit Kurzbeschreibung, die Versionen und alle Grenzen. `get_schema(type, 2)` liefert zu jedem Eventtyp sowie zu `data_pool` und `mission` unter `mechanic` die Felder mit Pflicht, Standardwert und Wertebereich, die bindbaren Stellen, die Ausgaben, das Zusammenspiel und je ein kleines und ein größeres Beispiel (bei `reward` und `reveal` zusätzlich `choice` und `layered`). `generate`, `compose` und `reveal` sind dort ebenfalls abrufbar, obwohl es sie nur als Schritt einer Mission gibt.

@@ -19,6 +19,7 @@ import { NarrationService } from '../../../services/narration.service';
 import { seededRandom, shuffle } from '../../../services/variation';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
 import {frameImage,skinInk} from '../../../ui/learning-skin/learning-skin';
+import { ReadAloudButton } from '../../../ui/read-aloud-button/read-aloud-button';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { MISS_NOTICE } from '../../../ui/task-card/task-card.types';
 import { EpisodeRun } from '../../episode/episode-run';
@@ -48,7 +49,7 @@ const ANSWER_STATE_LABELS: Readonly<Record<AnswerState, string | null>> = {
  */
 @Component({
   selector: 'qst-multiple-choice',
-  imports: [TaskCard, ImageSlot],
+  imports: [TaskCard, ImageSlot, ReadAloudButton],
   templateUrl: './multiple-choice.html',
   styleUrl: './multiple-choice.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -92,6 +93,7 @@ export class MultipleChoice {
   /** Nur der erste Tipp entscheidet über den Stern (`correctFirstTry`). */
   private readonly firstPick = signal<number | null>(null);
   protected readonly answerArt=computed(()=>frameImage(this.config().ui_skin,id=>this.content.assetUrl(this.context(),id)));
+  protected readonly spokenEverything = this.narration.spokenEverything;
   protected readonly numericAnswers=computed(()=>this.config().options.every(o=>!o.image&&/^\d{1,3}$/.test(o.label.trim())));
   protected readonly answerInk=computed(()=>skinInk(this.config().ui_skin));
   protected readonly multi = computed(() => this.config().correct_indices !== undefined);
@@ -112,6 +114,14 @@ export class MultipleChoice {
     if(option.audio_path) this.narration.speak(option.label,this.content.assetUrl(this.context(),option.audio_path));
     if(option.sound_asset_id) this.stopSound=this.sound.playFile(this.content.assetUrl(this.context(),option.sound_asset_id),true);
   }
+  /** In Welten mit „alles hörbar“ bleibt das Geräusch getrennt von der gesprochenen Antwort. */
+  protected playSound(index: number): void {
+    const option = this.config().options[index];
+    if (option.sound_asset_id) {
+      this.stopSound?.();
+      this.stopSound = this.sound.playFile(this.content.assetUrl(this.context(), option.sound_asset_id), true);
+    }
+  }
   protected playStimulus(): void {
     const id=this.config().stimulus_sound_asset_id;
     if(id) {this.stopSound?.();this.stopSound=this.sound.playFile(this.content.assetUrl(this.context(),id),true);}
@@ -124,6 +134,19 @@ export class MultipleChoice {
   protected readonly questionAudioUrl = computed<string | undefined>(() =>
     questionAudioUrlOf(this.content, this.context(), this.config().question_audio_path),
   );
+
+  protected readonly noticeAudioUrl = computed<string | undefined>(() => {
+    const config = this.config();
+    let audioPath: string | undefined;
+    if (this.multi()) {
+      if (this.solved()) audioPath = config.feedback_correct_audio_path;
+      else if (this.multiAttempts() > 0) audioPath = config.feedback_wrong_audio_path;
+    } else if (this.firstPick() !== null) {
+      audioPath = this.solved() ? config.feedback_correct_audio_path : config.feedback_wrong_audio_path;
+    }
+
+    return questionAudioUrlOf(this.content, this.context(), audioPath);
+  });
 
   protected readonly questionText = computed<string>(() => {
     const config = this.config();
@@ -161,6 +184,7 @@ export class MultipleChoice {
         index,
         label: option.label,
         imageUrl: this.answerImageUrl(option),
+        audioUrl: this.answerAudioUrl(option),
         state,
         mark: ANSWER_MARKS[state],
         stateLabel: ANSWER_STATE_LABELS[state],
@@ -243,6 +267,10 @@ export class MultipleChoice {
   private answerImageUrl(option: AnswerOption): string | null {
     const image=authoredAnswerImage(option);
     return image===null?null:this.content.assetUrl(this.context(),image);
+  }
+
+  private answerAudioUrl(option: AnswerOption): string | null {
+    return option.audio_path === undefined ? null : this.content.assetUrl(this.context(), option.audio_path);
   }
 }
 

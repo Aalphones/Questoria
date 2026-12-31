@@ -36,7 +36,9 @@ Ohne Versionsfeld gilt v1. In v2 trägt die Welt `schema_version: 2`. Für eine 
   - Blocker: `needs_residents`, `needs_road`, `needs_water`, `closed_district`, `water`, `rock`, `outside`, `missing_recipe`, `storage_full` und `invalid_step`. Der Hinweis nennt Gebäude, Ort und fehlende Menge.
   - Warnungen am Weg: `order_not_ready` (im Gebäude liegt noch nichts) und `scarce_currency` (der Schritt kostet Fundstücke, die nicht für alle Ideen und Ruinen reichen, wer vorher anderes kauft, bleibt stecken).
   - Warnungen an der Welt: `unused_resource`, `idea_unaffordable`, `same_level_art` (zwei Stufen mit demselben Bild), `road_without_city` (`needs_road` ohne `city` wirkt nicht), `unreachable_idea` und `unreachable_district`.
-- `progression.transitions` gibt Missionen, die es schon vor der Basis gab, je einen einmaligen Übergang `{episode_id, reward_ids}`. Er ersetzt für bestehende Profile den Erstbonus und muss mindestens dessen Baupläne vergeben. Der Browser bucht ihn beim ersten Besuch mit Basis für jedes Profil, das die Mission vorher abgeschlossen hat, einmal mit der Quittung `[welt, mission, "transition"]`. Spieler erhalten `areas`, `missions` und `transitions`, `required_path` bleibt privat. Eine Altwelt wird mit der Operation `upgrade_world` gehoben, die nur `schema_version`, `base_id`, `progression_id`, `look`, `art_style`, `music_asset_id`, `sounds` und `achievements` setzt ([Beispiel](schemas/v2/migration.json)).
+- `progression.transitions` gibt Missionen, die es schon vor der Basis gab, je einen einmaligen Übergang `{episode_id, reward_ids}`. Er ersetzt für bestehende Profile den Erstbonus und muss mindestens dessen Baupläne vergeben. Der Browser bucht ihn beim ersten Besuch mit Basis für jedes Profil, das die Mission vorher abgeschlossen hat, einmal mit der Quittung `[welt, mission, "transition"]`. Spieler erhalten `areas`, `missions` und `transitions`, `required_path` bleibt privat. Eine Altwelt wird mit der Operation `upgrade_world` gehoben, die nur `schema_version`, `base_id`, `progression_id`, `look`, `art_style`, `music_asset_id`, `sounds`, `achievements` und `spoken_everything` setzt ([Beispiel](schemas/v2/migration.json)).
+
+**Alles ist hörbar:** `spoken_everything: true` (optional, nur Schema v2) stellt die ganze Welt auf gesprochene Bedienung um: Jeder sichtbare Text braucht eine Aufnahme der Rolle `voice`, an jeder Aufgabe und jeder Antwortoption sitzt ein Lautsprecher von mindestens 48 × 48 CSS-Pixeln auf einer eigenen Tippfläche, und neue Dialogzeilen und Aufgabenanweisungen spielen nach dem ersten bewussten Start (großer Lautsprecherknopf mit Handzeichen beim Betreten der Welt) einmal automatisch. Ein Szenenwechsel stoppt die alte Stimme. Bestehende Welten lassen das Feld weg und behalten ihr Verhalten.
 - Community-Releases brauchen Basis, Fortschritt und bestandenen Nachweis (`missing_base_contract`). Private Welten ohne Basis bleiben erlaubt. Releases, die schon für die Community aktiv waren, bleiben spielbar und per Rückruf aktivierbar.
 - Eine Mission kann `objectives` für Abschluss, richtige Antwort, Sammelmenge oder Zeit enthalten. Schritt und Runde beginnen bei 0. `first_clear_reward_ids` und `repeat_reward_ids` verweisen auf eigenständige Objekte der Art `reward` mit `package`. Der Name steht im Paket. Material, Gegenstände, Baupläne, Medaillen, Karten, Bild und gesprochener Ton sind optional. Das Ergebnis zeigt die wirklich eingelagerten Beträge mit Bild und Zahl sowie getrennt, was wegen vollen Lagers verfiel. Die Aufnahme (`feedback_asset_id`) wird bei jedem Sieg abgespielt, auch wenn nichts gebucht wurde; sie passt zum Ausgang (erster Abschluss oder Wiederholung) und nennt deshalb keine Beträge. Zum Ersetzen die Objekt-ID als `object_id` neben `package` angeben. Das bisherige Inline-Ereignis mit `type: "reward"` und `config` bleibt unverändert. Eine Mischform wird abgelehnt.
 - `second_trophy_reward_ids` und `third_trophy_reward_ids` nennen Pakete derselben Art. Jedes gibt es einmal, sobald der Bestwert der Mission erstmals zwei bzw. drei Trophäen erreicht oder überspringt; ein Lauf kann beide bringen. Früher Erreichtes wird nicht nachvergütet, die Lagergrenze gilt wie überall. Die Pakete sind Zugabe: `required_path` muss ohne sie aufgehen und `collectible` darf nicht auf ihnen beruhen. Kartenerfolge zählen sie als Quelle. An unbewerteten Missionen lehnt die Prüfung beide Felder ab (`trophy_without_rating`).
@@ -159,7 +161,7 @@ Nur in Version 2. Ein `data_pool` sammelt Elemente einer Welt, aus denen Mission
 
 ### Aufgaben aus dem Pool — Frage, Aufnahme, Bild
 
-Alle bewerteten Typen nehmen Aufgaben aus einem Pool. Bindbar ist überall `question`, `question_simple` und `question_audio_path` (im Kletterlevel je Tor `gates[].question_audio_path`). Die Aufnahme liegt im Pool als `{"$asset": {"role": "voice", "id": "…"}}`; jedes ziehbare Element braucht dann eine, sonst lehnt die Prüfung den Entwurf ab. Eine feste Aufnahme neben einer gebundenen Frage wird abgelehnt (`dynamic_audio`). Dialogzeilen behalten feste Aufnahmen.
+Alle bewerteten Typen nehmen Aufgaben aus einem Pool. Bindbar ist überall `question`, `question_simple`, `question_audio_path`, `feedback_correct_audio_path` und `feedback_wrong_audio_path` (im Kletterlevel je Tor `gates[].question_audio_path`), außerdem bei `multiple_choice` die `options[].audio_path`, bei `word_match` die `pairs[].audio_path` und bei `sorting` die `categories[].audio_path` und `items[].audio_path`. Die Aufnahme liegt im Pool als `{"$asset": {"role": "voice", "id": "…"}}`; jedes ziehbare Element braucht dann eine, sonst lehnt die Prüfung den Entwurf ab. Eine feste Aufnahme neben einer gebundenen Frage oder einem gebundenen Text wird abgelehnt (`dynamic_audio`). Dialogzeilen behalten feste Aufnahmen.
 
 | `type` | zusätzlich bindbar |
 |---|---|
@@ -342,6 +344,7 @@ Enthält die Lernstufen und zwei Ebenen: die Übersicht `arc_overview` (Kapitela
   "title": "string — Anzeigename der Welt",
   "subject": "string — Lernfach, z. B. Sachkunde",
   "art_style": "string — PFLICHT, englischer Satz. Der verbindliche Bildstil der Welt, wird in JEDEN Bild-Prompt wörtlich übernommen",
+  "spoken_everything": "boolean — OPTIONAL, nur schema_version 2. Alles ist hörbar: jeder sichtbare Text braucht eine Aufnahme (missing_voice), Lautsprecher an jedem Text, automatische Wiedergabe nach dem ersten bewussten Start. Bestehende Welten lassen das Feld weg",
 
   "difficulty_levels": [
     {
@@ -1823,6 +1826,10 @@ in einer fertigen Welt nie zu hören ist:
 | Dialogzeile | `audio_path` | in der Episodendatei, an der Zeile |
 | Ansage eines Spiel-Events | `intro_audio_path` | in der Episodendatei, am `config` |
 | **Fragetext einer Aufgabe** | `question_audio_path` | in der Event-Datei, an der Variante bzw. am Pool-Eintrag (Abschnitt 5) |
+| Antwortoption in `multiple_choice` | `options[].audio_path` | am Eintrag in `options`, optional, aus dem Pool bindbar |
+| Wortkarte in `word_match` | `pairs[].audio_path` | am Eintrag in `pairs`, optional, aus dem Pool bindbar |
+| Gegenstand und Korb in `sorting` | `categories[].audio_path`, `items[].audio_path` | am jeweiligen Eintrag, optional, aus dem Pool bindbar |
+| Rückmeldung einer Aufgabe | `feedback_correct_audio_path`, `feedback_wrong_audio_path` | in der Event-Datei, an der Variante bzw. am Pool-Eintrag |
 | Torfrage im Kletterlevel | `question_audio_path` | am Eintrag in `gates` (Abschnitt 5.10) |
 | Zeile im Kletterlevel | `audio_path` | am Eintrag in `lines`. Die Stimme folgt aus `speaker_name`, „Käptn Flocke“ sucht `kaeptn_flocke` in `voices.json` |
 | Satz zu einem Ding im Atelier | `description_audio_path` | am `item`. Das Vertonungswerkzeug sammelt dieses Feld noch nicht ein, die Aufnahme einzeln erzeugen |
@@ -1833,6 +1840,14 @@ Vorlesemodus Bild und Ziffer statt Text — da ist nichts zu sprechen. Bei
 `word_match` werden die Wörter **nie** vorgelesen, das ist die Lernziel-
 Entscheidung aus Abschnitt 5.6 und keine Lücke. Sortier-Körbe und -Gegenstände
 tragen Bild oder Wort und werden nicht einzeln gesprochen.
+
+**Ausnahme `spoken_everything`:** In einer Welt mit `spoken_everything: true`
+fallen die drei Ausnahmen weg. Die Vollprüfung verlangt dort für jeden sichtbaren
+Text eine Aufnahme und meldet jede fehlende als Blocker `missing_voice` mit Pfad:
+Dialogzeilen, jede Aufgabe samt Antwortoptionen, Wortkarten, Gegenständen und
+Körben sowie beide Rückmeldungen. Fehlt eine Datei zur Laufzeit, versucht das Spiel
+sie einmal neu zu laden und spricht dann mit der Computerstimme; das Ergebnis
+trägt `audio_failed`.
 
 ---
 

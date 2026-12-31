@@ -7,13 +7,14 @@
   type="button"
   class="read-aloud-button"
   [class.read-aloud-button--speaking]="isSpeaking()"
+  [class.read-aloud-button--spoken]="spokenEverything()"
   [attr.aria-disabled]="!soundOn()"
   [attr.aria-label]="label()"
   [title]="label()"
   (pointerdown)="$event.stopPropagation()"
   (keydown.enter)="$event.stopPropagation()"
   (keydown.space)="$event.stopPropagation()"
-  (click)="toggle()"
+  (click)="$event.stopPropagation(); toggle()"
 >
   <qst-icon name="sound" />
 </button>

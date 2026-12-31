@@ -42,6 +42,11 @@ export class NarrationService {
   readonly mode = signal<ReadingMode>(this.initialSettings.mode);
   readonly soundOn = signal<boolean>(this.initialSettings.soundOn);
   readonly autoplayBlocked = signal(false);
+  /** Welt mit `spoken_everything`: Lautsprecher an jedem Text, neue Zeilen spielen nach bewusstem Start. */
+  readonly spokenEverything = signal(false);
+  /** Der erste bewusste Start (großer Lautsprecherknopf) ist für diese Welt geschehen. */
+  readonly spokenStarted = signal(false);
+  private activeWorldId: string | null = null;
 
   private readonly currentLine = signal<SpokenLine | null>(null);
   /** Was gerade zu hören ist, `null` bei Stille. */
@@ -73,6 +78,46 @@ export class NarrationService {
     this.wasReadAloud = this.mode() === 'listen';
     this.wasAssisted = false;
     this.hasAudioFailed = false;
+  }
+
+  /** Merkt sich die betretene Welt und ob sie „alles hörbar“ verlangt. */
+  activateWorld(worldId: string, spokenEverything: boolean): void {
+    this.activeWorldId = worldId;
+    this.spokenEverything.set(spokenEverything);
+    this.spokenStarted.set(spokenEverything && this.readSpokenStarted(worldId));
+  }
+
+  /** Verlässt die Welt: außerhalb gilt wieder die gewohnte Knopfgröße. */
+  leaveWorld(): void {
+    this.activeWorldId = null;
+    this.spokenEverything.set(false);
+    this.spokenStarted.set(false);
+  }
+
+  /** Großer Lautsprecherknopf beim Betreten der Welt: ab jetzt spielen neue Zeilen einmal automatisch. */
+  confirmSpokenStart(): void {
+    if (!this.spokenEverything()) {
+      return;
+    }
+    const worldId = this.activeWorldId;
+    if (worldId !== null) {
+      this.localStorage?.setItem(`${STORAGE_KEY}.spoken.${worldId}`, '1');
+    }
+    this.spokenStarted.set(true);
+    this.unlock();
+  }
+
+  /** Spielt eine neue Zeile oder Aufgabenanweisung von allein an. */
+  autoSpeaks(): boolean {
+    if (!this.soundOn()) {
+      return false;
+    }
+
+    return this.mode() === 'listen' || (this.spokenEverything() && this.spokenStarted());
+  }
+
+  private readSpokenStarted(worldId: string): boolean {
+    return this.localStorage?.getItem(`${STORAGE_KEY}.spoken.${worldId}`) === '1';
   }
 
   /** Jemand lässt sich etwas vorlesen, das im Lesemodus sonst still bliebe. */
@@ -187,7 +232,7 @@ export class NarrationService {
 
   // Meldungen einer abgelösten Aufnahme oder Stimme kommen verspätet an und dürfen die neue Zeile
   // nicht beenden, deshalb prüft jeder Zuhörer unten, ob sie noch die laufende ist.
-  private playAudio(text: string, audioUrl: string): void {
+  private playAudio(text: string, audioUrl: string, attempt = 0): void {
     const audioCtor = this.window?.Audio;
 
     if (!audioCtor) {
@@ -207,6 +252,22 @@ export class NarrationService {
       }
     });
     audio.addEventListener('error', () => {
+      if (this.currentAudio !== audio) return;
+      // Nur in Welten mit „alles hörbar“: einmal neu laden, danach übernimmt die Computerstimme.
+      if (this.spokenEverything()) {
+        if (attempt === 0) {
+          audio.pause();
+          audio.removeAttribute('src');
+          this.currentAudio = null;
+          this.playAudio(text, audioUrl, 1);
+          return;
+        }
+        this.currentAudio = null;
+        this.hasAudioFailed = true;
+        this.preview.report('media_missing', this.preview.assetOf(audioUrl));
+        this.speakWithSynthesis(text);
+        return;
+      }
       if (this.currentAudio === audio) {
         this.currentLine.set(null);
         this.hasAudioFailed = true;

@@ -4,7 +4,7 @@ Stand 28.12.2026. Konzepte: [Lexoria](../2026-12-24_lexoria/Lexoria.md), [Numeri
 
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
-| 15 | [Alles ist hörbar](phase-15-hoerbar.md) | heikel (Wiedergabe, Autostart und Tippflächen greifen in jeden Eventtyp) | pending |
+| 15 | [Alles ist hörbar](phase-15-hoerbar.md) | heikel (Wiedergabe, Autostart und Tippflächen greifen in jeden Eventtyp) | umgesetzt |
 | 16 | [Lauschlichtung `sound_hunt`](phase-16-sound-hunt.md) | standard | gestrichen |
 | 17 | [`word_loom` und `scene_instruction`](phase-17-word-scene.md) | standard | gestrichen |
 | 18 | [`split_tray` und `ten_frame_dock`](phase-18-split-tenframe.md) | standard | gestrichen |

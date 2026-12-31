@@ -476,6 +476,8 @@ export interface WorldConfig {
   readonly single_game?: SingleGameConfig;
   readonly hero_rpg?: HeroRpgConfig;
   readonly schema_version?: 2;
+  /** Alles ist hörbar: Lautsprecher an jedem Text, neue Zeilen spielen nach bewusstem Start einmal. */
+  readonly spoken_everything?: boolean;
   readonly look?: WorldLook;
   /** Musik der Welt, Asset-ID (music). Gebiet, Mission und Stadt gehen vor. */
   readonly music_asset_id?: string;
@@ -619,6 +621,10 @@ export interface MultipleChoiceConfig {
   question_simple?: string;
   /** Aufnahme der Frage, voller Unterpfad ab dem Welt-Ordner ("audio/voices/…") — siehe Abschnitt 6 */
   question_audio_path?: string;
+  /** Aufnahme der Erfolgs-Rückmeldung (voice). */
+  feedback_correct_audio_path?: string;
+  /** Aufnahme der Fehler-Rückmeldung (voice). */
+  feedback_wrong_audio_path?: string;
   /** gemeinsames Bild zur Frage, einmal über den Antworten, auch im Lesemodus */
   question_image?: string;
   options: AnswerOption[];
@@ -797,6 +803,10 @@ export interface WordMatchConfig {
   question_simple?: string;
   /** Aufnahme der Frage, voller Unterpfad ab dem Welt-Ordner ("audio/voices/…") — siehe Abschnitt 6 */
   question_audio_path?: string;
+  /** Aufnahme der Erfolgs-Rückmeldung (voice). */
+  feedback_correct_audio_path?: string;
+  /** Aufnahme der Fehler-Rückmeldung (voice). */
+  feedback_wrong_audio_path?: string;
   /** drei oder vier Paare — jedes Wort und jedes Bild genau einmal */
   pairs: WordPair[];
 }
@@ -865,8 +875,10 @@ export interface SortingCategory {
   /** Eindeutig innerhalb der Variante — `SortingItem.category` verweist darauf. */
   id: string;
   label: string;
-  /** Freigestelltes Zielobjekt oder Symbol auf dem optionalen Container. */
+  /** Aktionssymbol auf dem optionalen Container. */
   image?: string;
+  /** Aufnahme der Beschriftung (voice). */
+  audio_path?: string;
   /** Transparent authored container with mouth above and label area on front. */
   container_image?: string;
   /** Optional exactly registered transparent front layer of that same container. */
@@ -878,6 +890,8 @@ export interface SortingItem {
   id: string;
   label: string;
   image?: string;
+  /** Aufnahme der Beschriftung (voice). */
+  audio_path?: string;
   /** `id` einer `categories[]` — der einzige richtige Korb. */
   category: string;
 }
@@ -891,6 +905,10 @@ export interface SortingConfig {
   question_simple?: string;
   /** Aufnahme der Frage, voller Unterpfad ab dem Welt-Ordner ("audio/voices/…") — siehe Abschnitt 6 */
   question_audio_path?: string;
+  /** Aufnahme der Erfolgs-Rückmeldung (voice). */
+  feedback_correct_audio_path?: string;
+  /** Aufnahme der Fehler-Rückmeldung (voice). */
+  feedback_wrong_audio_path?: string;
   categories: SortingCategory[];
   items: SortingItem[];
   /**

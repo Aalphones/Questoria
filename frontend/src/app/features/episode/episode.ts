@@ -181,6 +181,25 @@ export class EpisodeScreen {
     if (episode && world) untracked(() => this.music.enterMission(world.release_id, episode));
   });
 
+  /** Merkt der Vorlese-Schicht, ob diese Welt „alles hörbar“ verlangt. */
+  private readonly activateSpokenWorld = effect(() => {
+    const world = this.world();
+    if (world !== null) {
+      untracked(() => this.narration.activateWorld(world.world_id, world.spoken_everything === true));
+    }
+  });
+
+  private readonly leaveSpokenWorld = this.destroyRef.onDestroy(() => this.narration.leaveWorld());
+
+  /** Großer Lautsprecherknopf mit Handzeichen, bevor die erste Zeile gesprochen wird. */
+  protected readonly spokenGate = computed<boolean>(() =>
+    this.world()?.spoken_everything === true && !this.narration.spokenStarted(),
+  );
+
+  protected confirmSpokenStart(): void {
+    this.narration.confirmSpokenStart();
+  }
+
   protected readonly backgroundUrl = computed<string | null>(() => {
     const episode = this.loadedEpisode();
 

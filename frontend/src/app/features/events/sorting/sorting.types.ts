@@ -20,6 +20,8 @@ export interface ItemView {
   readonly imageUrl: string | null;
   /** Text im Platzhalter, wenn die Bilddatei fehlt — der Dateiname, nie das Wort. */
   readonly placeholderLabel: string;
+  /** Aufnahme der Beschriftung (voice), sofern vorhanden. */
+  readonly audioUrl?: string | null;
   readonly state: ItemState;
 }
 
@@ -35,6 +37,8 @@ export interface PlacedItemView {
 export interface CategoryView {
   readonly id: string;
   readonly label: string;
+  /** Aufnahme der Beschriftung (voice), sofern vorhanden. */
+  readonly audioUrl?: string | null;
   readonly imageUrl: string | null;
   readonly placeholderLabel: string;
   readonly containerUrl:string|null;

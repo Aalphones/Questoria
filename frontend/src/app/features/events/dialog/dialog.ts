@@ -20,6 +20,7 @@ import { bindGamepadFocus } from '../scene-media/gamepad-focus';
 import { StagePause } from '../../episode/stage-pause';
 import { Icon } from '../../../ui/icon/icon';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
+import { ReadAloudButton } from '../../../ui/read-aloud-button/read-aloud-button';
 import { EpisodeRun } from '../../episode/episode-run';
 import { StageFigure } from './dialog.types';
 import { autoAdvanceDelay, VoiceStatus } from './dialog-playback';
@@ -42,7 +43,7 @@ const MOTION_STYLE: Record<NonNullable<DialogueLine['motion']>,Readonly<Record<s
  */
 @Component({
   selector: 'qst-dialog',
-  imports: [ImageSlot, Icon],
+  imports: [ImageSlot, Icon, ReadAloudButton],
   templateUrl: './dialog.html',
   styleUrl: './dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,6 +53,7 @@ export class Dialog {
   private readonly document = inject(DOCUMENT);
   private readonly content = inject(ContentService);
   protected readonly narration = inject(NarrationService);
+  protected readonly spokenEverything = this.narration.spokenEverything;
   private readonly menu = inject(StagePause);
   private readonly run = inject(EpisodeRun);
   private readonly finishStep = this.run.bindFinish(() => this.context().output);
@@ -163,7 +165,7 @@ export class Dialog {
       this.waitingToStart=false;
       if (line===null || this.finished) return;
       this.preload(index);
-      if (this.narration.mode()!=='listen' || !this.narration.soundOn()) return;
+      if (!this.narration.autoSpeaks()) return;
       if (this.isPaused()) {this.waitingToStart=true;return;}
       this.playVoice(false);
     });
@@ -173,7 +175,7 @@ export class Dialog {
     const index=this.lineIndex(),line=this.currentLine();
     if (!line || this.finished) return;
     const delay=()=>autoAdvanceDelay(this.auto(),this.voiceStatus(),this.narration.soundOn(),
-      this.isPaused(),this.narration.mode()==='listen',line.text,line.linger_ms ?? 450);
+      this.isPaused(),this.narration.autoSpeaks(),line.text,line.linger_ms ?? 450);
     const wait=delay();
     if (wait===null) return;
     const timer=this.document.defaultView?.setTimeout(()=>{
@@ -191,7 +193,7 @@ export class Dialog {
         this.narration.pause();
       } else if(this.wasPaused) {
         this.wasPaused=false;
-        if(this.waitingToStart && this.narration.soundOn() && this.narration.mode()==='listen')this.playVoice(false);
+        if(this.waitingToStart && this.narration.autoSpeaks())this.playVoice(false);
         else if(this.narration.spokenLine())this.narration.resume();
         else if(this.voiceStatus()==='waiting' || this.voiceStatus()==='playing')this.playVoice(false);
       }
@@ -234,7 +236,7 @@ export class Dialog {
 
   protected toggleAuto():void {
     this.auto.update(value=>!value);
-    if(this.auto() && this.narration.soundOn() && this.narration.mode()==='listen' && this.voiceStatus()==='blocked')this.playVoice(true);
+    if(this.auto() && this.narration.autoSpeaks() && this.voiceStatus()==='blocked')this.playVoice(true);
   }
 
   protected next(): void {

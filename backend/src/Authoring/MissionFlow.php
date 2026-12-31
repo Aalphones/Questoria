@@ -388,6 +388,11 @@ final class MissionFlow
         if (is_array($config['question_audio_path'] ?? null)) {
             $config['question_audio_path'] = self::assetId($config['question_audio_path'], 'voice', "$path/question_audio_path", 'Aufnahme verwenden.');
         }
+        foreach (['feedback_correct_audio_path', 'feedback_wrong_audio_path'] as $field) {
+            if (is_array($config[$field] ?? null)) {
+                $config[$field] = self::assetId($config[$field], 'voice', "$path/$field", 'Aufnahme verwenden.');
+            }
+        }
         foreach ($config['gates'] ?? [] as $index => $gate) {
             if (is_array($gate['question_audio_path'] ?? null)) {
                 $config['gates'][$index]['question_audio_path'] = self::assetId($gate['question_audio_path'], 'voice', "$path/gates/$index/question_audio_path", 'Aufnahme verwenden.');
@@ -400,6 +405,9 @@ final class MissionFlow
             foreach ($config[$list] ?? [] as $index => $item) {
                 if (isset($item['image']['$asset'])) {
                     $config[$list][$index]['image'] = $item['image']['$asset']['id'];
+                }
+                if (isset($item['audio_path']['$asset'])) {
+                    $config[$list][$index]['audio_path'] = self::assetId($item['audio_path'], 'voice', "$path/$list/$index/audio_path", 'Aufnahme verwenden.');
                 }
             }
         }

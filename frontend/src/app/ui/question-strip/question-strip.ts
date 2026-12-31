@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, InjectionToken, computed, inject, input } from '@angular/core';
+import { NarrationService } from '../../services/narration.service';
 import { MISS_NOTICE } from '../task-card/task-card.types';
 
 import { ReadAloudButton } from '../read-aloud-button/read-aloud-button';
@@ -17,6 +18,8 @@ export const QUESTION_HELP = new InjectionToken<(item: number) => {
 })
 export class QuestionStrip {
   private readonly lookup = inject(QUESTION_HELP, { optional: true });
+  private readonly narration = inject(NarrationService);
+  protected readonly spokenEverything = this.narration.spokenEverything;
   readonly item = input(0);
   readonly missed = input(false);
   protected readonly help = computed(() => {
@@ -28,4 +31,5 @@ export class QuestionStrip {
   readonly audioUrl = input<string>();
   /** Rückmeldung zur letzten Antwort. */
   readonly notice = input<string | null>(null);
+  readonly noticeAudioUrl = input<string>();
 }

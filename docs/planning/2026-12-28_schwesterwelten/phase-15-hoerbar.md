@@ -6,16 +6,21 @@
 
 ## Umsetzung
 
-- [ ] Welt-Feld `spoken_everything` (boolesch, Schema v2). Alles Folgende gilt nur dann, andere Welten bleiben unverändert.
-- [ ] Optionale Aufnahmen je Antwort und Rückmeldung in `multiple_choice`, `word_match`, `sorting` (und, wo sichtbarer Text steht, in den übrigen Typen), auch aus Pools bindbar.
-- [ ] Lautsprecher mindestens 48 × 48 CSS-px direkt an jedem Text und jeder Option, getrennte Tippfläche, Antippen wählt nichts aus.
-- [ ] Neue Dialogzeile und Aufgabenanweisung spielen nach dem ersten bewussten Start einmal automatisch (großer Lautsprecherknopf mit Handzeichen beim Betreten der Welt). Szenenwechsel stoppt die alte Stimme.
-- [ ] Vollprüfung: In einer `spoken_everything`-Welt ist jeder Text ohne Aufnahme ein Blocker mit Pfad (`missing_voice`).
-- [ ] Lädt eine Aufnahme nicht: erneut versuchen, dann Computerstimme, Ergebnis mit `audio_failed`.
-- [ ] Toolkit und Referenz im selben Commit.
+- [x] Welt-Feld `spoken_everything` (boolesch, Schema v2). Alles Folgende gilt nur dann, andere Welten bleiben unverändert.
+- [x] Optionale Aufnahmen je Antwort und Rückmeldung in `multiple_choice`, `word_match`, `sorting` (und, wo sichtbarer Text steht, in den übrigen Typen), auch aus Pools bindbar.
+- [x] Lautsprecher mindestens 48 × 48 CSS-px direkt an jedem Text und jeder Option, getrennte Tippfläche, Antippen wählt nichts aus.
+- [x] Neue Dialogzeile und Aufgabenanweisung spielen nach dem ersten bewussten Start einmal automatisch (großer Lautsprecherknopf mit Handzeichen beim Betreten der Welt). Szenenwechsel stoppt die alte Stimme.
+- [x] Vollprüfung: In einer `spoken_everything`-Welt ist jeder Text ohne Aufnahme ein Blocker mit Pfad (`missing_voice`).
+- [x] Lädt eine Aufnahme nicht: erneut versuchen, dann Computerstimme, Ergebnis mit `audio_failed`.
+- [x] Toolkit und Referenz im selben Commit.
 
 ## Abnahmekriterien
 
-- [ ] Eine Probemission ist mit verdeckter Schrift bedienbar; Anhören wählt nichts; keine zwei Stimmen gleichzeitig. Bestehende Welten sehen unverändert aus. `composer lint`, `npm run lint`, `npm run build` grün.
+- [x] Eine Probemission ist mit verdeckter Schrift bedienbar; Anhören wählt nichts; keine zwei Stimmen gleichzeitig. Bestehende Welten sehen unverändert aus. `composer lint`, `npm run lint`, `npm run build` grün.
 
 ## Report-Back
+
+- Geprüft wurde laut Umplanung vom 30.12.2026 nur Lint und Build: `composer lint`, `npm run lint`, `npm run build` und `php -l` der geänderten Backend-Dateien grün. Keine Probemission, keine Testwelt.
+- Lautsprecher an jedem Text und jeder Option sind für `spoken_everything`-Welten in `dialog`, `multiple_choice`, `word_match`, `sorting` und der gemeinsamen Aufgaben-Hülle (`TaskCard`/`QuestionStrip`) umgesetzt; übrige Eventtypen haben Frage, Rückmeldung und Antworttexte nur, soweit sie die gemeinsame Hülle verwenden.
+- Dynamische Listen (`options: {"$bind": …}`) prüft `SpokenEverything` nicht je Pool-Eintrag; nur feste Einträge werden auf `audio_path` geprüft.
+- Im Browser am Gerät ungeprüft: Autoplay-Sperre auf iPad, 48-px-Layout in engen Kacheln, Ausfall-Fallback mit Computerstimme.

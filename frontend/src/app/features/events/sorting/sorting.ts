@@ -98,6 +98,7 @@ export class Sorting {
   protected readonly questionVisible=computed(()=>this.config().presentation!=='scene');
 
   protected readonly tapOnly=signal(false);
+  protected readonly spokenEverything = this.narration.spokenEverything;
   protected toggleTapOnly():void {if(!this.pickPlace.pointerActive)this.tapOnly.update(v=>!v);}
   protected readonly placedCount = computed(() => Object.keys(this.placements()).length);
   protected readonly totalCount = computed(() => this.playedItems().length);
@@ -106,6 +107,15 @@ export class Sorting {
   protected readonly questionAudioUrl = computed<string | undefined>(() =>
     questionAudioUrlOf(this.content, this.context(), this.config().question_audio_path),
   );
+
+  protected readonly noticeAudioUrl = computed<string | undefined>(() => {
+    const config = this.config();
+    let audioPath: string | undefined;
+    if (this.solved()) audioPath = config.feedback_correct_audio_path;
+    else if (this.isMissed()) audioPath = config.feedback_wrong_audio_path;
+
+    return questionAudioUrlOf(this.content, this.context(), audioPath);
+  });
 
   protected readonly questionText = computed<string>(() => {
     const config = this.config();
@@ -126,6 +136,7 @@ export class Sorting {
         label: item.label,
         imageUrl: this.assetUrlOf(item.image),
         placeholderLabel: item.image ?? item.label,
+        audioUrl: this.assetUrlOf(item.audio_path),
         state: itemStateFor(item.id, selectedId, wrongId),
       }));
   });
@@ -149,6 +160,7 @@ export class Sorting {
       return {
         id: category.id,
         label: category.label,
+        audioUrl: this.assetUrlOf(category.audio_path),
         imageUrl: this.assetUrlOf(category.image),
         placeholderLabel: category.image ?? category.label,
         containerUrl:this.assetUrlOf(category.container_image),

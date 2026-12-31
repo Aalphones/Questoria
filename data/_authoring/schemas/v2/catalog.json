@@ -35,7 +35,10 @@
         "/correct_index": "0-basierter Index innerhalb options.",
         "/options/*/image": "Asset-ID (answer).",
         "/question_image": "Asset-ID (illustration). Gemeinsames Bild zur Frage, einmal zwischen Frage und Antworten gezeigt, auch im Lesemodus. Die Antwortbilder zeigen dann nur ihr eigenes Motiv.",
-        "/correct_indices": "V2: zwei bis zwölf verschiedene 0-basierte Indizes in options; statt correct_index. Statische Liste, keine Bindung."
+        "/correct_indices": "V2: zwei bis zwölf verschiedene 0-basierte Indizes in options; statt correct_index. Statische Liste, keine Bindung.",
+        "/variants/*/feedback_correct_audio_path": "Asset-ID (voice). Aufnahme der Erfolgs-Rückmeldung; bei gebundener Frage aus dem Pool einsetzen oder weglassen.",
+        "/variants/*/feedback_wrong_audio_path": "Asset-ID (voice). Aufnahme der Fehler-Rückmeldung; bei gebundener Frage aus dem Pool einsetzen oder weglassen.",
+        "/variants/*/options/*/audio_path": "Asset-ID (voice). Aufnahme am selben Eintrag wie der Text; aus dem Pool bei gebundenem Text ebenfalls einsetzen oder weglassen."
       }
     },
     "text_input": {
@@ -79,7 +82,10 @@
         "/variants/*/generated": "Platzhalter und Bedingungen müssen auf ranges zeigen. min ≤ max. Jede mögliche aufgelöste Fassung einschließlich des letzten Zugs nach 200 erfolglosen Versuchen muss die Inhaltsregeln erfüllen.",
         "/variants/*/question_audio_path": "Asset-ID (voice). Bei gebundener Frage ebenfalls aus dem Pool einsetzen oder weglassen.",
         "/pairs/*/word": "Eindeutig nach Trimmen und Kleinschreibung.",
-        "/pairs/*/image": "Eindeutig nach Trimmen und Kleinschreibung. Asset-ID (answer)."
+        "/pairs/*/image": "Eindeutig nach Trimmen und Kleinschreibung. Asset-ID (answer).",
+        "/variants/*/feedback_correct_audio_path": "Asset-ID (voice). Aufnahme der Erfolgs-Rückmeldung; bei gebundener Frage aus dem Pool einsetzen oder weglassen.",
+        "/variants/*/feedback_wrong_audio_path": "Asset-ID (voice). Aufnahme der Fehler-Rückmeldung; bei gebundener Frage aus dem Pool einsetzen oder weglassen.",
+        "/variants/*/pairs/*/audio_path": "Asset-ID (voice). Aufnahme am selben Eintrag wie der Text; aus dem Pool bei gebundenem Text ebenfalls einsetzen oder weglassen."
       }
     },
     "memory": {
@@ -119,7 +125,11 @@
         "/categories/*/image": "Asset-ID (answer).",
         "/categories/*/container_image": "Optionale freigestellte, thematisch gestaltete Ablage (sprite) mit Öffnung oben und Schildfläche vorne. image bleibt das Antwortsymbol.",
         "/categories/*/container_front": "Optionale genau deckungsgleiche Vorderkante (sprite) desselben Containers, verdeckt einsinkende Gegenstände.",
-        "/items/*/image": "Asset-ID (answer)."
+        "/items/*/image": "Asset-ID (answer).",
+        "/variants/*/feedback_correct_audio_path": "Asset-ID (voice). Aufnahme der Erfolgs-Rückmeldung; bei gebundener Frage aus dem Pool einsetzen oder weglassen.",
+        "/variants/*/feedback_wrong_audio_path": "Asset-ID (voice). Aufnahme der Fehler-Rückmeldung; bei gebundener Frage aus dem Pool einsetzen oder weglassen.",
+        "/variants/*/categories/*/audio_path": "Asset-ID (voice). Aufnahme am selben Eintrag wie der Text; aus dem Pool bei gebundenem Text ebenfalls einsetzen oder weglassen.",
+        "/variants/*/items/*/audio_path": "Asset-ID (voice). Aufnahme am selben Eintrag wie der Text; aus dem Pool bei gebundenem Text ebenfalls einsetzen oder weglassen."
       }
     },
     "number_line": {
@@ -220,7 +230,8 @@
         "/achievements/*/icon": "Asset-ID (achievement).",
         "/achievements": "upgrade_world ersetzt die ganze Liste und löst Aliase auf. Schlüssel vergebener Erfolge behalten.",
         "/achievements/*/condition": "episode_id verweist auf eine Mission, stage_id auf eine Etappe (map_id). mission_completed: diese Mission geschafft. threads_complete: alle Fäden ihres Kletterlevels in einem geschafften Lauf. buttons_complete: jeder Knopf dieser Missionen, auch über mehrere Läufe. buildings_built: so viele verschiedene Gebäudearten errichtet, ohne Zentrale. cards_complete: alle genannten Karten im Album.",
-        "/base_id": "Gemeinsam mit progression_id auf die Welt-ID setzen, im Batch @welt verwenden."
+        "/base_id": "Gemeinsam mit progression_id auf die Welt-ID setzen, im Batch @welt verwenden.",
+        "/spoken_everything": "Alles ist hörbar: Jeder sichtbare Text braucht eine Aufnahme (missing_voice), Lautsprecher stehen an jedem Text, neue Dialogzeilen und Aufgaben spielen nach dem ersten bewussten Start einmal automatisch. Bestehende Welten lassen das Feld weg."
       }
     },
     "mission": {

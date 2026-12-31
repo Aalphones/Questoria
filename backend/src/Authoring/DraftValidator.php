@@ -81,6 +81,9 @@ final readonly class DraftValidator
         if (!$blockers) {
             try {
                 $warnings = DraftGraph::check($definitions, $world, $full, $this->legacyMissions($world, $row['base_release_id']));
+                if ($full && ($definitions['world'][$world]['spoken_everything'] ?? false) === true) {
+                    SpokenEverything::check($definitions);
+                }
                 StoryCanon::deprecatedReferences($objects);
                 $steps['references'] = 'passed';
                 if ($full) {
@@ -193,6 +196,7 @@ final readonly class DraftValidator
                 'insufficient_funds', 'exceeds_capacity', 'no_repeatable_source' => 'Das lässt sich an dieser Stelle nicht bezahlen.',
                 'storage_full' => 'Das Lager ist voll.',
                 'missing_city', 'missing_legendary', 'legendary_chapter' => 'Der Beitrag zur gemeinsamen Stadt ist unvollständig.',
+                'missing_voice' => 'Dieser Text hat keine Aufnahme für eine Welt, in der alles hörbar ist.',
                 default => 'Ungültige Definition oder Referenz.',
             },
             'hint' => $hint ?? 'Feld am angegebenen Pfad mit Schema und Weltinhalt abgleichen.',

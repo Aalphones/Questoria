@@ -63,7 +63,7 @@ final readonly class ContentReader
         $result = array_intersect_key($result, array_flip([
             'theme_id', 'title', 'subject', 'difficulty_levels', 'arc_overview', 'maps', 'achievements',
             'schema_version', 'base_id', 'progression_id', 'look', 'music_asset_id', 'sounds',
-            'world_type', 'single_game', 'hero_rpg',
+            'world_type', 'single_game', 'hero_rpg', 'spoken_everything',
         ]));
         if (WorldTypeRules::type($result) === WorldTypeRules::SINGLE_GAME) {
             // Leere Lesesicht für gemeinsame Auswertungen, keine Autoren-Platzhalter.

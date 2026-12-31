@@ -10,6 +10,8 @@ export interface AnswerView {
   readonly label: string;
   /** Autorgegebenes Bild in beiden Lesemodi; `null` für reine Textantworten. */
   readonly imageUrl: string | null;
+  /** Aufnahme der Antwort (voice), sofern vorhanden. */
+  readonly audioUrl: string | null;
   readonly state: AnswerState;
   /** Symbol neben der Antwort — der Zustand hängt nie allein an der Farbe. */
   readonly mark: string | null;

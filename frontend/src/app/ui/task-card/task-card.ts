@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   afterRenderEffect,
   effect,
@@ -58,6 +59,8 @@ export class TaskCard {
   readonly successDelayMs = input(850);
   /** Rückmeldung zur letzten Antwort, in der Fragezeile. */
   readonly notice = input<string | null>(null);
+  /** Aufnahme der Rückmeldung, sofern der Content eine mitbringt. */
+  readonly noticeAudioUrl = input<string>();
 
   readonly next = output<void>();
   /** Einmal je Frage, auch wenn Ton aus ist oder die Wiedergabe scheitert. */
@@ -65,6 +68,11 @@ export class TaskCard {
   private readonly awaitingQuestion = signal(false);
 
   private readonly actions = viewChild.required<ElementRef<HTMLElement>>('actions');
+
+  constructor() {
+    // Ein Szenenwechsel beendet die Stimme der vorigen Aufgabe.
+    inject(DestroyRef).onDestroy(() => this.narration.stop());
+  }
   /** Wer mit der Tastatur gelöst hat, steht gleich auf „Weiter“. */
   private readonly focusNext = afterRenderEffect(() => {
     if (this.solved() && !this.autoAdvance()) {
@@ -81,7 +89,7 @@ export class TaskCard {
     const question = this.question();
 
     untracked(() => {
-      if (this.narration.mode() === 'listen') {
+      if (this.narration.autoSpeaks()) {
         this.narration.speak(question, this.questionAudioUrl());
       } else {
         this.narration.stop();

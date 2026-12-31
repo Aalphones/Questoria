@@ -67,8 +67,8 @@ final readonly class DraftBatch
             throw new DraftError('not_found', $path, hint: 'Erst create_world, dann upgrade_world.');
         }
         foreach ($patch as $key => $value) {
-            if (!in_array($key, ['schema_version', 'base_id', 'progression_id', 'look', 'art_style', 'music_asset_id', 'sounds', 'achievements', 'single_game', 'hero_rpg'], true)) {
-                throw new DraftError('invalid_definition', "$path/$key", hint: 'upgrade_world ändert nur schema_version, base_id, progression_id, look, art_style, music_asset_id, sounds, achievements und die Konfiguration des vorhandenen Welttyps.');
+            if (!in_array($key, ['schema_version', 'base_id', 'progression_id', 'look', 'art_style', 'music_asset_id', 'sounds', 'achievements', 'spoken_everything', 'single_game', 'hero_rpg'], true)) {
+                throw new DraftError('invalid_definition', "$path/$key", hint: 'upgrade_world ändert nur schema_version, base_id, progression_id, look, art_style, music_asset_id, sounds, achievements, spoken_everything und die Konfiguration des vorhandenen Welttyps.');
             }
             if (in_array($key, ['base_id', 'progression_id'], true) && $value !== $this->world && !(is_string($value) && str_starts_with($value, '@'))) {
                 throw new DraftError('invalid_id', "$path/$key", hint: 'Basis und Fortschritt tragen die Welt-ID.');

@@ -4,6 +4,8 @@
   [questionVisible]="questionVisible()"
   [questionAudioUrl]="questionAudioUrl()"
   [solved]="solved()"
+  [notice]="spokenEverything() ? notice() : null"
+  [noticeAudioUrl]="noticeAudioUrl()"
   (next)="finish()"
 >
   <span class="visually-hidden" role="status">{{ notice() }} {{placedCount()}} von {{totalCount()}} sortiert.</span>
@@ -23,6 +25,9 @@
             }
             @if (labelsVisible() || !item.imageUrl) {<span class="sorting__item-label">{{ item.label }}</span>}
           </button>
+          @if (spokenEverything()) {
+            <qst-read-aloud-button class="sorting__speaker" [text]="item.label" [audioUrl]="item.audioUrl ?? undefined" [replay]="true" />
+          }
           }
         </li>
       }
@@ -58,6 +63,9 @@
             </span>
             @if (labelsVisible() || !category.imageUrl) {<span class="sorting__basket-label" aria-hidden="true">{{ category.label }}</span>}
           </button>
+          @if (spokenEverything()) {
+            <qst-read-aloud-button class="sorting__speaker" [text]="category.label" [audioUrl]="category.audioUrl ?? undefined" [replay]="true" />
+          }
         </li>
       }
     </ul>

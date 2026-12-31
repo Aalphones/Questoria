@@ -6,6 +6,15 @@
       <qst-read-aloud-button [text]="hint.text" [audioUrl]="hint.audioUrl" />
     </div>
   }
-  @if (notice()) {<p class="question-strip__notice" role="status">{{ notice() }}</p>}
+  @if (notice(); as noticeText) {
+    @if (spokenEverything()) {
+      <div class="question-strip__help">
+        <p class="question-strip__notice" role="status">{{ noticeText }}</p>
+        <qst-read-aloud-button [text]="noticeText" [audioUrl]="noticeAudioUrl()" [replay]="true" />
+      </div>
+    } @else {
+      <p class="question-strip__notice" role="status">{{ noticeText }}</p>
+    }
+  }
 </div>
 @if (question().trim() || audioUrl()) {<qst-read-aloud-button [text]="question()" [audioUrl]="audioUrl()" [replay]="true" />}
