@@ -97,11 +97,14 @@ export class LightSequence {
   protected readonly playingRecording = signal(false);
   protected readonly instrument = computed(() => this.config().instrument_background !== undefined);
   private readonly compactTouch=this.document.defaultView?.matchMedia('(pointer:coarse) and (max-width:60rem), (pointer:coarse) and (max-height:30rem)');
-  private manualPadMode=false;
-  protected readonly padBank=signal(this.compactTouch?.matches??false);
+  private readonly compactTouchState=signal(this.compactTouch?.matches??false);
+  private readonly manualPadMode=signal<boolean|null>(null);
+  // Free instruments are real playable scenes first, including coarse phones.
+  // Large accessible pad bank stays available as an explicit alternate view.
+  protected readonly padBank=computed(()=>this.manualPadMode()??(!(this.free()&&this.instrument())&&this.compactTouchState()));
   protected readonly scenePads=computed(()=>this.instrument()&&!this.padBank());
   protected readonly useHitShape=computed(()=>!this.instrument()||this.scenePads());
-  protected togglePadBank():void {this.manualPadMode=true;this.padBank.update(v=>!v);}
+  protected togglePadBank():void {this.manualPadMode.set(!this.padBank());}
 
 
   protected readonly isRepeat = computed(() => this.config().mode === 'repeat');
@@ -158,7 +161,7 @@ export class LightSequence {
 
   constructor() {
     learningControls(()=>{if(!this.playingRecording())return false;this.halt();this.playingRecording.set(false);return true;});
-    const resize=(event:MediaQueryListEvent):void=>{if(!this.manualPadMode)this.padBank.set(event.matches);};
+    const resize=(event:MediaQueryListEvent):void=>{this.compactTouchState.set(event.matches);};
     this.compactTouch?.addEventListener('change',resize);
     inject(DestroyRef).onDestroy(()=>this.compactTouch?.removeEventListener('change',resize));
     this.run.trackInteraction({ reached: this.reached, answers: this.answers, mistakes: this.mistakes, rhythmTapCount:this.taps });

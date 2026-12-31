@@ -815,6 +815,8 @@ export interface LightSignal {
   x?: number;
   y?: number;
   size?: number;
+  /** Optionale Höhe einer registrierten Instrumententaste als Bildprozent. */
+  height?: number;
   key?: string;
   /** Eindeutig innerhalb der Aufgabe — die Folge verweist darauf. */
   id: string;

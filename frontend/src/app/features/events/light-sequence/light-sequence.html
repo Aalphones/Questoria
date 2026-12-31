@@ -59,7 +59,9 @@
           [attr.aria-disabled]="locked() || null"
           [class.positioned]="scenePads() && view.x !== undefined && view.y !== undefined"
           [class.geometric]="useHitShape() && view.hit_shape"
+          [class.registered-key]="scenePads() && view.height !== undefined"
           [style.left.%]="scenePads() ? view.x : null" [style.top.%]="scenePads() ? view.y : null" [style.width.%]="scenePads() ? view.size : null"
+          [style.height.%]="scenePads() ? view.height : null"
           [style.--signal-color]="view.color"
           (pointerdown)="pointerPad($event,view)" (click)="keyboardPad($event,view)"
         >

@@ -18,6 +18,7 @@ export interface LightSignalView {
   readonly x?: number;
   readonly y?: number;
   readonly size?: number;
+  readonly height?: number;
   readonly key?: string;
   readonly hit_shape?: LightSignal['hit_shape'];
   readonly hit_polygon?: readonly (readonly [number, number])[];
@@ -47,6 +48,10 @@ export function isLightSequenceConfig(config: unknown): config is LightSequenceC
     return false;
   }
 
+  if(signals.some((s:LightSignal)=>s.height!==undefined&&(!candidate.instrument_background||s.hit_shape!=='rectangle'||
+    typeof s.x!=='number'||typeof s.y!=='number'||typeof s.size!=='number'||
+    ![s.x,s.y,s.size,s.height].every(Number.isFinite)||s.size<5||s.size>50||s.height<5||s.height>50||
+    s.x-s.size/2<0||s.x+s.size/2>100||s.y-s.height/2<0||s.y+s.height/2>100)))return false;
   const ids = new Set(signals.map((signal: LightSignal) => signal.id));
   if (ids.size !== signals.length || !sequence.every((id: string) => ids.has(id))) return false;
 
@@ -73,6 +78,7 @@ function isLightSignal(value: unknown): value is LightSignal {
   return typeof signal.id === 'string' && signal.id !== '' &&
     typeof signal.label === 'string' && signal.label.trim() !== '' &&
     (signal.image === undefined || (typeof signal.image === 'string' && signal.image !== '')) &&
+    (signal.height===undefined || (typeof signal.height==='number' && Number.isFinite(signal.height) && signal.height>=5 && signal.height<=50)) &&
     (signal.hit_shape === undefined || ['circle','polygon','rectangle'].includes(signal.hit_shape)) &&
     (signal.hit_shape !== 'polygon' || (Array.isArray(signal.hit_polygon) && validPadPolygon(signal.hit_polygon))) &&
     (signal.hit_polygon === undefined || signal.hit_shape === 'polygon');
@@ -87,7 +93,7 @@ export function signalViews(signals: readonly LightSignal[]): readonly LightSign
     toneStep: index % SHAPES.length,
     sound_asset_id: signal.sound_asset_id,
     color: signal.color,
-    x: signal.x, y: signal.y, size: signal.size, key: signal.key,
+    x: signal.x, y: signal.y, size: signal.size, height:signal.height, key: signal.key,
     hit_shape:signal.hit_shape, hit_polygon:signal.hit_polygon,
     clip: padClip(signal),
   }));

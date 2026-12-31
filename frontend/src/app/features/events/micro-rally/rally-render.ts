@@ -1,6 +1,6 @@
 import {RallyMaterialCache} from './rally-materials';
 import {clampCourseCamera,courseViewport,courseArtFits,drawCourseArt,drawCoursePeriphery,RallyDetailTiles,RallySpriteBounds} from './rally-art';
-import { arcadeActive, pickupReady, Car, carVehicle, Gate, hazardActive, Point, RaceState, surfaceAt, Track, trackDistance, Vehicle } from './rally.rules';
+import { arcadeActive, pickupReady, Car, carVehicle, CAR_BODY_LENGTH, CAR_BODY_WIDTH, Gate, hazardActive, Point, RaceState, surfaceAt, Track, trackDistance, Vehicle } from './rally.rules';
 import { dioramaProps, DioramaProp, drawDioramaProp, drawSurface, drawTerrain } from './rally-diorama';
 
 const ANGLE = Math.PI / 6;
@@ -23,7 +23,7 @@ export class RallyRenderer {
   private previous:readonly Car[]=[];
   private readonly wheels:number[]=[];
   private trails:{a:Point;b:Point;tick:number;color:string}[]=[];
-  private readonly images = new Map<string,HTMLImageElement>();
+  private readonly images = new Map<string,{image:HTMLImageElement;attempts:number;started:number}>();
   private readonly materials=new RallyMaterialCache();
   private readonly spriteBounds=new RallySpriteBounds();
   private readonly baseTiles=new RallyDetailTiles();
@@ -33,9 +33,14 @@ export class RallyRenderer {
   dispose():void {this.materials.clear();this.images.clear();this.baseTiles.clear();this.detailTiles.clear();this.reset();this.props=[];this.track=null}
   private image(id:string|undefined):HTMLImageElement|null{
     if(!id)return null;
-    let img=this.images.get(id);
-    if(!img){img=new Image();img.src=this.asset(id);this.images.set(id,img)}
-    return img.complete&&img.naturalWidth>0?img:null;
+    // URLs are release-scoped. A temporary media error must not poison the
+    // renderer for the rest of the session or for a later release.
+    const url=this.asset(id),now=performance.now();let entry=this.images.get(url);
+    if(!entry||entry.image.complete&&entry.image.naturalWidth===0&&entry.attempts<3&&now-entry.started>1000*entry.attempts){
+      const image=new Image();entry={image,attempts:(entry?.attempts??0)+1,started:now};
+      this.images.set(url,entry);image.src=url;
+    }
+    return entry.image.complete&&entry.image.naturalWidth>0?entry.image:null;
   }
   draw(track:Track,state:RaceState,reduced:boolean):void {
     const canvas=this.canvas, rect=canvas.getBoundingClientRect();
@@ -147,13 +152,23 @@ export class RallyRenderer {
     for(const ramp of cfg.ramps??[]){
       const gate=track.gates.reduce((a,b)=>Math.hypot(a.center.x-ramp.x,a.center.y-ramp.y)<Math.hypot(b.center.x-ramp.x,b.center.y-ramp.y)?a:b);
       const r=ramp.radius;g.save();g.translate(ramp.x,ramp.y);g.rotate(Math.atan2(gate.direction.y,gate.direction.x));
-      const rampMaterial=texture(cfg.ramp_texture);
-      if(natural||cfg.ramp_texture){g.fillStyle='#30292044';g.fillRect(-r+.14,-r*.70,r*2,r*1.55);}
-      g.fillStyle=natural?'#685139':'#845827';g.fillRect(-r,-r*.76,r*2,r*1.52);
-      const gradient=g.createLinearGradient(-r,0,r,0);gradient.addColorStop(0,rampMaterial?'#fff4cd20':'#e0b56d');gradient.addColorStop(1,rampMaterial?'#49321c65':'#ae713c');
-      if(rampMaterial){g.fillStyle=rampMaterial;g.fillRect(-r+.07,-r*.70,r*1.94,r*1.40);}
-      g.fillStyle=gradient;g.fillRect(-r+.07,-r*.70,r*1.94,r*1.40);
-      for(let row=-1;row<=1;row++){g.strokeStyle=natural||rampMaterial?'#fff2c4a0':'#fff2c4';g.lineWidth=natural?.11:.15;g.beginPath();g.moveTo(row*r*.49-r*.22,-r*.38);g.lineTo(row*r*.49+r*.18,0);g.lineTo(row*r*.49-r*.22,r*.38);g.stroke()}
+      const rampArt=this.image(ramp.sprite);
+      if(rampArt){
+        // Registered overhead asset: uphill end to +X, same world
+        // transform as the physical ramp, no vector arrows on top.
+        const bounds=this.spriteBounds.of(rampArt),fit=Math.min(2*r/bounds.w,1.52*r/bounds.h);
+        const w=bounds.w*fit,h=bounds.h*fit;
+        g.drawImage(rampArt,bounds.x,bounds.y,bounds.w,bounds.h,-w/2,-h/2,w,h);
+      }else{
+        const rampMaterial=texture(cfg.ramp_texture);
+        if(natural||cfg.ramp_texture){g.fillStyle='#30292044';g.fillRect(-r+.14,-r*.70,r*2,r*1.55);}
+        g.fillStyle=natural?'#685139':'#845827';g.fillRect(-r,-r*.76,r*2,r*1.52);
+        const gradient=g.createLinearGradient(-r,0,r,0);gradient.addColorStop(0,rampMaterial?'#fff4cd20':'#e0b56d');gradient.addColorStop(1,rampMaterial?'#49321c65':'#ae713c');
+        if(rampMaterial){g.fillStyle=rampMaterial;g.fillRect(-r+.07,-r*.70,r*1.94,r*1.40);}
+        g.fillStyle=gradient;g.fillRect(-r+.07,-r*.70,r*1.94,r*1.40);
+        g.strokeStyle='#49321c55';g.lineWidth=.065;
+        for(let row=-2;row<=2;row++){g.beginPath();g.moveTo(row*r*.36,-r*.66);g.lineTo(row*r*.36,r*.66);g.stroke();}
+      }
       g.restore();
     }
     g.setTransform(dpr,0,0,dpr,0,0);
@@ -228,6 +243,14 @@ export class RallyRenderer {
       g.beginPath();g.moveTo(11,0);g.lineTo(-8,-8);g.lineTo(-8,8);g.closePath();g.fill();g.stroke();g.restore();
     }
     this.miniMap(g,track,state,w,h);
+    if(cfg.background_mode==='course'&&!courseArt){
+      const entry=cfg.background?this.images.get(this.asset(cfg.background)):undefined;
+      const failed=!!bg||!!entry&&entry.attempts>=3&&entry.image.complete&&entry.image.naturalWidth===0;
+      const label=failed?'Streckenbild nicht verfügbar':'Streckenbild lädt…';
+      g.save();g.font='600 12px sans-serif';g.textAlign='left';g.textBaseline='middle';
+      const labelWidth=g.measureText(label).width+14;g.fillStyle='#182a30d9';g.fillRect(6,6,labelWidth,24);
+      g.fillStyle='#fff4d6';g.fillText(label,13,18);g.restore();
+    }
   }
   private gate(g:CanvasRenderingContext2D,gate:Gate,road:number):void{
     const {center:p,direction:d}=gate;
@@ -240,12 +263,26 @@ export class RallyRenderer {
   }
   private car(g:CanvasRenderingContext2D,car:Car,v:Vehicle,p:Point,raised:Point,s:number,player:boolean,rotation:number,reduced:boolean):void{
     const size=s*.95;g.save();
-    g.fillStyle='#1d282866';g.beginPath();g.ellipse(p.x,p.y,size,size*.6,0,0,Math.PI*2);g.fill();
     const heading=project({x:Math.cos(car.angle),y:Math.sin(car.angle)}),a=Math.atan2(heading.y,heading.x);
-    g.translate(raised.x,raised.y);g.rotate(a);
-    const image=this.image(v.sprite);
-    if(image){const b=this.spriteBounds.of(image),length=size*2.55,width=Math.min(size*1.85,length*b.h/b.w);g.drawImage(image,b.x,b.y,b.w,b.h,-length/2,-width/2,length,width);}
+    // No permanent ring/marker. Only a tight contact shadow during a jump.
+    if(car.z>.05){g.fillStyle='#1d28283b';g.beginPath();g.ellipse(p.x,p.y,size*.78,size*.30,a,0,Math.PI*2);g.fill();}
+    g.translate(raised.x,raised.y);
+    const overhead=this.image(v.race_sprite),image=overhead??this.image(v.sprite);
+    if(overhead){
+      // A true 90° top-down sprite rotates in world XY, then receives the
+      // identical affine projection as the course. Fit the chassis footprint
+      // with one uniform scale; never compress one source axis.
+      g.transform(COS,TILT*SIN,-SIN,TILT*COS,0,0);g.rotate(car.angle);
+      const b=this.spriteBounds.of(overhead),fit=s*Math.min(CAR_BODY_LENGTH/b.w,CAR_BODY_WIDTH/b.h);
+      const length=b.w*fit,width=b.h*fit;
+      g.drawImage(overhead,b.x,b.y,b.w,b.h,-length/2,-width/2,length,width);
+    }else if(image){
+      g.rotate(a);
+      const b=this.spriteBounds.of(image),fit=Math.min(size*2.55/b.w,size*1.85/b.h);
+      const length=b.w*fit,width=b.h*fit;g.drawImage(image,b.x,b.y,b.w,b.h,-length/2,-width/2,length,width);
+    }
     else{
+      g.rotate(a);
       for(const dx of [-.67,.43])for(const dy of [-.66,.47]){
         const treadX=dx*size,treadY=dy*size;g.fillStyle='#1b2428';g.fillRect(treadX,treadY,.48*size,.28*size);
         g.fillStyle='#718080';
@@ -267,7 +304,6 @@ export class RallyRenderer {
         g.beginPath();g.moveTo(raised.x+dx*size,raised.y+dy*size);g.lineTo(raised.x+dx*size*(1.9-fade*.35),raised.y+dy*size*(1.9-fade*.35));g.stroke();}
       g.restore();
     }
-    if(player){g.strokeStyle='#ffeeadbd';g.lineWidth=Math.max(1.25,s*.045);g.beginPath();g.ellipse(p.x,p.y,size*1.16,size*.76,0,0,Math.PI*2);g.stroke();}
   }
   private recordMotion(track:Track,state:RaceState):void{
     state.cars.forEach((car,i)=>{

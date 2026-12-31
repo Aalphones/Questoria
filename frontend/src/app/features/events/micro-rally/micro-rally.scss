@@ -17,7 +17,7 @@ h2,h3{font-family:var(--font-heading);font-weight:400;line-height:1.04;margin:0}
 .in-mission .race-header{padding-inline-start:50px;min-height:44px}
 .hud{display:flex;flex:1;align-items:center;gap:.3rem;min-width:0;flex-wrap:wrap}
 .chip{display:flex;align-items:center;justify-content:center;gap:.24rem;flex:1 1 auto;padding:.28rem .4rem;min-width:0;background:#183642;border:1px solid #71949b80;border-radius:.7rem;box-shadow:inset 0 1px #ffffff18}
-.chip svg,.pedals svg,.steer svg,.mode-picker svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chip svg,.pedals svg,.mode-picker svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .chip svg{width:1.2rem;height:1.2rem;flex-shrink:0;color:var(--gold)}
 .chip div{display:grid;line-height:1;text-align:left}
 .chip small{font:700 .62rem var(--font-body);color:#d8e6e2}

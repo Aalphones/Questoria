@@ -256,6 +256,12 @@ final class VariantRules
             } elseif ($polygon !== null) {
                 throw new DraftError('invalid_value', "$path/signals/$i/hit_polygon", hint: 'Nur mit hit_shape polygon verwenden.');
             }
+            if (isset($signal['height']) && (!isset($c['instrument_background'], $signal['x'], $signal['y'], $signal['size'])
+                || ($signal['hit_shape'] ?? '') !== 'rectangle'
+                || $signal['x'] - $signal['size'] / 2 < 0 || $signal['x'] + $signal['size'] / 2 > 100
+                || $signal['y'] - $signal['height'] / 2 < 0 || $signal['y'] + $signal['height'] / 2 > 100)) {
+                throw new DraftError('invalid_value', "$path/signals/$i/height", hint: 'Rechteckige Instrumententaste vollständig innerhalb des Bildes platzieren.');
+            }
             if (isset($signal['key'])) {
                 $key = mb_strtolower($signal['key']);
                 if (isset($keys[$key])) {

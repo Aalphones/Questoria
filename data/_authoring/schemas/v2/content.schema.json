@@ -4205,6 +4205,11 @@
                 "minimum": 5,
                 "maximum": 50
               },
+              "height": {
+                "type": "number",
+                "minimum": 5,
+                "maximum": 50
+              },
               "key": {
                 "type": "string",
                 "minLength": 1,
@@ -4405,6 +4410,11 @@
                         "maximum": 100
                       },
                       "size": {
+                        "type": "number",
+                        "minimum": 5,
+                        "maximum": 50
+                      },
+                      "height": {
                         "type": "number",
                         "minimum": 5,
                         "maximum": 50
@@ -15038,7 +15048,8 @@
               },
               "sprite": {
                 "$ref": "#/$defs/relativeMedia"
-              }
+              },
+              "race_sprite": {"$ref": "#/$defs/relativeMedia"}
             },
             "required": [
               "id",
@@ -15145,7 +15156,8 @@
                 "type": "number",
                 "minimum": 2,
                 "maximum": 7
-              }
+              },
+              "sprite": {"$ref": "#/$defs/relativeMedia"}
             },
             "required": [
               "x",

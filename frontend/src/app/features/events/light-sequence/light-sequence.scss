@@ -258,3 +258,18 @@
   .light-sequence__signals:not(.instrument) {grid-template-columns:repeat(var(--pad-count),minmax(44px,1fr));gap:.25rem;}
   .light-sequence__signals:not(.instrument) .light-sequence__signal:last-child:nth-child(odd){grid-column:auto;}
 }
+
+// Registrierte Tasten liegen auf dem gemalten Instrument, nicht als zweite UI
+// darüber. Nur beim Spielen/Fokus leuchten die tatsächlichen Tastenflächen.
+.instrument .light-sequence__signal.positioned.registered-key {
+  min-width:0;min-height:0;grid-template-rows:minmax(0,1fr);gap:0;touch-action:none;
+  .light-sequence__light {width:100%;height:100%;aspect-ratio:auto;padding:0;opacity:1;background:transparent;
+    .light-sequence__shape {background:transparent;}
+  }
+  .light-sequence__label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+  &.light-sequence__signal--pressed .light-sequence__light,
+  &.light-sequence__signal--lit .light-sequence__light {
+    scale:1;filter:none;background:color-mix(in srgb,var(--signal-color) 45%,transparent);
+    box-shadow:inset 0 0 0 2px var(--signal-color);
+  }
+}

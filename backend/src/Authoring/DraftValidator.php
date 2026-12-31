@@ -270,6 +270,7 @@ final readonly class DraftValidator
             $role = AssetValidator::ECONOMY_ROLES[$key] ?? match ($key) {
                 'background' => in_array($kind, ['mission', 'dialog', ClimbRules::TYPE, 'micro_rally'], true) ? 'background' : 'map',
                 'illustration', 'cover', 'sprite' => $key,
+                'race_sprite' => 'sprite',
                 'logo' => 'cover',
                 'atelier_asset_id', 'background_asset_id', 'wardrobe_background' => 'background',
                 'node_icon_asset_id', 'question_image' => 'illustration',
