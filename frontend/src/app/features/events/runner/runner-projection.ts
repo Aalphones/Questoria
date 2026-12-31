@@ -1,4 +1,4 @@
-import type { RunnerConfig, RunnerState } from './runner.rules';
+import { runnerPosition, type RunnerConfig, type RunnerState } from './runner.rules';
 
 /** Render-only coordinates. Never consumed by collision or progress rules. */
 export interface RunnerFrame {
@@ -23,14 +23,21 @@ export function curveOffset(config:RunnerConfig,at:number):number{
 
 export class RunnerProjection{
   readonly range:number; readonly nearLane:number; readonly bodyHeight:number;
+  readonly compact:boolean;
   private readonly horizon:number; private readonly contact:number; private readonly focus:number;
   private readonly origin:number; private readonly curveWeight:number;
   constructor(readonly config:RunnerConfig,readonly distance:number,readonly width:number,readonly height:number,reduced=false){
-    this.range=Math.max(36,config.speed*7);this.focus=this.range*.22;
-    this.nearLane=Math.min(width*.275,height*.84);
-    this.bodyHeight=Math.max(30,Math.min(145,height*.205,this.nearLane*.78));
-    this.horizon=height*(config.profile==='flight'?.12:.34);
-    this.contact=height*(config.profile==='flight'?.61:.82);
+    this.compact=config.camera_profile!=='wide';
+    const flight=config.profile==='flight';
+    // At every authored speed the complete visible corridor gives 5.2 s or more
+    // of nominal reaction time (3.25 s at the flight boost multiplier 1.6).
+    // Only the projection changes; world positions, collision and score do not.
+    this.range=this.compact?Math.max(24,config.speed*5.2):Math.max(36,config.speed*7);
+    this.focus=this.range*(this.compact?.28:.22);
+    this.nearLane=Math.min(width*(this.compact?.29:.275),height*.84);
+    this.bodyHeight=Math.max(30,Math.min(145,height*.205,this.nearLane*(this.compact?.83:.78)));
+    this.horizon=height*(flight?.12:this.compact?.35:.34);
+    this.contact=height*(flight?.61:this.compact?.83:.82);
     this.origin=curveOffset(config,distance);this.curveWeight=reduced?.30:1;
   }
   /** One projection for track, props, guide, player and objects. */
@@ -44,34 +51,27 @@ export class RunnerProjection{
   worldAtY(y:number):number{const scale=Math.max(.001,(y-this.horizon)/(this.contact-this.horizon));return this.distance+this.focus*(1/scale-1)}
   get rearDistance():number{return this.distance-this.focus*.58}
   get farDistance():number{return this.distance+this.range}
+  /** Extend the raster ground beyond visible actors only enough to blend into the
+   * distant authored image. Compact removes the very long empty runway. */
+  get groundFarDistance():number{return this.distance+this.range*(this.compact?1.35:2.35)}
+  /** At least 90% of the sight distance is fully opaque. New objects gently appear
+   * over the outer tenth, rather than popping up as now-bigger distant sprites. */
+  frontVisibility(worldDistance:number):number{return ease((this.farDistance-worldDistance)/(this.range*.10))}
+
 }
 
-class Tween{
-  private from=1;private to=1;private elapsed=0;
-  constructor(private readonly duration:number){}
-  reset(n:number):void{this.from=this.to=n;this.elapsed=this.duration}
-  value():number{return mix(this.from,this.to,ease(this.elapsed/this.duration))}
-  step(target:number,ms:number):number{
-    if(target!==this.to){this.from=this.value();this.to=target;this.elapsed=0}
-    this.elapsed=Math.min(this.duration,this.elapsed+Math.max(0,ms));
-    return this.value();
-  }
-}
-
-/** Fixed simulation changes logical lane instantly. Renderer retargets from the actual visible pose. */
+/** The displayed pose follows the same swept fixed step used by the collision rules.
+ * No independent visual tween can lag behind a logical lane and collect an unseen item. */
 export class RunnerMotion{
-  private readonly lateral=new Tween(185);
-  private readonly vertical=new Tween(260);
   private value:RunnerFrame={distance:0,lane:1,altitude:1,bank:0,pitch:0,jump:0,slide:0,stride:0};
   reset(state:RunnerState):RunnerFrame{
-    this.lateral.reset(state.lane);this.vertical.reset(state.altitude);
     this.value={distance:state.distance/100,lane:state.lane,altitude:state.altitude,bank:0,pitch:0,
       jump:state.jump>0?Math.sin(Math.PI*(16-state.jump)/16):0,
       slide:state.slide>0?1:0,stride:state.distance/100*2.7};return this.value;
   }
-  frame(state:RunnerState,previous:RunnerState,alpha:number,ms:number):RunnerFrame{
+  frame(state:RunnerState,previous:RunnerState,alpha:number):RunnerFrame{
     const t=clamp(alpha,0,1),distance=mix(previous.distance,state.distance,t)/100;
-    const lane=this.lateral.step(state.lane,ms),altitude=this.vertical.step(state.altitude,ms);
+    const {lane,altitude}=runnerPosition(previous,state.lane,state.altitude,t);
     const phase=(now:number,before:number):number=>{
       if(!now&&!before)return 1;
       const start=now>before?16:before;

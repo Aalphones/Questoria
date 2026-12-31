@@ -4,3 +4,20 @@ foreach(json_decode(file_get_contents($argv[1]??sys_get_temp_dir().DIRECTORY_SEP
 
 $guide=App\Mcp\ContentSchemaCatalog::guide('runner',2);if(!isset($guide['schema']))throw new Exception('MCP authoring guide missing');
 $mechanics=json_decode(file_get_contents(dirname(__DIR__,2).'/data/_authoring/schemas/v2/mechanics.json'),true);$runner=null;foreach($mechanics as $section){if(isset($section['runner'])){$runner=$section['runner'];break;}}$mission=$runner['examples']['chunks']['operations'][0]['definition'];App\Authoring\DefinitionSchema::check('mission',$mission,'/mission',2);echo 'Real MCP example mission schema accepted'.PHP_EOL;
+
+foreach (['compact','wide'] as $profile) {
+    $cameraMission = $mission;
+    $cameraMission['events'][0]['config']['camera_profile'] = $profile;
+    App\Authoring\DefinitionSchema::check('mission', $cameraMission, '/mission', 2);
+    App\Authoring\RunnerRules::check($cameraMission['events'][0]['config'], '/config');
+}
+$cameraMission['events'][0]['config']['camera_profile'] = 'extreme';
+foreach ([
+    static fn () => App\Authoring\DefinitionSchema::check('mission', $cameraMission, '/mission', 2),
+    static fn () => App\Authoring\RunnerRules::check($cameraMission['events'][0]['config'], '/config'),
+] as $validate) {
+    $rejected=false;
+    try {$validate();} catch (App\Authoring\DraftError $error) {$rejected=true;}
+    if (!$rejected) throw new Exception('Invalid camera profile accepted');
+}
+echo 'Camera profiles compact/wide accepted, invalid profile rejected in schema and semantics'.PHP_EOL;

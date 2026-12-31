@@ -34,6 +34,7 @@ export type ModulePattern='pulse'|'rapid'|'surge';
 export interface TroopModule {id:string;label:string;pattern:ModulePattern;sprite?:string;projectile?:RunnerFrameMedia}
 export interface RunnerMaterial {readonly texture_asset_id:string;readonly meters:number;readonly role?:'texture'|'background'}
 export interface RunnerConfig {
+  readonly camera_profile?:'compact'|'wide';
   readonly road_texture?:RunnerMaterial;readonly side_texture?:RunnerMaterial;
   readonly lane_markings?:boolean;readonly show_piece_labels?:boolean;readonly background_fit?:'cover'|'contain';
   readonly control_art?:ControlArt;
@@ -150,6 +151,7 @@ function validFlat(value: unknown,local=false): value is RunnerConfig {
   if (!object(value)||!isControlArt(value['control_art'])) return false;
   const { profile, title, length, speed, health, rows, initial_troop, max_troop, required_collect, checkpoints, team_power } = value;
   if (profile !== 'ground' && profile !== 'flight' && profile !== 'troop') return false;
+  if(value['camera_profile']!==undefined&&value['camera_profile']!=='compact'&&value['camera_profile']!=='wide')return false;
   if (!text(title) || !integer(length, local?4:24, 2400) || !integer(speed, 2, 16) || !integer(health, 1, 10) ||
       !Array.isArray(rows) || rows.length < (local?0:1) || rows.length > 200 ||
       (initial_troop !== undefined && !integer(initial_troop, 1, MAX_TROOP)) ||
@@ -267,6 +269,28 @@ export function startRunner(config: RunnerConfig): RunnerState {
     troop: config.profile === 'troop' ? Math.min(config.max_troop ?? MAX_TROOP, (config.initial_troop ?? 5) + (config.team_power ?? 0)) : 1, score: 0, pickups: 0, hits: 0, gates: 0, enemies: 0,
     row: 0, jump: 0, slide: 0, boost: 0, shot: 0, protection: 0, collected: {}, result: 'running' };
 }
+/** Shared swept lane/height position over one fixed step. The renderer uses the same
+ * interpolation as encounters, so switching lanes never teleports a pickup into the player. */
+export function runnerPosition(previous: Pick<RunnerState,'lane'|'altitude'>, lane: number, altitude: number, fraction: number): {lane:number;altitude:number} {
+  const t=clamp(fraction,0,1);
+  return {lane:previous.lane+(lane-previous.lane)*t,altitude:previous.altitude+(altitude-previous.altitude)*t};
+}
+/** Resolve exactly one authored cell at the longitudinal crossing time, not the
+ * requested final lane. Pickups/rings need genuine overlap with their lane centre;
+ * gates and hazards use the nearest cell, keeping every authored route meaningful. */
+export function runnerEncounter(config:RunnerConfig,previous:RunnerState,lane:number,altitude:number,distance:number,rowIndex:number):Piece|undefined {
+  const row=config.rows[rowIndex];
+  if(!row||row.at*100<=previous.distance||row.at*100>distance||distance<=previous.distance)return undefined;
+  const position=runnerPosition(previous,lane,altitude,(row.at*100-previous.distance)/(distance-previous.distance));
+  const flight=config.profile==='flight';
+  const piece=row.pieces.find(p=>p.lane===Math.round(position.lane)&&(!flight||p.altitude===Math.round(position.altitude)));
+  if(!piece)return undefined;
+  if(['pickup','ring','ally'].includes(piece.kind)){
+    const radius=.40;
+    if(Math.abs(piece.lane-position.lane)>radius||flight&&Math.abs((piece.altitude??1)-position.altitude)>radius)return undefined;
+  }
+  return piece;
+}
 export function advance(config: RunnerConfig, previous: RunnerState, commands: readonly Command[]): RunnerState {
   if (previous.result !== 'running') return previous;
   let { lane, altitude, jump, slide, boost, shot, protection, health, troop, score, pickups, hits, gates, enemies, row, collected } = previous;
@@ -319,7 +343,7 @@ export function advance(config: RunnerConfig, previous: RunnerState, commands: r
   }
   while (row < config.rows.length && config.rows[row].at * 100 <= distance) {
     const encounter=row;
-    const piece = config.rows[row++].pieces.find(p => p.lane === lane && (!flight || p.altitude === altitude));
+    const piece = runnerEncounter(config,previous,lane,altitude,distance,row++);
     if (!piece) continue;
     if (piece.kind === 'pickup' || piece.kind === 'ring') {
       const amount = piece.amount ?? 1;
@@ -335,7 +359,7 @@ export function advance(config: RunnerConfig, previous: RunnerState, commands: r
     } else if (piece.kind === 'enemy' && flight && shot > 0) {
       enemies++; score += 5; shot = 0;
     } else if (piece.kind === 'enemy' && team) {
-      const remaining=Math.max(0,(piece.amount??1)-(damage[enemyKey(encounter,lane)]??0));
+      const remaining=Math.max(0,(piece.amount??1)-(damage[enemyKey(encounter,piece.lane)]??0));
       if(remaining>0&&!protection){
         hits++;health--;protection=20;troop=Math.max(1,troop-remaining);
       }

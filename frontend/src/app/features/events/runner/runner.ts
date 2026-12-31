@@ -11,7 +11,7 @@ import { ContentService } from '../../../services/content.service';
 import { GameSound } from '../../../services/game-sound.service';
 import { EpisodeRun } from '../../episode/episode-run';
 import { StagePause } from '../../episode/stage-pause';
-import { advance, Command, RunnerAuthoringConfig, RunnerState, compileRunnerConfig, startRunner, TICK_MS, validTroopRestore } from './runner.rules';
+import { advance, Command, RunnerAuthoringConfig, RunnerState, compileRunnerConfig, startRunner, TICK_MS, validTroopRestore, runnerEncounter } from './runner.rules';
 import { RunnerMotion } from './runner-projection';
 import { RunnerRenderer } from './runner-render';
 
@@ -163,7 +163,7 @@ export class Runner {
   protected visibility(): void { if (document.hidden) {this.resumeAfterOptions=false;this.freeze();} }
   protected retry(): void {
     if (this.submitted||this.optionsOpen()) return;
-    const initial=startRunner(this.compiledConfig());this.active.set(false); this.state.set(initial);this.previous=initial;this.motion.reset(initial);this.paintedAt=0;
+    const initial=startRunner(this.compiledConfig());this.active.set(false); this.state.set(initial);this.previous=initial;this.motion.reset(initial);this.paintedAt=0;this.renderer?.clearCollects();
     this.commands = []; this.clearFeedback(); this.save();
   }
   private clearFeedback():void {
@@ -213,7 +213,11 @@ export class Runner {
         this.accum-=TICK_MS;
         const state=this.state();if(!state)break;
         this.previous=state;
-        const next=advance(this.compiledConfig(),state,this.commands);this.commands=[];
+        const config=this.compiledConfig(),next=advance(config,state,this.commands);this.commands=[];
+        for(let row=state.row;row<next.row;row++){
+          const piece=runnerEncounter(config,state,next.lane,next.altitude,next.distance,row);
+          if(piece&&['pickup','ring','ally','module'].includes(piece.kind))this.renderer?.retireCollected(row,piece);
+        }
         this.zone.run(()=>{
           this.state.set(next);
           if(next.pickups>state.pickups){this.sound.play('collect');pulseHaptic(8)}
@@ -232,7 +236,7 @@ export class Runner {
     if(!state||!this.renderer)return;
     // Keep an inactive frame available for late protected image loads and resize, but no moving track.
     if(this.active()||now-this.paintedAt>120){
-      const pose=this.active()?this.motion.frame(state,this.previous??state,this.accum/TICK_MS,Math.min(50,elapsed)):this.motion.frozen();
+      const pose=this.active()?this.motion.frame(state,this.previous??state,this.accum/TICK_MS):this.motion.frozen();
       this.renderer.draw(this.compiledConfig(),state,pose,this.reduced,this.active());
       this.paintedAt=now;
     }

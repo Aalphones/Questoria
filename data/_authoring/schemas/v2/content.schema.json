@@ -15255,6 +15255,7 @@
     "runner_config": {
       "type": "object",
       "properties": {
+        "camera_profile": {"enum": ["compact", "wide"], "default": "compact", "description": "Render-only: compact view with closer characters and at least 5.2 seconds nominal sight distance; wide preserves the original composition."},
         "background_fit": {"enum": ["cover", "contain"], "default": "cover"},
         "show_piece_labels": {"type": "boolean", "default": false},
         "lane_markings": {"type": "boolean", "default": false},

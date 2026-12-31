@@ -1,5 +1,6 @@
-import { activeModule, gateCount, pieceLabel, troopCombat, enemyHealth, type Piece, type RunnerConfig, type RunnerFrameMedia, type RunnerMaterial, type RunnerState } from './runner.rules';
+import { activeModule, gateCount, pieceLabel, troopCombat, enemyHealth, type Piece, type RunnerConfig, type RunnerFrameMedia, type RunnerState } from './runner.rules';
 import { RunnerProjection, type ProjectionPoint, type RunnerFrame } from './runner-projection';
+import { RunnerGround } from './runner-ground';
 
 interface Draw { readonly z:number; readonly draw:()=>void }
 const tau=Math.PI*2;
@@ -25,11 +26,18 @@ function rect(g:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,r:n
 /** Lightweight original 2.5D illustration. No graphics state influences the simulation. */
 export class RunnerRenderer{
   private readonly images=new Map<string,HTMLImageElement>();
+  private readonly ground=new RunnerGround();
+  private readonly collectedPieces=new Set<string>();
   private combatTicks=-1;
   private combatDamage:Readonly<Record<string,number>>={};
   private impacts:{key:number;tick:number}[]=[];
   constructor(private readonly canvas:HTMLCanvasElement,private readonly asset:(id:string)=>string){}
-  dispose():void{this.images.clear()}
+  dispose():void{this.images.clear();this.clearCollects()}
+  private collectKey(row:number,piece:Piece):string{return row+':'+piece.lane+':'+(piece.altitude??1)}
+  retireCollected(row:number,piece:Piece):void{
+    if(['pickup','ring','ally','module'].includes(piece.kind))this.collectedPieces.add(this.collectKey(row,piece));
+  }
+  clearCollects():void{this.collectedPieces.clear()}
   private image(id:string|undefined):HTMLImageElement|null{
     if(!id)return null;
     let image=this.images.get(id);
@@ -52,7 +60,7 @@ export class RunnerRenderer{
     const p=new RunnerProjection(c,f.distance,w,h,reduced);
     this.backdrop(g,p);
     if(c.profile==='flight')this.skyCorridor(g,p,reduced);
-    else this.road(g,p);
+    else this.road(g,p,reduced);
     const actors:Draw[]=[];
     const grid=4;
     if(c.scenery?.length)for(let i=Math.floor(p.rearDistance/grid);i*grid<=p.farDistance;i++){
@@ -64,13 +72,15 @@ export class RunnerRenderer{
         actors.push({z,draw:()=>this.scenery(g,p,point,index)});
       }
     }
-    const begin=s.row>0?s.row-1:0;
+    const rear=p.rearDistance;
+    let begin=Math.min(s.row,c.rows.length);
+    while(begin>0&&c.rows[begin-1].at>=rear)begin--;
     const combat=c.profile==='troop'?troopCombat(s):null;
     for(let i=begin;i<c.rows.length;i++){
       const row=c.rows[i];
       const d=row.at-f.distance;
       if(d>p.range)break;
-      if(d<-.9)continue;
+      if(row.at<rear)continue;
       for(const piece of row.pieces){
         const point=p.at(row.at,piece.lane,piece.altitude??1);
         if(combat&&piece.kind==='enemy'){
@@ -78,9 +88,13 @@ export class RunnerRenderer{
           if(hp>0&&i>=s.row)actors.push({z:row.at,draw:()=>this.troopEnemy(g,p,point,piece,hp,f.distance)});
           continue;
         }
-        const passed=row.at<=s.distance/100&&d<0;
-        if(passed&&['pickup','ring','ally','module'].includes(piece.kind))continue;
-        actors.push({z:row.at,draw:()=>this.piece(g,p,point,piece,s,passed)});
+        const passed=row.at<=s.distance/100&&d<=0;
+        if(passed&&this.collectedPieces.has(this.collectKey(i,piece)))continue;
+        actors.push({z:row.at,draw:()=>{
+          const fade=passed?Math.min(1,Math.max(0,(row.at-rear)/Math.max(.1,(p.distance-rear)*.22))):1;
+          if(fade>=1)this.piece(g,p,point,piece,s,passed);
+          else if(fade>0){g.save();g.globalAlpha=fade*fade*(3-2*fade);this.piece(g,p,point,piece,s,passed);g.restore();}
+        }});
       }
     }
     if(combat){
@@ -111,7 +125,11 @@ export class RunnerRenderer{
     if(c.length-f.distance<=p.range&&c.length>=f.distance-1.5){
       const goal=p.at(c.length);actors.push({z:c.length,draw:()=>this.finish(g,p,goal,c.length)});
     }
-    actors.sort((a,b)=>b.z-a.z).forEach(item=>item.draw());
+    actors.sort((a,b)=>b.z-a.z).forEach(item=>{
+      const visibility=p.frontVisibility(item.z);if(visibility<=0)return;
+      if(visibility>=1)item.draw();
+      else{g.save();g.globalAlpha*=visibility;item.draw();g.restore();}
+    });
     this.player(g,p,s,f,moving,reduced);
     if(c.profile==='flight'&&s.boost>0&&!reduced){
       for(let i=0;i<13;i++){
@@ -138,54 +156,35 @@ export class RunnerRenderer{
   private quad(g:CanvasRenderingContext2D,p:RunnerProjection,z:number,next:number,left:number,right:number,color:string):void{
     poly(g,[p.at(z,left),p.at(next,left),p.at(next,right),p.at(z,right)],color);
   }
-  /** Scanline strips sample a repeating seamless raster in fixed world metres, never screen-space
-   * stripes. The same curved projection used by gameplay objects gives both road edges. */
-  private surface(g:CanvasRenderingContext2D,p:RunnerProjection,material:RunnerMaterial|undefined,left:number,right:number,fill:string,full=false):void{
-    const img=this.image(material?.texture_asset_id),far=p.distance+p.range*2.35;
-    const y0=Math.max(0,Math.floor(p.at(far).y)),w=p.width,h=p.height;
-    const laneMeters=1.2,mod=(n:number,d:number)=>((n%d)+d)%d;
-    // Continuous solid fill beneath scanlines, preventing transparent gaps at seams/loading.
-    if(full){g.fillStyle=fill;g.fillRect(0,y0,w,h-y0)}else{
-    const points:P[]=[];for(let y=y0;y<=h;y+=3)points.push({x:p.at(p.worldAtY(y),left).x,y});
-    points.push({x:p.at(p.worldAtY(h),left).x,y:h},{x:p.at(p.worldAtY(h),right).x,y:h});
-    for(let y=h;y>=y0;y-=3)points.push({x:p.at(p.worldAtY(y),right).x,y});
-    points.push({x:p.at(p.worldAtY(y0),right).x,y:y0});poly(g,points,fill);}
-    if(!img||!material)return;
-    const rows=Math.max(1,Math.ceil(h/3)),dy=Math.max(2,Math.ceil(h/rows));
-    for(let y=y0;y<h;y+=dy){
-      const z=p.worldAtY(y+dy/2),a=p.at(z,left),b=p.at(z,right);
-      const x0=full?0:Math.max(0,a.x),x1=full?w:Math.min(w,b.x);if(x1<=x0)continue;
-      const tile=Math.max(6,a.laneWidth*material.meters/laneMeters*img.naturalWidth/img.naturalHeight);
-      const sourceY=Math.min(img.naturalHeight-1,Math.floor(mod(z,material.meters)/material.meters*img.naturalHeight));
-      // Phase is attached to the projected centreline and lane coordinate, not camera pixels.
-      const origin=p.at(z,0).x;
-      let x=origin+Math.floor((x0-origin)/tile)*tile;
-      for(;x<x1;x+=tile){
-        const lo=Math.max(x,x0),hi=Math.min(x+tile,x1);if(hi-lo<.1)continue;
-        g.drawImage(img,(lo-x)/tile*img.naturalWidth,sourceY,(hi-lo)/tile*img.naturalWidth,1,lo,y,hi-lo+.25,Math.min(dy+.25,h-y));
-      }
-    }
-  }
-  private road(g:CanvasRenderingContext2D,p:RunnerProjection):void{
+  private road(g:CanvasRenderingContext2D,p:RunnerProjection,reduced:boolean):void{
     const colors=palette[p.config.profile==='troop'?'troop':'ground'];
-    // Natural, uninterrupted verges: no alternating procedural grass or road stripes.
-    this.surface(g,p,p.config.side_texture,-12,14,colors.grass,true);
-    this.surface(g,p,p.config.road_texture,-.5,2.5,colors.road);
-    const step=2,first=Math.floor(p.rearDistance/step),last=Math.ceil((p.distance+p.range*2.35)/step);
+    this.ground.draw(g,p,p.config.side_texture,this.image(p.config.side_texture?.texture_asset_id),
+      p.config.road_texture,this.image(p.config.road_texture?.texture_asset_id),colors.grass,colors.road,reduced);
+    const step=2,first=Math.floor(p.rearDistance/step),last=Math.ceil(p.groundFarDistance/step);
     for(let i=last;i>=first;i--){
       const far=(i+1)*step,near=i*step;
+      const relative=(near+far)/2-p.distance;
+      const detail=Math.max(0,Math.min(1,1-(relative-p.range*.38)/(p.range*.62)));
+      if(detail<=0)continue;
+      g.save();g.globalAlpha=detail*detail*(reduced?.5:1);
       for(const side of [-.5,2.48])this.quad(g,p,near,far,side,side+.02,'#3b3e3655');
       if(p.config.lane_markings===true&&i%3!==0)for(const divider of [.5,1.5])this.quad(g,p,near,far,divider-.012,divider+.012,'#f3e5bf88');
+      g.restore();
     }
     for(const at of p.config.checkpoints??[]){
       if(at<p.rearDistance||at>p.farDistance)continue;
+      const fade=p.frontVisibility(at);if(fade<=0)continue;
+      g.save();g.globalAlpha*=fade;
       this.quad(g,p,at,at+.55,-.5,2.5,'#4ba5ae');
       for(let lane=0;lane<3;lane++)this.quad(g,p,at-.14,at+.04,lane-.34,lane+.34,'#c7ffff');
+      g.restore();
     }
   }
   private skyCorridor(g:CanvasRenderingContext2D,p:RunnerProjection,reduced:boolean):void{
     // Three flight heights and three lanes remain spatially distinct; there is no ground road.
-    for(let z=Math.ceil(p.farDistance/5)*5;z>=p.rearDistance;z-=5){
+    for(let z=Math.floor(p.farDistance/5)*5;z>=p.rearDistance;z-=5){
+      const fade=p.frontVisibility(z);if(fade<=0)continue;
+      g.save();g.globalAlpha*=fade;
       for(let altitude=0;altitude<3;altitude++){
         const a=p.at(z,-.5,altitude),b=p.at(z,2.5,altitude);
         line(g,a,b,Math.max(.5,a.scale*2),altitude===1?'#def8ff80':'#e2f5ff45');
@@ -194,6 +193,7 @@ export class RunnerRenderer{
           oval(g,point.x,point.y,r,r,'#e4faff9a');
         }
       }
+      g.restore();
     }
     for(let altitude=0;altitude<3;altitude++)for(const lane of [-.52,2.52]){
       g.strokeStyle='#e3faff60';g.lineWidth=1.5;g.beginPath();

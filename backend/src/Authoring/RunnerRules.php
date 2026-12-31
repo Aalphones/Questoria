@@ -124,6 +124,9 @@ final class RunnerRules
     private static function checkFlat(array $config, string $path, bool $local = false): void
     {
         $profile = $config['profile'];
+        if (array_key_exists('camera_profile', $config) && !in_array($config['camera_profile'], ['compact', 'wide'], true)) {
+            throw new DraftError('invalid_value', "$path/camera_profile", hint: 'Kompakte oder weite Kamera.');
+        }
         if (trim($config['title']) === '') {
             throw new DraftError('invalid_value', "$path/title");
         }

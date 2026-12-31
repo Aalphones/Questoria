@@ -8,10 +8,12 @@ Damit das sauber wird, muss die Hintergrundfarbe im Prompt eine Farbe sein, die
 NICHT in der Figur vorkommt — sonst frisst das Freistellen Löcher hinein. Der
 sichere Standard ist 'mid grey', siehe image-prompts/SPRITES.md.
 
-Gegen Ausfälle MITTEN in der Figur hilft die Farbwahl allerdings nicht: rembg
-hält helle, von der Figur umschlossene Flächen für Hintergrund und macht sie
-durchscheinend — Augenweiß, Zähne, Glanzlichter. Solche Stellen macht dieses
-Werkzeug nach dem Freistellen wieder deckend, siehe fill_translucent_patches().
+rembg kann echte Aussparungen UND helle Figurdetails (Augen, Zähne, Glanz)
+als Hintergrund einstufen. Nur kleine Innenflächen, deren ursprüngliche Farbe
+klar von einer verlässlich einheitlichen Randfarbe abweicht, werden repariert.
+Hintergrundähnliche oder mehrdeutige Bereiche bleiben unverändert und werden
+gemeldet. Weiße Details auf weißem Grund lassen sich ohne Semantik nicht
+sicher unterscheiden. Dafür einen neutralen, motivfremden Farbton wählen.
 
 Beispiele:
     python cutout.py roh.png --out pikachu_neutral.png
@@ -25,9 +27,9 @@ import argparse
 import sys
 from collections import deque
 from pathlib import Path
+from statistics import median
 
-from PIL import Image, ImageDraw
-from rembg import new_session, remove
+from PIL import Image, ImageChops, ImageDraw, ImageOps
 
 # Windows-Python schreibt sonst nach cp1252 und bricht beim ersten Umlaut ab.
 sys.stdout.reconfigure(encoding="utf-8")
@@ -49,11 +51,13 @@ OPAQUE_THRESHOLD = 8
 # nicht gegen OPAQUE_THRESHOLD.
 SOLID_THRESHOLD = 200
 
-# Bis zu welchem Anteil an der Figurenfläche eine eingeschlossene, nicht voll
-# deckende Fläche als Fehler gilt. Größere Aussparungen sind meist Absicht — der
-# Ring eines Henkels, ein Spalt zwischen Arm und Körper. Augen und Zähne liegen
-# weit darunter (das Bisasam-Auge: 0,57 % der Figur).
+# Kleine Innenflächen sind nur Reparaturkandidaten, kein Nachweis eines Fehlers.
 MAX_PATCH_PERCENT = 2.0
+KEY_TOLERANCE = 12
+FOREGROUND_DISTANCE = 24
+MIN_BORDER_AGREEMENT = 0.90
+MIN_FOREGROUND_AGREEMENT = 0.95
+MIN_BACKGROUND_AGREEMENT = 0.85
 
 # Arbeitswerte der Suche: 0 = noch unbesucht und nicht voll deckend, 128 = vom
 # Bildrand aus erreichbar, also echter Hintergrund.
@@ -87,9 +91,8 @@ def trim_to_content(image: Image.Image, margin_percent: int) -> Image.Image:
 def find_enclosed_patches(solid_mask: Image.Image) -> list[list[tuple[int, int]]]:
     """Sucht nicht voll deckende Flächen, die keine Verbindung zum Bildrand haben.
 
-    Alles Durchscheinende, das vom Rand aus erreichbar ist, ist Hintergrund oder
-    weiche Figurenkante. Was übrig bleibt, liegt ringsum von voll deckender
-    Figur eingeschlossen — und genau das ist der Ausfall.
+    Vom Rand erreichbare Bereiche werden nicht verändert. Eine eingeschlossene
+    Fläche kann dagegen ein Figurdetail oder eine echte Aussparung sein.
     """
     width, height = solid_mask.size
 
@@ -133,36 +136,107 @@ def find_enclosed_patches(solid_mask: Image.Image) -> list[list[tuple[int, int]]
     return patches
 
 
+def verified_border_key(source_image: Image.Image) -> tuple[int, int, int] | None:
+    """Nur bei konsistenter, deckender Hintergrundfarbe an allen vier Rändern."""
+    width, height = source_image.size
+    pixels = source_image.load()
+    edges = (
+        [pixels[x, 0] for x in range(width)],
+        [pixels[x, height - 1] for x in range(width)],
+        [pixels[0, y] for y in range(height)],
+        [pixels[width - 1, y] for y in range(height)],
+    )
+    samples = [pixel for edge in edges for pixel in edge]
+    key = tuple(round(median(pixel[channel] for pixel in samples)) for channel in range(3))
+    def matches(pixel: tuple[int, int, int, int]) -> bool:
+        return pixel[3] >= 250 and color_distance(pixel, key) <= KEY_TOLERANCE
+    if not all(sum(matches(pixel) for pixel in edge) / len(edge) >= MIN_BORDER_AGREEMENT
+               for edge in edges):
+        return None
+    return key
+
+
+def color_distance(pixel: tuple[int, ...], key: tuple[int, int, int]) -> int:
+    return max(abs(pixel[channel] - key[channel]) for channel in range(3))
+
+
 def fill_translucent_patches(
-    cut_image: Image.Image, source_image: Image.Image, max_patch_percent: float
+    cut_image: Image.Image, source_image: Image.Image, max_patch_percent: float,
+    *, diagnostics: dict[str, int] | None = None,
 ) -> tuple[int, int]:
-    """Macht kleine eingeschlossene Ausfälle wieder deckend, gibt Anzahl und Fläche zurück."""
+    """Repariert nur kleine, eindeutig von der Hintergrundfarbe abweichende Details.
+
+    Die Alpha-Maske allein unterscheidet keine Augen von Arm-/Henkelöffnungen.
+    Ein identischer Farbwert ist auch kein Nachweis von Hintergrund (z. B.
+    weiße Kleidung), deshalb unklare Masken weder löschen noch deckend machen.
+    """
     alpha = cut_image.getchannel("A")
     solid_mask = alpha.point(lambda value: 255 if value >= SOLID_THRESHOLD else 0)
     figure_area = solid_mask.histogram()[255]
     area_limit = figure_area * max_patch_percent / 100
-
+    key = verified_border_key(source_image)
     cut_pixels = cut_image.load()
-    # An den ausgefressenen Stellen ist die Farbe mit dem Hintergrund verrechnet
-    # — brauchbare Werte gibt es nur im Originalbild.
     source_pixels = source_image.load()
-
+    stats = {"background_like": 0, "ambiguous": 0}
     filled_count = 0
     filled_area = 0
 
     for patch in find_enclosed_patches(solid_mask):
         if len(patch) > area_limit:
             continue
+        original = [source_pixels[x, y] for x, y in patch]
+        if key is None or any(pixel[3] < 250 for pixel in original):
+            # Keine sichere Farbgrundlage bzw. bereits echte Originaltransparenz.
+            stats["ambiguous"] += 1
+            continue
+        distances = [color_distance(pixel, key) for pixel in original]
+        background_share = sum(distance <= KEY_TOLERANCE for distance in distances) / len(patch)
+        foreground_share = sum(distance > FOREGROUND_DISTANCE for distance in distances) / len(patch)
+        clear_share = sum(cut_pixels[x, y][3] <= OPAQUE_THRESHOLD for x, y in patch) / len(patch)
+        if background_share >= MIN_BACKGROUND_AGREEMENT and clear_share >= MIN_BACKGROUND_AGREEMENT:
+            # Echte Lücke ist plausibel: der Hintergrund und die Maske stimmen überein.
+            # Unverändert lassen, nicht blind auf Alpha 255 setzen.
+            stats["background_like"] += 1
+            continue
+        if foreground_share < MIN_FOREGROUND_AGREEMENT:
+            stats["ambiguous"] += 1
+            continue
 
-        for x, y in patch:
-            red, green, blue, _ = source_pixels[x, y]
-            cut_pixels[x, y] = (red, green, blue, 255)
-
+        # Nur die nachweislich abweichenden Pixel restaurieren; ein kleiner
+        # Hintergrundrand der Komponente darf nicht mit aufgefüllt werden.
+        restored_area = 0
+        for (x, y), pixel, distance in zip(patch, original, distances):
+            if distance > FOREGROUND_DISTANCE:
+                red, green, blue, original_alpha = pixel
+                cut_pixels[x, y] = (red, green, blue, original_alpha)
+                restored_area += 1
         filled_count += 1
-        filled_area += len(patch)
+        filled_area += restored_area
 
+    if diagnostics is not None:
+        diagnostics.update(stats)
     return filled_count, filled_area
 
+
+def count_opaque_key_patches(cut_image: Image.Image, source_image: Image.Image) -> int:
+    """Nur QA: key-farbige, bereits deckende Innenflächen nicht automatisch löschen."""
+    key = verified_border_key(source_image)
+    if key is None:
+        return 0
+    masks = [
+        channel.point(lambda value, expected=expected: 255 if abs(value - expected) <= KEY_TOLERANCE else 0)
+        for channel, expected in zip(source_image.convert("RGB").split(), key)
+    ]
+    key_mask = ImageChops.multiply(ImageChops.multiply(masks[0], masks[1]), masks[2])
+    alpha = cut_image.getchannel("A")
+    pixels = alpha.load()
+    solid_area = sum(alpha.histogram()[SOLID_THRESHOLD:])
+    minimum_area = max(16, round(solid_area * 0.0003))
+    return sum(
+        1 for patch in find_enclosed_patches(ImageOps.invert(key_mask))
+        if len(patch) >= minimum_area
+        and sum(pixels[x, y] >= SOLID_THRESHOLD for x, y in patch) / len(patch) >= MIN_BORDER_AGREEMENT
+    )
 
 def cut_out(
     source_path: Path,
@@ -172,6 +246,9 @@ def cut_out(
     margin_percent: int,
     keep_holes: bool,
 ) -> None:
+    # Nur die eigentliche Freistellung braucht rembg. Die CPU-Qualitätsprüfung
+    # bleibt unabhängig von installierten Modellen testbar.
+    from rembg import new_session, remove
     session = new_session(model_name)
 
     with Image.open(source_path) as opened:
@@ -180,11 +257,23 @@ def cut_out(
 
     # Muss vor dem Zuschneiden laufen: danach passen die Koordinaten des
     # Originalbilds nicht mehr auf das freigestellte.
+    diagnostics: dict[str, int] = {}
     if keep_holes:
         filled_count = 0
         filled_area = 0
     else:
-        filled_count, filled_area = fill_translucent_patches(cut_image, source_image, MAX_PATCH_PERCENT)
+        filled_count, filled_area = fill_translucent_patches(
+            cut_image, source_image, MAX_PATCH_PERCENT, diagnostics=diagnostics,
+        )
+    opaque_key_patches = count_opaque_key_patches(cut_image, source_image)
+    # Detektieren, niemals Streifen oder frei stehende Motive automatisch abschneiden.
+    alpha_before_trim = cut_image.getchannel("A")
+    width, height = cut_image.size
+    touches_edge = any(
+        alpha_before_trim.crop(box).getextrema()[1] >= SOLID_THRESHOLD
+        for box in ((0, 0, width, 1), (0, height-1, width, height),
+                    (0, 0, 1, height), (width-1, 0, width, height))
+    )
 
     if trim:
         cut_image = trim_to_content(cut_image, margin_percent)
@@ -199,7 +288,7 @@ def cut_out(
     if keep_holes:
         patch_report = "Ausfälle unangetastet"
     elif filled_count == 0:
-        patch_report = "keine Ausfälle"
+        patch_report = "keine eindeutig reparierbaren Ausfälle"
     else:
         patch_share = filled_area / opaque_pixels * 100 if opaque_pixels > 0 else 0
         patch_report = f"{filled_count} Ausfälle gefüllt ({filled_area} px, {patch_share:.2f}% der Figur)"
@@ -209,6 +298,15 @@ def cut_out(
         f"({cut_image.width}x{cut_image.height}, {coverage:.0f}% Figur, {patch_report})"
     )
 
+    if diagnostics.get("background_like"):
+        print(f"  QA: {diagnostics['background_like']} hintergrundähnliche Innenlücken unangetastet.")
+    if diagnostics.get("ambiguous"):
+        print(f"  WARNUNG: {diagnostics['ambiguous']} mehrdeutige Innenflächen nicht verändert — Sichtprüfung.")
+    if opaque_key_patches:
+        print(f"  WARNUNG: {opaque_key_patches} deckende, hintergrundfarbige Innenflächen — "
+              "helle Figurdetails oder Freistellungsreste? Sichtprüfung, keine automatische Löschung.")
+    if touches_edge:
+        print("  WARNUNG: deckende Pixel am Bildrand — Motiv oder Streifen vollständig prüfen.")
     if coverage < 5:
         print("  WARNUNG: fast nichts übrig — Hintergrundfarbe zu nah an der Figur?")
     if coverage > 95:

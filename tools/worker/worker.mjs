@@ -110,7 +110,12 @@ async function image(call, job, dir, profile, report) {
   // Ein Stadt-Sprite braucht seinen Bodenanker, ein Figuren-Sprite das feste Format.
   if (input.footprint) return citySprite(dir, raw, python, tools, input.footprint, origin);
   const transparent = join(dir, 'transparent.png');
-  if (cutout) await run(python, [join(tools, 'cutout.py'), raw, '--out', transparent], options);
+  if (cutout) {
+    const { stdout } = await run(python, [join(tools, 'cutout.py'), raw, '--out', transparent], options);
+    // Die CPU-Freistellung meldet mehrdeutige Innenflächen und Rand-/Alpha-Probleme.
+    // Nicht still verwerfen und nicht automatisch erneut auf der GPU rendern.
+    if (stdout.trim()) console.log(stdout.trim());
+  }
   const target = join(dir, 'image.' + extension);
   await run(python, [join(tools, 'format_assets.py'), cutout ? transparent : raw, '--kind', role, '--out', target, ...outputSizing], options);
   return { bytes: await readFile(target), role, extension, mime: 'image/' + extension, model: origin };
