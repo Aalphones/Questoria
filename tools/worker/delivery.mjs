@@ -19,13 +19,17 @@ export async function deliver(call, put, job, files) {
   if (!Array.isArray(files)) files = [files];
   const {job_id} = job;
   const ids = [];
-  for (const {bytes,role,mime,extension,model,spriteBase} of files) {
+  for (const [index,{bytes,role,mime,extension,model,spriteBase}] of files.entries()) {
+    const sheet=job.input?.sprite_sheet;
+    const tag='sheet-frame-'+String(index+1).padStart(2,'0');
+    const tags=sheet?[tag,'sprite-sheet',...(job.input.tags??[]).filter(t=>t!=='sprite-sheet'&&!/^sheet-frame-\d+$/.test(t)).slice(0,30)]:(job.input?.tags??[]);
+    const label=sheet?Array.from(job.input.label??'Animation').slice(0,100).join('')+' – '+String(index+1).padStart(2,'0')+'/'+String(files.length).padStart(2,'0'):job.input?.label;
     const upload = await call('prepare_asset_upload', {
       job_id,role,mime,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex'),
     });
     const metadata = {
-      asset_id:randomUUID().replaceAll('-','')+'.'+extension,roles:[role],tags:job.input?.tags??[],
-      ...(job.input?.label ? {label:job.input.label}:{}),
+      asset_id:randomUUID().replaceAll('-','')+'.'+extension,roles:[role],tags,
+      ...(label ? {label}:{}),
       origin:'generated:'+model,license:'own',prompt_ref:job_id,
       ...(spriteBase ? {sprite_base:spriteBase}:{}),
     };

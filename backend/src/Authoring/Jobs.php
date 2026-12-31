@@ -250,6 +250,7 @@ final readonly class Jobs
         $isAudio = in_array($args['type'], AudioJobs::TYPES, true);
         $input = $isAudio ? AudioJobs::input($args) : ['role' => $args['role'], 'prompt' => $args['prompt'], 'references' => $args['references'] ?? []];
         $input += ImageSizing::input($args);
+        $input += SpriteSheet::input($args);
         $keywords = AssetKeywords::decoration([$args['role']], $args['tags'] ?? [], $args['label'] ?? null, $input);
         $input['tags'] = $keywords['tags'];
         $input['label'] = $keywords['label'];
@@ -277,11 +278,14 @@ final readonly class Jobs
             try {
                 if ($draft === null) {
                     $reference = (new Assets($this->access))->worldReference($world, $input['release_id'], $asset, forRequest: true);
-                    if (!str_starts_with($reference['metadata']['mime'], 'image/')) {
+                    if (!str_starts_with($reference['metadata']['mime'], 'image/') || (isset($input['sprite_sheet']) && !in_array($reference['metadata']['mime'], ['image/png','image/webp','image/jpeg'], true))) {
                         throw new DomainException('not_found');
                     }
-                } elseif (!$this->asset($world, $asset)) {
-                    throw new DomainException('not_found');
+                } else {
+                    $reference=$this->asset($world,$asset);
+                    if (!$reference || (isset($input['sprite_sheet']) && !in_array($reference['mime'], ['image/png','image/webp','image/jpeg'], true))) {
+                        throw new DomainException('not_found');
+                    }
                 }
             } catch (DomainException $error) {
                 if ($error->getMessage() !== 'not_found') {
@@ -453,6 +457,9 @@ final readonly class Jobs
         $types = array_unique($args['types']);
         $slots = implode(',', array_fill(0, count($types), '?'));
         $filter = ($args['without_references'] ?? false) ? " AND JSON_LENGTH(input, '$.references') = 0" : '';
+        if (!($args['sprite_sheet_supported'] ?? false)) {
+            $filter .= " AND (j.type <> 'image' OR JSON_EXTRACT(input, '$.sprite_sheet') IS NULL)";
+        }
         if (!($args['region_edit_supported'] ?? false)) {
             $filter .= " AND (j.type <> 'image' OR JSON_EXTRACT(input, '$.region_edit') IS NULL)";
         }
@@ -513,13 +520,15 @@ final readonly class Jobs
         if ($isCompleted) {
             $input = json_decode($job['input'], true, flags: JSON_THROW_ON_ERROR);
             $role = ['answer_image' => 'answer', 'icon' => 'achievement'][$input['role']] ?? $input['role'];
-            foreach ($args['asset_ids'] as $id) {
+            if (isset($input['sprite_sheet'])) SpriteSheet::verifyCount($input['sprite_sheet'],$args['asset_ids']);
+            foreach ($args['asset_ids'] as $index => $id) {
                 $row = $this->asset($job['world_id'], $id, $job['updated_at'], (int) $job['user_id']);
                 $meta = json_decode($row['metadata'] ?? '{}', true, flags: JSON_THROW_ON_ERROR);
                 if (($meta['draft_id'] ?? null) !== $job['draft_id'] || ($meta['prompt_ref'] ?? null) !== $job['job_id']
                     || !in_array($role, json_decode($row['roles'], true, flags: JSON_THROW_ON_ERROR), true)) {
                     throw new DraftError('not_found', '/asset_ids');
                 }
+                if (isset($input['sprite_sheet'])) SpriteSheet::verifyFrame($meta,$index);
                 if (isset($input['region_edit']) && (count($args['asset_ids']) !== 1 || ($meta['region_edit_verified'] ?? false) !== true || $row['mime'] !== 'image/png')) {
                     throw new DraftError('invalid_region_output', '/asset_ids');
                 }

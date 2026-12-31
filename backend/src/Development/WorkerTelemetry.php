@@ -151,7 +151,7 @@ final readonly class WorkerTelemetry
                 'render', 'postprocess', 'upload' => 'rendering',
                 default => $stage,
             };
-            foreach (['platform', 'max_pixels', 'batch', 'reference_images', 'image_sizes', 'region_edit_supported', 'alpha', 'backend', 'audio_music', 'audio_sfx', 'speech_voices'] as $name) {
+            foreach (['platform', 'max_pixels', 'batch', 'reference_images', 'image_sizes', 'region_edit_supported', 'sprite_sheet_supported', 'alpha', 'backend', 'audio_music', 'audio_sfx', 'speech_voices'] as $name) {
                 if (isset($args[$name])) {
                     $state[$name] = $args[$name];
                 }
@@ -318,6 +318,7 @@ final readonly class WorkerTelemetry
                 'reference_images' => $state['reference_images'] ?? null,
                 'image_sizes' => $state['image_sizes'] ?? null,
                 'region_edit_supported' => $state['region_edit_supported'] ?? null,
+                'sprite_sheet_supported' => $state['sprite_sheet_supported'] ?? null,
                 'alpha' => $state['alpha'] ?? null,
                 'speech_voices' => $state['speech_voices'] ?? null,
                 'audio_music' => $state['audio_music'] ?? null,

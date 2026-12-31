@@ -219,3 +219,87 @@ Preflight noch Region-Edit-Komposition, die ihre eigene Prüfung haben.
 
 CPU-Prüfungen: `python -m unittest discover -s data/_authoring/image-tools -p "test_opaque_interior.py"`
 und `node tools/worker/alpha-qa-probe.mjs`.
+
+### Animationsraster: ein Render, bis zu 16 geordnete Einzelbilder (Worker 1.1.7)
+
+Beispiel für einen Laufzyklus mit 8 Posen, Zeilenreihenfolge links nach rechts:
+
+```json
+{
+  "type": "image",
+  "role": "sprite",
+  "render_size": {"width": 1536, "height": 1280},
+  "output_size": {"width": 384, "height": 640},
+  "sprite_sheet": {
+    "columns": 4,
+    "rows": 2,
+    "gutter": 16,
+    "alignment": "baseline",
+    "guide": "character"
+  },
+  "references": ["<berechtigte Figur-Asset-ID>"],
+  "tags": ["walk-cycle", "opaque-interior"],
+  "prompt": "Same character, side view. Row 1: four exact near-foot phases. Row 2: four exact far-foot phases."
+}
+```
+
+Dazu wie üblich die Welt- oder Entwurfs-ID, Label und Idempotency-Key angeben.
+1536 × 1280 sind 1.966.080 native Pixel (unter 2 MP), acht Zellen zu
+384 × 640. Batch 1. Das Raster darf nicht stillschweigend verkleinert oder
+aufgerundet werden. Native Abmessungen müssen durch 16 und durch die jeweiligen
+Rasterachsen teilbar sein. Das normale `output_size` bezeichnet hier **jedes**
+Einzelbild; zusammen maximal 4.194.304 Ausgabepixel, 2–16 Frames.
+Keine Kombination mit `footprint` oder `region_edit`.
+
+- `guide: "none"`: Krea, keine Referenz, Rasterprompt automatisch.
+- `guide: "character"`: Flux, genau eine autorisierte Charakterreferenz,
+  die nur die Identität und Materialien vorgibt; keine verbindliche Pose.
+- `guide: "sheet"`: Flux, genau eine passende Rastervorlage.
+- `guide: "cells"`: Flux, je eine autorisierte Pose-Skizze pro Zelle in
+  Zeilenreihenfolge, alle Skizzen mit derselben Ausgangsgröße. Der Worker setzt
+  sie automatisch mit gemeinsamer Skalierung auf ein weißes Raster, keine
+  künstlich erfundene Anatomie. Neu erstellte Skizzen als
+  `reference-only`/ `vector-guide` verschlagworten; das lokal zusammengesetzte
+  Führungsbild ist **kein** veröffentlichtes Spielasset.
+
+Der Worker rendert eine einzige Bilderdatei mit unsichtbaren, leeren
+Zellrändern. Vor dem Freistellen prüft er das exakte Raster und die Ränder.
+Jede Zelle wird separat mit demselben bestehenden CPU-Freistellungsmodell
+(eine gemeinsame Modell-Session) bearbeitet. Leere Zellen, auffällige
+mehrere große getrennte Figuren, Zellrandüberlappung, Alpha-Fehler bei
+`opaque-interior` und ungültige Ausrichtung werden abgelehnt. Alle Zellen
+teilen denselben horizontalen Rasterpivot und denselben Skalierungsfaktor;
+kein individuelles Strecken oder Neuzentrieren anhand wechselnder Armlängen.
+`baseline` richtet die sichtbare Unterkante auf diesen gemeinsamen Rahmen
+aus; `cell` hält die relative Zellposition samt intendiertem Auf/Ab erhalten.
+Beides sind Bildgeometrie-Regeln, keine automatische Erkennung anatomischer
+Gelenke. Kontrolle, ob Pose, Identität, Bewegungsqualität und Reihenfolge
+inhaltlich stimmen, bleibt notwendig.
+
+Erst wenn **alle** Frames die technische Prüfung bestehen, erfolgen die
+bestehenden Einzelbild-Uploads. Der Auftrag liefert geordnete Asset-IDs;
+jedes Asset erhält `sheet-frame-01` … sowie `sprite-sheet` und eine
+entsprechende Nummer im Label. Der Server prüft Anzahl, Reihenfolge und
+Ausgabegröße; das Roh-Raster selbst ist kein Spielasset.
+Bei technischem Fehler kein automatischer zweiter Render und kein READY:
+Original-Raster und verfügbares Kandidaten-Raster bleiben im vorhandenen
+begrenzten QA-Cache erhalten; Diagnose nennt die Zelle.
+
+Zuerst Server aktualisieren, anschließend lokalen Worker 1.1.7 neu starten.
+Ältere Worker übernehmen keine Rasteraufträge. Die Fähigkeit wird nur bei
+vorhandenen Python-Bildwerkzeugen und geprüften Flux-/Krea-Workflows angezeigt.
+Keine Models/Nodes neu installieren; GPU-Render ist weiterhin das bestehende
+Workflow-Verfahren. CPU-Tests ohne echtes Modell:
+
+```
+python -m unittest discover -s data/_authoring/image-tools -p "test_sprite_sheet.py"
+node tools/worker/sprite-sheet-probe.mjs
+php backend/bin/test-sprite-sheet.php
+```
+
+Lokale Nachbearbeitung eines bereits vorliegenden Roh-Rasters ohne neuen
+Render: `sprite_sheet.py split --config plan.json --source raw.png --out neuer-ausgabeordner`.
+`plan.json` enthält genau `sprite_sheet`, `render_size`, `output_size`.
+Der optionale lokale Schalter `--already-alpha` ist ausschließlich für
+vorher bereits freigestellte RGBA-Raster gedacht; der Worker verwendet ihn
+niemals für reguläre Renderaufträge.

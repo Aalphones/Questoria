@@ -9,7 +9,8 @@ const maxAge = 7 * 86400000;
 const maxEntries = 100;
 const maxBytes = 512 * 1024 * 1024;
 
-async function preserve(qaRoot,prefix,raw,target,reason) {
+export async function preserveQA(qaRoot,prefix,raw,target,reason) {
+  if (!prefixPattern.test(prefix)) return false;
   await mkdir(qaRoot,{recursive:true,mode:0o700});
   let bytes=0,count=0;
   for (const entry of await readdir(qaRoot,{withFileTypes:true})) {
@@ -59,7 +60,7 @@ export async function checkOpaqueOutput(run, python, tools, options, raw, target
     )?.[0] ?? 'opaque interior check failed';
     let saved = false;
     try {
-      saved = await preserve(qaRoot,prefix,raw,target,reason);
+      saved = await preserveQA(qaRoot,prefix,raw,target,reason);
     } catch {
       // The exact original also remains in the ComfyUI render ledger/output.
     }

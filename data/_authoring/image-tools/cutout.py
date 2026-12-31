@@ -245,11 +245,13 @@ def cut_out(
     trim: bool,
     margin_percent: int,
     keep_holes: bool,
+    session=None,
 ) -> None:
     # Nur die eigentliche Freistellung braucht rembg. Die CPU-Qualitätsprüfung
     # bleibt unabhängig von installierten Modellen testbar.
     from rembg import new_session, remove
-    session = new_session(model_name)
+    if session is None:
+        session = new_session(model_name)
 
     with Image.open(source_path) as opened:
         source_image = opened.convert("RGBA")

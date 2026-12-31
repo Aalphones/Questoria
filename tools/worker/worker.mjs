@@ -15,6 +15,7 @@ import { speechCapabilities } from './speech-capabilities.mjs';
 import { beginRender, findRender, maySubmitRender, renderPrefix } from './render-ledger.mjs';
 import { configure, graphOf, referenceMegapixels, verify, workflows } from './workflows.mjs';
 import { checkOpaqueOutput, opaqueInteriorRequested } from './alpha-qa.mjs';
+import { prepareSheet, splitSheet, sheetPrompt } from './sprite-sheet.mjs';
 
 const tmp = join(import.meta.dirname, 'tmp');
 const renderLedger = join(tmp, 'render-ledger');
@@ -93,8 +94,12 @@ async function image(call, job, dir, profile, report) {
   const planPath = join(dir, 'region.json');
   const cropPath = join(dir, 'crop.png');
   let regionPlan;
+  let sheetPlan;
   let source;
-  if (region) {
+  if (input.sprite_sheet) {
+    sheetPlan=await prepareSheet(call,job,dir,profile,python,tools,run,options,uploadImage);
+    source=sheetPlan.source;
+  } else if (region) {
     for (const [id,path] of [[region.source_asset_id,sourcePath],[region.mask_asset_id,maskPath]]) {
       const asset = await call('get_asset',{asset_id:id,job_id:job.job_id});
       await writeFile(path,Buffer.from(asset.preview,'base64'));
@@ -107,11 +112,11 @@ async function image(call, job, dir, profile, report) {
   const workflow = await (await comfy('userdata/workflows%2F' + encodeURIComponent(graph.name) + '.json')).json();
   const prefix = renderPrefix(job.job_id, 'image');
   const file = join(dir, 'workflow.json');
-  const size = regionPlan ? {width:regionPlan.native_size,height:regionPlan.native_size} : renderSize(profile, input.role, input.render_size);
+  const size = sheetPlan ? sheetPlan.size : regionPlan ? {width:regionPlan.native_size,height:regionPlan.native_size} : renderSize(profile, input.role, input.render_size);
   const outputSizing = outputSizeArgs(input.output_size);
   if (input.footprint && outputSizing.length) throw new RenderError('image_size');
   // Region guide authorizes the final composite; Flux receives only the reference crop, not hard mask conditioning.
-  const renderInput = region ? {...input,prompt:input.prompt+' Keep the crop framing, scale, identity and unchanged surrounding details. Preserve the existing background and do not add objects.'} : input;
+  const renderInput = sheetPlan ? sheetPrompt(input) : region ? {...input,prompt:input.prompt+' Keep the crop framing, scale, identity and unchanged surrounding details. Preserve the existing background and do not add objects.'} : input;
   const configured = configure(workflow, renderInput, 'Questoria/' + prefix, size, source);
   verify(configured, profile.max_pixels);
   const model = configured.definitions.subgraphs.flatMap(group => group.nodes)
@@ -130,6 +135,7 @@ async function image(call, job, dir, profile, report) {
   await writeFile(raw, new Uint8Array(await response.arrayBuffer()));
 
   const origin = graph.name.split(' ')[0];
+  if (sheetPlan) return splitSheet(run,python,tools,options,job,dir,raw,sheetPlan.plan,prefix,join(tmp,'alpha-qa'),origin);
   if (regionPlan) {
     let edited = raw;
     if (regionPlan.has_alpha) {
@@ -194,7 +200,7 @@ async function speech(input, dir) {
 }
 
 async function processNext(call, type, profile, report, capability) {
-  const job = await call('claim_job', { types: [type], without_references: ['speech', 'music', 'sfx'].includes(type), ...(type === 'speech' ? {speech_voices: capability.voices} : {}), ...(type === 'image' ? {image_sizes: true, ...(capability?.regionEdit ? {region_edit_supported:true} : {})} : {}), idempotency_key: randomUUID() });
+  const job = await call('claim_job', { types: [type], without_references: ['speech', 'music', 'sfx'].includes(type), ...(type === 'speech' ? {speech_voices: capability.voices} : {}), ...(type === 'image' ? {image_sizes: true, ...(capability?.regionEdit ? {region_edit_supported:true} : {}), ...(capability?.spriteSheet ? {sprite_sheet_supported:true} : {})} : {}), idempotency_key: randomUUID() });
   if (!job.job_id) return;
   let dir;
   let step = 'generation';
@@ -239,7 +245,7 @@ async function processNext(call, type, profile, report, capability) {
     let reason = step + '_' + (/^[a-zA-Z0-9_]+$/.test(code ?? '') ? code : 'failed');
     if (error instanceof ToolError) reason += ': ' + error.describe();
     // Wer den Auftrag stellt, muss lesen können, was am Motiv nicht passt.
-    if (code === 'sprite_preflight' || code === 'speech_mismatch' || code === 'alpha_qa') reason = (reason + ': ' + error.message).slice(0, 500);
+    if (code === 'sprite_preflight' || code === 'speech_mismatch' || code === 'alpha_qa' || code === 'sheet_qa') reason = (reason + ': ' + error.message).slice(0, 500);
     console.error('[3/3] ' + job.job_id + ' gescheitert (' + reason + ')');
     const known = ['out_of_memory', 'render_profile', 'sprite_preflight', 'audio_profile', 'audio_workflow_unavailable', 'audio_duration', 'audio_format', 'audio_timeout', 'audio_submit_uncertain', 'audio_silent_segment', 'audio_loop_seam', 'speech_unavailable', 'speech_mismatch','render_uncertain', 'backend_busy', 'backend_unreachable'];
     await report({ stage: 'error', job_id: job.job_id,
@@ -307,15 +313,17 @@ async function main() {
   let audioStates = {};
   let audioNotice;
   let regionEdit = false;
+  let spriteSheet = false;
+  let lastSheetCheck=0,lastSheetProfile=0;
   const report = async (event) => {
     if (Date.now() < retryTelemetryAfter) return;
     try {
       await call('report_worker', {
-        version: '1.1.6',
+        version: '1.1.7',
         platform: ['win32', 'linux', 'darwin'].includes(process.platform) ? process.platform : 'other',
         types: ['scene_compile', ...(availableSpeech.voices.length ? ['speech'] : []), 'image', ...Object.keys(availableAudio)],
         models: ['Krea2', 'Flux2', ...availableSpeech.models, 'scene', ...Object.keys(availableAudio).map(type => audioModels[type])],
-        reference_images: true, alpha: true, image_sizes: true, region_edit_supported: regionEdit,
+        reference_images: true, alpha: true, image_sizes: true, region_edit_supported: regionEdit, sprite_sheet_supported: spriteSheet,
         ...audioStates,
         speech_voices: availableSpeech.voices,
         ...event,
@@ -348,11 +356,27 @@ async function main() {
           code: waiting > 0 ? 'backend_busy' : 'backend_unreachable', max_pixels: profile.max_pixels, batch: 1 });
         continue;
       }
-      if (type === 'image') regionEdit = await regionEditAvailable(profile);
+      if (type === 'image') {
+        regionEdit=await regionEditAvailable(profile);
+        if (!regionEdit) { spriteSheet=false; lastSheetCheck=0; }
+        else if (Date.now()-lastSheetCheck>300000 || lastSheetProfile!==profile.max_pixels) {
+          lastSheetCheck=Date.now();lastSheetProfile=profile.max_pixels;spriteSheet=false;
+          try {
+            const tools=join(toolkit,'image-tools');
+            await run(join(tools,'.venv/Scripts/python.exe'),[join(tools,'sprite_sheet.py'),'--probe'],{...options,timeout:10000});
+            // Both guide/Flux and no-guide/Krea routes are validated before claiming sheet jobs.
+            const input={role:'sprite',references:[],style_sentence:'',prompt:'probe'};
+            const graph=graphOf(input);
+            const workflow=await (await comfy('userdata/workflows%2F'+encodeURIComponent(graph.name)+'.json')).json();
+            verify(configure(workflow,input,'Questoria/sheet-probe',{width:512,height:512}),profile.max_pixels);
+            spriteSheet=true;
+          } catch {}
+        }
+      }
       await report({ stage: 'idle', max_pixels: profile.max_pixels, batch: 1,
         ...(type !== 'scene_compile' ? { backend: waiting === undefined ? 'unavailable' : 'comfyui' } : {}) });
       try {
-        await processNext(call, type, profile, report, type === 'speech' ? availableSpeech : type === 'image' ? {regionEdit} : availableAudio[type]);
+        await processNext(call, type, profile, report, type === 'speech' ? availableSpeech : type === 'image' ? {regionEdit,spriteSheet} : availableAudio[type]);
       } catch {
         console.error('[1/1] MCP für ' + type + ' nicht erreichbar oder Zugriff abgelehnt. Anmeldung prüfen.');
         await report({ stage: 'error', code: 'access_denied' });

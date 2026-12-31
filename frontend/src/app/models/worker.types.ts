@@ -20,6 +20,7 @@ export interface WorkerStatus {
   readonly last_model: string | null;
   readonly reference_images: boolean | null;
   readonly region_edit_supported?: boolean | null;
+  readonly sprite_sheet_supported?: boolean | null;
   readonly speech_voices?: readonly string[] | null;
   readonly audio_music?: string | null;
   readonly audio_sfx?: string | null;
