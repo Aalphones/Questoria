@@ -1,15 +1,38 @@
 @if(!ready()){
   <qst-content-error message="Dieses Einzelspiel konnte nicht geladen oder gespeichert werden." />
 }@else if(hill();as game){
-  @if(context();as ctx){<qst-hill-single [game]="game" [context]="ctx" [title]="world()?.title??'Bergfahrt'" [hasCity]="hasCity()"/>}
+  @if(context();as ctx){<qst-hill-single [game]="game" [context]="ctx" [world]="world()" [title]="world()?.title??'Bergfahrt'" [hasCity]="hasCity()"/>}
 }@else{
-  <main class="single-game" [class.card-surface]="faithfulActive()||strategyActive()" [class.strategy-shell]="strategy()" [class.rally-shell]="rally()">
-    <nav><a routerLink="/">‹ Galaxie</a>@if(hasCity()&&!faithfulActive()&&!strategyActive()){<a [routerLink]="['/stadt',themeId()]">Stadt</a>}
-      @if(faithfulActive() || strategyActive() || (rally() && !starting() && match()?.phase==='active')){<div class="game-exit">
-        @if(confirmAbandon()){<button (click)="confirmAbandon.set(false)">Bleiben</button>}
-        <button aria-label="Partie abbrechen" [disabled]="busy() || cardAnimating()" (click)="abandon()">{{confirmAbandon()?'Jetzt abbrechen':'×'}}</button>
-      </div>}
-    </nav>
+  <main class="single-game" [class.card-surface]="faithfulActive()||strategyActive()" [class.strategy-shell]="strategy()" [class.rally-shell]="rally()" [class.direct-playing]="playing()" [class.episode--single-menu]="playing()">
+    @if (playing()) {
+      <div class="direct-menu">
+        <button type="button" class="direct-gear" aria-label="Spielmenü" title="Spielmenü" aria-haspopup="dialog" (click)="openMenu()"><qst-icon name="settings" /></button>
+        <qst-game-menu [world]="world()" [hasTrigger]="false" [isPause]="true" [mapLink]="galaxyLink" mapLabel="Galaxie"
+          [extraWays]="stage.ways()" [resumeGame]="stage.resumeAction()" [localOptions]="localOptions()" (openLocalOptions)="launchOptions()"
+          [isOpen]="stage.isOpen()" (isOpenChange)="menuChanged($event)">
+          <section game-menu-content class="direct-menu-actions">
+            @if(hasCity()&&!faithfulActive()&&!strategyActive()){
+              <a [routerLink]="['/stadt',themeId()]">Stadt</a>
+            }
+            @if(world()?.releaseNotice;as notice){<p role="status">{{notice}}</p>}
+            @if(error()){<p role="alert">{{error()}}</p>}
+            @if(match()?.phase==='active'){
+              @if(confirmAbandon()){
+                <p>Diese Partie endet ohne Belohnung.</p>
+                <div class="direct-menu-confirm">
+                  <button type="button" (click)="confirmAbandon.set(false)">Bleiben</button>
+                  <button type="button" [disabled]="busy()||cardAnimating()" (click)="abandon()">Jetzt abbrechen</button>
+                </div>
+              }@else{
+                <button type="button" [disabled]="busy()||cardAnimating()" (click)="abandon()">Partie abbrechen</button>
+              }
+            }
+          </section>
+        </qst-game-menu>
+      </div>
+    }@else{
+      <nav><a routerLink="/">‹ Galaxie</a>@if(hasCity()){<a [routerLink]="['/stadt',themeId()]">Stadt</a>}</nav>
+    }
     <header [class.rally-meta]="rally()">
       @if(equipped()?.sprite;as src){<img [src]="asset(src)" alt="">}
       <h1>{{world()?.title}}</h1>
@@ -17,7 +40,7 @@
       @if(stats().bestTimeMs; as time){<span>Bestzeit klassisch: {{(time/1000).toFixed(2)}} s</span>}
       @if(stats().bestAssistTimeMs; as time){<span>Bestzeit Spurhilfe: {{(time/1000).toFixed(2)}} s</span>}
     </header>
-    @if(world()?.releaseNotice; as notice){<p role="status">{{notice}}</p>}
+    @if(!playing()){ @if(world()?.releaseNotice; as notice){<p role="status">{{notice}}</p>} }
     @if(error()){<p role="alert">{{error()}}</p>}
     @if(strategy()&&!strategyActive()&&config()?.cosmetics?.length){
       <details class="cosmetics qst-mechanic-options lobby-options"><summary aria-label="Optionen">⚙</summary><div class="qst-mechanic-options__panel"><strong>Deine Ausrüstung (nur Optik)</strong>
@@ -75,12 +98,6 @@
         @else{<p>Keine weiteren Belohnungen ins Lager gebucht.</p>}
         @if(duel()||strategy()){<button (click)="again()">Neue Partie</button>}
       </section>
-    }
-    @if(!starting() && match()?.phase==='active' && !faithfulActive() && !strategyActive() && !rally()){
-      <div class="abandon">
-        @if(confirmAbandon()){<span>Diese Partie endet ohne Belohnung.</span><button (click)="confirmAbandon.set(false)">Weiterspielen</button>}
-        <button [disabled]="busy() || cardAnimating()" (click)="abandon()">{{confirmAbandon()?'Jetzt abbrechen':'Partie abbrechen'}}</button>
-      </div>
     }
   </main>
 }

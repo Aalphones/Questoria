@@ -1,3 +1,5 @@
+@use '../../../styles/frame';
+
 :host{display:block;min-height:100dvh;background:#142b36;color:#f9f2d9}
 .single-game{max-width:76rem;margin:auto;padding:clamp(.65rem,2vw,1.3rem);display:grid;gap:.75rem}
 nav,header,.abandon{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between}
@@ -47,3 +49,40 @@ button,a{min-height:44px;touch-action:manipulation}
 .strategy-start h2,.strategy-start p{margin:0}
 
 .cosmetic-choices{display:grid;gap:.3rem;}.cosmetic-choices button{display:flex;align-items:center;gap:.35rem;text-align:left;}.cosmetic-choices img{width:2rem;height:2rem;object-fit:contain;}.strategy-shell:not(.card-surface){position:relative;}.strategy-shell .lobby-options{position:absolute;top:.7rem;right:.7rem;max-width:min(90%,24rem);z-index:6;padding:0;background:transparent;}
+
+/* One shared gameplay control, no layout row consumed by the menu. */
+.direct-menu{
+  position:absolute;inset-block-start:max(.45rem,env(safe-area-inset-top));
+  inset-inline-end:max(.45rem,env(safe-area-inset-right));z-index:40;
+  display:grid;place-items:center;
+}
+.direct-gear{
+  @include frame.control;
+  @include frame.art(var(--look-ui-button,none),12px);
+  display:grid;place-items:center;inline-size:48px;block-size:48px;
+  min-inline-size:48px;min-block-size:48px;padding:0;border:0;border-radius:50%;
+  color:var(--look-ui-button-ink,var(--look-on-surface));
+  background-color:var(--look-ui-button-underlay,color-mix(in srgb,var(--look-surface) 86%,transparent));
+  box-shadow:0 2px 6px #0004;
+}
+.direct-gear qst-icon{inline-size:1.55rem;block-size:1.55rem}
+.direct-menu-actions{display:grid;gap:.45rem;min-inline-size:0}
+.direct-menu-actions p{margin:0;color:inherit;text-wrap:pretty}
+.direct-menu-actions button,.direct-menu-actions a{
+  @include frame.menu-row;justify-content:center;min-block-size:44px;
+}
+.direct-menu-confirm{display:flex;flex-wrap:wrap;gap:.45rem}
+.direct-menu-confirm button{flex:1 1 7rem}
+
+.single-game.direct-playing{
+  position:relative;width:100%;height:100dvh;max-width:none;min-height:0;
+  box-sizing:border-box;overflow:hidden;padding:max(.2rem,env(safe-area-inset-top))
+    max(.3rem,env(safe-area-inset-right)) max(.2rem,env(safe-area-inset-bottom)) max(.3rem,env(safe-area-inset-left));
+  grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr);gap:0;
+}
+.direct-playing>qst-card-duel,.direct-playing>qst-strategy,.direct-playing>qst-micro-rally{
+  grid-row:1;grid-column:1;min-width:0;min-height:0;height:100%;
+}
+.direct-playing>header,.direct-playing>p[role=status]{display:none}
+.direct-playing>p[role=alert]{position:absolute;z-index:25;inset:auto .4rem .4rem;
+  margin:0;padding:.4rem;border-radius:.5rem;background:#622b35;color:white}

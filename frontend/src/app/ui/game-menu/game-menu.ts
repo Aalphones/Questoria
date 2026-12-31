@@ -11,6 +11,7 @@ import {
   inject,
   input,
   model,
+  output,
   signal,
   untracked,
   viewChild,
@@ -96,8 +97,14 @@ export class GameMenu {
   readonly hasTrigger = input(true);
   /** Ziel von „Zur Karte“ in der Pause. */
   readonly mapLink = input<readonly string[] | null>(null);
+  readonly mapLabel = input('Zur Karte');
   /** Eigene Wege des Bildschirms, in der Pause zwischen „Weiterspielen“ und „Zur Karte“. */
   readonly extraWays = input<readonly PauseWay[]>([]);
+  readonly localOptions = input(false);
+  readonly resumeGame = input<(() => void) | null>(null);
+  private closingProgrammatically=false;
+  readonly openLocalOptions = output<void>();
+  protected launchLocalOptions():void { this.close(); this.openLocalOptions.emit(); }
   /** Auch das laufende Event darf die Pause öffnen, etwa beim Wechsel des Tabs. */
   readonly isOpen = model(false);
 
@@ -121,19 +128,21 @@ export class GameMenu {
 
     if (this.isOpen() && !dialog.open) {
       dialog.showModal();
+    } else if (!this.isOpen() && dialog.open) {
+      this.closingProgrammatically=true;dialog.close();
     }
   });
 
   protected readonly triggerIcon = computed<IconName>(() => {
     if (this.isPause()) {
-      return 'pause';
+      return 'settings';
     }
 
     return 'menu';
   });
   protected readonly triggerLabel = computed<string>(() => {
     if (this.isPause()) {
-      return 'Pause';
+      return 'Spielmenü';
     }
 
     return 'Menü';
@@ -143,9 +152,9 @@ export class GameMenu {
   protected readonly ways = computed<readonly Way[]>(() => {
     if (this.isPause()) {
       return [
-        { label: 'Weiterspielen', icon: 'next', link: null },
+        { label: 'Weiterspielen', icon: 'next', link: null, run: this.resumeGame()??undefined },
         ...this.extraWays().map((way: PauseWay): Way => ({ ...way, link: null })),
-        { label: 'Zur Karte', icon: 'map', link: this.mapLink() },
+        { label: this.mapLabel(), icon: 'map', link: this.mapLink() },
         ...(!this.preview.active() ? [{ label: 'Trophäenzimmer', icon: 'collection' as const, link: ['/sammlung'] }] : []),
       ];
     }
@@ -203,13 +212,21 @@ export class GameMenu {
   }
 
   protected follow(way: Way): void {
-    way.run?.();
     this.close();
+    way.run?.();
   }
 
   /** Auch nach einem Weg: Führt er auf den Bildschirm, der schon offen ist, bliebe das Menü sonst stehen. */
-  protected close(): void {
-    this.dialog().nativeElement.close();
+  protected close(resume=false): void {
+    this.isOpen.set(false);
+    const dialog=this.dialog().nativeElement;
+    if(dialog.open){this.closingProgrammatically=true;dialog.close();}
+    if(resume)this.resumeGame()?.();
+  }
+  protected closed():void {
+    this.isOpen.set(false);
+    if(this.closingProgrammatically){this.closingProgrammatically=false;return;}
+    this.resumeGame()?.();
   }
 
   protected toggleSound(): void {

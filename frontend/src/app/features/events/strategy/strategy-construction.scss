@@ -7,3 +7,5 @@
 .construction-actions .demolish{border-color:#ed9d77}
 .construction-actions small{font-size:.72em;opacity:.85}
 .tile.rally-point::after{content:"⚑";position:absolute;inset:0;display:grid;place-items:center;color:#fff4bb;text-shadow:0 2px 3px #000;pointer-events:none}
+
+.construction-actions .active:not(:focus-visible){outline:none;filter:brightness(1.15);}

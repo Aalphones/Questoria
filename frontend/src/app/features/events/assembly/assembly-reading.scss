@@ -21,3 +21,5 @@
   .compact-sequence .tray{flex-direction:column;max-height:100%;overflow:auto;touch-action:pan-y;}
   .compact-sequence .piece{--reading-stone:clamp(3.5rem,18cqh,5.25rem);touch-action:pan-y;}
 }
+
+.compact-sequence .piece.selected:not(:focus-visible) {outline:none;filter:brightness(1.15) drop-shadow(0 0 .28rem var(--look-primary));scale:1.03;}

@@ -5,16 +5,18 @@ import { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
 import { GameSound } from '../../../services/game-sound.service';
+import { capturePointer, FingerDragPreview, releasePointer, startPointer, touchSlop } from '../../../ui/pick-place/pointer-drag';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
-import { Command, executable, LABELS, LogicConfig, NetworkConfig, neighbor, networkSolved, poweredCells, RobotConfig, robotSolved, RobotState, rotatePorts, startRobot, traceRobot } from './logic-path.rules';
+import { Command, editProgram, executable, insertionBoundary, LABELS, LogicConfig, NetworkConfig, neighbor, networkSolved, poweredCells, RobotConfig, robotSolved, RobotState, rotatePorts, startRobot, traceRobot, traceRobotFrames } from './logic-path.rules';
 
 @Component({
   selector: 'qst-logic-path',
   imports: [TaskCard],
   templateUrl: './logic-path.html',
   styleUrl: './logic-path.scss',
+  host: { class: 'episode-stage-fill' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LogicPath {
@@ -46,6 +48,13 @@ export class LogicPath {
   protected readonly playing = signal(false);
   private readonly frame = signal(0);
   private readonly frames = signal<readonly RobotState[]>([]);
+  private readonly frameCommands=signal<readonly number[]>([]);
+  protected readonly activeCommand=computed(()=>this.frameCommands()[this.frame()]??-1);
+  protected readonly dropBoundary=signal<number|null>(null);
+  protected readonly draggingFrom=signal<number|null>(null);
+  private readonly preview=new FingerDragPreview();
+  private drag:{id:number;source:HTMLElement;command:Command;from:number|null;x:number;y:number;lifted:boolean}|null=null;
+  private swallowedClick=false;
   protected readonly state = computed(() => {
     const robot = this.robot();
     return robot ? this.frames()[this.frame()] ?? startRobot(robot) : null;
@@ -80,7 +89,7 @@ export class LogicPath {
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
-    learningControls(()=>{if(!this.playing())return false;this.pause();return true;});
+    learningControls(()=>{if(this.drag){this.cancelDrag();return true;}if(!this.playing())return false;this.pause();return true;});
     this.run.trackInteraction({ commands: this.commands, rotations: this.rotations, mistakes: this.mistakes, solved: this.solved });
     // The circuit itself is the check. Also handle a previously saved or initially
     // complete network without requiring a redundant confirmation button.
@@ -88,31 +97,92 @@ export class LogicPath {
       const network=this.network();
       if (network && !this.solved() && networkSolved(network,this.turns())) untracked(()=>this.success());
     });
-    inject(DestroyRef).onDestroy(() => {this.pause();if(this.commandScrollFrame!==null)this.host.ownerDocument.defaultView?.cancelAnimationFrame(this.commandScrollFrame);});
+    inject(DestroyRef).onDestroy(() => {this.cancelDrag();this.pause();if(this.commandScrollFrame!==null)this.host.ownerDocument.defaultView?.cancelAnimationFrame(this.commandScrollFrame);});
   }
   protected url(asset: string): string { return this.content.assetUrl(this.context(), asset); }
-  protected add(cmd: Command): void {
-    const config = this.robot();
-    if (!config || this.solved() || this.playing() || this.commands().length >= config.max_commands) return;
-    this.commandHistory.update(items => [...items.slice(-39), this.commands()]);
-    this.commands.update(items => [...items, cmd]);this.haptic(10);
-    this.invalidate();
+  protected commandArt():string|null {const art=this.robot()?.art?.command_block;return art?this.url(art):null;}
+  protected tileArt(tile:string,index:number):string|null{
+    const art=this.robot()?.art,state=this.state();
+    const id=tile==='#'?art?.wall:tile==='G'?art?.goal:tile==='K'&&!state?.keys?art?.key:
+      tile==='D'?(state?.keys?art?.door_open:art?.door_closed):tile==='X'?(state?.switched.includes(index)?art?.switch_on:art?.switch_off):undefined;
+    return id?this.url(id):null;
+  }
+  protected floorArt():string|null{const id=this.robot()?.art?.floor;return id?this.url(id):null;}
+  protected networkArt(index:number):string|null{
+    const n=this.network(),cell=n?.cells[index],art=n?.network_art;
+    const id=cell?.source?art?.source:cell?.goal?art?.goal:cell?.switch?(this.ports(index)?art?.switch_on:art?.switch_off):cell?.ports?art?.connector:undefined;
+    return id?this.url(id):null;
+  }
+  private commitEdit(cmd:Command,from:number|null,target:number|null):void{
+    const config=this.robot();
+    if(!config||this.solved()||this.playing()||!config.commands.includes(cmd))return;
+    const before=this.commands(),next=editProgram(before,cmd,from,target,config.max_commands);
+    if(before===next)return;
+    this.commandHistory.update(items=>[...items.slice(-39),before]);
+    this.commands.set(next);this.haptic(10);this.sound.play('tap');this.invalidate();
+  }
+  protected add(cmd:Command):void{
+    if(this.swallowedClick){this.swallowedClick=false;return;}
+    this.commitEdit(cmd,null,this.commands().length);
     const view=this.host.ownerDocument.defaultView;
     if(view){
       if(this.commandScrollFrame!==null)view.cancelAnimationFrame(this.commandScrollFrame);
       this.commandScrollFrame=view.requestAnimationFrame(()=>{
         this.commandScrollFrame=null;
         const strip=this.host.querySelector<HTMLElement>('.command-list');
-        if(strip)strip.scrollLeft=strip.scrollWidth;
+        if(strip)strip.scrollTop=strip.scrollHeight;
       });
     }
   }
-  protected remove(index: number): void {
-    if (this.playing() || this.solved()) return;
-    if (index < 0 || index >= this.commands().length) return;
-    this.commandHistory.update(items => [...items.slice(-39), this.commands()]);
-    this.commands.update(items => items.filter((_, i) => i !== index));
-    this.invalidate();
+  protected remove(index:number):void{
+    if(this.swallowedClick){this.swallowedClick=false;return;}
+    const cmd=this.commands()[index];if(cmd)this.commitEdit(cmd,index,null);
+  }
+  protected reorderKey(event:KeyboardEvent,index:number):void{
+    if(event.key==='Delete'||event.key==='Backspace'){event.preventDefault();this.remove(index);return;}
+    if(!event.altKey||!['ArrowLeft','ArrowRight'].includes(event.key))return;
+    event.preventDefault();event.stopPropagation();
+    const cmd=this.commands()[index];if(!cmd)return;
+    this.commitEdit(cmd,index,index+(event.key==='ArrowLeft'?-1:2));
+  }
+  protected beginDrag(event:PointerEvent,command:Command,from:number|null):void{
+    if(!startPointer(event)||this.playing()||this.solved()||this.drag)return;
+    const source=event.currentTarget as HTMLElement;
+    this.swallowedClick=false;
+    if(capturePointer(source,event.pointerId))this.drag={id:event.pointerId,source,command,from,x:event.clientX,y:event.clientY,lifted:false};
+  }
+  private boundary(x:number,y:number):number|null{
+    const strip=this.host.querySelector<HTMLElement>('.command-list');
+    if(!strip)return null;
+    const r=strip.getBoundingClientRect();
+    if(x<r.left||x>r.right||y<r.top||y>r.bottom)return null;
+    return insertionBoundary(x,y,Array.from(strip.querySelectorAll<HTMLElement>('[data-program-block]'),el=>el.getBoundingClientRect()));
+  }
+  protected dragMove(event:PointerEvent):void{
+    const d=this.drag;if(!d||event.pointerId!==d.id)return;
+    const p={x:event.clientX,y:event.clientY};
+    if(!d.lifted){
+      if(Math.hypot(p.x-d.x,p.y-d.y)<touchSlop(event.pointerType))return;
+      d.lifted=true;this.preview.begin(d.source,{x:d.x,y:d.y});this.draggingFrom.set(d.from);
+    }
+    event.preventDefault();this.preview.move(p);this.dropBoundary.set(this.boundary(p.x,p.y));
+  }
+  protected endDrag(event:PointerEvent):void{
+    const d=this.drag;if(!d||event.pointerId!==d.id)return;
+    if(d.lifted){
+      event.preventDefault();this.swallowedClick=true;
+      const target=this.boundary(event.clientX,event.clientY);
+      const palette=this.host.querySelector<HTMLElement>('.command-palette')?.getBoundingClientRect();
+      if(target!==null)this.commitEdit(d.command,d.from,target);
+      else if(d.from!==null&&palette&&event.clientX>=palette.left&&event.clientX<=palette.right&&event.clientY>=palette.top&&event.clientY<=palette.bottom)this.commitEdit(d.command,d.from,null);
+      // A synthesized click after releasing capture must not delete/add twice.
+      this.host.ownerDocument.defaultView?.setTimeout(()=>{this.swallowedClick=false;},0);
+    }
+    this.cancelDrag();
+  }
+  protected cancelDrag(event?:PointerEvent):void{
+    const d=this.drag;if(!d||(event&&event.pointerId!==d.id))return;
+    this.drag=null;releasePointer(d.source,d.id);this.preview.stop();this.dropBoundary.set(null);this.draggingFrom.set(null);
   }
   protected undo(): void {
     if (this.network()) {
@@ -150,13 +220,13 @@ export class LogicPath {
     this.pause(); this.invalidate();
   }
   private invalidate(): void {
-    this.frames.set([]); this.frame.set(0); this.flow.set([]); this.notice.set(null);
+    this.frames.set([]); this.frameCommands.set([]); this.frame.set(0); this.flow.set([]); this.notice.set(null);
   }
   protected start(): void {
     if (this.solved() || this.playing()) return;
     if (this.network()) return;
     if (!this.prepare()) return;
-    this.playing.set(true); this.advance();
+    this.playing.set(true); this.timer=setTimeout(()=>this.advance(),140);
   }
   protected pause(): void {
     clearTimeout(this.timer);
@@ -172,7 +242,8 @@ export class LogicPath {
       this.notice.set('Lege eine vollständige Befehlskette.'); return false;
     }
     if (!this.frames().length || this.frame() === this.frames().length - 1) {
-      this.frames.set(traceRobot(robot, this.commands()));
+      const frames=traceRobotFrames(robot,this.commands());
+      this.frames.set(frames.map(f=>f.state));this.frameCommands.set(frames.map(f=>f.commandIndex));
       this.frame.set(0);
     }
     return true;
@@ -187,13 +258,12 @@ export class LogicPath {
       else this.sound.play('tap');
     }
     if (this.frame() === this.frames().length - 1) {
-      this.pause();
-      if (robotSolved(config, this.frames()[this.frame()])) this.success();
-      else {
-        this.mistakes.update(n => n + 1);
-        this.notice.set('Noch nicht am Ziel. Tausche die Pfeile aus oder starte neu.');
-
-      }
+      const complete=()=>{
+        this.pause();
+        if (robotSolved(config,this.frames()[this.frame()]))this.success();
+        else {this.mistakes.update(n=>n+1);this.notice.set('Noch nicht am Ziel.');}
+      };
+      if(this.playing())this.timer=setTimeout(complete,400);else complete();
     } else if (this.playing()) this.timer = setTimeout(() => this.advance(), 420);
   }
   protected turn(index: number): void {

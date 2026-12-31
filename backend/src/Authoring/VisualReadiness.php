@@ -44,6 +44,27 @@ final class VisualReadiness
             $skin = $c['ui_skin'] ?? [];
             $wood = ($skin['preset'] ?? null) === 'wood';
             switch ($type) {
+                case 'logic_path':
+                    if (in_array($c['mode'] ?? '', ['robot', 'path'], true)) {
+                        $art = $c['art'] ?? [];
+                        $need($a($c['sprite'] ?? null), 'sprite', 'Freigestellte bewegte Figur für die Programmierung.');
+                        if (($c['mode'] ?? '') === 'robot') {
+                            $need($a($art['command_block'] ?? null), 'art/command_block', 'Ein gestalteter physischer Programmierbaustein.');
+                        }
+                        $board = implode('', is_array($c['board'] ?? null) ? array_filter($c['board'], 'is_string') : []);
+                        foreach (['#' => ['wall'], 'G' => ['goal'], 'K' => ['key'], 'D' => ['door_closed', 'door_open'], 'X' => ['switch_off', 'switch_on']] as $symbol => $assets) {
+                            if (str_contains($board, $symbol)) {
+                                foreach ($assets as $asset) {
+                                    $need($a($art[$asset] ?? null), 'art/'.$asset, 'Freigestelltes, passendes Spielobjekt.');
+                                }
+                            }
+                        }
+                    } elseif (($c['mode'] ?? '') === 'network') {
+                        $aSet = $c['network_art'] ?? [];
+                        $need($a($aSet['source'] ?? null), 'network_art/source', 'Gestaltete Energiequelle.');
+                        $need($a($aSet['goal'] ?? null), 'network_art/goal', 'Gestaltetes Zielobjekt.');
+                    }
+                    break;
                 case 'sorting':
                     if (($c['presentation'] ?? '') === 'scene' || array_filter($c['items'] ?? [], static fn ($v) => is_array($v) && self::art($v['image'] ?? null))) {
                         $list($c['categories'] ?? [], 'categories', 'container_image', 'Gestaltete Sortierbehälter statt Karten.');

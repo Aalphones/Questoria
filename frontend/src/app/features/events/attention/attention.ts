@@ -2,7 +2,7 @@ import { learningControls } from '../learning-controls';
 import { learningHaptic } from '../learning-haptic';
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
-import { AttentionConfig, advanceAttentionClock, canonicalSignal, canSelect, expected, spawnAt, Stimulus } from './attention.rules';
+import { AttentionConfig, advanceAttentionClock, presentedSignal, canSelect, expected, spawnAt, Stimulus } from './attention.rules';
 import { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
@@ -43,7 +43,7 @@ export class Attention {
   protected readonly roundFeedback=signal(false);
   private roundFeedbackMs=0;
   protected readonly goMode=computed(()=>this.config().mode==='go_no_go');
-  protected readonly canonicalOnly=computed(()=>this.goMode()&&this.config().rounds.every(r=>canonicalSignal(this.config(),r,r.items[0])!==null));
+  protected readonly canonicalOnly=computed(()=>this.goMode()&&this.config().rounds.every(r=>presentedSignal(this.config(),r,r.items[0])!==null));
   protected readonly interactionBlocked=computed(()=>this.paused()||this.hidden()||this.optionsOpen()||this.roundFeedback()||(this.goMode()&&(!this.clockRunning()||this.narration.spokenLine()!==null)));
   protected readonly slow = signal(false);
   protected readonly calmMode=signal(false);
@@ -144,7 +144,7 @@ export class Attention {
     const round = this.round();
     this.narration.speak(round.instruction, round.audio_path ? this.url(round.audio_path) : undefined);
   }
-  protected signalKind(item:Stimulus){return canonicalSignal(this.config(),this.round(),item);}
+  protected signalKind(item:Stimulus){return presentedSignal(this.config(),this.round(),item);}
   protected hear(item: Stimulus): void { this.narration.speak(item.label, item.audio_path ? this.url(item.audio_path) : undefined); }
   protected eligible(id: string): boolean { return canSelect(this.config(), this.round(), this.selected(), id); }
   protected targetDown(event:PointerEvent,item:Stimulus):void {

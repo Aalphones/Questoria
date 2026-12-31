@@ -102,3 +102,8 @@ export function canonicalSignal(c:AttentionConfig,round:AttentionRound,item:Stim
   if(stop===go)return null;
   return stop&&expected(c,round).length===0?'stop':go&&expected(c,round).includes(item.id)?'go':null;
 }
+
+/** An authored raster character is itself the signal, not a traffic-sign label. */
+export function presentedSignal(c:AttentionConfig,round:AttentionRound,item:Stimulus):CanonicalSignal|null {
+  return item?.image && /\.(?:png|webp|jpe?g|avif)$/i.test(item.image) ? null : canonicalSignal(c,round,item);
+}

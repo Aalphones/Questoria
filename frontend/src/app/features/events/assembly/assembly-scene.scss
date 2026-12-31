@@ -38,3 +38,6 @@
 .photo-grid .piece .crop{filter:drop-shadow(0 .13rem .15rem #172a3d88)}
 .photo-grid .tray-shell .tray{padding:.15rem;gap:.35rem}
 @media(orientation:portrait),(max-width:680px){.photo-grid .piece{height:3.5rem;width:auto;min-width:44px;flex:0 0 auto}}
+
+.composition .piece.selected:not(:focus-visible),.photo-grid .piece.selected:not(:focus-visible) {outline:none;background:transparent;box-shadow:none;}
+.composition .piece.selected img,.photo-grid .piece.selected img {filter:drop-shadow(0 0 .45rem #ffd783);scale:1.04;}

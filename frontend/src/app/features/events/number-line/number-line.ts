@@ -22,7 +22,7 @@ import { TaskCard } from '../../../ui/task-card/task-card';
 import { MISS_NOTICE } from '../../../ui/task-card/task-card.types';
 import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
-import { FieldState, NumberFieldView, fieldValues, isLabelled } from './number-line.types';
+import { FieldState, NumberFieldView, fieldValues, isLabelled, numberLineLayout } from './number-line.types';
 
 /** Wie lange ein falsch getroffenes Feld rot bleibt, bevor es wieder aufgeht. */
 const WRONG_FEEDBACK_MS = 900;
@@ -110,6 +110,8 @@ export class NumberLine {
     });
   });
 
+  protected readonly layout=computed(()=>numberLineLayout(this.fields()));
+
   protected readonly notice = computed<string | null>(() => {
     if (!this.solved()) {
       return this.mistakeCount() === 0 ? null : MISS_NOTICE;
@@ -175,10 +177,11 @@ export class NumberLine {
   }
   private revealMarker():void{
     const scroll=this.host.querySelector<HTMLElement>('.number-line__scroll');
-    const track=this.host.querySelector<HTMLElement>('.number-line__track');
-    if(!scroll||!track)return;
-    const x=track.offsetWidth*this.cursorPercent()/100;
-    const relative=track.getBoundingClientRect().left-scroll.getBoundingClientRect().left+x;
+    const rail=this.host.querySelector<HTMLElement>('.number-line__rail');
+    if(!scroll||!rail||scroll.scrollWidth<=scroll.clientWidth)return;
+    const bounds=rail.getBoundingClientRect();
+    const x=bounds.width*this.cursorPercent()/100;
+    const relative=bounds.left-scroll.getBoundingClientRect().left+x;
     const margin=28;
     if(relative<margin)scroll.scrollLeft+=relative-margin;
     else if(relative>scroll.clientWidth-margin)scroll.scrollLeft+=relative-scroll.clientWidth+margin;

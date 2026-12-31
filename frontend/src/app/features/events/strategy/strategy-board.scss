@@ -22,3 +22,5 @@
 
 .entity.casting::after{content:'✦';position:absolute;inset:auto 2px 3px auto;font-size:clamp(.65rem,1.9cqw,1.35rem);color:#fff3a7;text-shadow:0 0 5px #475b70;pointer-events:none;}
 .entity.casting{filter:drop-shadow(0 0 4px #ffdf71);}
+
+.entity.selected:not(:focus-visible) {outline:none;filter:drop-shadow(0 0 4px #ffd65f);}

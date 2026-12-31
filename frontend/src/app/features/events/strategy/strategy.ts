@@ -80,7 +80,8 @@ export class Strategy {
   private readonly inputMode = inject(InputModeService);
   private readonly run = inject(EpisodeRun,{optional:true});
   private readonly doc = inject(DOCUMENT);
-  protected readonly stage = inject(StagePause,{optional:true})??new StagePause();
+  private readonly sharedStage = inject(StagePause,{optional:true});
+  protected readonly stage = this.sharedStage??new StagePause();
   private readonly finish = this.run?.bindFinish();
   protected readonly state = signal<StrategyState | null>(null);
   protected readonly hazards=computed(()=>{const s=this.state();return s?activeHazards(this.config(),s):[];});
@@ -415,6 +416,7 @@ export class Strategy {
     const destroy=inject(DestroyRef);
     const host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     destroy.onDestroy(new BoardNavigation(host,true,{blocked:()=>this.mobaPlaying(),cancel:()=>{if(this.mobaShop()){this.toggleMobaShop();return true;}return false;}}).attach());
+    effect(()=>{if(this.stage.isOpen())untracked(()=>{this.saveView();this.flush();});});
     effect(()=>{if(this.stage.isOpen()||this.paused())untracked(()=>{this.resetMobaInput();this.clearSkillAim();this.gestures?.reset();this.queuedInput=null;this.projectiles.clear();this.neutralMobaWhilePaused();});});
     effect(()=>{const s=this.state();if(s)untracked(()=>{this.pruneSelection(s);if(this.mobaHero()&&this.selected()!==this.mobaHero()!.id)this.selected.set(this.mobaHero()!.id);});});
     const keys=(event:KeyboardEvent)=>{if(!this.mobaKey(event,true,host))this.controlKey(event,host);};
@@ -1002,7 +1004,7 @@ export class Strategy {
     const s=this.state();if(s&&s.phase==='active'&&!this.writing()&&!this.fault())void this.save(s,true);
   }
   private flush():void{if(this.direct())this.externalFlush()?.();else this.run?.flushInteraction();}
-  protected menu():void{this.paused.set(true);this.saveView();this.flush();if(!this.direct())this.stage.isOpen.set(true);}
+  protected menu():void{if(this.sharedStage){this.stage.isOpen.set(true);return;}this.paused.set(true);this.saveView();this.flush();}
   protected endRound():void{const s=this.state();if(!s||!this.turnBased()||this.writing()||this.paused()||this.fault()||this.stage.isOpen())return;const batch=collectProjectileBatch(s),next=nextWorldRound(this.config(),s,batch.observe);if(next!==s)void this.save(next,false,batch.finish(next));}
   protected toggle():void{if(this.state()?.phase==='active'&&!this.fault()){this.paused.update(v=>!v);if(this.paused()){this.saveView();this.flush();}this.notice.set('');}}
   protected retrySave():void{if(this.pending&&!this.writing())void this.save(this.pending);}

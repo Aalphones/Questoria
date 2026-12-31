@@ -18,6 +18,7 @@ export interface RobotConfig extends LogicBase {
   readonly max_steps: number;
   readonly solution: readonly Command[];
   readonly sprite?: string;
+  readonly art?: Readonly<Partial<Record<'command_block'|'floor'|'wall'|'goal'|'key'|'door_closed'|'door_open'|'switch_off'|'switch_on',string>>>;
 }
 export interface PipeCell {
   readonly ports: number;
@@ -32,6 +33,7 @@ export interface NetworkConfig extends LogicBase {
   readonly columns: number;
   readonly cells: readonly PipeCell[];
   readonly solution: readonly number[];
+  readonly network_art?: Readonly<Partial<Record<'source'|'goal'|'connector'|'switch_off'|'switch_on',string>>>;
 }
 export type LogicConfig = RobotConfig | NetworkConfig;
 export interface RobotState {
@@ -72,20 +74,46 @@ export function robotSolved(c: RobotConfig, s: RobotState): boolean {
     s.switched.length === [...c.board.join('')].filter(cell => cell === 'X').length && tileAt(c, s.position) === 'G';
 }
 /** Bounded, deterministic interpreter; modifiers affect only the next primitive. */
-export function traceRobot(c: RobotConfig, program: readonly Command[]): readonly RobotState[] {
-  const states: RobotState[] = [startRobot(c)];
-  for (let i = 0; i < program.length && states[states.length - 1].steps < c.max_steps; i++) {
-    const cmd = program[i];
-    if (cmd === 'twice' || cmd === 'if_blocked') {
-      const next = program[++i];
-      if (!next || next === 'twice' || next === 'if_blocked') break;
-      const prev = states[states.length - 1];
-      if (cmd === 'if_blocked' && !prev.blocked) continue;
-      states.push(robotStep(c, prev, next));
-      if (cmd === 'twice' && states[states.length - 1].steps < c.max_steps) states.push(robotStep(c, states[states.length - 1], next));
-    } else states.push(robotStep(c, states[states.length - 1], cmd));
+export interface RobotFrame { readonly state:RobotState; readonly commandIndex:number; }
+export function traceRobotFrames(c: RobotConfig, program: readonly Command[]): readonly RobotFrame[] {
+  const frames:RobotFrame[] = [{state:startRobot(c),commandIndex:-1}];
+  const current=()=>frames[frames.length-1].state;
+  const step=(move:Move,index:number)=>frames.push({state:robotStep(c,current(),move),commandIndex:index});
+  for (let i=0;i<program.length && current().steps<c.max_steps;i++) {
+    const cmd=program[i];
+    if(cmd==='twice'||cmd==='if_blocked'){
+      const next=program[++i];
+      if(!next||next==='twice'||next==='if_blocked')break;
+      if(cmd==='if_blocked'&&!current().blocked)continue;
+      step(next,i);
+      if(cmd==='twice'&&current().steps<c.max_steps)step(next,i);
+    }else step(cmd,i);
   }
-  return states;
+  return frames;
+}
+export function traceRobot(c: RobotConfig, program: readonly Command[]): readonly RobotState[] {
+  return traceRobotFrames(c,program).map(frame=>frame.state);
+}
+/** Target is an insertion boundary in the original sequence; keep ordering
+ * deterministic even when dragging a block past its own position. */
+export function editProgram(program:readonly Command[],command:Command,from:number|null,target:number|null,max:number):readonly Command[]{
+  if(from!==null&&(!Number.isInteger(from)||from<0||from>=program.length||program[from]!==command))return program;
+  if(target===null)return from===null?program:program.filter((_,i)=>i!==from);
+  if(!Number.isInteger(target)||target<0||target>program.length||(from===null&&program.length>=max))return program;
+  if(from!==null&&(target===from||target===from+1))return program;
+  const next=program.filter((_,i)=>i!==from);
+  next.splice(target-(from!==null&&from<target?1:0),0,command);
+  return next;
+}
+export function insertionBoundary(x:number,y:number,rects:readonly {left:number;right:number;top:number;bottom:number}[]):number{
+  if(!rects.length)return 0;
+  let best=0,dist=Infinity;
+  for(let i=0;i<rects.length;i++){
+    const r=rects[i],dy=Math.max(r.top-y,0,y-r.bottom),dx=Math.max(r.left-x,0,x-r.right);
+    const d=dy*dy+dx*dx;
+    if(d<dist){dist=d;best=i;}
+  }
+  return best+(x>=(rects[best].left+rects[best].right)/2?1:0);
 }
 export function executable(program: readonly Command[]): boolean {
   return program.every((cmd, i) => cmd !== 'twice' && cmd !== 'if_blocked' ||

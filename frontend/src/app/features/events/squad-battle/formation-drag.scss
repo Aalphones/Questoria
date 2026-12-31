@@ -27,3 +27,5 @@
 .member-controls{display:flex;align-items:center;justify-content:center;gap:.35rem;padding:.2rem 0}
 .member-controls b{margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%;font-size:.85rem}
 .member-controls button{min-width:44px;min-height:44px}
+
+.reserve-portrait.selected:not(:focus-visible),.formation-dock .formation li.selected {outline:none;border-color:transparent;box-shadow:none;filter:drop-shadow(0 0 .35rem #ffd783);}

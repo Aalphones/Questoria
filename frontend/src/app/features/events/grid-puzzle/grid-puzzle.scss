@@ -547,3 +547,5 @@
     visibility: visible;
   }
 }
+
+.cell.selected .tile {outline:none;filter:brightness(1.12) drop-shadow(0 0 .35rem var(--look-primary));}

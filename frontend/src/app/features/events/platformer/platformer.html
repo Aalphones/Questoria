@@ -1,5 +1,8 @@
 <canvas #canvas class="platformer__canvas" aria-hidden="true"></canvas>
 
+@if (!inputMode.touchOverride() && inputMode.mode()!=='touch') {
+  <aside class="game-key-legend" aria-hidden="true">@if(inputMode.mode()==='gamepad'){Stick / Steuerkreuz · A Springen · Start Menü}@else{← → Laufen · Leertaste Springen}</aside>
+}
 <p class="visually-hidden" role="status">{{ announcement() }}</p>
 
 <div #top class="platformer__top">

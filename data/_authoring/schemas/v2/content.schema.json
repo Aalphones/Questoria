@@ -10208,6 +10208,7 @@
                 "button_surface": {"$ref": "#/$defs/learning_raster"},
                 "panel_frame": {"$ref": "#/$defs/learning_raster"},
                 "caption_surface": {"$ref": "#/$defs/learning_raster"},
+                "story_caption": {"$ref": "#/$defs/learning_raster"},
                 "card_back": {"$ref": "#/$defs/learning_raster"},
                 "booster_pack": {"$ref": "#/$defs/learning_raster"},
                 "mix_vessel": {"$ref": "#/$defs/learning_raster"},
@@ -10221,7 +10222,8 @@
               "properties": {
                 "button": {"enum": ["dark", "light"]},
                 "panel": {"enum": ["dark", "light"]},
-                "caption": {"enum": ["dark", "light"]}
+                "caption": {"enum": ["dark", "light"]},
+                "story_caption": {"enum": ["dark", "light"]}
               },
               "minProperties": 1,
               "additionalProperties": false
@@ -18227,6 +18229,22 @@
             },
             "sprite": {
               "$ref": "#/$defs/file"
+            },
+            "background": {"$ref": "#/$defs/file"},
+            "art": {
+              "type": "object",
+              "properties": {
+                "command_block": {"$ref": "#/$defs/file"},
+                "floor": {"$ref": "#/$defs/file"},
+                "wall": {"$ref": "#/$defs/file"},
+                "goal": {"$ref": "#/$defs/file"},
+                "key": {"$ref": "#/$defs/file"},
+                "door_closed": {"$ref": "#/$defs/file"},
+                "door_open": {"$ref": "#/$defs/file"},
+                "switch_off": {"$ref": "#/$defs/file"},
+                "switch_on": {"$ref": "#/$defs/file"}
+              },
+              "additionalProperties": false
             }
           },
           "required": [
@@ -18340,6 +18358,18 @@
                   "$ref": "#/$defs/text_binding"
                 }
               ]
+            },
+            "background": {"$ref": "#/$defs/file"},
+            "network_art": {
+              "type": "object",
+              "properties": {
+                "source": {"$ref": "#/$defs/file"},
+                "goal": {"$ref": "#/$defs/file"},
+                "connector": {"$ref": "#/$defs/file"},
+                "switch_off": {"$ref": "#/$defs/file"},
+                "switch_on": {"$ref": "#/$defs/file"}
+              },
+              "additionalProperties": false
             }
           },
           "required": [

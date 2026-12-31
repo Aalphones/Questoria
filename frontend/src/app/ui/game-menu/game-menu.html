@@ -1,5 +1,6 @@
 @if (hasTrigger()) {
   <qst-round-button
+    [class.game-menu__trigger--play]="isPause()"
     [icon]="triggerIcon()"
     [label]="triggerLabel()"
     [opensDialog]="true"
@@ -11,10 +12,10 @@
   #dialog
   class="game-menu"
   [attr.aria-label]="triggerLabel()"
-  (close)="isOpen.set(false)"
+  (close)="closed()"
 >
   <div class="game-menu__page" [class.game-menu__page--wayless]="ways().length === 0">
-    <qst-round-button class="game-menu__close" icon="close" label="Schließen" (pressed)="close()" />
+    <qst-round-button class="game-menu__close" icon="close" label="Schließen" (pressed)="close(true)" />
 
     @if (ways().length > 0) {
       <nav class="game-menu__ways" aria-label="Wege">
@@ -31,6 +32,10 @@
     }
 
     <div class="game-menu__settings">
+      <ng-content select="[game-menu-content]" />
+      @if (localOptions()) {
+        <button type="button" class="game-menu__row" (click)="launchLocalOptions()">Spieloptionen <qst-icon class="game-menu__arrow" name="settings" /></button>
+      }
       <button
         type="button"
         class="game-menu__row"

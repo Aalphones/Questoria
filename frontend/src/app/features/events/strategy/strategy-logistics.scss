@@ -15,3 +15,5 @@
 @media(prefers-reduced-motion:reduce){.logistics-carrier{transition:none}}
 
 .opponent-carrier small{background:#713c36;color:#fff4d7;border-color:#ffc3aa}.shipment-options{display:flex;align-items:center;gap:.2rem;flex-wrap:wrap;font-size:.75rem}.shipment-options button{min-height:44px;min-width:44px;border-radius:.5rem;background:#204940;color:#fff4d7;border:1px solid #9ed5ab;touch-action:manipulation}.shipment-options button.active{background:#c9e8a4;color:#163229}.shipment-options small{min-width:2.4rem;text-align:center}
+
+.stock-card.selected:not(:focus-visible){outline:none;filter:brightness(1.15);}

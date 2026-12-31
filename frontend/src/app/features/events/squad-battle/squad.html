@@ -62,7 +62,7 @@
    <span class="wave-counter" [attr.aria-label]="'Welle '+(b.wave+1)+' von '+config().waves.length">◈ {{b.wave+1}} / {{config().waves.length}}</span>
    <div class="battle-tools" [attr.inert]="optionsOpen()?'':null">
     <button class="auto-switch" (click)="toggleAuto()" [attr.aria-pressed]="session()?.auto" aria-label="Spezialfähigkeiten automatisch">AUTO</button>
-    <button class="squad-gear" (click)="setOptions(true)" aria-label="Optionen">⚙</button>
+    <button class="squad-gear" data-qst-local-options (click)="setOptions(true)" aria-label="Optionen">⚙</button>
    </div>
   </div>
   <div class="field" [attr.inert]="optionsOpen()?'':null" [class.animating]="!!motion()" [class.paused]="pauseOpen()" [class.reduced]="reduced()" [style.background-image]="background()">
@@ -91,7 +91,7 @@
   @else if(b.status==='lost'&&!motion()){<div class="result" [attr.inert]="optionsOpen()?'':null"><h3>Neuer Versuch</h3><button (click)="retry()">Erneut versuchen</button><button (click)="prepareTeam()">Team</button></div>}
  @if(optionsOpen()){<div class="squad-options-overlay"><section class="squad-options-panel" role="dialog" aria-modal="true" aria-label="Kampfoptionen">
    <button class="primary" (click)="toggleFast()" [attr.aria-pressed]="fast()">Tempo {{fast()?'2×':'1×'}}</button>
-   <button (click)="setOptions(false)" aria-label="Schließen">×</button>
+   <button data-qst-local-options-close (click)="setOptions(false)" aria-label="Schließen">×</button>
  </section></div>}
  }
 }@else if(message()){<p role="alert" class="prep-message">{{message()}}</p>}

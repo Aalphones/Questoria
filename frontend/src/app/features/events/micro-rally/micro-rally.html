@@ -1,7 +1,11 @@
 <section class="rally" [class.in-mission]="externalState()===null" [class.in-garage]="!started()">
+@if(started() && !inputMode.touchOverride() && inputMode.mode()!=='touch'){
+  <aside class="game-key-legend" aria-hidden="true">@if(inputMode.mode()==='gamepad'){Stick / Steuerkreuz @if(!laneAssist()){· RT/A Gas · LT/B Bremse} · Start Pause}@else{ @if(keyboard()!=='wasd'){Pfeile} @if(keyboard()==='both'){ / } @if(keyboard()!=='arrows'){WASD} @if(!laneAssist()){· Lenken/Gas/Bremse} · P Pause }</aside>
+}
+
   @if(!started()){
     <div class="garage">
-      <header class="garage-heading"><div><span class="eyebrow">MICRO RALLY</span><h2>{{config().title}}</h2></div><button class="gear" type="button" aria-label="Einstellungen" (click)="openSettings()">⚙</button></header>
+      <header class="garage-heading"><div><span class="eyebrow">MICRO RALLY</span><h2>{{config().title}}</h2></div><button class="gear" data-qst-local-options type="button" aria-label="Einstellungen" (click)="openSettings()">⚙</button></header>
       <div class="showroom">
         <h3>{{vehicle().name}}</h3>
         <div class="vehicle-hero" [style.--car-color]="vehicle().color">
@@ -76,7 +80,7 @@
         </div>
       </div>
     }
-  <button class="gear race-gear" type="button" aria-label="Steuerung und Anzeige" (click)="openSettings()">⚙</button>
+  <button class="gear race-gear" data-qst-local-options type="button" aria-label="Steuerung und Anzeige" (click)="openSettings()">⚙</button>
   </header>
   }
   <div class="stage" [class.hidden-stage]="!started()">
@@ -137,7 +141,7 @@
   @if(settingsOpen()){
     <section class="settings-modal" role="dialog" aria-modal="true" aria-label="Renneinstellungen">
       <div class="settings-panel">
-        <header><h3>Einstellungen</h3><button type="button" (click)="closeSettings()" aria-label="Schließen">×</button></header>
+        <header><h3>Einstellungen</h3><button type="button" data-qst-local-options-close (click)="closeSettings()" aria-label="Schließen">×</button></header>
         @if(!laneAssist()){
           @if(inputMode.device()==='keyboard'){<label class="keyboard-settings">Tasten<select [value]="keyboard()" (change)="changeKeyboard($event)"><option value="both">Pfeile &amp; WASD</option><option value="arrows">Pfeile</option><option value="wasd">WASD</option></select></label>}
           <label><input type="checkbox" [checked]="leftHanded()" (change)="leftHanded.set(!leftHanded())"> Linkshändig</label>

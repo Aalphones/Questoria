@@ -57,3 +57,5 @@ button:disabled{opacity:.52}.node:disabled{opacity:1}button:focus-visible{outlin
 @media(prefers-reduced-motion:reduce){.blend-board .selected-edge,.blend-board .node.sounding,.blend-board .node.hinted,.blend-board.blend-complete,.blend-progress i,.word-stone,.blend-reaction,.blend-board.blend-complete .node,.blend-board.blend-complete .links{animation:none}.blend-board.blend-complete{visibility:hidden}.blend-board .node.selected{transform:none}}
 
 .blend-board.blend-wrong .selected-edge{stroke:#f2a371;animation:none}.blend-board.blend-wrong .node.selected{filter:drop-shadow(0 0 .45rem #f2a371)}
+
+.node.selected:has(img):not(:focus-visible) {border-color:transparent;outline:none;filter:drop-shadow(0 0 .45rem #ffd579);}

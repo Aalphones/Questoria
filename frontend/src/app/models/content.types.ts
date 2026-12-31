@@ -454,6 +454,7 @@ export interface WorldUiArt {
   readonly button_surface?: string;
   readonly panel_frame?: string;
   readonly caption_surface?: string;
+  readonly story_caption?: string;
   readonly card_back?: string;
   readonly booster_pack?: string;
   readonly mix_vessel?: string;
@@ -470,7 +471,7 @@ export interface WorldLook {
   readonly corner: 'sharp' | 'soft' | 'round';
   readonly seam: 'none' | 'stitch' | 'double';
   readonly ui_art?: WorldUiArt;
-  readonly ui_art_ink?: Readonly<Partial<Record<'button'|'panel'|'caption','dark'|'light'>>>;
+  readonly ui_art_ink?: Readonly<Partial<Record<'button'|'panel'|'caption'|'story_caption','dark'|'light'>>>;
 }
 
 export interface WorldConfig {

@@ -115,3 +115,5 @@ button { min-height:44px;min-width:44px;touch-action:manipulation; }
 .pot::after {content:'';position:absolute;inset:0;background:var(--look-ui-mix-vessel,none) center/100% 100% no-repeat;z-index:1;pointer-events:none;}
 .paint-liquid {inset:var(--look-ui-vessel-inset,3%);}
 .stir-stick {z-index:2;background:var(--look-ui-mix-stirrer,linear-gradient(90deg,#9f6838,#e8ba7c 50%,#89532a)) center/contain no-repeat;box-shadow:var(--look-ui-stirrer-shadow,.2rem .2rem .3rem #412b2760);}
+
+.palette button.selected:not(:focus-visible) {outline:none;border-color:transparent;filter:brightness(1.12) drop-shadow(0 0 .3rem var(--look-primary));}

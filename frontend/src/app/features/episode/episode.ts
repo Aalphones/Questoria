@@ -58,6 +58,7 @@ import { seededRandom } from '../../services/variation';
 import { WorldActions } from '../../services/world-actions';
 import { ContentError } from '../../ui/content-error/content-error';
 import { GameMenu } from '../../ui/game-menu/game-menu';
+import { closeLocalOptions, localOptionsTrigger, openLocalOptions } from '../../ui/game-menu/local-game-options';
 import { Icon } from '../../ui/icon/icon';
 import { ImageSlot } from '../../ui/image-slot/image-slot';
 import { Result, type TrophyView } from '../result/result';
@@ -101,7 +102,7 @@ import { StagePause } from './stage-pause';
   providers: [EpisodeRun, LearningTracker, StagePause, {
     provide: QUESTION_HELP, useFactory: () => inject(EpisodeScreen).questionHelp,
   }],
-  host: { 'data-game-surface': '', '[class.episode--presentation]': 'immersiveStage()' },
+  host: { 'data-game-surface': '', 'class':'episode--single-menu','(keydown.escape)':'closeContextMenu($event)', '[class.episode--presentation]': 'immersiveStage()' },
 })
 export class EpisodeScreen {
   private readonly content = inject(ContentService);
@@ -121,6 +122,26 @@ export class EpisodeScreen {
   private readonly run = inject(EpisodeRun);
   private readonly learning = inject(LearningTracker);
   protected readonly pause = inject(StagePause);
+  private readonly gameHost = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  protected readonly hasLocalOptions = signal(false);
+  private readonly menuOptions = effect(()=>{
+    if(this.pause.isOpen())this.hasLocalOptions.set(!!localOptionsTrigger(this.gameHost));
+  });
+  protected openEpisodeMenu():void {
+    if(closeLocalOptions(this.gameHost))return;
+    this.hasLocalOptions.set(!!localOptionsTrigger(this.gameHost));
+    this.run.flushInteraction();
+    this.pause.isOpen.set(true);
+  }
+  protected launchEpisodeOptions():void { openLocalOptions(this.gameHost); }
+  protected closeContextMenu(event:Event):void {
+    if(this.pause.isOpen())return;
+    const fromDetails=event.target instanceof Element && !!event.target.closest("details.qst-mechanic-options");
+    if(!closeLocalOptions(this.gameHost)&&!fromDetails)return;
+    event.preventDefault();
+    this.gameHost.querySelector<HTMLElement>('.episode__gear')?.focus({preventScroll:true});
+  }
+
 
   readonly themeId = input.required<string>();
   readonly episodeId = input.required<string>();

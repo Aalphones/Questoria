@@ -21,3 +21,10 @@
     scale: none;
   }
 }
+
+:host(.game-menu__trigger--play) .round-button {
+  @include frame.art(var(--look-ui-button,none),12px);
+  background-color:var(--look-ui-button-underlay,color-mix(in srgb,var(--look-surface) 86%,transparent));
+  color:var(--look-ui-button-ink,var(--look-on-surface));
+  border:0;box-shadow:0 2px 6px #0004;
+}

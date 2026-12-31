@@ -119,3 +119,6 @@ button:disabled { cursor: default; }
 .workspace {display:flex;flex-direction:column;}
 .build-area,.segment-row {flex:1;min-height:0;}
 .tools:empty {display:none;}
+
+.piece.selected:has(img):not(:focus-visible) {border-color:transparent;background:transparent;box-shadow:none;outline:none;}
+.piece.selected:has(img) img {filter:drop-shadow(0 0 .45rem var(--look-primary));scale:1.04;}

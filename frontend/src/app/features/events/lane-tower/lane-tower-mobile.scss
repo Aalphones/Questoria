@@ -43,3 +43,5 @@
 @media(prefers-reduced-motion:reduce){.projectile,.enemy,.unit-health i{transition:none!important}.enemy.is-walking img,.enemy.is-walking .enemy-glyph,.warning-marker,.battle-fx{animation:none!important}.income-fly{animation:none;opacity:.65}}
 
 .key-hint{position:absolute;top:2px;right:3px;background:#224837;color:#fff4c4;border-radius:4px;padding:1px 3px;font-size:.7rem;z-index:4}.defender-card:active:not(:disabled), .dock-bar button:active {filter:brightness(1.18);}
+
+.defender-card.selected:not(:focus-visible) {outline:none;box-shadow:none;filter:brightness(1.12) drop-shadow(0 0 .35rem #ffd783);}

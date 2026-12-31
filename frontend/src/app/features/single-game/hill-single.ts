@@ -1,8 +1,13 @@
 import {InputModeService} from '../../services/input-mode.service';
 import {ActionPad,padButton} from '../events/action-pad';
-import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, NgZone, inject, input, signal } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, NgZone, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { EventContext } from '../../models/event-runtime.types';
+import type { WorldContext } from '../../models/content.types';
+import { GameMenu } from '../../ui/game-menu/game-menu';
+import { Icon } from '../../ui/icon/icon';
+import { closeLocalOptions, localOptionsTrigger, openLocalOptions } from '../../ui/game-menu/local-game-options';
+import { StagePause } from '../episode/stage-pause';
 import type { WorldActionInput } from '../../models/world-actions.types';
 import { ProgressService } from '../../services/progress.service';
 import { EMPTY_SINGLE_GAME } from './single-game.types';
@@ -15,14 +20,16 @@ import { hillCursor, hillTracks, hillTrackUnlocked } from './hill-single.types';
 
 @Component({
   selector:'qst-hill-single',
-  imports:[RouterLink,HillClimb],
+  imports:[RouterLink,HillClimb,GameMenu,Icon],
   templateUrl:'./hill-single.html',
   styleUrl:'./hill-single.scss',
   changeDetection:ChangeDetectionStrategy.OnPush,
+  host:{'(keydown.escape)':'escapeMenu($event)'},
 })
 export class HillSingle {
   readonly game=input.required<HillSingleGame>();
   readonly context=input.required<EventContext>();
+  readonly world=input<WorldContext|null>(null);
   private readonly progressService=inject(ProgressService);
   protected readonly progress=computed<SingleGameProgress>(()=>this.progressService.worldProgressOf(this.context().world_id).singleGame??EMPTY_SINGLE_GAME);
   readonly title=input.required<string>();
@@ -47,12 +54,17 @@ export class HillSingle {
   protected readonly error=signal('');
   protected readonly confirmAbandon=signal(false);
   protected readonly retryable=signal(false);
+  protected readonly saving=signal(false);
+  protected readonly stage=inject(StagePause);
+  protected readonly localOptions=signal(false);
+  protected readonly galaxyLink:readonly string[]=['/'];
   private pending:{session:string;finish:boolean}|null=null;
   private sending=false;
   private destroyed=false;
   private readonly inputMode=inject(InputModeService);private readonly host=inject<ElementRef<HTMLElement>>(ElementRef);private readonly zone=inject(NgZone);
   private readonly padGate=new ActionPad();private frame=0;private prevDirection=0;private prevAction=false;
   constructor(){
+    effect(()=>{if(!this.activeTrack()){this.stage.isOpen.set(false);this.confirmAbandon.set(false)}});
     const destroy=inject(DestroyRef);afterNextRender(()=>this.zone.runOutsideAngular(()=>this.frame=requestAnimationFrame(this.pollMenu)));
     destroy.onDestroy(()=>{cancelAnimationFrame(this.frame);this.destroyed=true;this.pending=null;});
   }
@@ -70,6 +82,20 @@ export class HillSingle {
     if(action&&!this.prevAction&&buttons.length)this.zone.run(()=>{const target=buttons[buttons.indexOf(document.activeElement as HTMLButtonElement)]??buttons.find(b=>b.classList.contains('track'));target?.click();});
     this.prevDirection=direction;this.prevAction=action;
   };
+  protected openMenu():void{
+    if(!this.activeTrack()||closeLocalOptions(this.host.nativeElement))return;
+    this.localOptions.set(!!localOptionsTrigger(this.host.nativeElement));
+    this.stage.isOpen.set(true);
+  }
+  protected launchOptions():void{openLocalOptions(this.host.nativeElement)}
+  protected escapeMenu(event:Event):void{
+    if(event.defaultPrevented||!this.activeTrack()||this.stage.isOpen())return;
+    event.preventDefault();this.openMenu();
+  }
+  protected menuChanged(open:boolean):void{
+    this.stage.isOpen.set(open);
+    if(!open)this.confirmAbandon.set(false);
+  }
   protected asset(id:string){return this.content.assetUrl(this.context(),id);}
   protected trackPath(points:readonly {x:number;y:number}[]):string {
     const end=points.at(-1)?.x??1, min=Math.min(...points.map(p=>p.y)), max=Math.max(...points.map(p=>p.y));
@@ -96,7 +122,7 @@ export class HillSingle {
   protected retrySave(){void this.pump();}
   private async pump():Promise<void>{
     if(this.sending||this.destroyed)return;
-    this.sending=true;
+    this.sending=true;this.saving.set(true);
     try{
       while(this.pending&&!this.destroyed){
         const p=this.pending,m=this.match();
@@ -112,14 +138,14 @@ export class HillSingle {
           this.error.set('Bergfahrt noch nicht gespeichert.');this.retryable.set(true);return;
         }
       }
-    }finally{this.sending=false;this.loading.set(false);}
+    }finally{this.sending=false;this.saving.set(false);this.loading.set(false);}
   }
   protected async abandon(){
     if(!this.confirmAbandon()){this.confirmAbandon.set(true);return;}
     if(this.loading()||this.sending)return;
     const m=this.match();if(m?.phase!=='active'||m.kind!=='hill_climb')return;
     this.loading.set(true);
-    try{if(await this.dispatch({type:'single_game_abandon',serial:this.progress().serial,expected:hillCursor(m.replay)})){this.pending=null;this.confirmAbandon.set(false);this.error.set('');}
+    try{if(await this.dispatch({type:'single_game_abandon',serial:this.progress().serial,expected:hillCursor(m.replay)})){this.pending=null;this.confirmAbandon.set(false);this.stage.isOpen.set(false);this.error.set('');}
       else this.error.set('Abbruch konnte nicht gespeichert werden.');}
     finally{this.loading.set(false);}
   }

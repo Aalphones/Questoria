@@ -87,12 +87,30 @@ nav {display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.
 .cinema-caption{bottom:calc(4.5rem + env(safe-area-inset-bottom));}
 @media (max-width:420px){.cinema-caption{bottom:calc(4.5rem + env(safe-area-inset-bottom));}.cinema-controls button,.book-controls button{min-width:44px;min-height:44px;}}
 
-.cinema-caption,.overlay { @include frame.art(var(--look-ui-caption,none),20px); }
-.cinema-caption {background-color:var(--look-ui-caption-underlay,#000c);color:var(--look-ui-caption-ink,#fff);}
-.overlay {background-color:var(--look-ui-caption-underlay,#fff7e6ed);color:var(--look-ui-caption-ink,#2e2118);}
+.cinema-caption,.overlay { @include frame.story-caption; }
+.cinema {
+  display:grid;
+  grid-template-rows:minmax(0,1fr) auto auto;
+  container-type:size;
+  box-sizing:border-box;
+  padding:max(.25rem,env(safe-area-inset-top)) max(.35rem,env(safe-area-inset-right)) max(.35rem,env(safe-area-inset-bottom)) max(.35rem,env(safe-area-inset-left));
+  gap:.35rem;
+}
+.cinema-screen {position:relative;inset:auto;grid-row:1;min-height:0;}
+.cinema-caption {
+  position:relative;grid-row:2;inset:auto;transform:none;
+  width:min(100%,52rem);max-width:100%;max-height:54cqh;
+  justify-self:center;
+}
+.cinema-bottom {position:relative;grid-row:3;inset:auto;padding:.2rem 0;background:none;}
+.overlay {max-height:85%;}
 .cinema-controls button,.book-controls button { @include frame.art(var(--look-ui-button,none),14px); }
 
 .cinema-controls button {background-color:var(--look-ui-button-underlay,#151515bf);color:var(--look-ui-button-ink,white);}
 .cinema-controls button[aria-pressed=true] {background-color:var(--look-ui-button-underlay,#fff);color:var(--look-ui-button-ink,#161616);}
 .book-controls button {background-color:var(--look-ui-button-underlay,#fff9e9);color:var(--look-ui-button-ink,#392a1b);}
 .book-controls .story-auto[aria-pressed=true] {background-color:var(--look-ui-button-underlay,#e8c886);color:var(--look-ui-button-ink,#342918);}
+
+.book {grid-template-rows:minmax(0,1fr) auto;}
+.cinema-controls,.book-controls {justify-content:flex-end;}
+.cinema-bottom {justify-self:end;}

@@ -2715,3 +2715,8 @@ Beispiel für den Block im [vollständigen Event-Config-Beispiel](../../tools/m3
   "reaction": "fixture-open.png"
 }
 ```
+## Optionale Spielgrafik (V2)
+
+Für Erzähltexte lässt sich im Weltstil eine eigene Fläche setzen, etwa mit `ui_art.story_caption: "story-caption.webp"` und `ui_art_ink.story_caption: "light"`.
+
+Roboter- und Netzwerkpfade können ein eigenes `background` verwenden. Beispiel für Robotergrafik: `"art": {"command_block": "block.webp", "goal": "goal.webp"}`. Beispiel für Netzwerkgrafik: `"network_art": {"source": "source.webp", "connector": "connector.webp"}`. Die Felder zeigen auf Bilddateien des Entwurfs.

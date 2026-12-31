@@ -13,7 +13,7 @@
       </div>
       <div class="life" [attr.aria-label]="'Zielschutz '+s.lives+' von '+config().lives"><span aria-hidden="true">♥</span><strong>{{s.lives}}</strong></div>
       @if(s.phase==='running'&&nextWave()){<div class="wave-time" [attr.aria-label]="'Nächste Welle in '+secondsToWave()+' Sekunden'">◷ {{secondsToWave()}}</div>}
-      <button type="button" class="gear" (click)="settings()" aria-label="Spielhilfe und Einstellungen">⚙</button>
+      <button type="button" class="gear" data-qst-local-options (click)="settings()" aria-label="Spielhilfe und Einstellungen">⚙</button>
     </header>
     <div class="battle" [attr.inert]="settingsOpen()?'':null">
       <div class="board" [style.background-image]="config().background?'url('+url(config().background!)+')':null">
@@ -91,7 +91,7 @@
     @for(fly of incomeFlights();track fly.id){<span class="income-fly" aria-hidden="true" [style.left.px]="fly.x" [style.top.px]="fly.y" [style.--fly-x]="fly.dx+'px'" [style.--fly-y]="fly.dy+'px'"><span>✦</span><b>+{{fly.amount}}</b></span>}
     @if(settingsOpen()){
       <div class="settings-overlay"><section class="settings-panel" role="dialog" aria-modal="true" aria-label="Tower-Defense-Einstellungen">
-        <header><span>⚙</span><button (click)="settings()" aria-label="Schließen">×</button></header>
+        <header><span>⚙</span><button data-qst-local-options-close (click)="settings()" aria-label="Schließen">×</button></header>
         <p>{{config().instruction}}</p><button (click)="speak()">🔊 Anhören</button>
         <button [attr.aria-pressed]="slow()" (click)="slow.set(!slow())">{{slow()?'½×':'1×'}} Tempo</button>
       </section></div>

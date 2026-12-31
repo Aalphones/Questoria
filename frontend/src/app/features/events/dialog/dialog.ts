@@ -47,7 +47,7 @@ const MOTION_STYLE: Record<NonNullable<DialogueLine['motion']>,Readonly<Record<s
   templateUrl: './dialog.html',
   styleUrl: './dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'episode-stage-fill', '[class.cinematic]': 'cinematic()', '(window:keydown)': 'onKey($event)' },
+  host: { class: 'episode-stage-fill', '[class.cinematic]': 'cinematic()', '[class.caption-layout]': 'cinemaCaption()', '(window:keydown)': 'onKey($event)' },
 })
 export class Dialog {
   private readonly document = inject(DOCUMENT);
@@ -79,6 +79,11 @@ export class Dialog {
     const detach=bindGamepadFocus(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,()=>this.menu.isOpen());
     inject(DestroyRef).onDestroy(detach);
     this.run.trackInteraction({ lineIndex: this.lineIndex });
+    effect(()=>{
+      const previous=this.atStart()?[]:[{label:'Vorherige Zeile',icon:'previous' as const,run:()=>this.previous()}];
+      this.menu.ways.set([...previous,{label:this.auto()?'Auto ausschalten':'Auto einschalten',icon:'next',run:()=>this.toggleAuto()}]);
+    });
+    inject(DestroyRef).onDestroy(()=>this.menu.ways.set([]));
     const onVisibility = ():void => this.hidden.set(this.document.hidden);
     this.document.addEventListener('visibilitychange',onVisibility);
     inject(DestroyRef).onDestroy(() => {

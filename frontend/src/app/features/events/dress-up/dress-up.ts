@@ -159,8 +159,19 @@ export class DressUp {
     const x=(event.clientX-rect.left)/rect.width,y=(event.clientY-rect.top)/rect.height;
     const target=inRect(event.clientX,event.clientY,rect)?dressSnap(this.config(),drag.item,x,y,drag.touch?touchSlop(Math.min(rect.width,rect.height)):.015):undefined;
     this.snap.set(target?.id??null);
-    const scale=Math.min(1,180/Math.max(rect.width*drag.item.w,rect.height*drag.item.h));
-    this.ghost.set({x:event.clientX,y:event.clientY-(drag.touch?18:0),w:Math.max(28,rect.width*drag.item.w*scale),h:Math.max(28,rect.height*drag.item.h*scale)});
+    // Display the actual garment, not a synthetic target rectangle. On a
+    // valid body target the preview matches the final authored anchor exactly.
+    const w=rect.width*drag.item.w,h=rect.height*drag.item.h;
+    const scale=Math.max(1,28/Math.max(1,w,h));
+    // Full-canvas overlays may carry a small garment at a very different
+    // location from the canvas center. Keep its actual body anchor under
+    // the finger rather than dragging empty transparent space.
+    const anchor=this.config().slots.find(slot=>drag.item.slots.includes(slot.id));
+    const offsetX=anchor?(anchor.x-drag.item.x)*rect.width*scale:0;
+    const offsetY=anchor?(anchor.y-drag.item.y)*rect.height*scale:0;
+    this.ghost.set(target
+      ?{x:rect.left+drag.item.x*rect.width,y:rect.top+drag.item.y*rect.height,w,h}
+      :{x:event.clientX-offsetX,y:event.clientY-(drag.touch?18:0)-offsetY,w:w*scale,h:h*scale});
   }
   protected release(event:PointerEvent):void {
     if(!this.pointer.owns(event)||!this.drag)return;

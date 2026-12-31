@@ -32,22 +32,22 @@
           </div>
         }
       </header>
-      <div class="stimuli" [class.paused]="motionStopped()" [style.background-image]="goMode()&&canonicalOnly()?null:sceneImage()">
+      <div class="stimuli" [class.paused]="motionStopped()" [style.background-image]="sceneImage()">
         @for (slot of slots(); track roundIndex() + ':' + slot.item.id; let i = $index) {
           <div class="stimulus" [class.pending]="!slot.visible">
            @if (slot.visible) {
             @let item = slot.item;
             <button type="button" class="target" [class.art-target]="!!item.image && !signalKind(item)" [attr.aria-label]="item.label" [class.moving]="!goMode()&&item.motion" [class.signal-stop]="signalKind(item)==='stop'" [class.signal-go]="signalKind(item)==='go'"
               [style.--motion]="((round().motion_ms ?? config().motion_ms ?? 5000) * (slow() ? 2 : 1)) + 'ms'"
-              [style.min-height.px]="hitSize(item)"
-              [style.min-width.px]="hitSize(item)" [attr.data-gamepad-default]="goMode() && round().items.length === 1 ? '' : null" [class.highlight]="hint() && eligible(item.id)"
+              [style.min-height.px]="goMode()?null:hitSize(item)"
+              [style.min-width.px]="goMode()?null:hitSize(item)" [style.--hit-size.px]="hitSize(item)" [attr.data-gamepad-default]="goMode() && round().items.length === 1 ? '' : null" [class.highlight]="hint() && eligible(item.id)"
               [class.held]="heldTarget()===item.id" [class.hit]="(config().mode !== 'sequence' && selected().includes(item.id)) || (roundFeedback() && selected()[selected().length-1]===item.id)" [class.missed]="missedId() === item.id"
               [style.--phase]="(-i*530) + 'ms'"
               [disabled]="interactionBlocked() || (config().mode !== 'sequence' && selected().includes(item.id))" (pointerdown)="targetDown($event,item)" (pointermove)="targetMove($event)" (pointerup)="targetUp($event)" (pointercancel)="targetCancel($event)" (lostpointercapture)="targetCancel($event)" (click)="targetClick($event,item)">
               @if(signalKind(item);as kind) {
                 <span class="signal-mark" aria-hidden="true">{{kind==='stop'?'✋':'▶'}}</span><strong class="signal-label">{{kind==='stop'?'STOPP':'LOS'}}</strong>
               } @else { @if (item.image) { <img [src]="url(item.image)" alt="" /> } @else { <span>{{item.label}}</span> } }
-              @if (selected().includes(item.id)) { <span aria-label="Gefunden">✓</span> }
+              @if (selected().includes(item.id) && !goMode()) { <span aria-label="Gefunden">✓</span> }
             </button>
             @if (item.audio_path && !signalKind(item)) { <button type="button" (click)="hear(item)" [attr.aria-label]="item.label + ' hören'">🔊</button> }
            } @else { <span class="spawn-glow" aria-hidden="true"></span> }

@@ -5,7 +5,7 @@
     @if(state().phase!=='deck'){
       <div class="turn" [class.opponent]="state().turn===1" role="status">{{state().phase==='over'?'Partie beendet':state().turn===1?'Gegner spielt …':'Dein Zug'}}</div>
     }
-<button class="help-icon" type="button" aria-label="Optionen und Spielregeln" [attr.aria-expanded]="helpOpen()" (click)="toggleHelp()">⚙</button>
+<button class="help-icon" data-qst-local-options type="button" aria-label="Optionen und Spielregeln" [attr.aria-expanded]="helpOpen()" (click)="toggleHelp()">⚙</button>
   </header>
   @if(state().phase==='deck'){
     <div class="setup">
@@ -225,7 +225,7 @@
   @for(gone of vanished();track gone.uid){<div class="vanish-card" aria-hidden="true" [style.left.px]="gone.x" [style.top.px]="gone.y" [style.width.px]="gone.width" [style.height.px]="gone.height">@if(card(gone.card).sprite;as src){<img [src]="asset(src)" alt="">}<b>✕</b></div>}
   @if(helpOpen()){
     <div class="card-overlay" role="dialog" aria-modal="true" aria-label="Spielregeln" (keydown.escape)="cancelChoice($event)">
-      <div class="card-inspector"><button class="close-inspector" type="button" (click)="helpOpen.set(false)" aria-label="Schließen">×</button><h3>{{purpose()}}</h3>
+      <div class="card-inspector"><button class="close-inspector" type="button" data-qst-local-options-close (click)="helpOpen.set(false)" aria-label="Schließen">×</button><h3>{{purpose()}}</h3>
         @for(hint of instructions();track $index){<p><b>{{quickGuide()[$index][0]}}</b> {{hint}}</p>}
         <ng-content select="[duel-options]" />
       </div>

@@ -1,4 +1,8 @@
 <section class="runner" [class.airborne]="compiledConfig().profile==='flight'" [class.running]="active()">
+@if(!inputMode.touchOverride() && inputMode.mode()!=='touch'){
+  <aside class="game-key-legend" aria-hidden="true">@if(inputMode.mode()==='gamepad'){Stick / Steuerkreuz @if(compiledConfig().profile==='ground'){· A Springen}@else if(compiledConfig().profile==='flight'){· A Schießen · B Boost} · Start Pause}@else{← → Spur @if(compiledConfig().profile==='ground'){· ↑/↓ Springen/Rutschen}@else if(compiledConfig().profile==='flight'){· ↑/↓ Höhe · Leertaste Schießen · X Boost} · P Pause}</aside>
+}
+
   <div class="course" (pointerdown)="pointerDown($event)" (lostpointercapture)="cancelPointer($event)">
     <canvas #canvas [attr.aria-label]="compiledConfig().profile==='flight'?'Flugkorridor mit drei Höhen und drei Spuren':'Perspektivisch bewegte Strecke mit drei Spuren'"></canvas>
   </div>

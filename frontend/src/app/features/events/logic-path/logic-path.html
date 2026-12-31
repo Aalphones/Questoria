@@ -3,32 +3,65 @@
   <section class="logic" [class.robot-mode]="robot()" [style.background-image]="config().background ? 'url(' + url(config().background!) + ')' : null">
     @if (robot(); as r) {
       <div class="logic-stage">
-      <div class="grid robot-grid" [style.--columns]="r.board[0].length" [style.--rows]="r.board.length" [style.grid-template-columns]="'repeat(' + r.board[0].length + ', 1fr)'">
-
-        @for (tile of tiles(); track $index; let i = $index) {
-          <button type="button" class="tile" [disabled]="r.mode !== 'path' || playing() || solved()" (click)="pickCell(i)" [class.planned]="planned().includes(i)" [class.wall]="tile === '#'" [class.goal]="tile === 'G'" [class.reached]="state()?.visited?.includes(i)"
-            [attr.aria-label]="'Feld ' + (i + 1) + ': ' + tile">
-            @if (tile === 'G') { <span aria-label="Ziel">★</span> }
-            @if (tile === 'K' && !state()?.keys) { <span aria-label="Schlüssel">⚿</span> }
-            @if (tile === 'D') { <span [attr.aria-label]="state()?.keys ? 'Offen' : 'Tür'">{{state()?.keys ? '▯' : '▥'}}</span> }
-            @if (tile === 'X') { <span [attr.aria-label]="state()?.switched?.includes(i) ? 'Ein' : 'Schalter'">{{state()?.switched?.includes(i) ? '◉' : '○'}}</span> }
-            @if (state()?.position === i) { <span class="visually-hidden">Figur, Blickrichtung {{ state()?.heading }}</span> }
-          </button>
-        }
-        <div class="robot-motion" [style.left.%]="robotX()" [style.top.%]="robotY()" [class.moving]="playing()" [class.blocked]="state()?.blocked" aria-hidden="true">
-          @if (r.sprite) { <img [src]="url(r.sprite)" alt="" /> }
-          @else { <span class="robot-fallback">●</span> }
-          <span class="direction" [style.transform]="'rotate(' + robotAngle() + 'deg)'">▲</span>
+        <div class="grid robot-grid" [style.--columns]="r.board[0].length" [style.--rows]="r.board.length" [style.grid-template-columns]="'repeat(' + r.board[0].length + ', 1fr)'">
+          @for (tile of tiles(); track $index; let i = $index) {
+            <button type="button" class="tile" [disabled]="r.mode !== 'path' || playing() || solved()" (click)="pickCell(i)"
+              [class.planned]="planned().includes(i)" [class.wall]="tile === '#'" [class.goal]="tile === 'G'" [class.reached]="state()?.visited?.includes(i)"
+              [style.background-image]="floorArt() ? 'url(' + floorArt() + ')' : null"
+              [attr.aria-label]="'Feld ' + (i + 1) + ': ' + tile">
+              @if (tileArt(tile,i); as art) { <img class="tile-art" [src]="art" alt="" draggable="false" /> }
+              @else {
+                @if (tile === 'G') { <span aria-label="Ziel">★</span> }
+                @if (tile === 'K' && !state()?.keys) { <span aria-label="Schlüssel">⚿</span> }
+                @if (tile === 'D') { <span [attr.aria-label]="state()?.keys ? 'Offen' : 'Tür'">{{state()?.keys ? '▯' : '▥'}}</span> }
+                @if (tile === 'X') { <span [attr.aria-label]="state()?.switched?.includes(i) ? 'Ein' : 'Schalter'">{{state()?.switched?.includes(i) ? '◉' : '○'}}</span> }
+              }
+              @if (state()?.position === i) { <span class="visually-hidden">Figur, Blickrichtung {{ state()?.heading }}</span> }
+            </button>
+          }
+          <div class="robot-motion" [style.left.%]="robotX()" [style.top.%]="robotY()" [class.moving]="playing()" [class.blocked]="state()?.blocked" aria-hidden="true">
+            @if (r.sprite) { <img [src]="url(r.sprite)" alt="" draggable="false" /> }
+            @else { <span class="robot-fallback">●</span> }
+            <span class="direction" [style.transform]="'rotate(' + robotAngle() + 'deg)'">▲</span>
+          </div>
         </div>
       </div>
+      <div class="program-workbench">
+        <div class="command-list" aria-label="Befehlskette" [class.drop-ready]="dropBoundary()!==null">
+          @for (cmd of commands(); track $index; let i = $index) {
+            <button type="button" data-program-block class="command-block"
+              [class.active-command]="activeCommand()===i" [class.drop-before]="dropBoundary()===i" [class.dragging]="draggingFrom()===i"
+              [class.art-block]="commandArt()" [style.background-image]="commandArt() ? 'url(' + commandArt() + ')' : null"
+              [disabled]="solved() || playing()" (click)="remove(i)" (keydown)="reorderKey($event,i)"
+              (pointerdown)="beginDrag($event,cmd,i)" (pointermove)="dragMove($event)" (pointerup)="endDrag($event)"
+              (pointercancel)="cancelDrag($event)" (lostpointercapture)="cancelDrag($event)"
+              [attr.aria-label]="'Befehl ' + (i+1) + ': ' + labels[cmd] + '. Tippen entfernt, Alt und Pfeil verschiebt.'">
+              <span>{{commandIcons[cmd]}}</span><small aria-hidden="true">{{i+1}}</small>
+            </button>
+          }
+          @if (commands().length < r.max_commands) { <span class="program-empty" [class.drop-before]="dropBoundary()===commands().length" aria-hidden="true">＋</span> }
+        </div>
+        @if (!solved()) {
+          <div class="command-controls">
+            <div class="command-palette" aria-label="Befehle">
+              @for (cmd of visibleCommands(); track cmd) {
+                <button type="button" class="command-block"
+                  [class.art-block]="commandArt()" [style.background-image]="commandArt() ? 'url(' + commandArt() + ')' : null"
+                  [disabled]="playing() || commands().length >= r.max_commands" (click)="add(cmd)"
+                  (pointerdown)="beginDrag($event,cmd,null)" (pointermove)="dragMove($event)" (pointerup)="endDrag($event)"
+                  (pointercancel)="cancelDrag($event)" (lostpointercapture)="cancelDrag($event)"
+                  [attr.aria-label]="labels[cmd]" [attr.title]="labels[cmd]">{{commandIcons[cmd]}}</button>
+              }
+            </div>
+            <div class="program-actions">
+              <button type="button" class="logic-undo" (click)="undo()" [disabled]="playing() || !commandHistory().length" aria-label="Rückgängig">↶</button>
+              @if (playing()) { <button type="button" class="logic-run" (click)="pause()" aria-label="Pause">Ⅱ</button> }
+              @else { <button type="button" class="logic-run" (click)="start()" [disabled]="!commands().length" aria-label="Programm abspielen">▶</button> }
+            </div>
+          </div>
+        }
+        <span class="visually-hidden" role="status">Schritte {{state()?.steps??0}} von {{r.max_steps}} @if(state()?.blocked){Weg blockiert}</span>
       </div>
-      <div class="robot-status" role="status"><span aria-label="Schritte">↗ {{ state()?.steps ?? 0 }} / {{ r.max_steps }}</span> @if (state()?.keys) { · <span aria-label="Schlüssel gefunden">⚿ ✓</span> } @if (state()?.blocked) { · Weg blockiert }</div>
-      <div class="command-list" aria-label="Befehlskette">
-        @for (cmd of commands(); track $index; let i = $index) {
-          <button type="button" [disabled]="solved() || playing()" (click)="remove(i)" [attr.aria-label]="'Entferne Befehl ' + (i+1) + ': ' + labels[cmd]">{{ i + 1 }}. {{ commandIcons[cmd] }} ×</button>
-        } @empty { <span class="visually-hidden">Lege Pfeile in die Befehlskette.</span><span aria-hidden="true">◇</span> }
-      </div>
-
     }
     @if (network(); as n) {
       <div class="logic-stage"><div class="grid" [style.--columns]="n.columns" [style.--rows]="networkRows()" [style.grid-template-columns]="'repeat(' + n.columns + ', 1fr)'">
@@ -42,30 +75,18 @@
               @if (basePort(i,3)) { <path d="M24 24H0" /> }
               <circle cx="24" cy="24" r="6" />
             </svg>
-            @if (cell.source) { <span>Quelle</span> }
-            @if (cell.goal) { <span>Ziel</span> }
-            @if (cell.switch) { <span>Schalter</span> }
+            @if (networkArt(i); as art) { <img class="network-art" [src]="art" alt="" draggable="false" /> }
+            @else {
+              @if (cell.source) { <span aria-hidden="true">⚡</span> }
+              @if (cell.goal) { <span aria-hidden="true">★</span> }
+              @if (cell.switch) { <span aria-hidden="true">{{ports(i) ? '●' : '○'}}</span> }
+            }
           </button>
         }
       </div></div>
       <div class="robot-status" role="status"><span aria-label="Verbundene Ziele">★ {{ connectedGoals() }} / {{ goalCount() }}</span> </div>
     }
   </section>
-  @if (!solved()) {
-    @if (robot()) { <div task-card-action class="logic-toolbar">
-      @if (robot(); as r) {
-        <div class="controls">
-          @for (cmd of visibleCommands(); track cmd) {
-            <button type="button" class="command-key" [disabled]="playing() || commands().length >= r.max_commands" (click)="add(cmd)" [attr.aria-label]="labels[cmd]" [attr.title]="labels[cmd]">{{ commandIcons[cmd] }}</button>
-          }
-        </div>
-        <div class="controls">
-          @if (playing()) { <button type="button" (click)="pause()" aria-label="Pause">Ⅱ</button> }
-          @else { <button type="button" class="logic-run" (click)="start()">▶ Start</button> }
-        </div>
-      }
-    </div> }
-  }
   @if (!solved()) {
     <details task-card-options class="qst-mechanic-options" #options><summary aria-label="Optionen">⚙</summary><div class="qst-mechanic-options__panel">
       @if (robot()) {

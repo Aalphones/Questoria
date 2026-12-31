@@ -9,6 +9,8 @@ import { PauseWay } from '../../ui/game-menu/game-menu.types';
 @Service()
 export class StagePause {
   readonly isOpen = signal(false);
+  /** Optional explicit resume of the already-running scene; never starts a new one. */
+  readonly resumeAction = signal<(() => void) | null>(null);
   /** Wege des laufenden Events. Es räumt sie beim Verlassen wieder ab. */
   readonly ways = signal<readonly PauseWay[]>([]);
 }

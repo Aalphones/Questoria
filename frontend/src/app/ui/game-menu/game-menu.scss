@@ -114,3 +114,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* During play the shared gear has a real touch target; no header strip. */
+.game-menu__trigger--play { --size-frame-round:48px; }

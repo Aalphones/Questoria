@@ -58,15 +58,15 @@ button{touch-action:manipulation;}
 .go-hud{display:flex;justify-content:flex-end;align-items:center;gap:.4rem;min-height:24px;padding-inline:.35rem}
 .go-hud .rule{flex:1;font-size:clamp(.85rem,2cqw,1.1rem);text-align:left;color:var(--look-on-paper)}
 .go-count{font-weight:750;font-size:.88rem;border-radius:999px;background:var(--look-paper);color:var(--look-on-paper);padding:.3rem .6rem;white-space:nowrap;}
-.go-mode .stimuli{display:grid;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr);padding:clamp(4px,2cqw,20px);overflow:hidden;background:radial-gradient(ellipse at center,#fbf2da,#e7d8b8);align-items:stretch;}
+.go-mode .stimuli{display:grid;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr);padding:clamp(4px,2cqw,20px);overflow:hidden;background:transparent center/cover no-repeat;border-radius:0;align-items:stretch;}
 .go-mode .stimulus{min-height:0;display:grid;place-items:center;overflow:hidden;}
-.go-mode .target{width:min(90%,32rem);height:min(95%,32rem);min-height:44px;min-width:44px;max-width:100%;max-height:100%;grid-template-rows:minmax(0,1fr) auto;align-content:stretch;align-items:center;font-size:clamp(1.05rem,3cqw,1.6rem);overflow:hidden;}
+.go-mode .target{width:min(90%,32rem);height:min(95%,32rem);min-height:min(100%,var(--hit-size,44px));min-width:min(100%,var(--hit-size,44px));max-width:100%;max-height:100%;grid-template-rows:minmax(0,1fr) auto;align-content:stretch;align-items:center;font-size:clamp(1.05rem,3cqw,1.6rem);overflow:hidden;}
 .go-mode .target img{max-height:100%;max-width:100%;min-height:0;object-fit:contain;}
-.go-mode .target.signal-go,.go-mode .target.signal-stop{aspect-ratio:1;inline-size:min(100%,68cqh,32rem);block-size:auto;border:0;color:#fff;box-shadow:none;justify-content:center;align-content:center;grid-template-rows:auto auto;gap:.1rem;animation:spawn-target .2s ease-out;}
+.go-mode .target.signal-go,.go-mode .target.signal-stop{aspect-ratio:1;inline-size:min(100%,58cqh,32rem);block-size:auto;min-width:44px;min-height:44px;border:0;color:#fff;box-shadow:none;justify-content:center;align-content:center;grid-template-rows:auto auto;gap:.1rem;animation:spawn-target .2s ease-out;}
 .go-mode .target.signal-stop{background:#bd252e;clip-path:polygon(29% 0,71% 0,100% 29%,100% 71%,71% 100%,29% 100%,0 71%,0 29%);border-radius:0;}
 .go-mode .target.signal-go{background:#087849;border-radius:50%;}
-.signal-mark{font-size:clamp(2rem,14cqh,7rem);line-height:1;text-shadow:0 2px 3px #0005;}
-.signal-label{font-size:clamp(1.15rem,6cqh,3rem);line-height:1.15;letter-spacing:.04em;text-shadow:0 2px 3px #0005;}
+.signal-mark{font-size:clamp(1.3rem,10cqh,6rem);line-height:1;text-shadow:0 2px 3px #0005;}
+.signal-label{font-size:clamp(1rem,4.2cqh,2.4rem);line-height:1.15;letter-spacing:.04em;text-shadow:0 2px 3px #0005;}
 .go-mode .target.signal-stop.missed{animation:target-miss .32s ease;filter:brightness(.85);color:white;}
 .go-mode .target.signal-stop:focus-visible,.go-mode .target.signal-go:focus-visible{outline:none;box-shadow:inset 0 0 0 5px white;}
 @media (prefers-reduced-motion:reduce){.go-mode .target.signal-go,.go-mode .target.signal-stop,.go-mode .target.signal-stop.missed{animation:none;}}
@@ -89,3 +89,11 @@ button:not(:disabled):active:not([aria-disabled="true"]){filter:brightness(.92);
 
 .go-mode .target.signal-go.hit{animation:target-hit .3s ease-out;filter:drop-shadow(0 0 .45rem #a5e8b3)}
 @media(prefers-reduced-motion:reduce){.go-mode .target.signal-go.hit{animation:none}}
+
+.go-mode .target.art-target { background:none;border:0;box-shadow:none;padding:.25rem;grid-template-rows:minmax(0,1fr);height:100%;width:min(100%,28rem); }
+.go-mode .target.art-target img {max-height:100%;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 .2rem .25rem #263a4280);}
+.go-mode .target.art-target.hit {opacity:1;filter:drop-shadow(0 0 .45rem #a5f8c7);}
+.go-mode .target.art-target:active:not(:disabled) img {scale:.96;}
+@media (prefers-reduced-motion:reduce) {.go-mode .target.art-target img {transition:none;}}
+
+.target.art-target.highlight:not(:focus-visible){outline:none;filter:drop-shadow(0 0 .5rem #ffdc8c);}

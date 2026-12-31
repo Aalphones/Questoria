@@ -157,6 +157,11 @@ export class Storybook {
     const gamepad = bindGamepadFocus(host,()=>this.menu.isOpen());
     inject(DestroyRef).onDestroy(gamepad);
     this.run.trackInteraction({ pageIndex: this.pageIndex, segmentIndex: this.segmentIndex });
+    effect(()=>{
+      const previous=this.pageIndex()>0?[{label:'Vorheriges Bild',icon:'previous' as const,run:()=>this.turn(-1)}]:[];
+      this.menu.ways.set([...previous,{label:this.voice.autoplayBlocked()?'Ton starten':this.auto()?'Auto ausschalten':'Auto einschalten',icon:'sound',run:()=>this.autoControl()}]);
+    });
+    this.destroy.onDestroy(()=>this.menu.ways.set([]));
     afterNextRender(() => {
       this.auto.set(this.config().auto ?? true);
       // Read-along text is visible from the start, independently of narration and camera motion.

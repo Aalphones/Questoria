@@ -27,6 +27,12 @@ jobs:
         if: steps.check.outputs.exists == 'true'
         run: |
           node tools/ui/galaxy-layout-probe.cjs
+          node tools/ui/story-caption-layout-probe.cjs
+          node tools/ui/number-line-layout-probe.cjs
+          node tools/ui/game-chrome-probe.cjs
+          node tools/ui/direct-game-menu-probe.cjs
+          node tools/m3/robot-blocks-probe.cjs
+          node tools/adventure/dress-up-atelier.cjs
           node tools/m3/learning-layout-probe.cjs
           node tools/m3/learning-touch-probe.mjs
           node tools/m3/semantic-save-probe.cjs
@@ -64,4 +70,6 @@ jobs:
         run: composer lint
       - name: Semantic save contract
         if: steps.check.outputs.exists == 'true'
-        run: php tools/m3/semantic-save-probe.php
+        run: |
+          php tools/m3/semantic-save-probe.php
+          php tools/m3/robot-blocks-probe.php

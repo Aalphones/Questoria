@@ -80,3 +80,11 @@ export function isLabelled(config: NumberLineConfig, index: number, count: numbe
 
   return index === 0 || index === count - 1 || index % labelEvery === 0;
 }
+
+/** Eleven short labels fit on a phone rail. More ticks or longer values retain
+ * readable per-tick space in the existing scrollable ruler. */
+export function numberLineLayout(fields:readonly Pick<NumberFieldView,'label'>[]):{compact:boolean;minRem:number|null} {
+  const longest=Math.max(1,...fields.map(field=>field.label?.length??0));
+  const compact=fields.length<=11&&longest<=3;
+  return {compact,minRem:compact?null:fields.length*Math.max(3.1,longest*.75+.8)+3};
+}

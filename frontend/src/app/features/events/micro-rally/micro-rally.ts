@@ -35,6 +35,8 @@ export class MicroRally {
   protected readonly screenControls=computed(()=>this.inputMode.showTouchControls()||this.inputMode.device()==='mouse');
   private readonly run=inject(EpisodeRun,{optional:true});
   private readonly stagePause=inject(StagePause,{optional:true});
+  private resumeAfterStage=false;
+  private resumeAfterSettings=false;
   private readonly zone=inject(NgZone);
   private readonly finishStep=this.run?.bindFinish(()=>this.context().output);
   readonly config=input.required<RallyConfig>();
@@ -82,8 +84,8 @@ export class MicroRally {
   protected controlBackground(key:ControlArtKey):string|null{const src=this.controlArt(key);return src?`url("${src}")`:null;}
   protected asset(id:string):string{return this.content.assetUrl(this.context(),id)}
   protected moveVehicle(delta:number):void{const n=this.config().vehicles.length;this.selectVehicle((this.selected()+delta+n)%n)}
-  protected openSettings():void{if(this.started()&&this.active())this.pause();this.settingsOpen.set(true)}
-  protected closeSettings():void{this.settingsOpen.set(false)}
+  protected openSettings():void{this.resumeAfterSettings=this.active()||this.resumeAfterStage;this.resumeAfterStage=false;if(this.started()&&this.active())this.pause();this.settingsOpen.set(true)}
+  protected closeSettings():void{this.settingsOpen.set(false);const resume=this.resumeAfterSettings;this.resumeAfterSettings=false;if(resume&&!document.hidden)this.start()}
   protected toggleHaptics():void{this.haptics.set(!this.haptics());try{localStorage.setItem('qst-rally-haptics',String(this.haptics()))}catch{/* optional */}}
   private feedback(ms=12):void{const now=performance.now();if(!this.haptics()||now-this.lastPulse<90)return;this.lastPulse=now;pulseHaptic(ms,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined)}
 
@@ -153,7 +155,8 @@ export class MicroRally {
       });
     });
     effect(()=>{if(!this.screenControls())untracked(()=>this.clearTouchControls())});
-    effect(()=>{if(this.stagePause?.isOpen())untracked(()=>this.pause())});
+    this.stagePause?.resumeAction.set(()=>this.resumeFromStage());
+    effect(()=>{if(this.stagePause?.isOpen())untracked(()=>{this.resumeAfterStage=this.active();this.pause();})});
     afterNextRender(()=>{
       this.mounted=true;this.reduced.set(matchMedia('(prefers-reduced-motion: reduce)').matches);
       this.renderer=new RallyRenderer(this.canvas().nativeElement,id=>this.content.assetUrl(this.context(),id));
@@ -170,6 +173,7 @@ export class MicroRally {
       this.zone.runOutsideAngular(()=>{this.frame=requestAnimationFrame(this.loop)});
     });
     inject(DestroyRef).onDestroy(()=>{
+      this.stagePause?.resumeAction.set(null);
       cancelAnimationFrame(this.frame);clearTimeout(this.pendingTimer);this.renderer?.dispose();this.clearControls();
     });
   }
@@ -230,7 +234,8 @@ export class MicroRally {
     this.audio.stop();this.audio.pauseMusic();this.wantsRun=false;this.clearControls();this.active.set(false);this.countdown.set(0);this.countdownStart=0;this.resetClock();
     if(this.core&&this.started())this.checkpoint();
   }
-  protected visibility():void{if(document.hidden)this.pause()}
+  private resumeFromStage():void{const resume=this.resumeAfterStage;this.resumeAfterStage=false;if(resume&&!document.hidden)this.start();}
+  protected visibility():void{if(document.hidden){this.resumeAfterStage=false;this.resumeAfterSettings=false;this.pause()}}
   protected retry():void{
     if(this.waiting()||this.submitted)return;
     this.pause();this.notice.set('');this.renderer?.reset();

@@ -295,6 +295,13 @@ final readonly class DraftValidator
                 yield from self::media($value, $pointer, $isInlineSearch ? 'image_search' : ($isDirectRally ? 'micro_rally' : $kind));
                 continue;
             }
+            // The logic-path art set is role-checked independently of symbolic board data.
+            if (is_string($value) && preg_match('~/(?:events/[0-9]+/config)/(?:art|network_art)$~D', $path)
+                && in_array($key, ['command_block', 'floor', 'wall', 'goal', 'key', 'door_closed', 'door_open', 'switch_off', 'switch_on', 'source', 'connector'], true)) {
+                yield [$pointer, $value, 'sprite'];
+
+                continue;
+            }
             $role = AssetValidator::ECONOMY_ROLES[$key] ?? match ($key) {
                 'background' => in_array($kind, ['mission', 'dialog', ClimbRules::TYPE, 'micro_rally'], true) ? 'background' : 'map',
                 'illustration', 'cover', 'sprite' => $key,

@@ -59,12 +59,6 @@
   </div>
 }
 
-<nav class="dialog__controls dialog__controls--cinema" aria-label="Gespräch steuern">
-  <button type="button" class="dialog__nav" [disabled]="atStart()" (click)="previous()" aria-label="Vorherige Zeile"><qst-icon name="previous"/></button>
-  <button type="button" class="dialog__nav dialog__auto" [class.on]="auto()" [attr.aria-pressed]="auto()"
-    [attr.aria-label]="auto() ? 'Auto an, zum Ausschalten tippen' : 'Auto aus, zum Einschalten tippen'" (click)="toggleAuto()">
-    <strong>Auto {{ auto() ? '✓' : 'Ⅱ' }}</strong>
-    <span class="dialog__meter" aria-hidden="true"><span [style.--line-progress]="lineProgress().current / lineProgress().total"></span></span>
-  </button>
+<nav class="dialog__controls dialog__controls--cinema" aria-label="Gespräch fortsetzen">
   <button type="button" class="dialog__nav dialog__nav--next" data-gamepad-default (click)="next()" [attr.aria-label]="atEnd() ? 'Gespräch abschließen' : 'Nächste Zeile'"><qst-icon name="next"/></button>
 </nav>

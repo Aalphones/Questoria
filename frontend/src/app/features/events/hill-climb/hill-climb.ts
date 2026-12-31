@@ -48,6 +48,7 @@ export class HillClimb {
   protected readonly paused=signal(false);
   protected readonly optionsOpen=signal(false);
   private resumeAfterOptions=false;
+  private resumeAfterStage=false;
   protected readonly autoGas=signal(false);
   protected readonly busy=signal(false);
   protected readonly fault=signal(false);
@@ -104,7 +105,9 @@ export class HillClimb {
         if(this.submitted&&external!==this.lastSave)this.resetFrom(external,this.externalGarage());
       });
     });
-    effect(()=>{if(this.stage?.isOpen()||this.externalPaused())untracked(()=>this.pause());});
+    this.stage?.resumeAction.set(()=>this.resumeFromStage());
+    effect(()=>{if(this.stage?.isOpen())untracked(()=>{this.resumeAfterStage=this.core?.phase==='driving'&&!this.paused();this.pause();});});
+    effect(()=>{if(this.externalPaused())untracked(()=>{this.resumeAfterStage=false;this.pause();});});
     effect(()=>{if(!this.screenControls())untracked(()=>this.clearPointers());});
     afterNextRender(()=>{
       this.mounted=true;this.canonical=this.externalSession();
@@ -116,7 +119,7 @@ export class HillClimb {
       this.renderer=new HillRenderer(this.canvas().nativeElement,this.config(),id=>this.content.assetUrl(this.context(),id));
       this.resetFrom(raw,prior);this.loop(0);
     });
-    destroy.onDestroy(()=>{this.stage?.ways.set([]);cancelAnimationFrame(this.frame);this.resultDelay.destroy();this.clearControls();this.renderer=null;if(!this.submitted&&this.externalSession()===null)this.checkpoint();});
+    destroy.onDestroy(()=>{this.stage?.ways.set([]);this.stage?.resumeAction.set(null);cancelAnimationFrame(this.frame);this.resultDelay.destroy();this.clearControls();this.renderer=null;if(!this.submitted&&this.externalSession()===null)this.checkpoint();});
   }
   private resetFrom(raw:string,prior?:HillGarage):void {
     this.baseline=prior;const restored=replayHill(this.config(),prior,raw);
@@ -139,7 +142,7 @@ export class HillClimb {
   }
   protected optionsChanged(open:boolean):void{
     this.optionsOpen.set(open);
-    if(open){this.resumeAfterOptions=this.core?.phase==='driving'&&!this.paused();this.pause();}
+    if(open){this.resumeAfterOptions=(this.core?.phase==='driving'&&!this.paused())||this.resumeAfterStage;this.resumeAfterStage=false;this.pause();}
     else if(this.resumeAfterOptions){this.resumeAfterOptions=false;if(!document.hidden&&!this.stage?.isOpen())this.resume();}
   }
   protected start():void{
@@ -205,8 +208,9 @@ export class HillClimb {
     this.audio.stop();this.audio.pauseMusic();this.clearControls();if(this.core?.phase==='driving'){this.paused.set(true);this.checkpoint();}
     this.last=0;this.accumulator=0;
   }
+  private resumeFromStage():void{const resume=this.resumeAfterStage;this.resumeAfterStage=false;if(resume&&!document.hidden)this.resume();}
   protected resume():void{if(!this.optionsOpen()&&!this.externalPaused()&&this.core?.phase==='driving'&&!this.stage?.isOpen()&&!this.busy()){this.paused.set(false);this.last=0;this.accumulator=0;}}
-  protected visibility():void{if(document.hidden){this.resumeAfterOptions=false;this.pause();}}
+  protected visibility():void{if(document.hidden){this.resumeAfterOptions=false;this.resumeAfterStage=false;this.pause();}}
   private inputFor():HillInput{return readHillControls(this.keys,{gas:this.pedalGas(),brake:this.pedalBrake(),nitro:this.pedalNitro()},this.autoGas(),this.activePad);}
   private loop=(time:number):void=>{
     const sample=this.padGate.read(this.inputMode.gamepad(),this.inputMode.mode()==='gamepad');

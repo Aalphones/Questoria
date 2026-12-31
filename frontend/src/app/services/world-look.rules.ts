@@ -53,12 +53,12 @@ export function lookVariables(look: WorldLook | null, urlOf?: (id: string) => st
     '--look-radius': RADII[look.corner],
     '--look-seam': SEAMS[look.seam],
     '--look-seam-color': mix(look.primary, onPrimary, 0.5),
-    ...artVariables(look.ui_art, urlOf, artInk(look.ui_art_ink?.button,onPrimary), artInk(look.ui_art_ink?.panel,onSurface), artInk(look.ui_art_ink?.caption,inkOn(look.paper))),
+    ...artVariables(look.ui_art, urlOf, artInk(look.ui_art_ink?.button,onPrimary), artInk(look.ui_art_ink?.panel,onSurface), artInk(look.ui_art_ink?.caption,inkOn(look.paper)), artInk(look.ui_art_ink?.story_caption,inkOn(look.paper))),
   };
 }
 
 const UI_ART_TOKENS: Readonly<Record<keyof WorldUiArt, string>> = {
-  button_surface: 'button', panel_frame: 'panel', caption_surface: 'caption',
+  button_surface: 'button', panel_frame: 'panel', caption_surface: 'caption', story_caption: 'story-caption',
   card_back: 'card-back', booster_pack: 'booster', mix_vessel: 'mix-vessel', mix_stirrer: 'mix-stirrer',
 };
 
@@ -67,7 +67,7 @@ function artInk(value:'dark'|'light'|undefined, fallback:string):string {
 }
 
 function artVariables(art: WorldUiArt | undefined, urlOf: ((id: string) => string) | undefined,
-    buttonInk: string, panelInk: string, captionInk: string): Record<string, string> {
+    buttonInk: string, panelInk: string, captionInk: string, storyInk: string): Record<string, string> {
   const vars: Record<string, string> = {};
   if (!art || !urlOf) return vars;
   for (const [field, token] of Object.entries(UI_ART_TOKENS)) {
@@ -78,6 +78,7 @@ function artVariables(art: WorldUiArt | undefined, urlOf: ((id: string) => strin
     if (token==='button') { vars['--look-ui-button-ink']=buttonInk; vars['--look-ui-button-seam']='0'; }
     if (token==='panel') vars['--look-ui-panel-ink']=panelInk;
     if (token==='caption') vars['--look-ui-caption-ink']=captionInk;
+    if (token==='story-caption') { vars['--look-ui-story-caption-ink']=storyInk; vars['--look-ui-story-caption-underlay']=storyInk===DARK_INK?'#f7ecd5':'#253445'; }
     if (token==='card-back') { vars['--look-ui-card-back-ink']='transparent'; vars['--look-ui-card-back-border']='0'; }
     if (token==='booster') { vars['--look-ui-booster-placeholder']='0'; vars['--look-ui-booster-border']='0'; vars['--look-ui-booster-clip']='inset(14% 0 0 0)'; }
     if (token==='mix-vessel') { vars['--look-ui-vessel-inset']='14%'; vars['--look-ui-vessel-border']='0'; vars['--look-ui-vessel-shadow']='none'; }

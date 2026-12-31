@@ -46,3 +46,5 @@
 .energy-track{display:flex;justify-content:center;gap:.15rem;align-items:center;min-height:0}
 .energy-track>span{width:clamp(.72rem,2.1vmin,1.05rem);aspect-ratio:1;border:1px dashed #7b776c;border-radius:50%;background:#d7d1ba;color:#20333c;display:grid;place-items:center;font-size:.57rem;line-height:1;font-weight:bold}
 .energy-track>span.filled{background:var(--element);border:1px solid #263d4f;box-shadow:0 0 3px #fff3a1}
+
+.visual-duel .hand-card.chosen:not(:focus-visible) {outline:none;box-shadow:none;filter:drop-shadow(0 0 .45rem #ffe287);}

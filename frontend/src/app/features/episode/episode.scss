@@ -12,54 +12,40 @@
   --size-frame-main: max(44px, 3rem);
   position: relative;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
   block-size: 100%;
 }
 
-// Eine echte gemeinsame Zeile für Pause und Fortschritt; keine Ecke im Aufgabenfeld belegen.
-.episode__hud {
-  grid-area: 1 / 1;
-  display: flex;
-  align-items: center;
-  gap: var(--size-frame-gap);
-  min-inline-size: 0;
-  padding: env(safe-area-inset-top) max(.35rem, env(safe-area-inset-right)) 0 var(--size-frame-inline);
-  background: var(--look-ground);
-  z-index: 3;
-
-  // Die Dialoge bleiben im DOM und können weiterhin geöffnet werden; die unsichtbare
-  // Trigger-Zeile trägt aber bei Präsentationen und fertigen Ergebnissen keine Höhe.
-  &--empty {
-    position: absolute;
-    padding: 0;
-    inline-size: 0;
-    block-size: 0;
-    overflow: visible;
-  }
-}
-
-.episode__progress {
-  flex: 1 1 0;
-  min-inline-size: 0;
-}
-
+// One corner control. Progress and all optional controls live in its menu.
 .episode__menu {
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  min-block-size: 44px;
+  position:absolute;
+  inset-block-start:max(.45rem,env(safe-area-inset-top));
+  inset-inline-end:max(.45rem,env(safe-area-inset-right));
+  z-index:40;
+  display:grid;
+  place-items:center;
 }
-
-.episode__hud--empty .episode__menu {
-  min-block-size: 0;
+.episode__gear {
+  @include frame.control;
+  @include frame.art(var(--look-ui-button,none),12px);
+  display:grid;
+  place-items:center;
+  inline-size:48px;
+  block-size:48px;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  color:var(--look-ui-button-ink,var(--look-on-surface));
+  background-color:var(--look-ui-button-underlay,color-mix(in srgb,var(--look-surface) 86%,transparent));
+  box-shadow:0 2px 6px #0004;
 }
-
+.episode__gear[hidden] {display:none;}
+.episode__gear qst-icon {inline-size:1.55rem;block-size:1.55rem;}
+.episode__progress {min-inline-size:0;}
 .episode,
 :host > .episode__note,
-:host > qst-content-error {
-  grid-area: 2 / 1;
-}
+:host > qst-content-error {grid-area:1 / 1;}
 
 .episode__note {
   justify-self: center;
@@ -181,32 +167,8 @@
   }
 
   .episode__backdrop { opacity: 1; }
-  .episode__hud { grid-area: 1 / 1; }
-}
 
-.episode__presentation-pause {
-  @include frame.control;
-  grid-area: 1 / 1;
-  place-self: start;
-  z-index: 8;
-  margin-block-start: max(.45rem, env(safe-area-inset-top));
-  margin-inline-start: max(.45rem, env(safe-area-inset-left));
-  inline-size: 44px;
-  block-size: 44px;
-  display: grid;
-  place-items: center;
-  border: 1px solid #ffffff55;
-  border-radius: 50%;
-  color: #fff;
-  background: #102a2c90;
-  box-shadow: 0 2px 6px #0003;
 }
-
-.episode__presentation-pause qst-icon {
-  inline-size: 1.25rem;
-  block-size: 1.25rem;
-}
-
 
 /* Die bestehende Event-ID erzeugt beim Wechsel eine neue Bühne. Keine zusätzliche
  * Zwischenkarte, keine Änderung der Simulations-/Speicherreihenfolge. */

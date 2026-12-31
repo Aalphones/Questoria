@@ -47,6 +47,7 @@ export class Runner {
   protected readonly optionsOpen=signal(false);
   protected readonly awaitingFirstInput=computed(()=>this.state()?.result==='running' && this.state()?.distance===0 && !this.active());
   private resumeAfterOptions=false;
+  private resumeAfterStage=false;
   protected readonly state = signal<RunnerState | null>(null);
   protected readonly feedback = signal('');
   protected readonly currentModule=computed(()=>{const s=this.state();return s?activeModule(this.compiledConfig(),s):undefined;});
@@ -64,8 +65,9 @@ export class Runner {
   private submitted = false;
   constructor() {
     this.run.trackInteraction({ runnerState: this.saved });
+    this.stagePause.resumeAction.set(()=>this.resumeFromStage());
     effect(() => {
-      if (this.stagePause.isOpen()) untracked(() => this.freeze());
+      if (this.stagePause.isOpen()) untracked(() => {this.resumeAfterStage=this.active();this.freeze();});
     });
     afterNextRender(() => {
       const restored = this.saved();
@@ -86,6 +88,7 @@ export class Runner {
 
     });
     inject(DestroyRef).onDestroy(() => {
+      this.stagePause.resumeAction.set(null);
       cancelAnimationFrame(this.frame);this.renderer?.dispose();
       this.commands = [];
       this.pointers.clear();
@@ -149,9 +152,10 @@ export class Runner {
   protected cancelPointer(event:PointerEvent):void{this.pointers.cancel(event.pointerId)}
   protected optionsChanged(open:boolean):void {
     this.optionsOpen.set(open);
-    if(open){this.resumeAfterOptions=this.active();this.freeze();}
+    if(open){this.resumeAfterOptions=this.active()||this.resumeAfterStage;this.resumeAfterStage=false;this.freeze();}
     else if(this.resumeAfterOptions){this.resumeAfterOptions=false;if(!document.hidden&&!this.stagePause.isOpen())this.start();}
   }
+  private resumeFromStage():void {const resume=this.resumeAfterStage;this.resumeAfterStage=false;if(resume&&!document.hidden)this.start();}
   protected start(): void {
     if (this.optionsOpen() || this.stagePause.isOpen() || this.state()?.result !== 'running') return;
     this.clearFeedback();
@@ -161,7 +165,7 @@ export class Runner {
   protected freeze(): void {
     const wasActive=this.active();this.padGate.block();this.previousGamepad=[];this.active.set(false);this.clearFeedback();this.commands=[];this.pointers.clear();this.accum=0;this.lastFrame=0;if(wasActive)this.save();
   }
-  protected visibility(): void { if (document.hidden) {this.resumeAfterOptions=false;this.freeze();} }
+  protected visibility(): void { if (document.hidden) {this.resumeAfterOptions=false;this.resumeAfterStage=false;this.freeze();} }
   protected retry(): void {
     if (this.submitted||this.optionsOpen()) return;
     const initial=startRunner(this.compiledConfig());this.active.set(false); this.state.set(initial);this.previous=initial;this.motion.reset(initial);this.paintedAt=0;this.renderer?.clearCollects();

@@ -1,3 +1,5 @@
+@use '../../../styles/frame';
+
 :host{display:block;height:100dvh;min-height:0;background:#142b36;color:#fff4d9}
 .hill-shell{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);position:relative;overflow:hidden;padding:max(.2rem,env(safe-area-inset-top)) max(.3rem,env(safe-area-inset-right)) max(.2rem,env(safe-area-inset-bottom)) max(.3rem,env(safe-area-inset-left));box-sizing:border-box;gap:.2rem}
 nav{display:flex;align-items:center;gap:.3rem;min-height:44px;background:#1a3b46;min-width:0}nav>b{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:clamp(.85rem,2vw,1.1rem);padding:.25rem}
@@ -16,3 +18,30 @@ qst-hill-climb{display:block;height:100%;min-height:0;min-width:0}
 
 .track-preview{position:absolute;inset:0;width:100%;height:100%;z-index:-1;background:linear-gradient(#6faaa6,#a8c0a3)}
 .last-run details{font-size:.8rem;max-width:100%;}.last-run summary{display:grid;place-items:center;min-height:44px;min-width:44px;cursor:pointer;list-style:none;border-radius:.55rem;border:1px solid #e6cca4aa;}.last-run summary::-webkit-details-marker{display:none}.last-run details ul{margin:.25rem;padding-left:1rem;}
+
+/* One shared gameplay control, no layout row consumed by the menu. */
+.direct-menu{
+  position:absolute;inset-block-start:max(.45rem,env(safe-area-inset-top));
+  inset-inline-end:max(.45rem,env(safe-area-inset-right));z-index:40;
+  display:grid;place-items:center;
+}
+.direct-gear{
+  @include frame.control;
+  @include frame.art(var(--look-ui-button,none),12px);
+  display:grid;place-items:center;inline-size:48px;block-size:48px;
+  min-inline-size:48px;min-block-size:48px;padding:0;border:0;border-radius:50%;
+  color:var(--look-ui-button-ink,var(--look-on-surface));
+  background-color:var(--look-ui-button-underlay,color-mix(in srgb,var(--look-surface) 86%,transparent));
+  box-shadow:0 2px 6px #0004;
+}
+.direct-gear qst-icon{inline-size:1.55rem;block-size:1.55rem}
+.direct-menu-actions{display:grid;gap:.45rem;min-inline-size:0}
+.direct-menu-actions p{margin:0;color:inherit;text-wrap:pretty}
+.direct-menu-actions button,.direct-menu-actions a{
+  @include frame.menu-row;justify-content:center;min-block-size:44px;
+}
+.direct-menu-confirm{display:flex;flex-wrap:wrap;gap:.45rem}
+.direct-menu-confirm button{flex:1 1 7rem}
+
+.hill-shell.driving{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr);gap:0}
+.driving>qst-hill-climb{grid-row:1;grid-column:1}

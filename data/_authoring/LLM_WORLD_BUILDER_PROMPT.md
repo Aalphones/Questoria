@@ -130,6 +130,8 @@ Lernstufen: {optional, z. B. "matrose, navigator, kapitaen"; sonst eine Stufe ba
 
 Verwende für Lautketten `arrangement` mit `mode: "semantic_path"` und `phoneme_blend`. Lege wiederholte Laute bei Bedarf als getrennte Steine mit eigenen IDs an. Hinterlege echte Aufnahmen für die Einzellaute, für optionale Lautgruppen aus `chunks` und separat für das ganze Zielwort. Verwende `independent` für bewertetes Zusammenschleifen. Die Phasen `guided` und `practice` dienen dem Üben. Das [Schema-Beispiel](JSON_SCHEMA_REFERENCE.md#lautwerkstatt-v2) zeigt die Felder.
 
+Für weltbezogene Erzähltextflächen verwende `ui_art.story_caption` und setze bei Bedarf `ui_art_ink.story_caption` passend zum Bild. Nutze für optionale Pfadgrafik `art` beim Roboter und `network_art` beim Netzwerk. Verweise auf vorhandene Bilder des Entwurfs. Siehe [optionale Spielgrafik](JSON_SCHEMA_REFERENCE.md#optionale-spielgrafik-v2).
+
 ## Nutzungshinweise
 
 - **Die drei Bildschirme ansehen.** In der Vorschau Kapitelauswahl und Kapitelpfad am Handy hoch und quer öffnen und gegen die Abnahme in [WORLD_SCREENS.md](image-prompts/WORLD_SCREENS.md) prüfen.

@@ -107,3 +107,28 @@
   border-image-width:$width;
   border-image-repeat:stretch;
 }
+
+// Narrative text never inherits framed questions or button borders. The
+// flat center layer is a readable fallback even if the optional art fails.
+@mixin story-caption {
+  box-sizing:border-box;
+  min-inline-size:0;
+  min-block-size:0;
+  margin:0;
+  padding:clamp(1rem,3cqh,1.5rem) clamp(1.1rem,9%,3.6rem);
+  border:0;
+  border-radius:0;
+  border-image:none;
+  box-shadow:none;
+  color:var(--look-ui-story-caption-ink,var(--look-on-paper,#2e2118));
+  background-color:transparent;
+  background-image:var(--look-ui-story-caption,none),linear-gradient(var(--look-ui-story-caption-underlay,var(--look-paper,#f7ecd5)),var(--look-ui-story-caption-underlay,var(--look-paper,#f7ecd5)));
+  background-position:center;
+  background-size:100% 100%,90% 92%;
+  background-repeat:no-repeat;
+  overflow:auto;
+  overflow-wrap:anywhere;
+  touch-action:pan-y;
+  overscroll-behavior:contain;
+  line-height:1.45;
+}

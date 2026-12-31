@@ -185,13 +185,13 @@
 /* Die Figuren, die lesbare Untertitelzeile und die Navigation haben eigene
    Zeilen. Keine unsichtbare Weiter-Fläche, die unbeabsichtigt Dialoge überspringt. */
 .dialog__scene { position:absolute; inset:0; pointer-events:none; }
-:host.cinematic {
+:host.caption-layout {
   display:grid;
   grid-template-rows:minmax(0,1fr) auto auto;
   gap:.35rem;
   padding:max(.35rem,env(safe-area-inset-top)) max(.45rem,env(safe-area-inset-right)) max(.45rem,env(safe-area-inset-bottom)) max(.45rem,env(safe-area-inset-left));
 }
-:host.cinematic .dialog__scene {
+:host.caption-layout .dialog__scene {
   position:relative; inset:auto; grid-row:1; container-type:size; min-height:0;
   --figure-size:min(44cqw,100cqh);
 }
@@ -199,14 +199,14 @@
   --figure-width:min(47%,100cqh); --figure-height:100%;
   &--solo { --figure-width:min(86%,100cqh); }
 }
-:host.cinematic .dialog__cinema-caption {
+:host.caption-layout .dialog__cinema-caption {
   grid-row:2; position:relative; inset:auto; width:min(100%,52rem); max-width:none;
-  max-height:32cqh; min-height:0; justify-self:center;
-  padding:.55rem .85rem; font-size:clamp(1rem,2.4vmin,1.35rem);
+  max-height:55cqh; min-height:0; justify-self:center;
+  padding:1rem 9%; font-size:clamp(1rem,2.4vmin,1.35rem);
   line-height:1.35; text-align:start; box-shadow:0 .2rem .8rem #0005;
   .dialog__utterance {gap:.15rem;}
 }
-:host.cinematic .dialog__controls {
+:host.caption-layout .dialog__controls {
   grid-row:3; position:relative; inset:auto; justify-self:center; width:min(100%,34rem);
 }
 .dialog__controls--cinema {
@@ -223,19 +223,16 @@
   :host.cinematic .dialog__figure--solo {--figure-width:min(94%,100cqh);}
 }
 @media (orientation:landscape) and (max-height:30rem) {
-  :host.cinematic .dialog__cinema-caption {max-height:35cqh;padding:.3rem .65rem;font-size:1rem;}
+  :host.caption-layout .dialog__cinema-caption {max-height:58cqh;font-size:1rem;}
   .dialog__controls--cinema {gap:.25rem;padding:.2rem;}
 }
 
-:host.cinematic .dialog__cinema-caption {
-  @include frame.art(var(--look-ui-caption,none),20px);
-  background-color:var(--look-ui-caption-underlay,#071d2cbd);
-  color:var(--look-ui-caption-ink,#fff9e6);
-  strong {color:var(--look-ui-caption-ink,#ffd793);}
+:host.caption-layout .dialog__cinema-caption {
+  @include frame.story-caption;
+  strong {color:inherit;}
 }
 .dialog__bubble {
-  @include frame.art(var(--look-ui-caption,none),20px);
-  background-color:var(--look-ui-caption-underlay,var(--look-paper));color:var(--look-ui-caption-ink,var(--look-on-paper));
+  @include frame.story-caption;
 }
 .dialog__controls--cinema .dialog__nav {
   @include frame.art(var(--look-ui-button,none),14px);
@@ -243,3 +240,10 @@
 }
 .dialog__controls--cinema .dialog__nav--next { background-color:var(--look-ui-button-underlay,var(--look-primary));color:var(--look-ui-button-ink,var(--look-on-primary)); }
 .dialog__controls--cinema .dialog__auto.on {background-color:var(--look-ui-button-underlay,#34755f);color:var(--look-ui-button-ink,#fff4b7);}
+
+:host.caption-layout .dialog__cinema-caption .dialog__utterance {gap:.4rem;}
+.dialog__bubble .dialog__line {padding:0;}
+
+:host.caption-layout .dialog__controls {justify-self:end;width:auto;}
+.dialog__controls--cinema {display:flex;justify-content:flex-end;background:none;width:auto;padding:0;margin-inline:0;}
+.dialog__controls--cinema .dialog__nav--next {inline-size:48px;min-block-size:48px;}
