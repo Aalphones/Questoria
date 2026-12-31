@@ -29,3 +29,7 @@ $bad=$input;$bad['ui_skin']['keycaps'][0]['key']='7';$reject('text_input',$bad);
 $bad=$number;$bad['ui_skin']['frame_asset_id']='https://outside.test/a.png';$reject('number_line',$bad);
 $bad=$number;$bad['ui_skin']['frame_asset_id']='vector.svg';$reject('number_line',$bad);
 echo "PASS named and custom skin schema, semantic key mapping, all raster media references, invalid foreign URL/SVG and duplicates rejected\n";
+
+$clock=['question'=>'Uhrzeit','instrument'=>'clock','min'=>0,'max'=>1439,'initial'=>0,'increment'=>1,'target_value'=>195,'ui_skin'=>['frame_asset_id'=>'8607fa1465273990d2082680b5c6c57c.png','ink'=>'dark'],'instrument_window'=>['x'=>72/512,'y'=>72/512,'w'=>368/512,'h'=>368/512,'aspect'=>1]];
+$check('measuring_tool',$clock);$bad=$clock;unset($bad['ui_skin']);$reject('measuring_tool',$bad);$bad=$clock;$bad['instrument_window']['h']=.5;$reject('measuring_tool',$bad);$bad=$clock;$bad['instrument_window']['x']=.5;$reject('measuring_tool',$bad);$bad=$clock;$bad['instrument']='balance';$reject('measuring_tool',$bad);$legacy=$clock;unset($legacy['ui_skin'],$legacy['instrument_window']);$check('measuring_tool',$legacy);
+echo "PASS actual PHP clock aperture approval/invalid ellipse, overflow, absent art and legacy defaults.\n";

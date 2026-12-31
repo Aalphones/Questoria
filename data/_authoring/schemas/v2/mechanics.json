@@ -1,6 +1,374 @@
 {
   "$comment": "Beschreibt jede spielbare Mechanik. Felder, Ausgaben und bindbare Stellen ergänzt get_schema aus Schema und Prüfcode. Beispiele sind Operationen für apply_changes in der Welt Kompassstation.",
   "mechanics": {
+    "grid_puzzle": {
+      "since": 2,
+      "placement": "inline",
+      "summary": "Gemeinsamer deterministischer Rasterkern mit unabhängigen Match-3-, Block-Platzierungs-, Merge/Split- und Schiebe-Adaptern.",
+      "combines": [
+        "Missionsbelohnung über vorhandene Ergebnisverarbeitung; won, grid_score, turns, completed. Bei explizit bewerteter Rezeptaufgabe zusätzlich korrekte Antwort/Versuche, kein Schluss aus zufälligen Erfolgen."
+      ],
+      "notes": [
+        "3–10 Spalten/Zeilen, max_turns 1–200, Seed uint32, optionale Maske # und .; stabile Spielzüge werden lokal atomar gebucht und als begrenzter Replay-Verlauf serverseitig gespeichert. Kein Creator-Code.",
+        "Match-3 orthogonaler Tausch, gleiche Art, Gruppenüberschneidung zählt einmal; Spezialsteine lösen Reihe/Spalte/Umfeld, max. 12 Kaskaden, Schwerkraft nicht durch maskierte Zellen. Keine legale Bewegung beendet den Versuch.",
+        "Block: 1–3 Vorratsplätze, definierte mehrzellige Formen; optionale Vierteldrehungen, simultanes Räumen von Reihen und Spalten, keine Überlappung/Randüberschreitung.",
+        "Slide: je Zug einmal pro Stein fusionieren, nur nach tatsächlicher Änderung wird ein konfigurierter Stein erzeugt. Upgrades deklarativ und azyklisch.",
+        "Merge/Split: bewusst gewählte erlaubte Rezepte, verfügbare belegte/einfreie Zellen; Mengenwert separat von Spielpunkten, optionale exakte Wertkonservation über den gemeinsamen Rezeptkern. Geordnete Wort-/Silbenrezepte möglich. Keine implizite Lernbewertung.",
+        "Thematische Raster-Sprites, tatsächliche Brettgrafik, große Touchflächen, Tap/Drag, Tastatur/Controller und reduzierte Bewegung. Freigabepilot braucht echte Art und tatsächliche Spielprüfung.",
+        "Optionale assessment nur in Merge mit einem eindeutig zu bestätigenden Rezept und reach-Ziel dieses Rezeptoutputs. recipe_id, kurze question, stabiler item (Standard 0), optional question_audio_path. Spieler wählt Zutaten/Silben und bestätigt einmal ausdrücklich; falsche Bestätigungen werden als Wiederholungen gespeichert. Alle anderen Varianten bleiben unbewertetes freies Spiel; Spielpunkte sind separat von Lernwert."
+      ],
+      "examples": {
+        "match3": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "grid_match3",
+                "active_map_id": "start",
+                "node_id": "grid_match3",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "grid_puzzle",
+                    "config": {
+                      "title": "Gartenjuwelen",
+                      "mode": "match3",
+                      "width": 6,
+                      "height": 6,
+                      "seed": 12345,
+                      "palette": [
+                        {
+                          "id": "berry",
+                          "label": "berry",
+                          "sprite": "berry.png"
+                        },
+                        {
+                          "id": "leaf",
+                          "label": "leaf",
+                          "sprite": "leaf.png"
+                        },
+                        {
+                          "id": "flower",
+                          "label": "flower",
+                          "sprite": "flower.png"
+                        },
+                        {
+                          "id": "star",
+                          "label": "star",
+                          "sprite": "star.png"
+                        }
+                      ],
+                      "spawn": [
+                        "berry",
+                        "leaf",
+                        "flower",
+                        "star"
+                      ],
+                      "goal": {
+                        "type": "collect",
+                        "kind": "berry",
+                        "target": 8
+                      },
+                      "max_turns": 18,
+                      "frame_asset_id": "brett.png",
+                      "background_asset_id": "garten.webp"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "block": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "grid_block",
+                "active_map_id": "start",
+                "node_id": "grid_block",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "grid_puzzle",
+                    "config": {
+                      "title": "Mosaik",
+                      "mode": "block",
+                      "width": 6,
+                      "height": 6,
+                      "seed": 42,
+                      "palette": [
+                        {
+                          "id": "glass",
+                          "label": "Glasstein",
+                          "sprite": "glas.png"
+                        }
+                      ],
+                      "shapes": [
+                        {
+                          "id": "single",
+                          "kind": "glass",
+                          "cells": [
+                            [
+                              0,
+                              0
+                            ]
+                          ]
+                        },
+                        {
+                          "id": "pair",
+                          "kind": "glass",
+                          "cells": [
+                            [
+                              0,
+                              0
+                            ],
+                            [
+                              1,
+                              0
+                            ]
+                          ],
+                          "rotatable": true
+                        }
+                      ],
+                      "goal": {
+                        "type": "score",
+                        "target": 25
+                      },
+                      "max_turns": 24,
+                      "frame_asset_id": "brett.png"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "slide": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "grid_slide",
+                "active_map_id": "start",
+                "node_id": "grid_slide",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "grid_puzzle",
+                    "config": {
+                      "title": "Zahlen schieben",
+                      "mode": "slide",
+                      "width": 4,
+                      "height": 4,
+                      "seed": 2048,
+                      "palette": [
+                        {
+                          "id": "n2",
+                          "label": "2",
+                          "value": 2
+                        },
+                        {
+                          "id": "n4",
+                          "label": "4",
+                          "value": 4
+                        },
+                        {
+                          "id": "n8",
+                          "label": "8",
+                          "value": 8
+                        },
+                        {
+                          "id": "n16",
+                          "label": "16",
+                          "value": 16
+                        }
+                      ],
+                      "spawn": [
+                        "n2"
+                      ],
+                      "upgrades": [
+                        {
+                          "from": "n2",
+                          "to": "n4"
+                        },
+                        {
+                          "from": "n4",
+                          "to": "n8"
+                        },
+                        {
+                          "from": "n8",
+                          "to": "n16"
+                        }
+                      ],
+                      "goal": {
+                        "type": "reach",
+                        "kind": "n16"
+                      },
+                      "max_turns": 60,
+                      "frame_asset_id": "brett.png"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "merge": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "grid_merge",
+                "active_map_id": "start",
+                "node_id": "grid_merge",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "grid_puzzle",
+                    "config": {
+                      "title": "Zehner bündeln",
+                      "mode": "merge",
+                      "width": 3,
+                      "height": 3,
+                      "seed": 1,
+                      "palette": [
+                        {
+                          "id": "five",
+                          "label": "5",
+                          "value": 5,
+                          "sprite": "fuenf.png"
+                        },
+                        {
+                          "id": "ten",
+                          "label": "10",
+                          "value": 10,
+                          "sprite": "zehn.png"
+                        }
+                      ],
+                      "initial": [
+                        "five",
+                        "five",
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null
+                      ],
+                      "recipes": [
+                        {
+                          "id": "bundle",
+                          "inputs": [
+                            "five",
+                            "five"
+                          ],
+                          "outputs": [
+                            "ten"
+                          ],
+                          "conserve_value": true
+                        }
+                      ],
+                      "goal": {
+                        "type": "reach",
+                        "kind": "ten"
+                      },
+                      "max_turns": 6,
+                      "frame_asset_id": "brett.png",
+                      "assessment": {
+                        "recipe_id": "bundle",
+                        "question": "Welche beiden Steine ergeben zehn?",
+                        "item": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "words": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "grid_words",
+                "active_map_id": "start",
+                "node_id": "grid_words",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "grid_puzzle",
+                    "config": {
+                      "title": "Silben verbinden",
+                      "mode": "merge",
+                      "width": 3,
+                      "height": 3,
+                      "seed": 2,
+                      "palette": [
+                        {
+                          "id": "ra",
+                          "label": "Ra"
+                        },
+                        {
+                          "id": "be",
+                          "label": "be"
+                        },
+                        {
+                          "id": "rabe",
+                          "label": "Rabe",
+                          "sprite": "rabe.png"
+                        },
+                        {
+                          "id": "ma",
+                          "label": "Ma"
+                        }
+                      ],
+                      "initial": [
+                        "ra",
+                        "be",
+                        "ma",
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null
+                      ],
+                      "recipes": [
+                        {
+                          "id": "rabe",
+                          "inputs": [
+                            "ra",
+                            "be"
+                          ],
+                          "outputs": [
+                            "rabe"
+                          ],
+                          "ordered": true
+                        }
+                      ],
+                      "goal": {
+                        "type": "reach",
+                        "kind": "rabe"
+                      },
+                      "max_turns": 6,
+                      "frame_asset_id": "brett.png",
+                      "assessment": {
+                        "recipe_id": "rabe",
+                        "question": "Verbinde die Silben zum Namen des Vogels.",
+                        "item": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
     "micro_rally": {
       "since": 2,
       "placement": "inline",
@@ -1590,6 +1958,7 @@
         "Belohnungen und Dialog/Erzählung als separate Events, Prozess- und freie Pflegeszenen nutzen dieselbe Runtime."
       ],
       "notes": [
+        "Optional actions.recipe verwendet den gemeinsamen quantity_recipe-Vertrag statt changes; kind referenziert eine vorhandene Bestandsvariable, recipe_alternative wählt explizit Ausgabe 0..8. Verbrauch erfolgt erst beim tatsächlichen Gestenabschluss.",
         "Szenen und Trefferbereiche verwenden normierte x/y/width/height innerhalb derselben Bühne. Zustand lebt im laufenden Spielstand, nicht im Content.",
         "gesture stroke zählt eindeutige Zellen einer 6×6-Maske. goal 1–36, sonst 28. Masken der identischen Fläche können beim Spülen lokal entfernt werden. Andere Gesten zählen erfolgreiche Kontakte; hold zählt je 180ms; goal 1–20.",
         "after benennt abgeschlossene Aktionen, requires Mindestzustände; changes sind atomare add/set-Regeln mit Variablen-Grenzen, dadurch Zutatenverbrauch und alternative Prozesse. Kein Skriptcode.",
@@ -7311,6 +7680,7 @@
         "Als sichtbare Mission vor reward, dialog oder reveal."
       ],
       "notes": [
+        "Optionale recipe-Montage nur mode configuration ohne Projektablage; inputs/outputs sind Teil-IDs und recipe_output_slots nennt entsprechend viele nicht-pflichtige unabhängige Ergebnisplätze. Fertig transformiert Eingaben einmal atomar zu sichtbaren Ergebnissen.",
         "Alle Teile, Zielplätze und Regeln sind lokal deklariert. Koordinaten normalisiert 0–1. Bedienung antippen oder ziehen; Rückgängig und Hilfe jederzeit.",
         "Bildreferenzen: image als answer, illustration als illustration, background als background; audio_path und question_audio_path als voice. IDs aus tatsächlichen Medien verwenden.",
         "Optionale composition {x,y,radius,finish_effect?:warm} bei free_design, ratio:1, background, slots:[]: grafische Teile mit festem w/h und quantity (bis 8 Typen, 24 Instanzen) frei vollständig im Zielkreis ablegen. Alle Teile erforderlich. Ohne Effekt automatisch fertig; warm zeigt nach Vollständigkeit Backen an, danach Wärmeeffekt und automatische Fortsetzung. Für freigestellte Teile alternativ sprite statt image (Bildrolle sprite); image behält answer."
@@ -7387,12 +7757,13 @@
     "arrangement": {
       "since": 2,
       "placement": "inline",
-      "summary": "Kacheln, Reihenfolgen, Lücken und Trennstellen bearbeiten.",
+      "summary": "Kacheln, Reihenfolgen, Lücken, Trennstellen und semantische Ketten bearbeiten.",
       "combines": [
         "Als sichtbare Mission vor reward, dialog oder reveal."
       ],
       "notes": [
         "Alle Teile, Zielplätze und Regeln sind lokal deklariert. Koordinaten normalisiert 0–1. Bedienung antippen oder ziehen; Rückgängig und Hilfe jederzeit.",
+        "semantic_path: chain.nodes, topology free/grid/graph, min_length/max_length, rule sequence/relation/sum. Vorab geprüfte Tokenfolgen und echte Lösungszeugen. Wiederverwendung je Knoten, Rückwärtsziehen/Undo, Tap-Alternative und ausdrückliche Prüfung; Wischfehler zählen nicht. Audio am freigegebenen Ergebnis wird erst beim Treffer abgespielt.",
         "Bildreferenzen: image als answer, illustration als illustration, background als background; audio_path und question_audio_path als voice. IDs aus tatsächlichen Medien verwenden."
       ],
       "examples": {
@@ -7466,6 +7837,7 @@
         "Bestehende Frage-/Vorlesehülle, Aufgabenergebnisse und Lernstufenvarianten; Datenpools und compose können Zahlenwerte binden."
       ],
       "notes": [
+        "number_space: optional 5, 10 oder 20 begrenzt die gewichtete Gesamtmenge; partition mit target, symmetry (ordered/unordered), distinct (1–21) sammelt explizit verschiedene gültige Aufteilungen in genau zwei Gruppen. quantity_flash zeigt count echte Gegenstände aus group für duration_ms (300–5000), wiederholbar ohne Zeitwertung.",
         "free_play nur inline: freie Simulation ohne Wertung. Mit Ziel wird erst die ausdrückliche Prüfung gewertet; Hilfe zählt als weiterer Versuch.",
         "1–8 Gruppen, jede mit capacity 1–100 und optionalem weight. Beispiel Zehner: weight 10. inventory begrenzt die gewichtete Gesamtmenge.",
         "Koeffizienten je Gruppe. Regeln sind gemeinsam zu erfüllen, andernfalls wird exakt solution verlangt.",

@@ -1,3 +1,5 @@
+import { gridNeighbor } from '../../../models/learning/path-topology';
+
 export type Move = 'forward' | 'back' | 'left' | 'right' | 'north' | 'east' | 'south' | 'west' | 'act';
 export type Command = Move | 'twice' | 'if_blocked';
 export interface LogicBase {
@@ -43,12 +45,8 @@ export interface RobotState {
 }
 export const COMMANDS: readonly Command[] = ['forward', 'back', 'left', 'right', 'north', 'east', 'south', 'west', 'act', 'twice', 'if_blocked'];
 export const LABELS: Readonly<Record<Command, string>> = { forward: '↑ Vor', back: '↓ Zurück', left: '↶ Links drehen', right: '↷ Rechts drehen', north: '↑ Nord', east: '→ Ost', south: '↓ Süd', west: '← West', act: '✦ Schalten', twice: '2× Nächster', if_blocked: 'Wenn blockiert: Nächster' };
-const DX = [0, 1, 0, -1];
-const DY = [-1, 0, 1, 0];
 export function neighbor(pos: number, heading: number, columns: number, length: number): number {
-  const x = pos % columns + DX[heading];
-  const y = Math.floor(pos / columns) + DY[heading];
-  return x < 0 || x >= columns || y < 0 || y * columns + x >= length ? -1 : y * columns + x;
+  return gridNeighbor(pos, heading, columns, length);
 }
 export function tileAt(c: RobotConfig, pos: number): string {
   return c.board[Math.floor(pos / c.board[0].length)]?.[pos % c.board[0].length] ?? '#';

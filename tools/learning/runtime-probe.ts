@@ -18,3 +18,53 @@ assert.ok('error' in apply({...resume,taskSets:active(B)}));assert.ok('error' in
 assert.throws(()=>decodeState({...persisted,version:6}));assert.equal(decodeState({...persisted,version:6,run:{...persisted.run,taskSets:undefined}}).version,7);
 const fixture=JSON.parse(readFileSync('data/_authoring/examples/lernen/lernwald.json','utf8')),p=JSON.parse(readFileSync('data/_authoring/examples/lernen/persoenliche-saetze.json','utf8'));const mission=fixture.mission.erste_runde;const personal=boundTaskPool({id:'rechnen',name:'Personal',entries:p.sets[0].entries},'rechnen');let data={context:EMPTY_CONTEXT,draws:{}};const a=draw(mission.events[0].config,[personal],data,123,0,0);const b=draw(mission.events[0].config,[personal],{context:EMPTY_CONTEXT,draws:a.draws},123,0,1);assert.notDeepEqual(a.values,b.values);const o=originsOf(mission.events[1],mission,{context:{round:{auswahl:a.values},mission:{}},draws:a.draws},[personal]);assert.equal(o.length,1);assert.equal(personalOrigins(o,save.state.run.taskSets).entries[0].set_id,A);assert.deepEqual(personalOrigins([...o,{pool_id:'zahlenstrahl',entry_id:'a1'}],{rechnen:A,zahlenstrahl:B}).entries.map(x=>x.set_id),[A,B]);
 go(fresh(B,2));assert.equal(save.state.run.taskSets.rechnen,B);console.log('PASS profile-specific selection, immutable run binding, actual reducer/resume/old device decode, anti-overwrite, release pinning, deterministic actual pool draw and learning origin.');
+
+// Independent game difficulty and explicit academic evidence use the real event
+// variant resolver, seeded pool draw, reducer and save codec, not stub state.
+import {adaptation,stageFor,gameProfileFor,validGameProfile} from '../../frontend/src/app/services/learning-adapt';
+import {recordsOf} from '../../frontend/src/app/services/learning-record';
+import {resolveEventConfig} from '../../frontend/src/app/features/episode/resolve-event-config';
+import {isGridConfig} from '../../frontend/src/app/features/events/math-workbench/math-workbench.types';
+const objective='zahlen_bis20';
+const ok=(stage:1|2|3=2)=>({stage,correct:true,retries:0,mode:'read' as const,evidence:'answer' as const,help:'none' as const});
+const bad={...ok(),correct:false,retries:1};
+assert.equal(stageFor([ok(),ok(),ok(),ok(),bad],'auto'),3);
+assert.equal(stageFor([bad,bad,ok()],'auto'),1);
+assert.equal(stageFor([ok(1),{...ok(1),help:'orientation'},ok(1),ok(1),{...ok(1),correct:false}],'auto'),2);
+assert.equal(stageFor([ok(3),ok(3),ok(3),ok(3),ok(3)],'auto'),3);
+assert.equal(stageFor([bad,bad,bad],3),3);
+const excluded=[{...bad,help:'shown' as const},{...bad,mode:'assisted' as const},{...bad,audio_failed:true},{...bad,evidence:'activity' as const}];
+assert.equal(stageFor(excluded,'auto'),2);
+const ad=adaptation({objectives:[{objective_id:objective,rule:'auto',recent:Array(8).fill(excluded[0]),evidence_recent:[ok(),ok(),ok(),ok(),bad]}],game_rule:1});
+assert.equal(ad.stages[objective],3);assert.equal(ad.gameRule,1);assert.deepEqual(ad.due,[]);
+const levels=[{id:'gentle',label:'Leicht',game_stage:1 as const},{id:'medium',label:'Mittel',game_stage:2 as const},{id:'tricky',label:'Schwer',game_stage:3 as const}];
+const easy=gameProfileFor(levels,'tricky',1)!,hard=gameProfileFor(levels,'gentle',3)!;
+assert.equal(gameProfileFor(levels,'tricky')?.stage,3);assert.equal(gameProfileFor([{id:'old',label:'Old'}],'old'),undefined);
+assert.equal(validGameProfile({stage:4,difficultyLevelId:'x'}),false);assert.equal(validGameProfile({...easy,extra:true}),false);
+const pool={id:'zahlen',entries:[{id:'small',value:5,learning_objective:objective,stage:1 as const},{id:'large',value:20,learning_objective:objective,stage:3 as const}]};
+const source={mode:'shuffle' as const,count:1,sources:[{pool:'zahlen'}]};
+const pick=(stage:1|3)=>draw(source,[pool],{context:EMPTY_CONTEXT,draws:{}},123,0,0,{stages:{[objective]:stage},due:[objective]}).values;
+assert.deepEqual(pick(1),[5]);assert.deepEqual(pick(3),[20]);
+const variant=(size:number)=>({question:'Zahl finden',rows:size,columns:size,cells:Array.from({length:size*size},()=>({})),palette:[{label:'0',value:0}],solution:Array(size*size).fill(0)});
+const file={event_id:'numbers_grid',type:'cell_grid' as const,variants:{gentle:variant(2),medium:variant(3),tricky:variant(4)}};
+const board=(profile:typeof easy,subject:1|3)=>{ const {config}=resolveEventConfig({ref:file.event_id},file,'cell_grid',profile.difficultyLevelId,()=>.5,[]);const number=pick(subject)[0];const c={...config,palette:[{label:String(number),value:number}]};assert.ok(isGridConfig(c));return c; };
+assert.equal(board(hard,1).rows,4);assert.equal(board(hard,1).palette[0].value,5);
+assert.equal(board(easy,3).rows,2);assert.equal(board(easy,3).palette[0].value,20);
+assert.equal(board(easy,1).palette[0].value,board(hard,1).palette[0].value);
+const intent={item:0,given:'5',expected:'5',correct:true,retries:0};
+assert.deepEqual(recordsOf('arrangement',{}, {kind:'scored',correctFirstTry:true,learningEvidence:[intent]}),recordsOf('arrangement',{}, {kind:'scored',correctFirstTry:false,retries:9,learningEvidence:[intent]}));
+assert.equal(recordsOf('arrangement',{}, {kind:'scored',correctFirstTry:false,learningEvidence:[intent,intent]}).length,1);
+assert.deepEqual(recordsOf('arrangement',{}, {kind:'scored',correctFirstTry:false,learningEvidence:[]}),[]);
+assert.equal(recordsOf('puzzle',{}, {kind:'scored',correctFirstTry:false})[0].evidence,'activity');
+const gate={question:'Zahl?',answers:[{label:'5'},{label:'20'}],correct_index:0};
+assert.equal(recordsOf('platformer',{gates:[gate,gate]}, {kind:'scored',correctFirstTry:false,answer:[0]}).length,1);
+// Pin both axes and verify independent resume, overwrite rejection and legacy decode.
+go({...fresh(B,3),gameProfile:hard,adaptation:{stages:{[objective]:1},due:[]}});
+const both=encodeState(save.state);save={...save,state:decodeState(JSON.parse(JSON.stringify(both)))};
+assert.deepEqual(save.state.run.gameProfile,hard);assert.equal(save.state.run.stages[objective],1);
+const resumeGame={...fresh(B,3),runId:save.state.run.runId,resume:true,taskSets:undefined};
+go(resumeGame);assert.deepEqual(save.state.run.gameProfile,hard);assert.ok('error' in apply({...resumeGame,gameProfile:easy}));
+assert.ok('error' in apply({type:'run_saved',expected:tokenOf(save.state.run),run:{...save.state.run,gameProfile:easy}}));
+assert.throws(()=>decodeState({...both,run:{...both.run,gameProfile:{stage:99,difficultyLevelId:'tricky'}}}));
+assert.equal(decodeState({...both,run:{...both.run,gameProfile:undefined}}).run?.gameProfile,undefined);
+console.log('PASS intentional evidence independent of game result, unscored activity, qualified stage window, stage1 unassisted progress, separate game variant+academic draw, real reducer freeze/resume and old save.');

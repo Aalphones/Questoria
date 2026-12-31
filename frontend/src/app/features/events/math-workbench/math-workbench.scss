@@ -111,3 +111,5 @@ button.collection-item:disabled{opacity:1;cursor:default}
 .grid-mode .palette button,.grid-mode .cell,.reserve{background-image:var(--look-ui-button,none);background-size:100% 100%;background-repeat:no-repeat;background-color:var(--look-ui-button-underlay,var(--look-paper));border-color:var(--look-ui-button-underlay,var(--look-line));color:var(--look-ui-button-ink,var(--look-on-paper))}
 .grid-mode .cell.locked{opacity:.8}
 .grid-mode .palette button.selected,.grid-mode .cell:not(.locked):focus-visible{outline:2px solid var(--look-primary);box-shadow:none}
+
+.quantity-mode.flashing{grid-template-rows:minmax(0,1fr)}.quantity-flash{display:grid;place-items:center;min-height:0;overflow:auto;background:var(--look-surface);border-radius:inherit}.quantity-flash-grid{display:grid;grid-template-columns:repeat(5,minmax(1.8rem,5rem));gap:clamp(.3rem,2vw,1rem);padding:1rem}.quantity-flash-grid img{width:100%;aspect-ratio:1;object-fit:contain}.quantity-flash-repeat{align-self:center;justify-self:center;min-width:2.75rem;min-height:2.75rem}

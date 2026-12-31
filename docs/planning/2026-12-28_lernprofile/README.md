@@ -67,3 +67,8 @@ Von Sascha entschieden, geht Kontrakt und Phasendateien vor.
 - Phase 13: `learning-state` liefert zusätzlich `title`; die Betreiber-Routen liegen unter `/api/admin/profiles/{profileId}/…`.
 
 ## Follow-ups
+
+
+## Erweiterung aus Konzept V2 (31.12.2026)
+
+Die abgeschlossenen Phasen 11–13 bleiben die Grundlage. `learning_results.evidence`, `help`, optional `game_stage`, der getrennte `evidence_recent`-Lesefenster und explizite `EventOutcome.learningEvidence`-Antworten verhindern, dass Spielausgänge, Zufall, Auslassungen, Hilfen oder Tonfehler als falsche fachliche Antwort bewertet werden. Historische direkte Antworten bleiben lesbar, andere Legacy-Ereignisse sind Spielaktivität. Ein Lernbeleg gehört zu einem eindeutig auflösbaren Lernziel. `help_kind:orientation` bedeutet Bedienerklärung, `hint` fachliche Hilfestellung; niedrige Lernstufen brauchen auch unbeeinflusste Prüfmöglichkeiten. Das Profil erhält getrennt `game_rule`; optionale vollständige Weltzuordnung `difficulty_levels[].game_stage` 1–3 wählt nur Mechanikvarianten. Die tatsächliche Variante wird in `StoredRun.gameProfile` eingefroren, während fachliche Pools weiter `stage` und `stages` verwenden. Alte Welten, Saves und bisherige Regel-API bleiben lesbar. `tools/learning/runtime-probe.ts` und `evidence-reader-probe.php` prüfen die bestehenden Eintrittspunkte; kein zusätzliches Spieltestwelt-/Browserverfahren. Nutzer-Rollout und persönliche Spielabnahme bleiben getrennt von technischem Patchnachweis.

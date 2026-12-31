@@ -50,6 +50,8 @@ export interface DataPoolEntry {
   readonly learning_objective?: string;
   readonly stage?: 1 | 2 | 3;
   readonly help_text?: string;
+  /** Orientation describes controls/general task; hint supplies academic assistance. */
+  readonly help_kind?: 'orientation' | 'hint';
   readonly help_audio_path?: string;
   readonly id: string;
   readonly value: DataValue;

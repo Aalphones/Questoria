@@ -13,11 +13,24 @@ import type { AssemblyProjectWrite, HillGarageWrite } from './world-progress.typ
  * genau ein Ergebnis zurück. Mehr weiß sie über die Umgebung nicht.
  */
 
+/** One deliberate, unambiguous submitted answer. A game win, loss, motion or
+ * random cascade is not an answer. Stable item numbers survive a saved run. */
+export interface LearningEvidence {
+  readonly item: number;
+  readonly question?: string | null;
+  readonly given: string | null;
+  readonly expected: string | null;
+  readonly correct: boolean;
+  readonly retries: number;
+}
+
 /** Was ein Event zurückmeldet, wenn es fertig ist. */
 export type EventOutcome = (
   | { readonly kind: 'story'; readonly cardId?: string }
   | { readonly kind: 'scored'; readonly correctFirstTry: boolean; readonly retries?: number }
 ) & {
+  /** Explicitly empty means no academic evidence; no outcome fallback. */
+  readonly learningEvidence?: readonly LearningEvidence[];
   readonly data?: MissionData;
   readonly answer?: DataValue;
   readonly spell?: { readonly id: string; readonly attempts: number };
@@ -41,6 +54,7 @@ export type EventOutcome = (
 /** Was jede Event-Komponente über die Umgebung wissen darf — mehr nicht. */
 export interface EventContext extends WorldRelease {
   readonly difficultyLevelId: string;
+  readonly gameStage?: 1 | 2 | 3;
   /** Immutable recipe catalog from the current release. Shared built-ins need no catalog entry. */
   readonly motionCatalog?:MotionCatalog;
   readonly output?: DataOutput;

@@ -13,7 +13,7 @@ import { lifted, scrollRail,railHorizontal,railIntent } from './palette-drag';
 import { BoardNavigation } from './board-navigation';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { BoardConfig, BoardPart, BoardSlot, Placement, arrangementAnswer, assemblyResult, availableCount, automaticBoard, completedBoard, fullBoard, cropClip, initialState, restoredBoard, projectDefinition, assemblyProjectBytes, MAX_ASSEMBLY_PROJECT_BYTES, MAX_ASSEMBLY_RESULT_BYTES, MAX_ASSEMBLY_PROJECTS,
-  isAvailable, isSequence, matches, metricValue, nearestSlot, rearrangePlacement, clampFreePlacement, compositionFits, compositionState, parentOf, partsFor, removeTree, slotPosition, slotsFor } from './assembly.rules';
+  isAvailable, isSequence, matches, metricValue, nearestSlot, assemblyOutputParts, assemblyRecipeFinished, assemblyRecipeTransform, rearrangePlacement, clampFreePlacement, compositionFits, compositionState, parentOf, partsFor, removeTree, slotPosition, slotsFor } from './assembly.rules';
 
 /** Embedded product workbench uses the same board without claiming the episode cursor. */
 export const ASSEMBLY_EMBEDDED=new InjectionToken<boolean>('assemblyEmbedded');
@@ -49,7 +49,7 @@ export class Assembly {
   protected readonly slotList = computed(() => slotsFor(this.config()));
   protected readonly activeSlots = computed(() => this.slotList().filter(slot => isAvailable(slot, this.placed())));
   protected readonly tray = computed(() => {
-    const parts = this.partList().filter(part => availableCount(part, this.placed()) > 0);
+    const parts = this.partList().filter(part => availableCount(part, this.placed()) > 0&&!assemblyOutputParts(this.config()).includes(part.id));
     // Do not lay out the puzzle in solution order. Keep the order stable as pieces disappear.
     if (this.config().mode !== 'grid') return parts;
     return [...this.partList()].sort((a,b) => this.pieceOrder(a.id) - this.pieceOrder(b.id))
@@ -134,6 +134,10 @@ export class Assembly {
         if (!this.started()) {
           this.placed.set(this.opening);
           this.started.set(true);
+        }
+        if(config.recipe){
+          if(assemblyRecipeFinished(config,this.placed()))this.done.set(true);
+          else if(this.done()){this.placed.set(this.opening);this.done.set(false);}
         }
         if (config.composition) {
           if (!compositionState(config,this.placed())) {this.placed.set(this.opening);this.done.set(false);}
@@ -449,6 +453,11 @@ export class Assembly {
       return;
     }
     if (!this.ensureStorage()) return;
+    if(this.config().recipe){
+      const transformed=assemblyRecipeTransform(this.config(),this.placed());
+      if(!transformed)return;
+      this.placed.set(transformed);
+    }
     this.done.set(true); this.notice.set(this.config().success ?? 'Geschafft!');
     this.narration.speak(this.config().success ?? 'Geschafft!',this.audio(this.config().audio_path));
     this.sound.play('gate_right');pulseHaptic(24);
@@ -503,7 +512,7 @@ export class Assembly {
     if (this.free() || ['assembly','guided_assembly','configuration'].includes(this.config().mode)) {
       const output = this.context().output;
       const project = this.projectWrite();
-      const fields = project ? { assemblyProject: project } : {};
+      const fields = {...(project ? { assemblyProject: project } : {}),...(this.config().recipe?{learningEvidence:[]}:{})};
       if (output?.type.type === 'object' && Object.hasOwn(output.type.fields,'assembly_result')) {
         const previous = this.run.data() ?? { context: EMPTY_CONTEXT, draws: {} };
         const value = { assembly_result: assemblyResult(this.config(),this.placed()),

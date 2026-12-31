@@ -1,3 +1,4 @@
+import {applyRecipe,previewRecipe,validRecipe,type RecipeSpec,type RecipeItem} from '../../../models/learning/recipe-rules';
 /** Shared logical board for puzzle, assembly and arrangement. Coordinates are fractions of the board. */
 export type BoardMode = 'grid' | 'contour' | 'free_mount' | 'assembly' | 'guided_assembly' |
   'configuration' | 'free_design' | 'sequence' | 'slots' | 'repair' | 'segment';
@@ -85,6 +86,10 @@ export interface BoardConfig {
   readonly illustration?: string;
   readonly ratio?: number;
   readonly composition?: CompositionZone;
+  readonly recipe?:RecipeSpec;
+  readonly recipe_alternative?:number;
+  readonly recipe_output_slots?:readonly string[];
+  readonly recipe_witness?:readonly string[];
   readonly assistance?: 'full' | 'outline' | 'none';
   readonly change_assistance?: boolean;
   readonly snap?: number;
@@ -255,8 +260,73 @@ export function fullBoard(config: BoardConfig, state: readonly Placement[]): boo
     state.every(p => p.slot === '' || slots.some(s => s.id === p.slot && isAvailable(s, state)));
 }
 
+function assemblyRecipeOutputs(config:BoardConfig){
+  const n=config.recipe_alternative??0;
+  return n===0?config.recipe?.outputs:config.recipe?.alternatives?.[n-1];
+}
+export function assemblyOutputParts(config:BoardConfig):readonly string[]{
+  return config.recipe?[...config.recipe.outputs,...(config.recipe.alternatives??[]).flat()].map(a=>a.kind):[];
+}
+/** Recipe assembly uses the same pure atomic transition, writing only actual existing placements. */
+export function assemblyRecipeTransform(config:BoardConfig,state:readonly Placement[]):readonly Placement[]|null {
+  const recipe=config.recipe,slots=slotsFor(config),parts=partsFor(config),outputSlots=config.recipe_output_slots;
+  if(!recipe||!outputSlots)return null;
+  const ordered=slots.flatMap(slot=>state.filter(p=>p.slot===slot.id));
+  if(ordered.length!==state.length||!ordered.every(p=>parts.some(part=>part.id===p.part)))return null;
+  const stock:RecipeItem[]=ordered.map(p=>({id:p.id,kind:p.part,count:1,value:parts.find(part=>part.id===p.part)?.properties?.['value']}));
+  const outputs=assemblyRecipeOutputs(config);
+  if(!outputs)return null;
+  const preview=previewRecipe(recipe,stock,stock.map(p=>({id:p.id,count:1})),outputs.map((_,i)=>'product_'+i),config.recipe_alternative??0,96);
+  const items=preview&&applyRecipe(recipe,stock,preview,96);
+  if(!items)return null;
+  let index=0;
+  const result:Placement[]=[];
+  for(const item of items)for(let n=0;n<item.count;n++){
+    const slot=slots.find(s=>s.id===outputSlots[index]),part=parts.find(p=>p.id===item.kind);
+    const angle=slot?.angle??part?.angles?.[0]??0,scale=part?.scales?.[0]??1;
+    if(!slot||!part||slot.required!==false||slot.parent||slot.after?.length||!matches(part,slot,angle)||
+       item.value!==part.properties?.['value']||(part.quantity??1)<items.filter(v=>v.kind===item.kind).reduce((a,v)=>a+v.count,0))return null;
+    result.push({id:'recipe_result_'+index++,part:part.id,slot:slot.id,x:slot.x,y:slot.y,angle,scale,mirror:false});
+  }
+  return index===outputSlots.length?result:null;
+}
+export function assemblyRecipeFinished(config:BoardConfig,state:readonly Placement[]):boolean {
+  const outputs=assemblyRecipeOutputs(config),slots=config.recipe_output_slots;
+  if(!config.recipe||!outputs||!slots||state.length!==slots.length)return false;
+  if(outputs.reduce((n,a)=>n+a.count,0)!==slots.length)return false;
+  const parts=outputs.flatMap(a=>Array.from({length:a.count},()=>a.kind));
+  return parts.length===slots.length&&state.every((p,i)=>{
+    const slot=slotsFor(config).find(s=>s.id===slots[i]),part=partsFor(config).find(v=>v.id===p.part);
+    return !!slot&&!!part&&p.id==='recipe_result_'+i&&p.slot===slots[i]&&p.part===parts[i]&&p.x===slot.x&&p.y===slot.y&&
+      p.angle===(slot.angle??part.angles?.[0]??0)&&p.scale===(part.scales?.[0]??1)&&!p.mirror;
+  });
+}
+function validAssemblyRecipe(config:BoardConfig):boolean {
+  const r=config.recipe;
+  if(!r)return config.recipe_alternative===undefined&&config.recipe_output_slots===undefined&&config.recipe_witness===undefined;
+  if(config.mode!=='configuration'||config.composition||config.store_slot||config.restore_slot||config.restore||config.allow_incomplete||
+    !validRecipe(r)||!config.recipe_output_slots||config.recipe_output_slots.length>48||new Set(config.recipe_output_slots).size!==config.recipe_output_slots.length||
+    !config.recipe_witness?.length||r.match==='ordered'&&r.inputs.some(a=>a.count!==1))return false;
+  if(!Number.isSafeInteger(config.recipe_alternative??0)||(config.recipe_alternative??0)<0||
+    (config.recipe_alternative??0)>(r.alternatives?.length??0))return false;
+  const outputs=assemblyOutputParts(config);
+  if(r.inputs.some(a=>outputs.includes(a.kind)))return false;
+  const slots=slotsFor(config),required=slots.filter(s=>s.required!==false);
+  if(required.some(s=>(s.capacity??1)!==1||s.parent||s.after?.length)||
+    slots.filter(s=>s.required===false).length!==config.recipe_output_slots.length)return false;
+  // Author's explicit witness must be transformable.
+  return [config.recipe_witness].every(solution=>{
+    if(solution.length!==required.length)return false;
+    const witness=solution.map((part,i):Placement=>({id:'witness_'+i,part,slot:required[i].id,x:required[i].x,y:required[i].y,
+      angle:required[i].angle??partsFor(config).find(p=>p.id===part)?.angles?.[0]??0,scale:1,mirror:false}));
+    return !!assemblyRecipeTransform(config,witness)&&witness.every(p=>{const part=partsFor(config).find(v=>v.id===p.part);
+      return !!part&&matches(part,required.find(s=>s.id===p.slot)!,p.angle)&&witness.filter(v=>v.part===p.part).length<=(part.quantity??1);});
+  });
+}
+
 export function checkBoard(config: BoardConfig, state: readonly Placement[]): boolean {
   const parts = partsFor(config), slots = slotsFor(config);
+  if(config.recipe&&(!assemblyRecipeTransform(config,state)))return assemblyRecipeFinished(config,state);
   if(!compositionState(config,state,true))return false;
   if (config.mode !== 'free_design' && !fullBoard(config, state)) return false;
   if (config.solutions?.length) {
@@ -331,7 +401,7 @@ export function validBoardConfig(value: unknown): value is BoardConfig {
     conf.grid.rows > 0 && conf.grid.columns > 0 && conf.grid.rows * conf.grid.columns <= 48;
   return Array.isArray(conf.parts) && conf.parts.length > 0 && Array.isArray(conf.slots) &&
     (conf.slots.length > 0 || conf.mode === 'free_design') &&
-    validComposition(conf) && (!conf.restore || restoredBoard(conf) !== undefined);
+    validComposition(conf) && validAssemblyRecipe(conf) && (!conf.restore || restoredBoard(conf) !== undefined);
 }
 
 /** Polygon tabs use opposite signs on either side of the same shared edge. */
@@ -427,6 +497,7 @@ export function projectDefinition(result: string): { definitionId: string; defin
 
 /** Open-ended projects and embedded editors require an intentional submit. */
 export function automaticBoard(config: BoardConfig, embedded = false): boolean {
+  if(config.recipe)return false;
   if (embedded || config.allow_incomplete) return false;
   if(config.composition)return config.composition.finish_effect!=='warm';
   if(config.mode === 'free_design') return false;

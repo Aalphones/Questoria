@@ -1,0 +1,321 @@
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  user-select: none;
+  outline: none;
+  overflow: hidden;
+  color: var(--look-text, #fff5db);
+}
+.grid-game {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.3rem, 1.4vmin, 0.85rem);
+  height: 100%;
+  padding: clamp(0.4rem, 2vmin, 1rem);
+  background-size: cover;
+  background-position: center;
+  overflow: auto;
+  box-sizing: border-box;
+}
+.grid-hud {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem 1rem;
+  flex: none;
+  text-shadow: 0 2px 3px #000b;
+}
+.grid-hud h2 {
+  margin: 0;
+  font: 700 clamp(1.05rem, 3vmin, 1.7rem) var(--look-title-font, inherit);
+}
+.goal,
+.moves {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 1rem;
+  padding: 0.28rem 0.7rem;
+  background: #193a32c7;
+}
+.goal img {
+  height: 2rem;
+  width: 2rem;
+  object-fit: contain;
+}
+.goal b {
+  color: #ffdc91;
+}
+.moves {
+  font-weight: 700;
+}
+.game-layout {
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.board-wrap {
+  width: min(96vw, calc((100dvh - 12rem) * var(--cols) / var(--rows)), 48rem);
+  max-width: 100%;
+  padding: clamp(0.25rem, 1vmin, 0.65rem);
+  box-sizing: border-box;
+  aspect-ratio: var(--cols) / var(--rows);
+  background-size: 100% 100%;
+  background-color: #294b43d9;
+  border-radius: 1.15rem;
+  box-shadow:
+    0 0.4rem 1rem #1117,
+    inset 0 0 0 2px #c4b38a88;
+}
+.board {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: clamp(2px, 0.55vmin, 5px);
+  touch-action: none;
+}
+.cell,
+.mask {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 18%;
+  outline-offset: -2px;
+}
+.cell {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  background: #162f32a3;
+  box-shadow: inset 0 1px 3px #0005;
+  color: #fffbef;
+  touch-action: none;
+}
+.cell.occupied {
+  background: #203b3d77;
+}
+.cell .tile {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  position: relative;
+  border-radius: 20%;
+  background: radial-gradient(ellipse at 42% 25%, #ffffff22, transparent 58%), var(--tile-color);
+  box-shadow:
+    inset 0 1px 1px #fff4,
+    0 2px 2px #0004;
+  transition: scale 0.16s;
+}
+.cell:has(img) .tile {
+  background: transparent;
+  box-shadow: none;
+}
+.tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 2px #0007);
+  pointer-events: none;
+}
+.tile-label {
+  font-size: clamp(0.65rem, 3.8vmin, 2rem);
+  font-weight: 900;
+  text-shadow: 0 1px 3px #000a;
+}
+.cell.selected,
+.cell.preview {
+  outline: 2px solid #ffdc80;
+  outline-offset: -2px;
+  background: #d3b97180;
+}
+.cell.selected .tile {
+  scale: 0.88;
+}
+.special {
+  position: absolute;
+  right: 4%;
+  top: 1%;
+  font-weight: 900;
+  color: #fff4b8;
+  text-shadow: 0 1px 4px #000;
+}
+.cell.affected {
+  animation: contact 0.24s ease-out;
+}
+.mask {
+  background: transparent;
+}
+.cell:focus-visible,
+.piece:focus-visible,
+.round:focus-visible {
+  outline: 3px solid #ffe7a2;
+  outline-offset: -2px;
+}
+.tray,
+.arrows {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.6rem;
+  flex: none;
+  touch-action: none;
+}
+.piece {
+  position: relative;
+  width: clamp(64px, 18vmin, 108px);
+  aspect-ratio: 1;
+  background: #25453fbb;
+  border: 2px solid transparent;
+  border-radius: 1rem;
+  box-shadow: inset 0 0 8px #0003;
+  cursor: pointer;
+  touch-action: none;
+}
+.piece.chosen {
+  border-color: #ffe28c;
+  background: #435b3f;
+}
+.piece-dot {
+  position: absolute;
+  width: 20%;
+  height: 20%;
+  border-radius: 15%;
+  box-shadow:
+    inset 0 1px 1px #fff8,
+    0 1px 2px #0007;
+  pointer-events: none;
+}
+.piece-dot img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.round {
+  min-width: 48px;
+  min-height: 48px;
+  border: 2px solid #f4d18c88;
+  border-radius: 50%;
+  background: var(--look-primary, #d0a252);
+  color: var(--look-on-primary, #213c37);
+  font-size: 1.65rem;
+  font-weight: 900;
+  box-shadow: 0 3px 4px #0006;
+  cursor: pointer;
+}
+.round:active {
+  scale: 0.92;
+}
+.end {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #1118;
+  z-index: 4;
+}
+.retry {
+  width: 5rem;
+  height: 5rem;
+  font-size: 3rem;
+}
+.notice {
+  position: absolute;
+  bottom: 0.4rem;
+  background: #193a32e8;
+  color: #fff;
+  padding: 0.35rem 0.7rem;
+  border-radius: 0.5rem;
+  margin: 0;
+}
+.cell:disabled,
+.round:disabled {
+  cursor: default;
+}
+@keyframes contact {
+  0% {
+    scale: 0.88;
+    box-shadow: 0 0 0 2px #ffdc80;
+  }
+  100% {
+    scale: 1;
+    box-shadow: inset 0 1px 3px #0005;
+  }
+}
+@media (orientation: landscape) and (max-height: 650px) {
+  .game-layout {
+    flex-direction: row;
+  }
+  .board-wrap {
+    width: min(70vw, calc((100dvh - 5rem) * var(--cols) / var(--rows)), 46rem);
+  }
+  .tray,
+  .arrows {
+    flex-direction: column;
+    max-width: 22vw;
+  }
+  .piece {
+    width: clamp(42px, 15vmin, 90px);
+  }
+  .grid-hud {
+    font-size: 0.9rem;
+  }
+  .grid-game {
+    padding: 0.35rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cell.affected {
+    animation: none;
+    outline: 1px solid #ffdc80;
+    outline-offset: -1px;
+  }
+  .tile {
+    transition: none;
+  }
+  .round:active {
+    scale: 1;
+  }
+}
+
+.assessment {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: none;
+  max-width: 95%;
+  background: #193a32c7;
+  padding: 0.25rem 0.65rem;
+  border-radius: 0.9rem;
+  font-weight: 650;
+  font-size: clamp(0.85rem, 2.4vmin, 1.3rem);
+}
+.confirm:disabled {
+  opacity: 0.55;
+}
+.board-wrap {
+  background-image: var(--look-ui-panel, none);
+}
+.round {
+  background-image: var(--look-ui-button, none);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-color: var(--look-ui-button-underlay, var(--look-primary, #d0a252));
+  color: var(--look-ui-button-ink, var(--look-on-primary, #213c37));
+}
+
+.listen[aria-pressed="true"]{outline:3px solid var(--look-focus-inner,#ffe4a0)}

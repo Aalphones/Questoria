@@ -18,3 +18,19 @@ assert(m.isInstrumentConfig({question:'Messen',instrument:'ruler',min:0,max:10,i
 assert(!m.isInstrumentConfig({question:'Uhr',instrument:'clock',min:0,max:10,initial:0,increment:1,target_value:5,ui_skin:{preset:'wood'}}));
 for(const file of ['learning-wood-plank.webp','learning-wood-keycap.webp'])assert(fs.statSync(path.join(__dirname,'../../frontend/public/deco',file)).size>5000);
 console.log('PASS default theme not wood, reusable named preset, alternate and keyed custom sprites, invalid media and duplicate mappings rejected, dynamic values and existing input/scale rules unchanged.');
+
+const baseClock={question:'Uhrzeit',instrument:'clock',min:0,max:1439,initial:0,increment:1,target_value:195};
+const clock={...baseClock,ui_skin:{frame_asset_id:'8607fa1465273990d2082680b5c6c57c.png',ink:'dark'},instrument_window:{x:72/512,y:72/512,w:368/512,h:368/512,aspect:1}};
+assert(m.isInstrumentConfig(baseClock));assert(m.isInstrumentConfig(clock));
+assert(!m.isInstrumentConfig({...clock,ui_skin:undefined}));assert(!m.isInstrumentConfig({...clock,instrument_window:{...clock.instrument_window,h:.5}}));
+assert(!m.isInstrumentConfig({...clock,instrument_window:{...clock.instrument_window,x:.5}}));
+assert(!m.isInstrumentConfig({...clock,instrument:'balance'}));
+for(const size of [112,280,512,760]){
+  const {x,y,w,h}=clock.instrument_window;
+  const rect={left:10+x*size,top:25+y*size,width:w*size,height:h*size};
+  const fromDial=(x,y)=>m.clockPoint(rect,rect.left+rect.width/2+x*rect.width/200,rect.top+rect.height/2+y*rect.height/200);
+  for(const [x,y] of [[0,0],[0,-67],[47,0],[0,94],[-94,0]]){const p=fromDial(x,y);assert(Math.abs(p.x-x)<1e-8&&Math.abs(p.y-y)<1e-8);}
+  for(let minute=0;minute<60;minute++){const theta=minute*Math.PI/30,p=fromDial(67*Math.sin(theta),-67*Math.cos(theta));const result=Math.round(((Math.atan2(p.x,-p.y)+2*Math.PI)%(2*Math.PI))/Math.PI*30)%60;assert.equal(result,minute);}
+}
+assert.equal(m.clockDragMinute(179,59,0,0,1439),180);assert.equal(m.clockDragMinute(180,0,59,0,1439),179);
+console.log('PASS registered real clock face, circular geometry, no-art legacy, 4 display sizes × 60 minute angles, exact hand hit points and wrap.');

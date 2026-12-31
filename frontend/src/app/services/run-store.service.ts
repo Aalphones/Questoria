@@ -65,6 +65,7 @@ export class RunStoreService {
     resume: boolean,
     taskSets?: TaskSetBindings,
     adaptation?: import('./learning-adapt').Adaptation,
+    gameProfile?: import('./learning-adapt').GameProfile,
   ): Promise<DispatchResult> {
     const profileId = this.gameState.playerKey();
     if (profileId === null || themeId !== this.gameState.activeThemeId()) {
@@ -83,6 +84,7 @@ export class RunStoreService {
       attempt: resume ? count : count + 1,
       ...(!resume && taskSets ? { taskSets } : {}),
       ...(!resume && adaptation ? { adaptation } : {}),
+      ...(!resume && gameProfile ? {gameProfile}:{}),
     });
   }
 }

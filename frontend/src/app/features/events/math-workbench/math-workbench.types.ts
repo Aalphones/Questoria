@@ -1,3 +1,4 @@
+import {evaluateIntegerRelation, exchangeCounts, partitionSignature, quantityValue, validExchange} from '../../../models/learning/quantity-rules';
 import {validLearningSkin,type LearningUiSkin} from '../../../ui/learning-skin/learning-skin';
 /** Alle Werkzeuge rechnen mit Ganzzahlen. Dezimalstellen werden über die Einheit dargestellt. */
 export interface MathQuestion {
@@ -23,6 +24,9 @@ export interface QuantityRule {
 }
 export interface QuantityConfig extends MathQuestion {
   groups: readonly QuantityGroup[];
+  number_space?: 5 | 10 | 20;
+  partition?: {target:number;symmetry:'ordered'|'unordered';distinct:number};
+  quantity_flash?: {group:number;count:number;duration_ms?:number};
   inventory?: number;
   weight_scale?: number;
   unit?: string;
@@ -78,11 +82,11 @@ export interface InstrumentConfig extends MathQuestion {
   piece_solution?: readonly number[];
   calendar_start?: string;
 }
-export function validInstrumentWindow(value:unknown):value is NonNullable<InstrumentConfig['instrument_window']>{
+export function validInstrumentWindow(value:unknown, defaultAspect=.5):value is NonNullable<InstrumentConfig['instrument_window']>{
   if(!value||typeof value!=='object'||Array.isArray(value))return false;
   const r=value as NonNullable<InstrumentConfig['instrument_window']>;
   const inRange=(n:unknown,min:number,max:number)=>typeof n==='number'&&Number.isFinite(n)&&n>=min&&n<=max;
-  return Object.keys(r).every(k=>['x','y','w','h','aspect'].includes(k))&&inRange(r.x,0,1)&&inRange(r.y,0,1)&&inRange(r.w,.15,1)&&inRange(r.h,.15,1)&&r.x+r.w<=1&&r.y+r.h<=1&&inRange(r.aspect??.5,.2,1.5);
+  return Object.keys(r).every(k=>['x','y','w','h','aspect'].includes(k))&&inRange(r.x,0,1)&&inRange(r.y,0,1)&&inRange(r.w,.15,1)&&inRange(r.h,.15,1)&&r.x+r.w<=1&&r.y+r.h<=1&&inRange(r.aspect??defaultAspect,.2,1.5);
 }
 export type MathConfig = QuantityConfig | GridConfig | InstrumentConfig;
 
@@ -107,24 +111,34 @@ function hasQuestion(value: unknown): value is MathQuestion & Record<string, unk
 }
 export const weight = (group: QuantityGroup): number => group.weight ?? 1;
 export const total = (config: QuantityConfig, values: readonly number[]): number =>
-  config.groups.reduce((sum, group, index) => sum + weight(group) * values[index], 0);
+  quantityValue(config.groups.map((group,index)=>({value:weight(group),count:values[index]}))) ?? NaN;
+const exchangeState = (config:QuantityConfig,counts:readonly number[])=>({
+  counts,weights:config.groups.map(weight),capacities:config.groups.map(g=>g.capacity),inventory:config.inventory
+});
 export function quantityValid(config: QuantityConfig, values: readonly number[]): boolean {
-  return values.length === config.groups.length &&
-    values.every((value, index) => whole(value, 0, config.groups[index].capacity)) &&
-    (config.inventory === undefined || total(config, values) <= config.inventory);
+  return validExchange(exchangeState(config,values)) &&
+    (config.number_space===undefined||total(config,values)<=config.number_space);
+}
+export function quantityPartitionSignature(config:QuantityConfig,values:readonly number[]):string|null {
+  return config.partition&&quantityValid(config,values)&&total(config,values)===config.partition.target
+    ? partitionSignature(values.map((count,i)=>count*weight(config.groups[i])),config.partition.symmetry):null;
 }
 export function quantitySolved(config: QuantityConfig, values: readonly number[]): boolean {
-  if (!quantityValid(config, values)) return false;
-  return config.rules?.length ? config.rules.every(rule => {
-    const lhs = rule.coefficients.reduce((sum, coefficient, index) => sum + coefficient * values[index], 0);
-    switch (rule.operator) {
-      case 'equal': return lhs === rule.value;
-      case 'less': return lhs < rule.value;
-      case 'greater': return lhs > rule.value;
-      case 'at_most': return lhs <= rule.value;
-      case 'at_least': return lhs >= rule.value;
-    }
-  }) : config.solution?.every((count, index) => count === values[index]) === true;
+  if (!quantityValid(config, values) || (config.partition&&!quantityPartitionSignature(config,values))) return false;
+  return config.rules?.length ? config.rules.every(rule =>
+    rule.coefficients.length===values.length&&evaluateIntegerRelation(
+      rule.coefficients.map((coefficient,index)=>({coefficient,value:values[index]})),rule.operator,rule.value))
+    : config.partition!==undefined || config.solution?.every((count, index) => count === values[index]) === true;
+}
+/** Only valid canonical discoveries count, including after reload. */
+export function distinctPartitions(config:QuantityConfig,history:readonly (readonly number[])[]):readonly (readonly number[])[] {
+  const seen=new Set<string>(),result:(readonly number[])[]=[];
+  for(const values of history){
+    const signature=quantitySolved(config,values)?quantityPartitionSignature(config,values):null;
+    if(signature===null||seen.has(signature))continue;
+    seen.add(signature);result.push(values);
+  }
+  return result;
 }
 
 export function gridValid(config: GridConfig, values: readonly number[]): boolean {
@@ -153,7 +167,7 @@ export function gridSolved(config: GridConfig, values: readonly number[]): boole
     switch (rule.operator) {
       case 'sum': {
         const target = rule.target_cell === undefined ? rule.value : config.palette[values[rule.target_cell]]?.value;
-        return numbers.reduce((a, b) => a + b, 0) === target;
+        return target!==undefined&&evaluateIntegerRelation(numbers.map(value=>({value,coefficient:1})),'equal',target);
       }
       case 'same': return indices.every(option => option === indices[0]);
       case 'distinct': return new Set(numbers).size === numbers.length;
@@ -187,12 +201,26 @@ export function isQuantityConfig(value: unknown): value is QuantityConfig {
     whole(group.capacity, 1, 100) && whole(group.initial, 0, group.capacity) &&
     whole(group.weight ?? 1, 1, 1000) && whole(group.columns ?? 5, 1, 10))) return false;
   if (!whole(config.weight_scale ?? 1, 1, 1000)) return false;
+  if(config.number_space!==undefined&&(![5,10,20].includes(config.number_space)||(config.inventory??0)>config.number_space))return false;
+  const partition=config.partition,flash=config.quantity_flash;
+  if(partition!==undefined&&(!objectish(partition)||config.free_play||config.groups.length!==2||config.number_space===undefined||
+    !whole(partition.target,0,config.number_space)||!['ordered','unordered'].includes(partition.symmetry)||
+    !whole(partition.distinct,1,21)||Object.keys(partition).some(k=>!['target','symmetry','distinct'].includes(k))))return false;
+  if(flash!==undefined&&(!objectish(flash)||!whole(flash.group,0,config.groups.length-1)||!whole(flash.count,0,config.number_space??20)||
+    !whole(flash.duration_ms??1400,300,5000)||!config.groups[flash.group].image||
+    Object.keys(flash).some(k=>!['group','count','duration_ms'].includes(k))))return false;
   if (config.inventory !== undefined && !whole(config.inventory, 0, 100000)) return false;
   if (!quantityValid(config, config.groups.map(group => group.initial))) return false;
   if (config.rules !== undefined && (!Array.isArray(config.rules) || config.rules.length === 0 ||
     !config.rules.every(rule => objectish(rule) && Array.isArray(rule.coefficients) &&
       rule.coefficients.length === config.groups.length && rule.coefficients.every((n: unknown) => whole(n, -1000, 1000)) &&
       ['equal','less','greater','at_most','at_least'].includes(rule.operator) && whole(rule.value, -1000000, 1000000)))) return false;
+  if(partition){
+    const witnesses:number[][]=[];
+    for(let a=0;a<=Math.min(config.groups[0].capacity,partition.target);a++)
+      for(let b=0;b<=Math.min(config.groups[1].capacity,partition.target);b++)witnesses.push([a,b]);
+    if(distinctPartitions(config,witnesses).length<partition.distinct)return false;
+  }
   return config.free_play === true || (Array.isArray(config.solution) && quantitySolved(config, config.solution));
 }
 export function isGridConfig(value: unknown): value is GridConfig {
@@ -219,8 +247,9 @@ export function isInstrumentConfig(value: unknown): value is InstrumentConfig {
   if (!hasQuestion(value)) return false;
   const config = value as unknown as InstrumentConfig;
   if(!validLearningSkin(config.ui_skin)||(config.ui_skin?.preset!==undefined&&!['ruler','timeline'].includes(config.instrument)))return false;
-  const vessel=['fill','thermometer'].includes(config.instrument), frame=!!config.ui_skin?.frame_asset_id, window=config.instrument_window;
-  if((vessel&&frame&&!window)||(window!==undefined&&(!vessel||!frame||!validInstrumentWindow(window))))return false;
+  const vessel=['fill','thermometer'].includes(config.instrument), clock=config.instrument==='clock', frame=!!config.ui_skin?.frame_asset_id, window=config.instrument_window;
+  if((vessel&&frame&&!window)||(window!==undefined&&(!(vessel||clock)||!frame||!validInstrumentWindow(window,clock?1:.5))))return false;
+  if(clock&&window&&Math.abs(window.w*(window.aspect??1)/window.h-1)>.02)return false;
   if (!['clock','timeline','calendar','balance','ruler','thermometer','fill','cash'].includes(config.instrument) ||
     !whole(config.min, -1000000, 1000000) || !whole(config.max, config.min + 1, 1000000) ||
     !whole(config.increment, 1, config.max - config.min) || !whole(config.scale ?? 1, 1, 1000) ||
@@ -259,6 +288,12 @@ export function strokeCells(from: number, to: number, columns: number): readonly
 }
 
 /** Ein Uhrzeiger darf mit einer Rasterung nicht doppelt über die Stunde springen. */
+/** Convert pointer coordinates using the actual square SVG dial, not the decorative bezel.
+ * SVG uses xMidYMid meet, so a nearly-square registered rectangle remains exact. */
+export function clockPoint(rect:{left:number;top:number;width:number;height:number},clientX:number,clientY:number):{x:number;y:number}|null{
+  const side=Math.min(rect.width,rect.height);
+  return side>0?{x:(clientX-rect.left-rect.width/2)*200/side,y:(clientY-rect.top-rect.height/2)*200/side}:null;
+}
 export function clockDragMinute(raw: number, previous: number, minute: number, min: number, max: number): number {
   const change = ((minute - previous + 90) % 60) - 30;
   return Math.max(min, Math.min(max, raw + change));
@@ -266,23 +301,7 @@ export function clockDragMinute(raw: number, previous: number, minute: number, m
 
 /** Gewichtserhaltend zwischen Schalen umtauschen, auch bei Bündeln/Bruchteilen. */
 export function transferQuantity(config: QuantityConfig, values: readonly number[], source: number, target: number): readonly number[] | null {
-  if (!quantityValid(config, values) || source === target) return null;
-  // -1 is the visible reserve tray. Its balance is implicit in inventory; no
-  // extra persistent slot is introduced. One unit of the destination group is
-  // added or returned and the normal capacity/weighted-inventory constraints apply.
-  if (source===-1 || target===-1) {
-    if(config.inventory===undefined)return null;
-    const group=source===-1?target:source;
-    if(!config.groups[group])return null;
-    const next=[...values];next[group]+=source===-1?1:-1;
-    return quantityValid(config,next)?next:null;
-  }
-  if(!config.groups[source]||!config.groups[target])return null;
-  const a = weight(config.groups[source]), b = weight(config.groups[target]);
-  let take = 1;
-  while ((take * a) % b !== 0 && take <= config.groups[source].capacity) take++;
-  const next = [...values];
-  next[source] -= take;
-  next[target] += take * a / b;
-  return quantityValid(config, next) ? next : null;
+  if(!quantityValid(config,values))return null;
+  const next=exchangeCounts(exchangeState(config,values),source,target);
+  return next&&quantityValid(config,next)?next:null;
 }

@@ -61,8 +61,8 @@ final class LearningRepository
         $statement = Connection::pdo()->prepare(
             'INSERT IGNORE INTO learning_results'
             . ' (profile_id, run_id, `step`, `round`, item, event_type, set_id, entries, objectives,'
-            . ' question, given, expected, correct, retries, duration_ms, mode, audio_failed, occurred_at, stage)'
-            . ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            . ' question, given, expected, correct, retries, duration_ms, mode, audio_failed, occurred_at, stage, game_stage, evidence, help)'
+            . ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         );
         foreach ($run['results'] as $result) {
             $personal = $result['set_id'] === null ? null : $this->personalPool($profileId, $run['world_id'], $result['set_id']);
@@ -98,6 +98,9 @@ final class LearningRepository
                 $result['audio_failed'],
                 $result['occurred_at'],
                 $result['stage'],
+                $result['game_stage'] ?? null,
+                $result['evidence'] ?? 'legacy',
+                $result['help'] ?? 'none',
             ]);
         }
     }

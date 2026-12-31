@@ -3,7 +3,7 @@
     (pointerdown)="tilt($event)" (pointermove)="tilt($event)"
     (pointerleave)="untilt($event)" (pointerup)="untilt($event)" (pointercancel)="untilt($event)">
     <div class="card-face" [qstMotion]="touching()?undefined:recipe()">
-      <img [src]="src()" alt="" draggable="false" decoding="async" (load)="loaded.set(true)" (error)="failed.set(true)" />
+      <img [src]="src()" alt="" draggable="false" decoding="async" (load)="markLoaded()" (error)="markFailed()" />
       <i class="holo-spectrum" aria-hidden="true"></i>
       <i class="holo-texture" aria-hidden="true"></i>
       <i class="holo-specular" aria-hidden="true"></i>

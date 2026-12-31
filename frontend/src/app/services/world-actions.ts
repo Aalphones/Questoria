@@ -1,4 +1,4 @@
-import { validAdaptation } from './learning-adapt';
+import { validAdaptation, validGameProfile } from './learning-adapt';
 import { validTaskSets, sameTaskSets } from './personal-task-sets';
 import {campaignFor,campaignCommit} from './strategy-core/campaign';
 import {projectImportsMatchCatalog} from './strategy-core/project-transfer';
@@ -177,7 +177,7 @@ function applyAction(
       const { releaseId, episodeId, nodeId } = input;
       const bound = worldProgress.releaseId;
       const isSame = bound === releaseId;
-      if (!isSame && (state.run?.taskSets || state.run?.stages)) return reject('release', 'run.taskSets');
+      if (!isSame && (state.run?.taskSets || state.run?.stages || state.run?.gameProfile)) return reject('release', 'run.taskSets');
       if (!isSame && worldProgress.singleGame?.match?.phase === 'active') return reject('release', 'worldProgress.singleGame');
       if (!isSame && bound !== action.releaseId)
         return reject('release', 'worldProgress.releaseId');
@@ -261,6 +261,7 @@ function applyAction(
       const old = input.resume ? state.run : null;
       if (input.adaptation !== undefined && (input.resume || !validAdaptation(input.adaptation.stages, input.adaptation.due)))
         return reject('invalid', 'run.stages');
+      if (input.gameProfile !== undefined && (input.resume || !validGameProfile(input.gameProfile))) return reject('invalid', 'run.gameProfile');
       if (input.taskSets !== undefined && (!validTaskSets(input.taskSets) || input.resume)) return reject('invalid', 'run.taskSets');
       if (
         input.resume &&
@@ -284,7 +285,9 @@ function applyAction(
         return reject('run', 'attempts');
       const run = {
         ...(old ?? { eventIndex: 0, scoredCount: 0, correctFirstTryCount: 0, elapsedMs: 0,
-          ...(input.taskSets ? { taskSets: input.taskSets } : {}), ...input.adaptation }),
+          ...(input.taskSets ? { taskSets: input.taskSets } : {}),
+          ...(input.adaptation ? {stages:input.adaptation.stages,due:input.adaptation.due}:{}),
+          ...(input.gameProfile?{gameProfile:input.gameProfile}:{}) }),
         episodeId,
         runId,
         releaseId,
@@ -324,6 +327,8 @@ function applyAction(
       }
       if (!isSameStep(state.run, expected)) return reject('run', 'run');
       if (state.run?.stepRevision && !run.releaseId) return reject('run', 'run.releaseId');
+      if (state.run?.gameProfile?.stage !== run.gameProfile?.stage || state.run?.gameProfile?.difficultyLevelId !== run.gameProfile?.difficultyLevelId ||
+        (run.gameProfile!==undefined&&!validGameProfile(run.gameProfile))) return reject('run','run.gameProfile');
       if (JSON.stringify([state.run?.stages, state.run?.due]) !== JSON.stringify([run.stages, run.due]))
         return reject('run', 'run.stages');
       if (!sameTaskSets(state.run?.taskSets,run.taskSets) || (run.taskSets !== undefined && !validTaskSets(run.taskSets))) return reject('run','run.taskSets');

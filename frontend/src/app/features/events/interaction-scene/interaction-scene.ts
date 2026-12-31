@@ -53,6 +53,14 @@ export class InteractionScene {
     return choices.some((a,i)=>choices.slice(i+1).some(b=>a.zone.x<b.zone.x+b.zone.width &&
       b.zone.x<a.zone.x+a.zone.width && a.zone.y<b.zone.y+b.zone.height && b.zone.y<a.zone.y+a.zone.height));
   });
+  // One direct tap needs neither a separate progress row nor a duplicate title.
+  // The actual prompt, gear (read aloud/help) and native keyboard target stay available.
+  protected readonly directTap = computed(() => {
+    const c=this.config();
+    return c.mode!=='free' && !c.scene_choice && c.actions.length===1 && c.actions[0].gesture==='tap' &&
+      !c.actions[0].optional && !c.actions[0].repeatable && (c.actions[0].goal??1)===1 &&
+      c.tools.length===1 && c.variables.length===0;
+  });
   protected readonly chosenAction = signal('');
   protected readonly action = computed(() => this.choices().find(a => a.id === this.chosenAction()) ?? this.choices()[0]);
   protected readonly complete = computed(() => solved(this.config(), this.state()));

@@ -51,9 +51,10 @@ final class VariantRules
         }
         if ($kind === 'measuring_tool') {
             $vessel = in_array($c['instrument'] ?? '', ['fill','thermometer'], true);
+            $clock = ($c['instrument'] ?? '') === 'clock';
             $frame = isset($c['ui_skin']['frame_asset_id']);
             $window = $c['instrument_window'] ?? null;
-            if (($vessel && $frame && $window === null) || ($window !== null && (!$vessel || !$frame))) {
+            if (($vessel && $frame && $window === null) || ($window !== null && ((!$vessel && !$clock) || !$frame))) {
                 throw new DraftError('invalid_value', "$path/instrument_window", hint: 'Messgefäss-Rahmen benötigen eine registrierte innere Messöffnung.');
             }
             if ($window !== null) {
@@ -66,9 +67,12 @@ final class VariantRules
                         throw new DraftError('invalid_value', "$path/instrument_window/$name");
                     }
                 }
-                $aspect = $window['aspect'] ?? .5;
+                $aspect = $window['aspect'] ?? ($clock ? 1 : .5);
                 if ((!is_int($aspect) && !is_float($aspect)) || !is_finite((float)$aspect) || $aspect < .2 || $aspect > 1.5 || $window['x'] + $window['w'] > 1 || $window['y'] + $window['h'] > 1) {
                     throw new DraftError('invalid_value', "$path/instrument_window");
+                }
+                if ($clock && abs($window['w'] * $aspect / $window['h'] - 1) > .02) {
+                    throw new DraftError('invalid_value', "$path/instrument_window", hint: 'Die registrierte Uhrfläche muss kreisförmig sein.');
                 }
             }
         }
@@ -120,6 +124,9 @@ final class VariantRules
         }
         if ($kind === 'hill_climb') {
             HillRules::check($c, $path);
+        }
+        if ($kind === 'grid_puzzle') {
+            GridPuzzleRules::check($c, $path);
         }
         if ($kind === 'micro_rally') {
             RallyRules::check($c, $path);

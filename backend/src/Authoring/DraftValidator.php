@@ -308,7 +308,7 @@ final readonly class DraftValidator
                 'coin_sprite_asset_id', 'goal_sprite_asset_id', 'container_image', 'container_front', 'frame_asset_id', 'ruin_sprite_asset_id', 'still_asset_id', 'detail_asset_id', 'player_sprite', 'projectile_sprite_asset_id', 'impact_sprite_asset_id', 'vehicle_asset_id', 'carrier_sprite_asset_id' => 'sprite',
                 'sound_asset_id', 'prompt_sound_asset_id', 'turn_sound_asset_id', 'stimulus_sound_asset_id', 'first_sound_asset_id', 'second_sound_asset_id', 'loop_asset_id', 'step_asset_id', 'brake_asset_id', 'landing_asset_id', 'crash_asset_id', 'impact_sound_asset_id' => 'sfx',
                 'instrument_background' => 'background',
-                'audio_path', 'intro_audio_path', 'question_audio_path', 'description_audio_path' => 'voice',
+                'audio_path', 'intro_audio_path', 'question_audio_path', 'description_audio_path', 'feedback_correct_audio_path', 'feedback_wrong_audio_path' => 'voice',
                 'ball', 'ball_blink', 'prop' => 'prop',
                 'asset' => 'card',
                 'wall', 'trim', 'roof' => $kind === 'generator_preset' && str_ends_with($path, '/materials') ? 'texture' : null,

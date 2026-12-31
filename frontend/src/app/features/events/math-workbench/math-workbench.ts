@@ -12,7 +12,7 @@ import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
 import {
   GridConfig, InstrumentConfig, MathConfig, QuantityConfig, gridSolved, gridValid, instrumentSolved,
-  instrumentValid, measuredPour, isGrid, isInstrument, isQuantity, quantitySolved, quantityValid, total, pieceAmount, piecesValid, strokeCells, clockDragMinute, transferQuantity,
+  instrumentValid, measuredPour, isGrid, isInstrument, isQuantity, quantitySolved, quantityValid, total, pieceAmount, piecesValid, strokeCells, clockDragMinute, clockPoint, transferQuantity, distinctPartitions,
 } from './math-workbench.types';
 
 @Component({
@@ -43,6 +43,17 @@ export class MathWorkbench {
   protected readonly tool = computed(() => isInstrument(this.config()) ? this.config() as InstrumentConfig : null);
   private readonly saved = signal<readonly number[] | null>(null);
   private readonly previous = signal<readonly (readonly number[])[]>([]);
+  private readonly partitions=signal<readonly (readonly number[])[]>([]);
+  protected readonly partitionCount=computed(()=>{const q=this.quantity();return q?distinctPartitions(q,this.partitions()).length:0;});
+  protected readonly flashVisible=signal(false);
+  private flashTimer:ReturnType<typeof setTimeout>|null=null;
+  protected replayFlash():void {
+    const flash=this.quantity()?.quantity_flash;
+    if(!flash||this.solved()||this.gestureBusy)return;
+    if(this.flashTimer!==null)clearTimeout(this.flashTimer);
+    this.flashVisible.set(true);
+    this.flashTimer=setTimeout(()=>{this.flashTimer=null;this.flashVisible.set(false);this.completeIfCorrect();},flash.duration_ms??1400);
+  }
   protected readonly selectedGroup = signal<number | null>(null);
   protected readonly selectedOption = signal(0);
   protected readonly zoom = signal(100);
@@ -142,16 +153,16 @@ export class MathWorkbench {
 
   constructor() {
     learningControls(()=>this.cancelActiveGesture());
-    inject(DestroyRef).onDestroy(()=>{this.endToken();this.endPiece();this.endPaint();this.endInstrument();this.cancelPour();if(this.pourAnimation!==null)clearTimeout(this.pourAnimation);this.dragScroll.stop();});
+    inject(DestroyRef).onDestroy(()=>{this.endToken();this.endPiece();this.endPaint();this.endInstrument();this.cancelPour();if(this.pourAnimation!==null)clearTimeout(this.pourAnimation);this.dragScroll.stop();if(this.flashTimer!==null)clearTimeout(this.flashTimer);});
     const finishSlider=(event:PointerEvent):void=>{if(this.sliderActive)this.dialEnd(event);};
     this.host.ownerDocument.addEventListener('pointerup',finishSlider);
     this.host.ownerDocument.addEventListener('pointercancel',finishSlider);
     inject(DestroyRef).onDestroy(()=>{this.host.ownerDocument.removeEventListener('pointerup',finishSlider);this.host.ownerDocument.removeEventListener('pointercancel',finishSlider);});
     this.run.trackInteraction({
       mathValues: this.saved, mathUndo: this.previous, mathFirst: this.firstAnswer,
-      mathMistakes: this.mistakes, mathSolved: this.solved,
+      mathMistakes: this.mistakes, mathSolved: this.solved, mathPartitions:this.partitions,
     });
-    afterNextRender(() => this.completeIfCorrect());
+    afterNextRender(() => { if(this.quantity()?.quantity_flash&&!this.solved())this.replayFlash();else this.completeIfCorrect(); });
   }
 
   private initial(): readonly number[] {
@@ -187,7 +198,7 @@ export class MathWorkbench {
     return true;
   }
   private get gestureBusy():boolean {
-    return this.pourPointer!==null||this.activePointer!==null||this.gridPointer!==null||this.quantityPointer!==null||this.piecePointer!==null;
+    return this.flashVisible()||this.pourPointer!==null||this.activePointer!==null||this.gridPointer!==null||this.quantityPointer!==null||this.piecePointer!==null;
   }
   private physicalClickBlocked(event:MouseEvent):boolean {
     return event.detail>0&&(this.gestureBusy||('isPrimary' in event&&!(event as PointerEvent).isPrimary));
@@ -214,6 +225,7 @@ export class MathWorkbench {
   protected reset(): void {
     if(this.gestureBusy)return;
     this.change(this.initial());
+    this.partitions.set([]);
     this.selectedGroup.set(null);
   }
 
@@ -530,12 +542,14 @@ export class MathWorkbench {
   }
   protected dialStart(event: PointerEvent): void {
     if(this.solved()||!startPointer(event)||this.gestureBusy)return;
+    const button=event.currentTarget as HTMLElement;
+    const point=clockPoint((button.querySelector('svg')??button).getBoundingClientRect(),event.clientX,event.clientY);
+    if(!point || (this.tool()?.instrument_window && Math.hypot(point.x,point.y)>100))return;
     this.gestureRecorded = false;
     this.dialPrevious = null;
     this.activePointer = event.pointerId;
-    this.instrumentSource=event.currentTarget as HTMLElement;
-    const rect=this.instrumentSource.getBoundingClientRect();
-    const x=(event.clientX-rect.left)*200/rect.width-100,y=(event.clientY-rect.top)*200/rect.height-100;
+    this.instrumentSource=button;
+    const {x,y}=point;
     const hour=this.amount()*Math.PI/360, minute=this.amount()*Math.PI/30;
     const hourDist=Math.hypot(x-47*Math.sin(hour),y+47*Math.cos(hour));
     const minuteDist=Math.hypot(x-67*Math.sin(minute),y+67*Math.cos(minute));
@@ -545,10 +559,10 @@ export class MathWorkbench {
   }
   protected dialMove(event: PointerEvent): void {
     if (this.activePointer !== event.pointerId || this.solved()) return;
-    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    const offsetX=event.clientX-rect.left-rect.width/2,offsetY=event.clientY-rect.top-rect.height/2;
-    if(Math.hypot(offsetX,offsetY)<Math.min(rect.width,rect.height)*.12)return;
-    const angle = (Math.atan2(offsetX,-offsetY) + Math.PI * 2) % (Math.PI * 2);
+    const button=event.currentTarget as HTMLElement;
+    const point=clockPoint((button.querySelector('svg')??button).getBoundingClientRect(),event.clientX,event.clientY);
+    if(!point||Math.hypot(point.x,point.y)<24)return;
+    const angle = (Math.atan2(point.x,-point.y) + Math.PI * 2) % (Math.PI * 2);
     const value = this.amount();
     if (this.hand() === 'hour') {
       const hour = Math.round(angle / (Math.PI * 2) * 12) % 12;
@@ -617,6 +631,15 @@ export class MathWorkbench {
   protected confirm(): void {
     if (this.solved()||this.gestureBusy) return;
     const config = this.config();
+    if(isQuantity(config)&&config.partition){
+      if(!quantitySolved(config,this.values())){this.mistakes.update(n=>n+1);this.notice.set('Versuche eine passende Aufteilung.');return;}
+      const history=distinctPartitions(config,[...this.partitions(),this.values()]);
+      if(history.length===this.partitionCount()){this.notice.set('Probiere eine andere Aufteilung.');return;}
+      this.partitions.set(history);
+      if(history.length<config.partition.distinct){this.notice.set('Noch eine andere Aufteilung!');this.sound.play('collect');this.haptic(16);return;}
+      if(this.firstAnswer()===null)this.firstAnswer.set(this.values());
+      this.solved.set(true);this.notice.set('Das stimmt!');this.sound.play('gate_right');this.haptic(24);return;
+    }
     if (config.free_play) {
       this.solved.set(true);
       this.notice.set('Gut ausprobiert!');
@@ -628,6 +651,7 @@ export class MathWorkbench {
   private completeIfCorrect(): void {
     if(this.solved() || this.gestureBusy || this.config().free_play) return;
     const config=this.config(), values=this.values();
+    if(isQuantity(config)&&config.partition)return;
     const correct=isQuantity(config) ? quantitySolved(config,values) :
       isGrid(config) ? gridSolved(config,values) : instrumentSolved(config,this.amount());
     if (!correct) return;
@@ -639,7 +663,10 @@ export class MathWorkbench {
   protected finish(): void {
     if (!this.solved()) return;
     this.narration.stop();
-    this.finishStep(this.config().free_play ? { kind: 'story' } : {
+    const q=this.quantity();
+    const evidence=q?.partition?{learningEvidence:[{item:0,question:q.question,given:distinctPartitions(q,this.partitions()).map(v=>v.map((n,i)=>n*(q.groups[i].weight??1)).join('+')).join('; '),
+      expected:String(q.partition.target),correct:true,retries:this.mistakes()}]}:{};
+    this.finishStep(this.config().free_play ? { kind: 'story' } : { ...evidence,
       kind: 'scored', correctFirstTry: this.mistakes() === 0,
       retries: this.mistakes(), answer: this.firstAnswer() ?? this.values(),
     });

@@ -42,6 +42,13 @@ final class DraftGraph
         if (WorldTypeRules::type($root) === WorldTypeRules::HERO_RPG) {
             HeroRpgRules::check($objects, $world);
         }
+        $gameStages = array_values(array_filter(array_column($root['difficulty_levels'], 'game_stage'), static fn ($value) => $value !== null));
+        if ($gameStages !== []) {
+            sort($gameStages);
+            if ($gameStages !== [1, 2, 3]) {
+                throw new DraftError('invalid_game_stage', "$base/difficulty_levels", hint: 'Die unabhängige Spielstufe braucht genau eine Variante je Stufe 1, 2 und 3.');
+            }
+        }
         [$levels, $cards] = self::missionContext($objects, $world);
         $maps = VariantRules::unique($root['maps'], 'id', "$base/maps");
         $paths = [];
@@ -180,7 +187,7 @@ final class DraftGraph
             DataPools::unique($mission['data_pool_ids'] ?? [], "/mission/$id/data_pool_ids", 'Jeden Pool nur einmal nennen.');
             $steps = [];
             foreach ($mission['events'] as $index => $event) {
-                if (!isset($event['config']['ref']) && in_array($event['type'], [...RoundRules::SCORABLE, 'gesture', 'interaction_scene', 'dress_up', 'assembly_composer', 'storybook', 'squad_battle', 'card_duel', 'lane_tower', 'strategy_simulation', 'runner', 'micro_rally', 'hill_climb'], true)) {
+                if (!isset($event['config']['ref']) && in_array($event['type'], [...RoundRules::SCORABLE, 'gesture', 'interaction_scene', 'dress_up', 'assembly_composer', 'storybook', 'squad_battle', 'card_duel', 'lane_tower', 'strategy_simulation', 'runner', 'micro_rally', 'hill_climb', 'grid_puzzle'], true)) {
                     VariantRules::check($event['type'], $event['config'], "/mission/$id/events/$index/config", 2);
                 }
                 if ($event['type'] === 'hill_climb' && ($event['config']['mode'] ?? 'distance') === 'endless') {

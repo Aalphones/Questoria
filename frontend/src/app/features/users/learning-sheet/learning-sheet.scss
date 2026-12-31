@@ -53,6 +53,16 @@
     font-size: var(--font-size-detail);
   }
 
+  &__answer--activity {
+    border-color: var(--color-divider);
+    background: transparent;
+    color: var(--color-text-secondary);
+  }
+
+  &__game-rule {
+    margin-block-end: var(--space-3);
+  }
+
   &__answer--wrong {
     border-color: var(--color-answer-wrong-border);
     background: var(--color-answer-wrong-surface);

@@ -83,6 +83,8 @@ export interface ReleaseManifest extends WorldRelease {
 
 export interface DifficultyLevel {
   id: string;
+  /** Optional explicit game-only axis (all three stages or none). Academic level remains a data-pool stage. */
+  game_stage?: 1 | 2 | 3;
   label: string;
   /** optional — ein Satz, was diese Stufe für das Kind bedeutet */
   description?: string;
@@ -531,6 +533,7 @@ export const EVENT_TYPES = [
   'hill_climb',
   'quantity_board',
   'cell_grid',
+  'grid_puzzle',
   'measuring_tool',
   'creative',
   'trace_path',
@@ -560,6 +563,7 @@ export const SCORED_EVENT_TYPES: ReadonlySet<EventType> = new Set<EventType>([
   'arrangement',
   'quantity_board',
   'cell_grid',
+  'grid_puzzle',
   'measuring_tool',
 ]);
 

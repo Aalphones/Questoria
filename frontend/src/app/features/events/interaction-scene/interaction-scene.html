@@ -1,11 +1,11 @@
-<section class="panel" [class.panel--paused]="presentationPaused()" [style.--scene-bg]="'url(' + url(scene().background) + ')'">
+<section class="panel" [class.panel--paused]="presentationPaused()" [class.panel--direct-tap]="directTap()" [style.--scene-bg]="'url(' + url(scene().background) + ')'">
     <header class="task-hud">
       @if (action(); as active) {
-        <strong class="task-label">{{active.label}}</strong>
+        <strong class="task-label">{{directTap() ? active.prompt : active.label}}</strong>
       } @else {
-        <strong>{{ complete() ? 'Geschafft!' : 'Nächster Ort' }}</strong>
+        <strong class="task-label">{{ complete() ? 'Geschafft!' : 'Nächster Ort' }}</strong>
       }
-      <span class="step-lamps" role="status" [attr.aria-label]="completedCount()+' von '+requiredCount()+' erledigt'">
+      <span [class.sr-only]="directTap()" class="step-lamps" role="status" [attr.aria-label]="completedCount()+' von '+requiredCount()+' erledigt'">
         @for (step of config().actions; track step.id) { @if (!step.optional) { <i [class.done]="state().completed.includes(step.id)"></i> } }
       </span>
       <details tabindex="-1" #sceneMenu class="qst-mechanic-options scene-options" (keydown.escape)="sceneMenu.open=false">

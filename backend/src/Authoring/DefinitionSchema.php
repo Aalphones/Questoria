@@ -80,6 +80,7 @@ final readonly class DefinitionSchema
             && ($rule->type ?? (isset($rule->required) ? 'object' : '')) === 'object'));
         $valid = match ($rule->type ?? null) {
             null => true,
+            'null' => $value === null,
             'object' => $object,
             'array' => is_array($value) && !$object,
             'string' => is_string($value),

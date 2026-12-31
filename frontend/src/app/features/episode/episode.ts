@@ -19,7 +19,7 @@ import {
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { Observable, catchError, forkJoin, map, of, startWith, switchMap } from 'rxjs';
-import type { Adaptation } from '../../services/learning-adapt';
+import { gameProfileFor, type Adaptation } from '../../services/learning-adapt';
 import type { TaskSetBindings } from '../../services/personal-task-sets';
 import type { DataPool, MissionData } from '../../models/dynamic-data.types';
 import { resolveData } from './resolve-data';
@@ -252,7 +252,7 @@ export class EpisodeScreen {
   private readonly eventConfigRequest = computed<EventConfigRequest>(() => ({
     event: this.currentEvent(),
     world: this.world(),
-    difficultyLevelId: this.gameState.activeDifficultyLevel() ?? '',
+    difficultyLevelId: this.run.gameProfile()?.difficultyLevelId ?? this.gameState.activeDifficultyLevel() ?? '',
     // `null`, solange der Startwert dieses Laufs noch nicht feststeht (frisch
     // gezogen oder aus einem angefangenen Lauf zurückgeholt) — die Auflösung
     // wartet dann, statt mit einem geratenen Wert loszulegen (Plan Phase 1, AK 3).
@@ -427,7 +427,8 @@ export class EpisodeScreen {
           world_id: world.world_id,
           release_id: world.release_id,
           motionCatalog: world.economy?.motion,
-          difficultyLevelId: this.gameState.activeDifficultyLevel() ?? '',
+          difficultyLevelId: this.run.gameProfile()?.difficultyLevelId ?? this.gameState.activeDifficultyLevel() ?? '',
+          gameStage: this.run.gameProfile()?.stage,
           powers: this.powers(),
           ownedItems: this.progressService.worldProgressOf(this.themeId()).items,
           perks: this.perks(),
@@ -542,17 +543,19 @@ export class EpisodeScreen {
         console.warn('Persönliche Aufgaben nicht erreichbar. Neuer Lauf mit Standardaufgaben.');
         this.taskSetNotice.set(true);
       }
-      this.run.startAt(theme, episodeId, world.release_id, episode.events.length, previous, resume, episode.rounds, sets, adaptation);
+      const gameProfile=resume?undefined:gameProfileFor(world.difficulty_levels,this.gameState.activeDifficultyLevel()??'',adaptation?.gameRule);
+      this.run.startAt(theme, episodeId, world.release_id, episode.events.length, previous, resume, episode.rounds, sets, adaptation,gameProfile);
     };
     // Auch ein alter Lauf ohne Bindung behält seine ursprüngliche Ziehung.
-    if (resume || !episode.data_pool_ids?.length) {
+    const hasGameAxis=gameProfileFor(world.difficulty_levels,this.gameState.activeDifficultyLevel()??'')!==undefined;
+    if (resume || (!episode.data_pool_ids?.length && !hasGameAxis)) {
       start();
       return;
     }
     this.run.configure();
     // Nach dem Verlassen darf eine späte Antwort keinen gespeicherten Lauf ersetzen.
     forkJoin({
-      sets: this.content.getActiveTaskSets(world, profile, episode.data_pool_ids),
+      sets: this.content.getActiveTaskSets(world, profile, episode.data_pool_ids??[]),
       adaptation: this.content.getLearningState(world, profile),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))

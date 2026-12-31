@@ -32,7 +32,7 @@
         <span class="stage__face stage__back">✦</span>
         @if (revealed()) {
           <span class="stage__face stage__front">
-            @if (hasFlipImage(card)) { <img [src]="card.imageUrl" alt="" [qstMotion]="motionId()" [motionCatalog]="motionCatalog()" (load)="settleImage(card)" (error)="settleImage(card,true)" /> } @else { <span aria-hidden="true" class="stage__symbol" [qstMotion]="motionId()" [motionCatalog]="motionCatalog()">✦</span> }
+            @if (hasFlipImage(card) && card.imageUrl; as art) { <qst-card-foil [src]="art" [qstMotion]="cardMotion()" [motionCatalog]="motionCatalog()" (imageLoad)="settleImage(card)" (imageError)="settleImage(card,true)" /> } @else { <span aria-hidden="true" class="stage__symbol" [qstMotion]="motionId()" [motionCatalog]="motionCatalog()">✦</span> }
             <strong>{{ card.name }}</strong>
           </span>
         }
@@ -48,7 +48,10 @@
       <ul class="stage__tiles" aria-label="Belohnungen">
         @for (tile of tiles(); track tile.key; let i = $index) {
           <li [style.--delay]="i < 9 ? i * 70 + 'ms' : '0ms'">
-            @if (hasImage(tile)) { <img [src]="tile.imageUrl" alt="" [qstMotion]="motionId()" [motionCatalog]="motionCatalog()" (load)="settleImage(tile)" (error)="settleImage(tile,true)" /> }
+            @if (hasImage(tile)) {
+              @if (tile.card && tile.imageUrl; as art) { <qst-card-foil [src]="art" [qstMotion]="cardMotion()" [motionCatalog]="motionCatalog()" (imageLoad)="settleImage(tile)" (imageError)="settleImage(tile,true)" /> }
+              @else { <img [src]="tile.imageUrl" alt="" [qstMotion]="motionId()" [motionCatalog]="motionCatalog()" (load)="settleImage(tile)" (error)="settleImage(tile,true)" /> }
+            }
             @else { <span aria-hidden="true" class="stage__symbol" [qstMotion]="motionId()" [motionCatalog]="motionCatalog()">{{ tile.card ? '✦' : '◆' }}</span> }
             <span>@if (!tile.card || tile.amount !== '×1') { <strong>{{ tile.amount }}</strong> } {{ tile.name }}</span>
           </li>

@@ -479,6 +479,16 @@ final class MissionFlow
         if ($type === 'hill_climb') {
             return $result + ['distance' => $config['goal'], 'coins' => $choose(2) === 0 ? 0 : array_sum(array_column($config['coins'] ?? [], 'value')), 'ticks' => $config['max_ticks'] ?? 3600];
         }
+        if ($type === 'grid_puzzle') {
+            $result += ['won' => true, 'grid_score' => ($config['goal']['type'] === 'score' ? $config['goal']['target'] : $choose(2)), 'turns' => $config['max_turns']];
+            if (isset($config['assessment'])) {
+                $recipe = array_column($config['recipes'], null, 'id')[$config['assessment']['recipe_id']];
+                $labels = array_column($config['palette'], 'label', 'id');
+                $first = $choose(2) === 0;
+                $result += ['correct' => $first, 'score' => (int)$first, 'attempts' => $first ? 1 : 2, 'answer' => [implode(' + ', array_map(static fn ($id) => $labels[$id], $recipe['inputs']))]];
+            }
+            return $result;
+        }
         if ($type === 'micro_rally') {
             $time = $choose(2) === 0 ? 1000 : $config['time_limit'] * 1000;
             $rank = $choose($config['opponents'] + 1) + 1;
@@ -580,6 +590,7 @@ final class MissionFlow
             $isCorrect = $choose(2) === 0;
             $rows = match ($type) {
                 'puzzle', 'arrangement' => match ($config['mode']) {
+                    'semantic_path' => SemanticPathRules::answer($config),
                     'segment' => array_map('strval', $config['cuts'][0]),
                     'grid' => array_map(static fn (int $i): string => 'tile_' . $i, range(0, $config['grid']['rows'] * $config['grid']['columns'] - 1)),
                     default => $config['solutions'][0] ?? array_column($config['parts'] ?? [], 'id'),

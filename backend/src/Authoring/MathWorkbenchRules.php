@@ -49,7 +49,7 @@ final class MathWorkbenchRules
                 }
                 $total += $value * $weights[$index];
             }
-            return $total <= ($c['inventory'] ?? PHP_INT_MAX);
+            return $total <= ($c['inventory'] ?? PHP_INT_MAX) && $total <= ($c['number_space'] ?? PHP_INT_MAX);
         };
         if (!$valid($initial)) {
             self::invalid("$path/groups", 'Anfangsmenge passt nicht in die Gruppen oder übersteigt den Vorrat.');
@@ -59,25 +59,57 @@ final class MathWorkbenchRules
                 self::invalid("$path/rules/$i/coefficients", 'Je Gruppe einen Koeffizienten angeben.');
             }
         }
+        if (isset($c['number_space']) && ($c['inventory'] ?? 0) > $c['number_space']) {
+            self::invalid("$path/inventory", 'Der Vorrat muss in den gewählten Zahlenraum passen.');
+        }
+        $partition = $c['partition'] ?? null;
+        if ($partition !== null && (count($capacity) !== 2 || !isset($c['number_space']) || ($c['free_play'] ?? false)
+            || $partition['target'] > $c['number_space'])) {
+            self::invalid("$path/partition", 'Zwei Gruppen, einen Zahlenraum und ein passendes Zerlegungsziel angeben.');
+        }
+        if (isset($c['quantity_flash']) && (!isset($c['groups'][$c['quantity_flash']['group']]['image']) || $c['quantity_flash']['count'] > ($c['number_space'] ?? 20))) {
+            self::invalid("$path/quantity_flash/group", 'Mengenblitz braucht eine echte gegenständliche Darstellung.');
+        }
         if ($c['free_play'] ?? false) {
             return;
         }
+        $matches = static function (array $solution) use ($valid, $weights, $partition, $c): bool {
+            if (!$valid($solution)) {
+                return false;
+            }
+            if ($partition !== null && array_sum(array_map(static fn (int $value, int $weight): int => $value * $weight, $solution, $weights)) !== $partition['target']) {
+                return false;
+            }
+            foreach ($c['rules'] ?? [] as $rule) {
+                $terms = array_map(static fn (int $coefficient, int $count): array => ['value' => $count, 'coefficient' => $coefficient], $rule['coefficients'], $solution);
+                $ok = QuantityRules::evaluateIntegerRelation($terms, $rule['operator'], $rule['value']);
+                if (!$ok) {
+                    return false;
+                }
+            }
+
+            return true;
+        };
         $solution = $c['solution'] ?? [];
-        if (!$valid($solution)) {
-            self::invalid("$path/solution", 'Erreichbare Lösung innerhalb des Vorrats und jeder Kapazität angeben.');
+        if (!$matches($solution)) {
+            self::invalid("$path/solution", 'Erreichbare Lösung innerhalb des Vorrats, der Kapazität und aller Regeln angeben.');
         }
-        foreach ($c['rules'] ?? [] as $i => $rule) {
-            $lhs = array_sum(array_map(static fn (int $coefficient, int $count): int => $coefficient * $count, $rule['coefficients'], $solution));
-            $rhs = $rule['value'];
-            $matches = match ($rule['operator']) {
-                'equal' => $lhs === $rhs,
-                'less' => $lhs < $rhs,
-                'greater' => $lhs > $rhs,
-                'at_most' => $lhs <= $rhs,
-                'at_least' => $lhs >= $rhs,
-            };
-            if (!$matches) {
-                self::invalid("$path/solution", "Die Beispielmenge erfüllt Regel $i nicht.");
+        if ($partition !== null) {
+            $signatures = [];
+            for ($a = 0; $a <= min($capacity[0], $partition['target']); ++$a) {
+                for ($b = 0; $b <= min($capacity[1], $partition['target']); ++$b) {
+                    if (!$matches([$a, $b])) {
+                        continue;
+                    }
+                    $parts = [$a * $weights[0], $b * $weights[1]];
+                    if ($partition['symmetry'] === 'unordered') {
+                        sort($parts, SORT_NUMERIC);
+                    }
+                    $signatures[implode(':', $parts)] = true;
+                }
+            }
+            if (count($signatures) < $partition['distinct']) {
+                self::invalid("$path/partition/distinct", 'Nicht genügend verschiedene gültige Zerlegungen erreichbar.');
             }
         }
     }
@@ -150,7 +182,7 @@ final class MathWorkbenchRules
             } else {
                 $numbers = array_map(static fn (int $option): int => $c['palette'][$option]['value'], $values);
                 $matches = match ($rule['operator']) {
-                    'sum' => array_sum($numbers) === (isset($rule['target_cell']) ? ($c['palette'][$solution[$rule['target_cell']]]['value'] ?? null) : $rule['value']),
+                    'sum' => null !== ($target = isset($rule['target_cell']) ? ($c['palette'][$solution[$rule['target_cell']]]['value'] ?? null) : $rule['value']) && QuantityRules::evaluateIntegerRelation(array_map(static fn (int $value): array => ['value' => $value, 'coefficient' => 1], $numbers), 'equal', $target),
                     'same' => count(array_unique($values)) === 1,
                     'distinct' => count(array_unique($numbers)) === count($numbers),
                 };

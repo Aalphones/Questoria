@@ -71,6 +71,15 @@ final class SavegameValidator
                 }
             }
         }
+        if (is_array($run) && array_key_exists('gameProfile', $run)) {
+            $profile = $run['gameProfile'];
+            if ($version < 7 || !is_array($profile) || count($profile) !== 2
+                || !in_array($profile['stage'] ?? null, [1, 2, 3], true)
+                || !is_string($profile['difficultyLevelId'] ?? null)
+                || !preg_match('/^[A-Za-z0-9_][A-Za-z0-9_-]{0,99}$/D', $profile['difficultyLevelId'])) {
+                throw new ApiException(422, 'Ungültige Spielstufe');
+            }
+        }
         if (is_array($run) && array_key_exists('taskSets', $run)) {
             if ($version < 7) {
                 throw new ApiException(422, 'update_required');
@@ -133,6 +142,18 @@ final class SavegameValidator
         $interaction = $state['run']['cursor']['interaction'] ?? null;
         if (is_array($interaction) && array_key_exists('strategyState', $interaction)) {
             $this->strategyCheckpoint($interaction['strategyState']);
+        }
+
+        if (is_array($interaction) && array_key_exists('gridAssessmentRetries', $interaction)) {
+            $retries = $interaction['gridAssessmentRetries'];
+            if (!is_int($retries) || $retries < 0 || $retries > 1000 || !isset($interaction['gridReplay'])) {
+                throw new ApiException(422, 'Ungültige Grid-Lernantworten');
+            }
+        }
+        if (is_array($interaction) && array_key_exists('gridReplay', $interaction)) {
+            if (!\App\Authoring\GridPuzzleRules::validReplay($interaction['gridReplay'])) {
+                throw new ApiException(422, 'Ungültige Grid-Spielzüge');
+            }
         }
 
         if (is_array($interaction) && array_key_exists('hillState', $interaction)) {

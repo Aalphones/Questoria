@@ -6,12 +6,11 @@
   (questionFinished)="startAfterQuestion()"
   (next)="finish()"
 >
-  <div class="light-sequence" [class.performing]="playingRecording()" [class.completed]="solved() && !free()" tabindex="0" (keydown)="tapKey($event)">
+  <div class="light-sequence" [class.performing]="playingRecording()" [class.count-mode]="countMode()" [class.count-instrument]="countMode() && scenePads()" [class.completed]="solved() && !free()" tabindex="0" (keydown)="tapKey($event)">
+    @if (!countMode()) {
     <div class="sequence-meter" [class.listen-mode]="phase() === 'Hören & merken'" [class.miss]="feedback() === 'miss'">
       @if (free()) {
         <span role="status">{{ playingRecording() ? '▶' : '♪' }} {{ recordCount() }}</span>
-      } @else if(countMode()) {
-        <span role="status">♪ {{ taps() }}</span>
       } @else {
         <span role="status">{{ progress() }} / {{ progressTotal() }}</span>
         <span aria-hidden="true">{{ phase() === 'Hören & merken' ? '◉' : phase() === 'Du spielst' ? '☝' : '◇' }}</span><span class="visually-hidden">{{ phase() }}</span>
@@ -19,6 +18,7 @@
       @if(feedback() === 'miss'){<span aria-hidden="true">✕</span>}
       @if(free()){<button type="button" class="pad-toggle" [disabled]="recordCount()===0 || playingRecording()" (click)="replayRecording()" aria-label="Eigene Klänge wiedergeben">▶</button>}
     </div>
+    }
     @if (!free() && !countMode()) {
     <ol class="light-sequence__places" [class.long]="guided()" aria-label="Reihe">
       @for (place of places(); track place.number) {
@@ -88,15 +88,15 @@
     </div>
 
     </div>
+    @if (countMode()) {
+      <div class="count-actions" role="group" aria-label="Schlaganzahl">
+        <button type="button" class="pad-toggle" aria-label="Letzten Schlag zurücknehmen" [disabled]="taps() === 0 || solved()" (click)="undoTap()">↶</button>
+        <span class="count-readout" role="status" [class.miss]="feedback() === 'miss'" [attr.aria-label]="taps() + ' Schläge'">♪ {{ taps() }}</span>
+        <button type="button" class="pad-toggle count-check" aria-label="Anzahl prüfen" [disabled]="taps() === 0 || solved()" (click)="checkTapCount()">✓</button>
+      </div>
+    }
     <p class="visually-hidden" aria-live="assertive">{{ announcement() || notice() }}</p>
   </div>
-
-  @if (countMode() && !solved()) {
-    <div task-card-action class="count-actions">
-      <button type="button" class="pad-toggle" aria-label="Letzten Schlag zurücknehmen" [disabled]="taps() === 0" (click)="undoTap()">↶</button>
-      <button type="button" class="pad-toggle count-check" aria-label="Anzahl prüfen" [disabled]="taps() === 0" (click)="checkTapCount()">✓</button>
-    </div>
-  }
   @if (instrument() || (isRepeat() || guided()) && !solved() || free()) {
     <details task-card-options class="qst-mechanic-options" #options><summary aria-label="Optionen">⚙</summary><div class="qst-mechanic-options__panel">
       @if (instrument()) { <button type="button" [attr.aria-pressed]="padBank()" (click)="togglePadBank(); options.open=false">{{ padBank() ? 'Instrument anzeigen' : 'Große Pads anzeigen' }}</button> }

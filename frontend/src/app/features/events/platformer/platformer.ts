@@ -157,7 +157,20 @@ export class Platformer {
   protected readonly showButtonPads = computed(() => this.hasPads() && (!this.fingerMode()||this.inputMode.touchOverride()));
   protected readonly optionsOpen=signal(false);
   private explicitlyChosenMode=false;
-  private readonly defaultFinger=effect(()=>{const game=this.game(),device=this.inputMode.device(),override=this.inputMode.touchOverride();if(game&&!this.explicitlyChosenMode)untracked(()=>{const finger=(device==='touch'||device==='mouse')&&!override;this.fingerMode.set(finger);game.setFingerMode(finger);});});
+  private appliedTouchOverride: boolean | undefined;
+  private readonly defaultFinger = effect(() => {
+    const game = this.game(), device = this.inputMode.device(), override = this.inputMode.touchOverride();
+    if (!game || this.explicitlyChosenMode) return;
+    untracked(() => {
+      const finger = (device === 'touch' || device === 'mouse') && !override;
+      const explicitOverride = this.appliedTouchOverride !== undefined && this.appliedTouchOverride !== override;
+      this.appliedTouchOverride = override;
+      this.fingerMode.set(finger);
+      // Device detection is triggered by the input itself; only explicit mode
+      // changes should clear actions that are already physically held.
+      game.setFingerMode(finger, explicitOverride);
+    });
+  });
   protected readonly assistAvailable = computed(() => this.game() !== null);
   /** Ohne Bilder geht es sofort los, dann blitzte der Hinweis nur auf. */
   protected readonly isLoading = computed<boolean>(

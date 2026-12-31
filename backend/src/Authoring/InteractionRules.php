@@ -114,6 +114,14 @@ final class InteractionRules
             foreach ($a['requires'] ?? [] as $j => $condition) {
                 self::condition($variables, $condition, "$base/requires/$j");
             }
+            if (isset($a['recipe'])) {
+                if (isset($a['changes'])) {
+                    throw new DraftError('invalid_value', "$base/recipe", hint: 'Rezept oder alte Änderungen verwenden, nicht beides.');
+                }
+                RecipeRules::checkScene($a['recipe'], $variables, $a['recipe_alternative'] ?? 0, "$base/recipe");
+            } elseif (isset($a['recipe_alternative'])) {
+                throw new DraftError('invalid_value', "$base/recipe_alternative");
+            }
             foreach ($a['changes'] ?? [] as $j => $change) {
                 self::ref($variables, $change['key'], "$base/changes/$j/key");
                 if (abs($change['value']) > $variables[$change['key']]['max'] || ($change['mode'] === 'set' && $change['value'] < 0)) {
@@ -220,12 +228,19 @@ final class InteractionRules
                         continue 2;
                     }
                 }
-                $nextValues = $values;
-                foreach ($a['changes'] ?? [] as $change) {
-                    $index = array_search($change['key'], $keys, true);
-                    $nextValues[$index] = $change['mode'] === 'add' ? $nextValues[$index] + $change['value'] : $change['value'];
-                    if ($nextValues[$index] < 0 || $nextValues[$index] > $max[$index]) {
-                        continue 2;
+                if (isset($a['recipe'])) {
+                    $nextValues = RecipeRules::sceneValues($a['recipe'], $c['variables'], $values, $a['recipe_alternative'] ?? 0);
+                    if ($nextValues === null) {
+                        continue;
+                    }
+                } else {
+                    $nextValues = $values;
+                    foreach ($a['changes'] ?? [] as $change) {
+                        $index = array_search($change['key'], $keys, true);
+                        $nextValues[$index] = $change['mode'] === 'add' ? $nextValues[$index] + $change['value'] : $change['value'];
+                        if ($nextValues[$index] < 0 || $nextValues[$index] > $max[$index]) {
+                            continue 2;
+                        }
                     }
                 }
                 $nextDone = array_values(array_intersect($actionIds, [...$done, $a['id']]));

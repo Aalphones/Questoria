@@ -70,6 +70,18 @@ final class SpokenEverything
 
     private static function config(string $kind, array $config, string $path): void
     {
+        if ($kind === 'grid_puzzle') {
+            $assessment = $config['assessment'] ?? null;
+            if (is_array($assessment) && self::hasText($assessment['question'] ?? null)) {
+                self::requireVoice($assessment['question_audio_path'] ?? null, "$path/assessment/question_audio_path");
+            }
+            foreach ($config['palette'] ?? [] as $index => $item) {
+                if (is_array($item) && !isset($item['sprite']) && self::hasText($item['label'] ?? null)) {
+                    self::requireVoice($item['audio_path'] ?? null, "$path/palette/$index/audio_path");
+                }
+            }
+            return;
+        }
         if ($kind === 'dialog') {
             $lines = $config['lines'] ?? null;
             if (is_array($lines)) {
@@ -109,6 +121,19 @@ final class SpokenEverything
         self::requireVoice($config['feedback_correct_audio_path'] ?? null, "$path/feedback_correct_audio_path");
         self::requireVoice($config['feedback_wrong_audio_path'] ?? null, "$path/feedback_wrong_audio_path");
         self::labels($kind, $config, $path);
+        if ($kind === 'arrangement' && ($config['mode'] ?? '') === 'semantic_path') {
+            $chain = $config['chain'] ?? [];
+            foreach ($chain['nodes'] ?? [] as $index => $node) {
+                if (is_array($node) && self::hasText($node['label'] ?? null)) {
+                    self::requireVoice($node['audio_path'] ?? null, "$path/chain/nodes/$index/audio_path");
+                }
+            }
+            foreach ($chain['rule']['approved'] ?? [] as $index => $approved) {
+                if (is_array($approved) && self::hasText($approved['label'] ?? null)) {
+                    self::requireVoice($approved['audio_path'] ?? null, "$path/chain/rule/approved/$index/audio_path");
+                }
+            }
+        }
     }
 
     private static function labels(string $kind, array $config, string $path): void

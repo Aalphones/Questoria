@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, output, signal} from '@angular/core';
 import {DOCUMENT} from '@angular/common';
 import {MotionPresenter} from '../../services/motion/motion-presenter';
 import {resolveMotion} from '../../services/motion/motion';
@@ -16,6 +16,8 @@ export const CARD_FOIL_IDLE='builtin_card_foil_idle';
 export class CardFoil {
   readonly src=input.required<string>();
   readonly active=input(true);
+  readonly imageLoad=output<void>();
+  readonly imageError=output<void>();
   private readonly doc=inject(DOCUMENT);
   protected readonly loaded=signal(false);
   protected readonly failed=signal(false);
@@ -34,6 +36,9 @@ export class CardFoil {
     inject(DestroyRef).onDestroy(()=>this.clearTimer());
   }
   private clearTimer():void{if(this.timer!==null)clearTimeout(this.timer);this.timer=null;}
+
+  protected markLoaded():void{this.loaded.set(true);this.imageLoad.emit();}
+  protected markFailed():void{this.failed.set(true);this.imageError.emit();}
 
   protected tilt(event:PointerEvent):void{
     if(!this.active()||!this.loaded()||this.failed()||!event.isPrimary||

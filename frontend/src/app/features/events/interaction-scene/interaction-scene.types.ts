@@ -1,3 +1,4 @@
+import {validRecipe,type RecipeSpec} from '../../../models/learning/recipe-rules';
 import {motionId} from '../../../services/motion/motion';
 export interface Region {
   readonly x: number;
@@ -14,6 +15,7 @@ export interface StateVariable {
   readonly label: string;
   readonly initial: number;
   readonly max: number;
+  readonly value?:number;
 }
 export interface SceneLayer extends Region {
   readonly id: string;
@@ -64,6 +66,8 @@ export interface Action {
   readonly after?: readonly string[];
   readonly requires?: readonly Condition[];
   readonly changes?: readonly Mutation[];
+  readonly recipe?:RecipeSpec;
+  readonly recipe_alternative?:number;
   readonly next_scene?: string;
   readonly reaction?: Clip & { readonly layer: string };
   readonly mask_remove?: readonly string[];
@@ -131,7 +135,7 @@ export function isInteractionConfig(value: unknown): value is InteractionConfig 
   const condition = (v: unknown): boolean => record(v) && variables.some(variable =>
     variable.id === v['key'] && integer(v['min'], 0, Number(variable['max'])));
   if (!scenes.some(scene => scene.id === value['start_scene']) ||
-      !variables.every(v => string(v['label']) && integer(v['max'], 1, 1000) && integer(v['initial'], 0, v['max'])) ||
+      !variables.every(v => string(v['label']) && integer(v['max'], 1, 1000) && integer(v['initial'], 0, v['max'])&&(v['value']===undefined||integer(v['value'],0,1000000))) ||
       !tools.every(tool => string(tool['label']) && (tool['sprite'] === undefined || string(tool['sprite']))) ||
       !scenes.every(scene => string(scene['label']) && string(scene['background']) &&
         unique(scene['layers'], 16) && scene['layers'].every(layer => region(layer) && string(layer['sprite']) &&
@@ -148,6 +152,20 @@ export function isInteractionConfig(value: unknown): value is InteractionConfig 
   }
   for (const action of actions) {
     const scene = scenes.find(item => action['scene'] === item.id);
+    if(action['recipe']!==undefined){
+      const recipe=action['recipe'] as RecipeSpec;
+      if(action['changes']!==undefined||!validRecipe(recipe)||
+        (action['recipe_alternative']!==undefined&&!integer(action['recipe_alternative'],0,recipe.alternatives?.length??0))||
+        (recipe.match==='ordered'&&new Set(recipe.inputs.map(a=>a.kind)).size!==recipe.inputs.length))return false;
+      for(const amount of [...recipe.inputs,...recipe.outputs,...(recipe.alternatives??[]).flat(),...(recipe.requires??[])]){
+        const variable=variables.find(v=>v.id===amount.kind);
+        if(!variable||amount.count>Number(variable['max'])||
+          (amount.value!==undefined&&amount.value!==variable['value'])||
+          (recipe.conserve_value&&variable['value']===undefined))return false;
+      }
+      if([recipe.outputs,...(recipe.alternatives??[])].flat().some(a=>
+        a.value!==variables.find(v=>v.id===a.kind)?.['value']))return false;
+    }else if(action['recipe_alternative']!==undefined)return false;
     if (!scene || (action['motion_id'] !== undefined && !motionId(action['motion_id'])) || (action['mask'] !== undefined && (!record(action['mask']) || !string(action['mask']['sprite']))) || !string(action['label']) || !string(action['prompt']) || !tools.some(t => t.id === action['tool']) ||
         !region(action['zone']) || !['tap', 'drop', 'stroke', 'hold'].includes(String(action['gesture'])) ||
         (action['goal'] !== undefined && !integer(action['goal'], 1, action['gesture'] === 'stroke' ? 36 : 20)) ||

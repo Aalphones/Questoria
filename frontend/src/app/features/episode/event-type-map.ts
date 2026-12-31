@@ -1,3 +1,4 @@
+import {isPlayableGridConfig} from '../events/grid-puzzle/grid-puzzle.rules';
 import { isStrategyConfig } from '../../services/strategy-core/simulation';
 import { isHillConfig } from '../events/hill-climb/hill.rules';
 import { isRallyConfig } from '../events/micro-rally/rally.rules';
@@ -14,6 +15,7 @@ import { AttentionConfig, isAttentionConfig } from '../events/attention/attentio
 import { isInteractionConfig, type InteractionConfig } from '../events/interaction-scene/interaction-scene.types';
 import { isDressUpConfig } from '../events/dress-up/dress-up.rules';
 import { validBoardConfig } from '../events/assembly/assembly.rules';
+import { isSemanticPathConfig } from '../events/semantic-path/semantic-path.rules';
 import { isQuantityConfig, isGridConfig, isInstrumentConfig } from '../events/math-workbench/math-workbench.types';
 import { isCreativeConfig } from '../events/creative/creative.rules';
 import { isTraceConfig } from '../events/trace-path/trace-path.rules';
@@ -73,9 +75,10 @@ export const EVENT_COMPONENTS: Readonly<Partial<Record<EventType, () => Promise<
     interaction_scene: () => import('../events/interaction-scene/interaction-scene').then(module => module.InteractionScene),
     puzzle: () => import('../events/assembly/assembly').then((module) => module.Assembly),
     assembly_composer: () => import('../events/assembly/assembly').then((module) => module.Assembly),
-    arrangement: () => import('../events/assembly/assembly').then((module) => module.Assembly),
+    arrangement: () => import('../events/semantic-path/arrangement').then((module) => module.Arrangement),
     quantity_board: () => import('../events/math-workbench/math-workbench').then((module) => module.MathWorkbench),
     cell_grid: () => import('../events/math-workbench/math-workbench').then((module) => module.MathWorkbench),
+    grid_puzzle: () => import('../events/grid-puzzle/grid-puzzle').then(m=>m.GridPuzzle),
     measuring_tool: () => import('../events/math-workbench/math-workbench').then((module) => module.MathWorkbench),
     creative: () => import('../events/creative/creative').then(module => module.Creative),
     trace_path: () => import('../events/trace-path/trace-path').then(module => module.TracePath),
@@ -95,7 +98,7 @@ export const EVENT_COMPONENTS: Readonly<Partial<Record<EventType, () => Promise<
 // Games with their own complete HUD also use this full stage.
 const PRESENTATION_EVENTS: ReadonlySet<EventType> = new Set([
   'dialog', 'storybook', 'reward', 'reveal', 'generate', 'compose', 'strategy_simulation', 'micro_rally', 'card_duel',
-  'lane_tower', 'runner', 'squad_battle', 'interaction_scene', 'gesture', 'image_search', 'pokemon_catch', 'dress_up', 'hill_climb',
+  'lane_tower', 'runner', 'squad_battle', 'interaction_scene', 'gesture', 'image_search', 'pokemon_catch', 'dress_up', 'hill_climb', 'grid_puzzle',
 ]);
 
 export function isPresentationEvent(type: EventType | undefined): boolean {
@@ -109,6 +112,7 @@ export function isPresentationEvent(type: EventType | undefined): boolean {
  * @param climb Regel zum Kletterlevel dieses Schritts. Nur sie kennt auch ausgelagerte Level.
  */
 export function isScored(event: EpisodeEvent, climb: ClimbRule | undefined): boolean {
+  if (event.type === 'grid_puzzle') return !!(event.config as {assessment?:unknown}).assessment;
   if (event.type === 'interaction_scene') return (event.config as Partial<InteractionConfig>).scored === true;
   if (event.type === 'platformer') {
     const { gates = [] } = event.config as Partial<PlatformerConfig>;
@@ -163,7 +167,7 @@ const EVENT_CONFIG_GUARDS: Readonly<Partial<Record<EventType, (config: unknown) 
   platformer: isPlatformerConfig,
   puzzle: validBoardConfig,
   assembly_composer: validBoardConfig,
-  arrangement: validBoardConfig,
+  arrangement: (value: unknown) => isSemanticPathConfig(value) || validBoardConfig(value),
   gesture: isGestureConfig,
   logic_path: isLogicConfig,
   attention: isAttentionConfig,
@@ -175,6 +179,7 @@ const EVENT_CONFIG_GUARDS: Readonly<Partial<Record<EventType, (config: unknown) 
   hill_climb: isHillConfig,
   quantity_board: isQuantityConfig,
   cell_grid: isGridConfig,
+  grid_puzzle: isPlayableGridConfig,
   measuring_tool: isInstrumentConfig,
   creative: isCreativeConfig,
   trace_path: isTraceConfig,

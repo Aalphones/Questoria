@@ -11,7 +11,15 @@
   } @else if (error()) {
     <p role="alert">{{ error() }}</p>
     <button type="button" (click)="reload()">Erneut laden</button>
-  } @else if (objectives().length === 0) {
+  } @else {
+    <div class="learning-sheet__rule learning-sheet__game-rule">
+      <label for="learning-game-rule">Spielschwierigkeit</label>
+      <select #gameSelect id="learning-game-rule" [disabled]="busy() !== null" [value]="gameRule()" (change)="saveGameRule(gameSelect)">
+        <option value="auto">wie im Spiel gewählt</option><option value="1">leicht</option><option value="2">mittel</option><option value="3">schwer</option>
+      </select>
+      <qst-info-hint topic="Spielschwierigkeit" text="Nur Spielregeln wie Raster oder Zugbudget in passenden Welten. Lernstufen bleiben unabhängig. Gilt ab dem nächsten Lauf." />
+    </div>
+    @if (objectives().length === 0) {
     <p>Noch keine Lernaufgaben gespielt.</p>
   } @else {
     <ul class="learning-sheet__list">
@@ -23,10 +31,10 @@
             @if (objective.recent.length > 0) {
               <ul class="learning-sheet__answers" aria-label="Letzte Antworten, neueste zuerst">
                 @for (answer of objective.recent; track $index) {
-                  <li class="learning-sheet__answer" [class.learning-sheet__answer--wrong]="!answer.correct">
-                    <span aria-hidden="true">{{ answer.correct ? '✓' : '✗' }}</span>
-                    <span class="visually-hidden">{{ answer.correct ? 'Richtig' : 'Falsch' }},</span>
-                    {{ modeLabel(answer.mode) }}@if (answer.retries > 0) {, {{ answer.retries }}× wiederholt}
+                  <li class="learning-sheet__answer" [class.learning-sheet__answer--activity]="answer.evidence === 'activity'" [class.learning-sheet__answer--wrong]="answer.evidence !== 'activity' && !answer.correct">
+                    <span aria-hidden="true">{{ answer.evidence === 'activity' ? '·' : answer.correct ? '✓' : '✗' }}</span>
+                    <span class="visually-hidden">{{ answer.evidence === 'activity' ? 'Spielaktivität' : answer.correct ? 'Richtig' : 'Falsch' }},</span>
+                    {{ modeLabel(answer.mode) }}@if (answer.game_stage) {, Spiel {{stageLabels[answer.game_stage]}}}@if (answer.help === 'shown') {, mit Hinweis}@if (answer.help === 'orientation') {, Bedienhilfe}@if (answer.audio_failed) {, Tonfehler}@if (answer.retries > 0) {, {{ answer.retries }}× wiederholt}
                   </li>
                 }
               </ul>
@@ -48,6 +56,7 @@
         </li>
       }
     </ul>
+    }
   }
 
   <p role="status">{{ busy() !== null ? 'Wird gespeichert …' : notice() }}</p>

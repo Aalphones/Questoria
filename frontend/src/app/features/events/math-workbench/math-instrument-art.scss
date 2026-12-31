@@ -25,3 +25,8 @@
 .art-piece .denomination{display:grid;place-items:center;position:relative;background:none;border:0;min-width:4rem;min-height:4rem;color:var(--look-on-paper)}
 .art-piece .denomination>span[data-drag-art]{width:3.3rem;height:3.3rem;display:block}
 .art-piece .denomination img{width:100%;height:100%;max-width:none;object-fit:contain;filter:drop-shadow(0 .15rem .15rem #20314266);pointer-events:none}
+
+/* Register the SVG exactly on the blank circular face; the decorative outer
+   artwork keeps its original aspect and cannot intercept a hand drag. */
+.registered-window .clock{position:relative;width:min(100cqw,calc(100cqh * var(--clock-aspect,1)));min-width:0;aspect-ratio:var(--clock-aspect,1);background-size:100% 100%;border-radius:0;}
+.registered-window .clock svg{position:absolute;left:calc(var(--aperture-x)*100%);top:calc(var(--aperture-y)*100%);width:calc(var(--aperture-w)*100%);height:calc(var(--aperture-h)*100%);pointer-events:none;}

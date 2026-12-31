@@ -35,6 +35,9 @@ final class DataPools
         }
         VariantRules::unique($pool['entries'], 'id', "$path/entries");
         foreach ($pool['entries'] as $index => $entry) {
+            if (isset($entry['help_kind']) && !isset($entry['help_text'])) {
+                throw new DraftError('invalid_input', "$path/entries/$index/help_kind", hint: 'Die Hilfeart benötigt einen tatsächlichen Hilfetext.');
+            }
             if (isset($entry['weight']) && (!is_finite($entry['weight']) || $entry['weight'] <= 0)) {
                 throw new DraftError('invalid_weight', "$path/entries/$index/weight");
             }

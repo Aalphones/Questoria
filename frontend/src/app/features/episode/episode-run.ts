@@ -76,6 +76,7 @@ export class EpisodeRun {
   });
   readonly data = computed(() => this.current()?.data);
   readonly taskSets = computed(() => this.current()?.taskSets);
+  readonly gameProfile = computed(() => this.current()?.gameProfile);
   readonly adaptation = computed(() => {
     const run = this.current();
     return run?.stages ? { stages: run.stages, due: run.due ?? [] } : undefined;
@@ -143,11 +144,12 @@ export class EpisodeRun {
     section?: RoundSection,
     taskSets?: TaskSetBindings,
     adaptation?: import('../../services/learning-adapt').Adaptation,
+    gameProfile?: import('../../services/learning-adapt').GameProfile,
   ): void {
     this.configure();
     this.section = section;
     this.write(themeId, () =>
-      this.runStore.startSeedFor(themeId, episodeId, releaseId, eventCount, previous, resume, taskSets, adaptation),
+      this.runStore.startSeedFor(themeId, episodeId, releaseId, eventCount, previous, resume, taskSets, adaptation, gameProfile),
     );
   }
 

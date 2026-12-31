@@ -34,6 +34,8 @@ export interface ControlSurfaces {
 export interface ControlHandlers {
   /** Nur solange das zutrifft, gehören die Tasten dem Spiel. */
   readonly isPlaying: () => boolean;
+  /** While the first images load, remember physically held movement keys only. */
+  readonly isPreparing?: () => boolean;
   /** Escape, oder die Eingabe wurde dem Spiel weggenommen. */
   readonly pauseRequested: () => void;
   readonly touchDetected: () => void;
@@ -196,9 +198,12 @@ export class PlatformerControls {
     this.showHeld();
   }
 
-  setFingerMode(enabled: boolean): void {
+  setFingerMode(enabled: boolean, resetInputs = true): void {
     if (this.fingerMode === enabled) return;
-    this.releaseAll();
+    // Automatic device detection follows the very input that triggered it. Do
+    // not erase that fresh key, controller action or captured pointer. Explicit
+    // mode changes still release every source.
+    if (resetInputs) this.releaseAll();
     if (enabled && this.assisted.enabled) this.setAssistedMode(false);
     this.fingerMode = enabled;
   }
@@ -371,7 +376,10 @@ export class PlatformerControls {
   };
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
-    if (!this.handlers.isPlaying() || event.ctrlKey || event.metaKey || event.altKey) {
+    const playing = this.handlers.isPlaying();
+    const action = ACTION_BY_KEY.get(event.code);
+    if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey ||
+        (!playing && (!this.handlers.isPreparing?.() || (action !== 'left' && action !== 'right')))) {
       return;
     }
 
@@ -391,8 +399,6 @@ export class PlatformerControls {
       this.stopAssistedRun();
       return;
     }
-    const action = ACTION_BY_KEY.get(event.code);
-
     if (action === undefined) {
       return;
     }

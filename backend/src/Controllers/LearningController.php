@@ -82,6 +82,16 @@ final class LearningController
         }
     }
 
+    public function adminGameRule(string $profileId): array
+    {
+        $profile = $this->requireOperatorProfile((int) $profileId);
+        $rule = RequestBody::json()['rule'] ?? null;
+        if (!in_array($rule, ['auto', 1, 2, 3], true)) {
+            throw new ApiException(422, 'Ungültige Spielstufe');
+        }
+        return (new LearningReader(Connection::pdo()))->setGameRule($profile, $rule, (int) $this->authenticatedUser['id']);
+    }
+
     private function requireOperatorProfile(int $profileId): int
     {
         // Vor dem Lesen der Eingabe, damit Nichtbetreiber immer 404 erhalten.

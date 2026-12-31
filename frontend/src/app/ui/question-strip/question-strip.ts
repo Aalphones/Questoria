@@ -5,7 +5,7 @@ import { MISS_NOTICE } from '../task-card/task-card.types';
 import { ReadAloudButton } from '../read-aloud-button/read-aloud-button';
 
 export const QUESTION_HELP = new InjectionToken<(item: number) => {
-  text: string; audioUrl?: string; visible: boolean;
+  text: string; audioUrl?: string; visible: boolean; onShown?:()=>void;
 } | undefined>('question help');
 
 /** Die Frage auf Papier mit Rückmeldung und Vorlese-Knopf, in jeder Aufgabe gleich. */
@@ -24,7 +24,9 @@ export class QuestionStrip {
   readonly missed = input(false);
   protected readonly help = computed(() => {
     const hint = this.lookup?.(this.item());
-    return hint?.visible || this.missed() || this.notice() === MISS_NOTICE ? hint : undefined;
+    const shown=hint?.visible || this.missed() || this.notice() === MISS_NOTICE ? hint : undefined;
+    shown?.onShown?.();
+    return shown;
   });
   /** Bereits in der Fassung, die zum Vorlesemodus passt. */
   readonly question = input.required<string>();

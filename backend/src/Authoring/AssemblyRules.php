@@ -12,6 +12,16 @@ final class AssemblyRules
     public static function check(string $type, array $config, string $path): void
     {
         $mode = $config['mode'];
+        if ($mode === 'semantic_path') {
+            if ($type !== 'arrangement') {
+                throw new DraftError('invalid_value', "$path/mode");
+            }
+            SemanticPathRules::check($config, $path);
+            return;
+        }
+        if (isset($config['chain'])) {
+            throw new DraftError('invalid_value', "$path/chain");
+        }
         if ($type === 'assembly_composer') {
             if ((isset($config['store_slot']) || isset($config['restore_slot']))
                 && !isset($config['definition_id'], $config['definition_revision'])) {
@@ -35,6 +45,15 @@ final class AssemblyRules
                 || !is_array($saved['instances'] ?? null) || count($saved['instances']) > 96) {
                 throw new DraftError('invalid_value', "$path/restore", hint: 'Zusammensetzung und Definitionsrevision müssen zur Werkstatt passen.');
             }
+        }
+
+        if (isset($config['recipe']) && ($type !== 'assembly_composer' || $mode !== 'configuration'
+            || isset($config['store_slot']) || isset($config['restore_slot']) || isset($config['restore'])
+            || isset($config['composition']) || ($config['allow_incomplete'] ?? false))) {
+            throw new DraftError('invalid_value', "$path/recipe", hint: 'Rezeptmontage ist eine einzelne Konfiguration ohne Projektablage.');
+        }
+        if (!isset($config['recipe']) && (isset($config['recipe_alternative']) || isset($config['recipe_output_slots']) || isset($config['recipe_witness']))) {
+            throw new DraftError('invalid_value', "$path/recipe");
         }
 
         if ($mode === 'grid') {
@@ -65,6 +84,82 @@ final class AssemblyRules
         }
         $parts = VariantRules::unique($config['parts'], 'id', "$path/parts");
         $slots = VariantRules::unique($config['slots'], 'id', "$path/slots");
+        if (isset($config['recipe'])) {
+            $r = $config['recipe'];
+            $alternative = $config['recipe_alternative'] ?? 0;
+            $out = $alternative === 0 ? $r['outputs'] : ($r['alternatives'][$alternative - 1] ?? null);
+            $outputSlots = $config['recipe_output_slots'] ?? [];
+            $required = array_values(array_filter($slots, static fn (array $slot): bool => $slot['required'] ?? true));
+            if ($out === null || !$outputSlots || count($slots) - count($required) !== count($outputSlots)
+                || array_sum(array_column($out, 'count')) !== count($outputSlots) || empty($config['recipe_witness'])
+                || ($r['match'] === 'ordered' && array_filter($r['inputs'], static fn (array $a): bool => $a['count'] !== 1))) {
+                throw new DraftError('invalid_value', "$path/recipe", hint: 'Rezeptausgaben und freie Ergebnisplätze sowie eine konkrete Eingabe-Beispiellösung angeben.');
+            }
+            $outputKinds = array_column(array_merge($r['outputs'], ...($r['alternatives'] ?? [])), 'kind');
+            if (array_intersect(array_column($r['inputs'], 'kind'), $outputKinds)) {
+                throw new DraftError('invalid_value', "$path/recipe", hint: 'Eingaben und Ergebnisstücke getrennt definieren.');
+            }
+            foreach ($required as $slot) {
+                if (($slot['capacity'] ?? 1) !== 1 || isset($slot['parent']) || !empty($slot['after'])) {
+                    throw new DraftError('invalid_value', "$path/recipe", hint: 'Eindeutige unabhängige Eingabeplätze verwenden.');
+                }
+            }
+            $counts = [];
+            $expected = [];
+            foreach ($r['inputs'] as $amount) {
+                $part = $parts[$amount['kind']] ?? null;
+                if ($part === null || (isset($amount['value']) && ($part['properties']['value'] ?? null) !== $amount['value'])
+                    || (($r['conserve_value'] ?? false) && !isset($part['properties']['value']))) {
+                    throw new DraftError('invalid_value', "$path/recipe/inputs");
+                }
+                $counts[$amount['kind']] = ($counts[$amount['kind']] ?? 0) + $amount['count'];
+                $expected = array_merge($expected, array_fill(0, min(49, $amount['count']), $amount['kind']));
+            }
+            foreach ($r['requires'] ?? [] as $amount) {
+                if (($counts[$amount['kind']] ?? 0) < $amount['count'] || (isset($amount['value']) && ($parts[$amount['kind']]['properties']['value'] ?? null) !== $amount['value'])) {
+                    throw new DraftError('invalid_value', "$path/recipe/requires");
+                }
+            }
+            $weighted = [];
+            foreach ($counts as $kind => $count) {
+                $weighted[] = ['value' => $parts[$kind]['properties']['value'] ?? 0, 'coefficient' => $count];
+            }
+            $outCounts = [];
+            $outIndex = 0;
+            foreach ($out as $amount) {
+                $kind = $amount['kind'];
+                $part = $parts[$kind] ?? null;
+                $outCounts[$kind] = ($outCounts[$kind] ?? 0) + $amount['count'];
+                if ($part === null || $outCounts[$kind] > ($part['quantity'] ?? 1)
+                    || ($amount['value'] ?? null) !== ($part['properties']['value'] ?? null)) {
+                    throw new DraftError('invalid_value', "$path/recipe/outputs");
+                }
+                $weighted[] = ['value' => $amount['value'] ?? 0, 'coefficient' => -$amount['count']];
+                for ($i = 0; $i < $amount['count']; ++$i) {
+                    $slot = $slots[$outputSlots[$outIndex++]] ?? null;
+                    if ($slot === null || ($slot['required'] ?? true) || isset($slot['parent']) || !empty($slot['after']) || !self::matches($part, $slot)) {
+                        throw new DraftError('invalid_value', "$path/recipe_output_slots");
+                    }
+                }
+            }
+            if (($r['conserve_value'] ?? false) && !QuantityRules::evaluateIntegerRelation($weighted, 'equal', 0)) {
+                throw new DraftError('invalid_value', "$path/recipe", hint: 'Die mathematische Mengeninvariante ist verletzt.');
+            }
+            foreach ([$config['recipe_witness']] as $solution) {
+                $actual = array_count_values($solution);
+                ksort($actual);
+                $sorted = $counts;
+                ksort($sorted);
+                if (count($solution) !== count($required) || $actual !== $sorted || ($r['match'] === 'ordered' && $solution !== $expected)) {
+                    throw new DraftError('invalid_value', "$path/recipe_witness", hint: 'Beispiel muss die vollständige Rezepteingabe treffen.');
+                }
+                foreach ($solution as $i => $kind) {
+                    if (!self::matches($parts[$kind], $required[$i])) {
+                        throw new DraftError('invalid_value', "$path/recipe_witness");
+                    }
+                }
+            }
+        }
         if (isset($config['composition'])) {
             $zone = $config['composition'];
             if ($type !== 'assembly_composer' || $mode !== 'free_design' || ($config['ratio'] ?? 0) != 1

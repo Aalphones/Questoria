@@ -1,3 +1,4 @@
+import {applyRecipe,mutateCounts,previewRecipe,type RecipeItem,type RecipeSelection} from '../../../models/learning/recipe-rules';
 import type { Action, Condition, InteractionConfig, InteractionState, Region } from './interaction-scene.types';
 
 export function initialState(config: InteractionConfig): InteractionState {
@@ -13,14 +14,32 @@ export function available(config: InteractionConfig, state: InteractionState, ac
   if (state.scene !== action.scene || (!action.repeatable && state.completed.includes(action.id)) ||
       !(action.after ?? []).every(id => state.completed.includes(id)) ||
       !(action.requires ?? []).every(condition => requirement(config, state, condition))) return false;
-  return config.variables.every((variable, i) => {
-    let value = state.values[i];
-    for (const change of action.changes ?? []) if (change.key === variable.id) {
-      value = change.mode === 'set' ? change.value : value + change.value;
-      if (value < 0 || value > variable.max) return false;
-    }
-    return true;
-  });
+  return actionValues(config,state,action)!==null;
+}
+/** Uses the same checked recipe as grid/assembly; no second persistent inventory. */
+export function actionValues(config:InteractionConfig,state:InteractionState,action:Action):readonly number[]|null {
+  const capacity=config.variables.map(v=>v.max);
+  if(!action.recipe)return mutateCounts(state.values,capacity,(action.changes??[]).map(c=>({
+    index:config.variables.findIndex(v=>v.id===c.key),mode:c.mode,value:c.value
+  })));
+  const recipe=action.recipe,stock:RecipeItem[]=config.variables.flatMap((v,i)=>state.values[i]>0?
+    [{id:v.id,kind:v.id,count:state.values[i],value:v.value}]:[]);
+  const picks:RecipeSelection[]=[];
+  for(const input of recipe.inputs){
+    const p=picks.find(x=>x.id===input.kind);
+    if(p){if(recipe.match==='ordered')return null;picks.splice(picks.indexOf(p),1,{id:p.id,count:p.count+input.count});}
+    else picks.push({id:input.kind,count:input.count});
+  }
+  const alternative=action.recipe_alternative??0,outputs=alternative===0?recipe.outputs:recipe.alternatives?.[alternative-1];
+  if(!outputs)return null;
+  let sequence=0;
+  const outputIds=outputs.map(()=>{let id:string;do{id='recipe_output_'+sequence++;}while(stock.some(s=>s.id===id));return id;});
+  const preview=previewRecipe(recipe,stock,picks,outputIds,alternative);
+  const next=preview&&applyRecipe(recipe,stock,preview);
+  if(!next)return null;
+  const counts=config.variables.map(v=>next.filter(s=>s.kind===v.id).reduce((n,s)=>n+s.count,0));
+  return next.every(s=>config.variables.some(v=>v.id===s.kind&&s.value===v.value))&&
+    counts.every((n,i)=>n<=capacity[i])?counts:null;
 }
 
 /** Erledigte Schritte werden nur einmal gezählt, wiederholbare Effekte jedoch erneut angewandt. */
@@ -39,11 +58,8 @@ export function addProgress(config: InteractionConfig, state: InteractionState, 
   progress[action.id] = added;
   if (added.length < goal) return { ...state, progress };
   for (const id of action.mask_remove ?? []) progress[id] = [];
-  const values = [...state.values];
-  for (const change of action.changes ?? []) {
-    const idx = config.variables.findIndex(variable => variable.id === change.key);
-    values[idx] = change.mode === 'set' ? change.value : values[idx] + change.value;
-  }
+  const values=actionValues(config,state,action);
+  if(!values)return state;
   return { scene: action.next_scene ?? state.scene, values,
     completed: state.completed.includes(action.id) ? state.completed : [...state.completed, action.id],
     progress: { ...progress, [action.id]: action.repeatable ? [] : action.gesture === 'stroke' ?
@@ -99,11 +115,11 @@ export function restoreState(config: InteractionConfig, saved: unknown): Interac
       state.values.length !== config.variables.length ||
       !state.values.every((value, i) => Number.isInteger(value) && value >= 0 && value <= config.variables[i].max) ||
       !Array.isArray(state.completed) ||
-      !state.completed.every(id => config.actions.some(action => action.id === id)) ||
+      !state.completed.every(id => config.actions.some(action => action.id === id)) || new Set(state.completed).size!==state.completed.length ||
       !state.progress || typeof state.progress !== 'object') return initialState(config);
   for (const [id, cells] of Object.entries(state.progress)) {
     if (!config.actions.some(action => action.id === id) || !Array.isArray(cells) ||
-        cells.length > 36 || !cells.every(cell => Number.isInteger(cell) && cell >= 0 && cell < 36)) return initialState(config);
+        cells.length > 36 || new Set(cells).size!==cells.length || !cells.every(cell => Number.isInteger(cell) && cell >= 0 && cell < 36)) return initialState(config);
   }
   return state as InteractionState;
 }

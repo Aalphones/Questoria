@@ -53,6 +53,16 @@ final readonly class LearningTools
                 $this->setRule(...),
             ),
             Tool::define(
+                'set_game_rule',
+                'Spielstufe unabhängig einstellen',
+                'Legt die Spielschwierigkeit für neue Läufe in ausdrücklich dafür eingerichteten Welten fest. Lernstufen bleiben unverändert.' . self::GUIDE,
+                ['profile_id' => $profile, 'rule' => ['enum' => ['auto', 1, 2, 3]]],
+                ['profile_id', 'rule'],
+                Scopes::LEARNING_WRITE,
+                'W',
+                $this->setGameRule(...),
+            ),
+            Tool::define(
                 'get_task_sets',
                 'Aufgabensätze lesen',
                 'Zeigt anpassbare Missionspools, mit pool_id auch Standardaufgaben, Ziehungen, aktive Aufgaben und Versionen.' . self::GUIDE,
@@ -153,6 +163,16 @@ final readonly class LearningTools
         }
 
         return $this->reader()->setRule($profile['id'], $args['objective_id'], $args['rule'], $access->accountId);
+    }
+
+    private function setGameRule(array $args): array
+    {
+        $access = Access::mcp($this->grant);
+        $profile = $access->learner($args['profile_id'], true);
+        if (!in_array($args['rule'], ['auto', 1, 2, 3], true)) {
+            throw new DraftError('invalid_input', '/rule');
+        }
+        return $this->reader()->setGameRule($profile['id'], $args['rule'], $access->accountId);
     }
 
     private function learners(array $args): array

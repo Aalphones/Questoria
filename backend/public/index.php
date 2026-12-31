@@ -126,6 +126,7 @@ $dispatcher = FastRoute\simpleDispatcher(static function (RouteCollector $routes
         '/api/admin/profiles/{profileId}/learning-rules/{objectiveId}',
         [LearningController::class, 'adminRule'],
     );
+    $routes->addRoute('PUT', '/api/admin/profiles/{profileId}/learning-game-rule', [LearningController::class, 'adminGameRule']);
     $routes->addRoute('GET', '/api/account/apps', [AccountController::class, 'apps']);
     $routes->addRoute('PATCH', '/api/account/apps/{family}', [AccountController::class, 'permission']);
     $routes->addRoute('DELETE', '/api/account/apps/{family}', [AccountController::class, 'disconnect']);

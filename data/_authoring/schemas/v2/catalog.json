@@ -236,6 +236,9 @@
     },
     "mission": {
       "reference_rules": {
+        "/events/*/config/palette/*/sprite": "Grid Puzzle: Asset-ID (sprite), freigestellter Spielstein.",
+        "/events/*/config/mask": "Grid Puzzle: height Zeilen mit width Zeichen . (frei) oder # (gesperrt).",
+        "/events/*/config/recipes": "Grid Puzzle: erlaubte Reihenfolge/Multimenge, keine Skripte; conserve_value erhält Gesamtmenge.",
         "/events/*/config/logistics/carrier_sprite_asset_id": "Strategie: echte passende Weltgrafik des Trägers (sprite), vorhandene Medien zuerst suchen.",
         "/events/*/config/logistics/starting_routes": "Strategie: source/target sind eigene Startgebäude-IDs, resource_id ist lokale Ware, amount passt in beide Lager.",
         "/events/*/config/buildings/*/storage": "Strategie: Kapazität je lokaler Ware. Neubauten starten leer.",
@@ -565,6 +568,8 @@
     },
     "quantity_board": {
       "reference_rules": {
+        "/partition": "Optional zwei Gruppen, number_space 5/10/20, target gewichtete Summe; symmetry ordered oder unordered, distinct verschiedene bestätigte gültige Aufteilungen.",
+        "/quantity_flash": "Optional group (0-basierter Index mit echtem image), count 0–20 und duration_ms 300–5000; Replay ohne Zeitwertung.",
         "/variants": "Lernstufen-IDs der Welt; freie Simulation nur inline.",
         "/groups": "1–8 Gruppen, jede mit capacity 1–100 und optionalem weight. Beispiel Zehner: weight 10. inventory begrenzt die gewichtete Gesamtmenge.",
         "/rules": "Koeffizienten je Gruppe. Regeln sind gemeinsam zu erfüllen, andernfalls wird exakt solution verlangt.",

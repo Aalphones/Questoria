@@ -16,6 +16,8 @@ final class LearningResultsValidator
     private const STATUSES = ['open', 'completed'];
 
     private const MODES = ['read', 'assisted', 'heard'];
+    private const EVIDENCE = ['answer', 'activity', 'legacy'];
+    private const HELP = ['none', 'orientation', 'shown', 'read_aloud'];
 
     private const RUN_ID_PATTERN = '/^[\x21-\x7E]{1,64}$/D';
 
@@ -64,6 +66,9 @@ final class LearningResultsValidator
             ->key('duration_ms', Validator::intType()->min(0)->max(self::MAXIMUM_DURATION_MS))
             ->key('mode', Validator::in(self::MODES, true))
             ->key('stage', Validator::intType()->min(1)->max(3), false)
+            ->key('game_stage', Validator::intType()->min(1)->max(3), false)
+            ->key('evidence', Validator::in(self::EVIDENCE, true), false)
+            ->key('help', Validator::in(self::HELP, true), false)
             ->key('audio_failed', Validator::boolType(), false)
             ->key('occurred_at', Validator::stringType()->regex(self::TIME_PATTERN));
 
@@ -116,6 +121,9 @@ final class LearningResultsValidator
             'duration_ms' => $result['duration_ms'],
             'mode' => $result['mode'],
             'stage' => $result['stage'] ?? 2,
+            'game_stage' => $result['game_stage'] ?? null,
+            'evidence' => $result['evidence'] ?? 'legacy',
+            'help' => $result['mode'] === 'assisted' ? 'read_aloud' : ($result['help'] ?? 'none'),
             'audio_failed' => (int) ($result['audio_failed'] ?? false),
             'occurred_at' => $this->utcTime($result['occurred_at']),
         ];

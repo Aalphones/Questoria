@@ -10,8 +10,15 @@ export interface Hearing {
 }
 
 /** Ein Ergebnis, wie die Route `learning-results` es erwartet. */
+export type EvidenceKind = 'answer' | 'activity' | 'legacy';
+export type HelpDegree = 'none' | 'orientation' | 'shown' | 'read_aloud';
+
 export interface LearningResult {
+  /** Optional for an old offline client/queue; never trust legacy game outcomes as new answers. */
+  readonly evidence?: EvidenceKind;
+  readonly help?: HelpDegree;
   readonly stage: 1 | 2 | 3;
+  readonly game_stage?: 1 | 2 | 3;
   readonly step: number;
   readonly round: number;
   readonly item: number;

@@ -45,7 +45,7 @@ interface LitSignal {
   selector: 'qst-light-sequence',
   imports: [TaskCard],
   templateUrl: './light-sequence.html',
-  styleUrl: './light-sequence.scss',
+  styleUrls: ['./light-sequence.scss', './light-sequence-instrument.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LightSequence {
@@ -256,12 +256,12 @@ export class LightSequence {
     });
   }
 
-  protected undoTap():void {if(this.solved()) return; this.feedback.set(null);this.taps.update(n=>Math.max(0,n-1));}
+  protected undoTap():void {if(this.solved() || this.taps()===0) return; this.haptic(10);this.feedback.set(null);this.taps.update(n=>Math.max(0,n-1));}
   protected checkTapCount():void {
     if(!this.countMode() || this.solved() || this.taps()===0) return;
     if(this.answers().length===0) this.answers.set(Array.from({length:this.taps()},()=>this.signals()[0].id));
-    if(this.taps()===this.config().sequence.length) this.reached.set(this.taps());
-    else {this.mistakes.update(n=>n+1);this.feedback.set('miss');}
+    if(this.taps()===this.config().sequence.length) {this.haptic(16);this.reached.set(this.taps());}
+    else {this.haptic(10);this.mistakes.update(n=>n+1);this.feedback.set('miss');}
   }
   protected tapKey(event: KeyboardEvent): void {
     if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.isComposing || event.key==='Enter'||event.key===' ') return;

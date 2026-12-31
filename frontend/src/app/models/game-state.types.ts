@@ -55,6 +55,8 @@ export interface StepState {
 }
 
 export interface StoredRun {
+  /** Optional actual game-only rule/variant, pinned on a fresh opted-in run. */
+  readonly gameProfile?: import('../services/learning-adapt').GameProfile;
   /** Immutable personal pool versions chosen only at the start of this run. */
   readonly taskSets?: import('../services/personal-task-sets').TaskSetBindings;
   readonly stages?: import('../services/learning-adapt').Adaptation['stages'];

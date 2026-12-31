@@ -12,6 +12,8 @@ use Throwable;
 final readonly class LearningReader
 {
     private const RESULTS = ' FROM learning_results r JOIN learning_runs l USING (profile_id, run_id)';
+    /** Historical direct-question adapters are recognizable; old game results are not. */
+    private const LEGACY_DIRECT = ['multiple_choice', 'text_input', 'number_line', 'quantity_board', 'cell_grid', 'measuring_tool'];
     private const NEWEST = ' ORDER BY r.occurred_at DESC, r.run_id DESC, r.step DESC, r.round DESC, r.item DESC';
 
     public function __construct(private PDO $db)
@@ -26,11 +28,11 @@ final readonly class LearningReader
         foreach ($this->query('SELECT objective_id, rule FROM learning_rules WHERE profile_id = ?', [$profile]) as $row) {
             $id = $row['objective_id'];
             $rule = $row['rule'] === 'auto' ? 'auto' : (int) $row['rule'];
-            $objectives[$id] = ['objective_id' => $id, 'title' => $titles[$id] ?? null, 'recent' => [], 'rule' => $rule];
+            $objectives[$id] = ['objective_id' => $id, 'title' => $titles[$id] ?? null, 'recent' => [], 'evidence_recent' => [], 'rule' => $rule];
         }
         $rows = $this->query(
-            'SELECT r.objectives, r.correct, r.retries, r.mode, r.stage, r.occurred_at' . self::RESULTS
-            . ' WHERE r.profile_id = ? AND r.audio_failed = 0 AND r.objectives <> \'[]\''
+            'SELECT r.objectives, r.correct, r.retries, r.mode, r.stage, r.game_stage, r.evidence, r.help, r.audio_failed, r.event_type, r.occurred_at' . self::RESULTS
+            . ' WHERE r.profile_id = ? AND r.objectives <> \'[]\''
             . ($world === null ? '' : ' AND l.world_id = ?') . self::NEWEST,
             $world === null ? [$profile] : [$profile, $world],
         );
@@ -38,15 +40,43 @@ final readonly class LearningReader
             $ids = json_decode($row['objectives'], true, flags: JSON_THROW_ON_ERROR);
             unset($row['objectives']);
             $row['correct'] = (bool) $row['correct'];
+            $row['audio_failed'] = (bool) $row['audio_failed'];
+            // A response cannot be credited to several ambiguous targets, nor
+            // can an old generic game outcome become a newly verified answer.
+            if (count($ids) !== 1 || ($row['evidence'] === 'legacy' && !in_array($row['event_type'], self::LEGACY_DIRECT, true))) {
+                $row['evidence'] = 'activity';
+            }
+            $eligible = $row['evidence'] !== 'activity' && $row['mode'] !== 'assisted'
+                && in_array($row['help'], ['none', 'orientation'], true) && !$row['audio_failed'];
+            unset($row['event_type']);
             foreach ($ids as $id) {
-                $objectives[$id] ??= ['objective_id' => $id, 'title' => $titles[$id] ?? null, 'recent' => [], 'rule' => 'auto'];
+                $objectives[$id] ??= ['objective_id' => $id, 'title' => $titles[$id] ?? null, 'recent' => [], 'evidence_recent' => [], 'rule' => 'auto'];
                 if (count($objectives[$id]['recent']) < 8) {
                     $objectives[$id]['recent'][] = $row;
+                }
+                if ($eligible && count($objectives[$id]['evidence_recent']) < 8) {
+                    $objectives[$id]['evidence_recent'][] = $row;
                 }
             }
         }
 
-        return ['objectives' => array_values($objectives)];
+        return ['objectives' => array_values($objectives), 'game_rule' => $this->gameRule($profile)];
+    }
+
+    public function gameRule(int $profile): string|int
+    {
+        $value = $this->query('SELECT rule FROM learning_game_rules WHERE profile_id = ?', [$profile])->fetchColumn();
+        return $value === false || $value === 'auto' ? 'auto' : (int) $value;
+    }
+
+    public function setGameRule(int $profile, string|int $rule, int $account): array
+    {
+        $this->query(
+            'INSERT INTO learning_game_rules (profile_id, rule, updated_by, updated_at) VALUES (?, ?, ?, UTC_TIMESTAMP())'
+            . ' ON DUPLICATE KEY UPDATE rule = VALUES(rule), updated_by = VALUES(updated_by), updated_at = VALUES(updated_at)',
+            [$profile, (string) $rule, $account],
+        );
+        return ['profile_id' => $profile, 'game_rule' => $rule];
     }
 
     public function exists(int $profile): bool
@@ -109,7 +139,7 @@ final readonly class LearningReader
         $rows = $this->query(
             'SELECT l.world_id, l.release_id, l.episode_id, r.run_id, r.step, r.round, r.item, r.event_type, r.set_id,'
             . ' r.entries, r.objectives, r.question, r.given, r.expected, r.correct, r.retries, r.duration_ms,'
-            . ' r.mode, r.stage, r.audio_failed, r.occurred_at' . self::RESULTS . $where . self::NEWEST . ' LIMIT ? OFFSET ?',
+            . ' r.mode, r.stage, r.game_stage, r.evidence, r.help, r.audio_failed, r.occurred_at' . self::RESULTS . $where . self::NEWEST . ' LIMIT ? OFFSET ?',
             [...$parameters, $limit, $offset],
         );
         $items = [];
@@ -134,7 +164,9 @@ final readonly class LearningReader
         $titles = $this->db->query('SELECT objective_id, title FROM learning_objectives')->fetchAll(PDO::FETCH_KEY_PAIR);
         $rows = $this->query(
             'SELECT l.world_id, l.episode_id, r.run_id, r.step, r.round, r.event_type, r.objectives,'
-            . ' r.correct, r.retries, r.duration_ms, r.occurred_at' . self::RESULTS . $where . self::NEWEST,
+            . ' r.correct, r.retries, r.duration_ms, r.occurred_at' . self::RESULTS . $where
+            . " AND (r.evidence = 'answer' OR (r.evidence = 'legacy' AND r.event_type IN ('multiple_choice','text_input','number_line','quantity_board','cell_grid','measuring_tool')))"
+            . ' AND JSON_LENGTH(r.objectives) <= 1' . self::NEWEST,
             $parameters,
         );
         $groups = [];

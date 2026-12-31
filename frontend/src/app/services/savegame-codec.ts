@@ -1,4 +1,5 @@
-import { validAdaptation } from './learning-adapt';
+import { readGridReplay } from '../features/events/grid-puzzle/grid-puzzle.rules';
+import { validAdaptation, validGameProfile } from './learning-adapt';
 import { validTaskSets } from './personal-task-sets';
 import {isCampaign} from './strategy-core/campaign';
 import { isHillGarage, readHillReplay } from '../features/events/hill-climb/hill.rules';
@@ -165,6 +166,12 @@ function readInteraction(value: unknown) {
       case 'hillState':
         check(typeof field === 'string' && (field === '' || readHillReplay(field) !== null));
         return [key, field] as const;
+      case 'gridAssessmentRetries':
+        check(typeof field==='number' && Number.isInteger(field) && field>=0 && field<=1000);
+        return [key,field] as const;
+      case 'gridReplay':
+        check(typeof field==='string' && readGridReplay(field)!==null);
+        return [key,field] as const;
       case 'rallyState':
         check(typeof field==='string' && (field==='' || readRallySave(field)!==null));
         return [key,field] as const;
@@ -285,6 +292,8 @@ function readInteraction(value: unknown) {
         return [key, field === null ? null : readMathVector(field)] as const;
       case 'mathUndo':
         return [key, listOf(field, 10, readMathVector)] as const;
+      case 'mathPartitions':
+        return [key, listOf(field, 21, readMathVector)] as const;
       case 'mathSolved':
         check(typeof field === 'boolean');
         return [key, field] as const;
@@ -373,10 +382,13 @@ function readRun(value: unknown): SavegameRun | null {
     'cursor',
     'data',
     'taskSets',
+    'gameProfile',
     'stages',
     'due',
   ]);
   const taskSets = run['taskSets'];
+  const gameProfile=run['gameProfile'];
+  check(gameProfile===undefined||validGameProfile(gameProfile));
   const stages = run['stages'];
   const due = ids(run['due']);
   if (stages === undefined) check(run['due'] === undefined);
@@ -395,6 +407,7 @@ function readRun(value: unknown): SavegameRun | null {
   check(Array.isArray(results) && Array.isArray(pendingRewards));
   return {
     ...(taskSets === undefined ? {} : { taskSets }),
+    ...(gameProfile===undefined?{}:{gameProfile}),
     ...(stages === undefined ? {} : { stages, due }),
     ...(run['cursor'] === undefined ? {} : { cursor: readCursor(run['cursor']) }),
     ...(run['data'] === undefined ? {} : { data: readData(run['data']) }),
@@ -709,7 +722,7 @@ export function decodeState(value: unknown, allowUnboundRun = false): SavegameSt
   // Version 7 adds run bindings only; the economy still has version 5.
   const worldProgress = readWorld(state['worldProgress'], Math.min(version - 1, 5));
   const run = readRun(state['run']);
-  check(version === 7 || (run?.taskSets === undefined && run?.stages === undefined));
+  check(version === 7 || (run?.taskSets === undefined && run?.stages === undefined && run?.gameProfile===undefined));
   check(run?.releaseId === undefined || run.releaseId === worldProgress.releaseId);
   check(version === 2 || allowUnboundRun || run === null || worldProgress.releaseId !== null);
   const { difficultyLevel } = record(state['settings'], ['difficultyLevel']);

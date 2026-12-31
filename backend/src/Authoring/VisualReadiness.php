@@ -89,9 +89,15 @@ final class VisualReadiness
                     $instrument = $c['instrument'] ?? '';
                     if (in_array($instrument, ['clock', 'fill', 'thermometer', 'balance', 'ruler', 'timeline'], true)) {
                         $need($a($skin['frame_asset_id'] ?? null) || (in_array($instrument, ['ruler', 'timeline'], true) && ($wood || $panel)), 'ui_skin/frame_asset_id', 'Passendes Instrument statt gezeichneter Ersatzform.');
-                        if (in_array($instrument, ['fill', 'thermometer'], true) && $a($skin['frame_asset_id'] ?? null)) {
+                        if (in_array($instrument, ['clock', 'fill', 'thermometer'], true) && $a($skin['frame_asset_id'] ?? null)) {
                             $need(isset($c['instrument_window']), 'instrument_window', 'Grafiköffnung und tatsächliche Messskala genau registrieren.');
                         }
+                    }
+                    break;
+                case 'grid_puzzle':
+                    $need($a($c['frame_asset_id'] ?? null) || $panel, 'frame_asset_id', 'Gestaltetes Spielbrett.');
+                    if (($c['mode'] ?? '') !== 'slide') {
+                        $list($c['palette'] ?? [], 'palette', 'sprite', 'Erkennbare Spielsteine.');
                     }
                     break;
                 case 'quantity_board':

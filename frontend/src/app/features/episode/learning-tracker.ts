@@ -2,7 +2,7 @@ import { Service, inject, untracked } from '@angular/core';
 
 import type { Episode, EventType, WorldRelease } from '../../models/content.types';
 import type { DataPool, MissionData } from '../../models/dynamic-data.types';
-import type { LearningReport, LearningResult, LearningRunKey } from '../../models/learning.types';
+import type { HelpDegree, LearningReport, LearningResult, LearningRunKey } from '../../models/learning.types';
 import { LearningLogService } from '../../services/learning-log.service';
 import { personalOrigins, type TaskSetBindings } from '../../services/personal-task-sets';
 import { targetStage } from '../../services/learning-adapt';
@@ -39,6 +39,7 @@ export class LearningTracker {
 
   /** Je Schritt, weil beim Melden schon der nächste an der Reihe ist. */
   private readonly tasks = new Map<string, LearningTask>();
+  private readonly shownHelp = new Map<string,Map<number,HelpDegree>>();
 
   hint(task: LearningTask, item: number) {
     const stages = this.run.adaptation()?.stages;
@@ -50,7 +51,13 @@ export class LearningTracker {
       (Array.isArray(interaction['pickedIndexes']) && interaction['pickedIndexes'].length > 0) ||
       ['retries', 'mistakes', 'mistakeCount', 'missCount', 'multiAttempts', 'assemblyAttempts']
         .some(key => Number(interaction[key]) > 0));
-    return { text: entry.help_text, audio: entry.help_audio_path, visible: targetStage(entry, stages) === 1 || !!missed };
+    const slot=this.run.slot();
+    const help:HelpDegree=entry.help_kind==='orientation'?'orientation':'shown';
+    return { text: entry.help_text, audio: entry.help_audio_path, visible: targetStage(entry, stages) === 1 || !!missed,
+      onShown:()=>{
+        const items=this.shownHelp.get(slot)??new Map<number,HelpDegree>();
+        items.set(item,help);this.shownHelp.set(slot,items);
+      } };
   }
 
   remember(task: LearningTask): void {
@@ -73,9 +80,12 @@ export class LearningTracker {
     const results = recordsOf(task.type, task.config, finished.outcome).map(
       (record: LearningRecord): LearningResult => {
         const { entries, entry } = sourceOf(task, record.item);
+        const help=finished.mode==='assisted'?'read_aloud':this.shownHelp.get(finished.slot)?.get(record.item)??'none';
         return {
           ...record,
+          help,
           stage: entry?.stage ?? 2,
+          ...(this.run.gameProfile()?{game_stage:this.run.gameProfile()!.stage}:{}),
           step: finished.step,
           round: finished.round,
           event_type: task.type,
@@ -88,6 +98,8 @@ export class LearningTracker {
       },
     );
 
+    this.tasks.delete(finished.slot);
+    this.shownHelp.delete(finished.slot);
     if (results.length === 0) return;
 
     const key: LearningRunKey = {
@@ -109,6 +121,7 @@ function configOfItem(raw: unknown, item: number): unknown {
 
   if (Array.isArray(gates)) return gates[item];
 
+  if (gates === undefined) return raw;
   const template = (gates as { readonly $bind?: unknown } | undefined)?.$bind;
 
   if (typeof template !== 'string') return raw;

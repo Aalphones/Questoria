@@ -30,8 +30,9 @@ export interface LearningObjective extends Objective {
   readonly title: string | null;
 }
 
-interface LearningState {
+export interface LearningState {
   readonly objectives: readonly LearningObjective[];
+  readonly game_rule?: LearningRule;
 }
 
 interface NewUser {
@@ -78,9 +79,13 @@ export class UserAdminService {
     return this.http.delete<void>(`${USERS_URL}/${id}`);
   }
 
-  learningState(profileId: number): Observable<readonly LearningObjective[]> {
-    return this.http.get<LearningState>(`/api/admin/profiles/${profileId}/learning-state`)
-      .pipe(map(({ objectives }) => objectives));
+  learningState(profileId: number): Observable<LearningState> {
+    return this.http.get<LearningState>(`/api/admin/profiles/${profileId}/learning-state`);
+  }
+
+  setGameRule(profileId:number, rule:LearningRule): Observable<LearningRule> {
+    return this.http.put<{game_rule:LearningRule}>(`/api/admin/profiles/${profileId}/learning-game-rule`,{rule})
+      .pipe(map(({game_rule})=>game_rule));
   }
 
   setLearningRule(profileId: number, objectiveId: string, rule: LearningRule): Observable<LearningRule> {

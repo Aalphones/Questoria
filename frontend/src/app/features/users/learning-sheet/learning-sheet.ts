@@ -37,6 +37,7 @@ export class LearningSheet {
 
   protected readonly user = signal<ManagedUser | null>(null);
   protected readonly objectives = signal<readonly LearningObjective[]>([]);
+  protected readonly gameRule = signal<LearningRule>('auto');
   protected readonly loading = signal(false);
   protected readonly busy = signal<string | null>(null);
   protected readonly error = signal('');
@@ -49,6 +50,7 @@ export class LearningSheet {
     if (profileId === null) return;
     this.user.set(user);
     this.objectives.set([]);
+    this.gameRule.set('auto');
     this.error.set('');
     this.ruleError.set('');
     this.notice.set('');
@@ -60,6 +62,7 @@ export class LearningSheet {
   protected clear(): void {
     this.user.set(null);
     this.objectives.set([]);
+    this.gameRule.set('auto');
     this.busy.set(null);
   }
 
@@ -72,9 +75,10 @@ export class LearningSheet {
     this.loading.set(true);
     this.error.set('');
     try {
-      this.objectives.set(
-        await firstValueFrom(this.admin.learningState(profileId).pipe(takeUntilDestroyed(this.destroyRef))),
-      );
+      const state=await firstValueFrom(this.admin.learningState(profileId).pipe(takeUntilDestroyed(this.destroyRef)));
+      if(this.user()?.profile_id!==profileId)return;
+      this.objectives.set(state.objectives);
+      this.gameRule.set(state.game_rule??'auto');
     } catch (error) {
       this.error.set(learningError(error, 'Der Lernstand konnte nicht geladen werden. Versuche es noch einmal.'));
     } finally {
@@ -83,7 +87,7 @@ export class LearningSheet {
   }
 
   protected stage(objective: LearningObjective): Stage {
-    return stageFor(objective.recent, objective.rule);
+    return stageFor(objective.evidence_recent ?? objective.recent, objective.rule);
   }
 
   protected title(objective: LearningObjective): string {
@@ -92,6 +96,21 @@ export class LearningSheet {
 
   protected modeLabel(mode: Recent['mode']): string {
     return MODE_LABELS[mode];
+  }
+
+  protected async saveGameRule(select:HTMLSelectElement):Promise<void>{
+    const profileId=this.user()?.profile_id;
+    if(profileId===null||profileId===undefined||this.busy()!==null)return;
+    const rule=parseRule(select.value);
+    if(rule===undefined||rule===this.gameRule())return;
+    this.busy.set('game-rule');
+    this.ruleError.set('');this.notice.set('');
+    try{
+      const saved=await firstValueFrom(this.admin.setGameRule(profileId,rule).pipe(takeUntilDestroyed(this.destroyRef)));
+      if(this.user()?.profile_id===profileId){this.gameRule.set(saved);this.notice.set('Spielstufe gespeichert.');}
+    }catch(error){
+      select.value=String(this.gameRule());this.ruleError.set(learningError(error,'Spielstufe konnte nicht gespeichert werden.'));
+    }finally{this.busy.set(null);}
   }
 
   protected async saveRule(objective: LearningObjective, select: HTMLSelectElement): Promise<void> {

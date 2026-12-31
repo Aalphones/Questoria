@@ -1,0 +1,156 @@
+<section class="grid-game" [style.background-image]="background(config().background_asset_id)">
+  @if (state(); as s) {
+    <header class="grid-hud">
+      <h2>{{ config().title }}</h2>
+      @if (spokenEverything()) {<button class="round listen" type="button" [attr.aria-pressed]="listenMode()" [attr.aria-label]="listenMode()?'Hören beenden':'Steine anhören, ohne einen Zug zu machen'" (click)="toggleListen()">🔊</button>}
+      <span class="goal" aria-label="Ziel">
+        @if (goalKind(); as kind) {
+          @if (kind.sprite) {
+            <img [src]="url(kind.sprite)" alt="" />
+          } @else {
+            <b>{{ kind.label }}</b>
+          }
+        } @else {
+          <b aria-hidden="true">★</b>
+        }
+        <strong>{{ progress() }} / {{ target() }}</strong></span
+      ><span class="moves" aria-label="Verbleibende Züge">↻ {{ config().max_turns - s.turn }}</span>
+    </header>
+    @if (config().assessment; as assessment) {
+      <div class="assessment">
+        <span>{{ assessment.question }}</span
+        ><qst-read-aloud-button [text]="assessment.question" [audioUrl]="assessmentAudio()" />
+      </div>
+    }
+    <div class="game-layout">
+      <div
+        class="board-wrap"
+        [style.--cols]="config().width"
+        [style.--rows]="config().height"
+        [style.background-image]="background(config().frame_asset_id)"
+      >
+        <div
+          class="board"
+          [class.slide-board]="config().mode === 'slide'"
+          [style.--cols]="config().width"
+        >
+          @for (tile of s.board; track $index; let i = $index) {
+            @if (open(i)) {
+              <button
+                type="button"
+                class="cell"
+                [attr.data-grid-cell]="i"
+                [class.selected]="selected().includes(i)"
+                [class.preview]="preview().includes(i)"
+                [class.affected]="affected().includes(i)"
+                [class.occupied]="tile"
+                [disabled]="busy() || s.result !== 'running'"
+                (pointerdown)="cellDown($event, i)"
+                (click)="pickCell(i)"
+                [attr.aria-label]="tile ? kind(tile.kind)?.label : 'Freies Feld ' + (i + 1)"
+              >
+                @if (tile) {
+                  @if (kind(tile.kind); as k) {
+                    <span class="tile" [style.--tile-color]="k.color ?? '#b08f54'">
+                      @if (k.sprite) {
+                        <img [src]="url(k.sprite)" alt="" draggable="false" />
+                      } @else {
+                        <span class="tile-label">{{ k.label }}</span>
+                      }
+                      @if (k.special) {
+                        <span class="special" aria-hidden="true">✦</span>
+                      }
+                    </span>
+                  }
+                }
+              </button>
+            } @else {
+              <div class="mask" aria-hidden="true"></div>
+            }
+          }
+        </div>
+      </div>
+      @if (config().mode === 'block') {
+        <div class="tray" aria-label="Bausteine">
+          @for (id of s.tray; track $index; let i = $index) {
+            @if (shape(id); as piece) {
+              <button
+                class="piece"
+                [class.chosen]="slot() === i"
+                [disabled]="busy() || s.result !== 'running'"
+                (pointerdown)="trayDown($event, i)"
+                (click)="chooseSlot(i)"
+                [attr.aria-label]="kind(piece.kind)?.label + ' Baustein'"
+              >
+                @for (p of shapeDots(piece, i); track $index) {
+                  <span
+                    class="piece-dot"
+                    [style.left.%]="p.x"
+                    [style.top.%]="p.y"
+                    [style.width.%]="p.size"
+                    [style.height.%]="p.size"
+                    [style.background-color]="kind(piece.kind)?.color ?? '#b08f54'"
+                  >
+                    @if (kind(piece.kind)?.sprite; as src) {
+                      <img [src]="url(src)" alt="" draggable="false" />
+                    }
+                  </span>
+                }
+              </button>
+            }
+          }
+          @if (shape(s.tray[slot()])?.rotatable) {
+            <button class="round" type="button" aria-label="Baustein drehen" (click)="rotate()">
+              ↻
+            </button>
+          }
+        </div>
+      } @else if (assessmentRecipe(); as recipe) {
+        <button
+          class="round confirm"
+          type="button"
+          aria-label="Auswahl prüfen"
+          [disabled]="
+            busy() || s.result !== 'running' || selected().length !== recipe.inputs.length
+          "
+          (click)="confirmAssessment()"
+        >
+          ✓
+        </button>
+      } @else if (config().mode === 'slide' && showArrows()) {
+        <nav class="arrows" aria-label="Schieberichtung">
+          @for (direction of directions; track direction) {
+            <button
+              class="round"
+              (click)="slide(direction)"
+              [disabled]="busy() || s.result !== 'running'"
+              [attr.aria-label]="direction"
+            >
+              {{ arrows[direction] }}
+            </button>
+          }
+        </nav>
+      }
+    </div>
+    @if (s.result === 'lost') {
+      <div class="end">
+        <button
+          class="round retry"
+          (click)="retry()"
+          [disabled]="busy()"
+          aria-label="Nochmal spielen"
+        >
+          ↻
+        </button>
+      </div>
+    }
+    @if (notice()) {
+      <p role="status" class="notice">{{ notice() }}</p>
+    }
+    <qst-solved-transition
+      [solved]="s.result === 'won'"
+      [blocked]="busy()"
+      (completed)="finish()"
+    />
+  }
+</section>

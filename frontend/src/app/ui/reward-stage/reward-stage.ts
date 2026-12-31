@@ -8,6 +8,7 @@ import { pulseHaptic } from '../../services/haptics';
 import { GameSound } from '../../services/game-sound.service';
 import {bindGamepadFocus} from '../../features/events/scene-media/gamepad-focus';
 import { StagePause } from '../../features/episode/stage-pause';
+import { CARD_FOIL_IDLE, CARD_FOIL_OPEN, CardFoil } from '../card-foil/card-foil';
 import { ReadAloudButton } from '../read-aloud-button/read-aloud-button';
 
 export type RewardPresentation = 'chest' | 'booster' | 'spotlight';
@@ -23,7 +24,7 @@ export interface RewardTile {
 /** Pure presentation of an existing grant. Emits intent, never calculates or books rewards. */
 @Component({
   selector: 'qst-reward-stage',
-  imports: [ReadAloudButton,MotionPresenter],
+  imports: [ReadAloudButton,MotionPresenter,CardFoil],
   templateUrl: './reward-stage.html',
   styleUrl: './reward-stage.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,6 +45,7 @@ export class RewardStage {
   readonly preview = input(false);
   readonly motionId = input<string|undefined>();
   readonly motionCatalog = input<MotionCatalog|undefined>();
+  protected readonly cardMotion=computed(()=>[CARD_FOIL_OPEN,CARD_FOIL_IDLE].includes(this.motionId()??'')?undefined:this.motionId());
   /** Overflow/achievement notices on the map get a little longer. */
   readonly dwellMs=input(1800);
   readonly opened = output<void>();

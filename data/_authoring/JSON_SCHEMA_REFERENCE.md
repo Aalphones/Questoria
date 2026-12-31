@@ -142,6 +142,7 @@ Nur in Version 2. Ein `data_pool` sammelt Elemente einer Welt, aus denen Mission
 | `entries[].metadata` | Objekt mit weiteren Angaben, mindestens ein Feld |
 | `entries[].stage` | Optional für Lernziele, 1 leicht, 2 mittel (Vorgabe), 3 schwer. Fehlende Plätze werden mit nahegelegenen Stufen besetzt. |
 | `entries[].help_text`, `entries[].help_audio_path` | Optionaler Hinweis und Aufnahme (Medienrolle `voice`). Die Frageleiste zeigt die Hilfe auf Zielstufe 1 sofort, sonst nach dem ersten Fehlversuch. |
+| `entries[].help_kind` | Optional `orientation` für reine Bedienerklärung (kein fachlicher Hinweis), `hint` für fachliche Hilfestellung. Nur mit `help_text`. Echte Hilfen werden separat protokolliert und zählen nicht als unabhängige Antwort. Stelle auch auf Stufe 1 Aufgaben ohne fachlichen Hinweis bereit, damit ein Aufstieg möglich bleibt. |
 | `entries[].learning_objective` | Optional. Eine [Lernziel-ID](#501-learning_objectives--was-die-aufgabe-unterrichtet) aus dem Katalog. Der Server schreibt sie ins Lernprotokoll jeder Aufgabe, die aus diesem Element gezogen wird |
 | `entries[].check` | Rechenprüfung mit `expression` und entweder `answer_field` oder dem Paar `options_field` und `index_field`. Bei persönlichen Aufgaben mit Rechenlernziel ist die Prüfung Pflicht. |
 
@@ -875,7 +876,7 @@ referenzieren generierte Welten Events, die es nicht gibt.
 | `interaction_scene` | `InteractionScene` | inline, V2, [Mitmach- und Prozessszenen](#mitmach--und-prozessszenen-v2) | nur mit `scored:true` |
 | `puzzle` | `Assembly` | inline, V2, [Puzzle/Werkbank](../../docs/mechanics/assembly.md) | nein |
 | `assembly_composer` | `Assembly` | inline, V2, [Puzzle/Werkbank](../../docs/mechanics/assembly.md) | nein |
-| `arrangement` | `Assembly` | inline, V2, [Puzzle/Werkbank](../../docs/mechanics/assembly.md) | nein |
+| `arrangement` | `Arrangement` (Assembly / Semantic Path) | inline, V2, [Puzzle/Werkbank](../../docs/mechanics/assembly.md) | nein |
 | `trace_path` | `TracePath` | inline, V2, Zeichenpfade | nein |
 | `creative` | `Creative` | inline, V2, Kreativatelier | nein |
 | `lane_tower` | `LaneTower` | inline, V2, [Bahnen-Verteidigung](#bahnen-verteidigung-v2) | nein |
@@ -2692,3 +2693,10 @@ Opt-in `moba` im selben Strategiekern, ohne Mehrspieler oder separates Simulatio
 ### Missionsübergreifende Werkstatt in Strategieproduktion (V2)
 
 Optionales Feld `strategy_simulation.config.operations.products[].project_slot`: Projektplatz der gleichen Welt. Die Quelle ist ein `assembly_composer`-Event mit demselben `store_slot`, `definition_id` und `definition_revision`. Der Empfängerboard enthält dieselbe Teile-/Regeldefinition, aber keine store_slot/restore_slot-Felder. Übernahme erfolgt bewusst im Produktpanel, erzeugt nur eine unveränderliche Rezeptrevision, keine physische Ware; Produktion und Verkauf nutzen die bestehenden Lager-/Personal-/Preisregeln. Fehlende Quelle, andere Definition oder bereits übernommene Revision werden abgelehnt. Details und reproduzierbare Proben: `docs/mechanics/assembly.md`.
+
+
+### Unabhängige Spiel- und Lernschwierigkeit (V2, optional)
+
+Bei neuen adaptiven Spielwelten kann `difficulty_levels` den physischen Spielregeln zugeordnet werden: genau je eine Variante `game_stage: 1`, `2`, `3`, beispielsweise IDs `gentle`, `medium`, `tricky`. Ohne diese Zuordnung bleibt das bisherige Weltverhalten unverändert. Varianten ändern dann nur Raster, Hindernisse, Zugbudget und andere Spielkomplexität; fachliche Werte werden weiterhin separat aus `data_pool` mit `learning_objective` und `stage` gezogen. Beispiel: Spielstufe 3 ist ein 4×4-Raster, Fachstufe 1 liefert Zahlen bis 5; Spielstufe 1 ist ein 2×2-Raster, Fachstufe 3 liefert Zahlen bis 20. Nutze dieselbe Poolbindung in allen Spielvarianten. Profilweit kann `set_game_rule(profile_id, rule)` `auto` (wie im Spiel gewählt) oder 1–3 festlegen; `set_learning_rule` bleibt davon unabhängig. Die tatsächliche Spielvariante wird für den Lauf eingefroren, nicht bei Wiederaufnahme neu gewählt.
+
+Fachliche Evidenz stammt ausschließlich von bewusst getroffenen, eindeutig bewertbaren Antworten. Pro neue Mechanik wird die Engine-`learningEvidence`-Schnittstelle verwendet, mit stabiler Itemnummer und gegebener/erwarteter Antwort; zufällige Kaskaden, Spielausgang, Ziehen ohne Abgabe, Undo, Zeitablauf oder motorisches Verfehlen sind keine Fachantwort. Deklariere ein eindeutiges Lernziel je überprüfbarer Antwort, keine mehrdeutige Sammlung von Lernzielen. Automatische Vorlesemodalität, manuelle Vorlesehilfe, fachlicher Hinweis, Bedienerklärung und Audiofehler bleiben unterscheidbar. Keine Bewertung oder Rangliste für Spielaktivität.

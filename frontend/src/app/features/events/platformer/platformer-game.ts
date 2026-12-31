@@ -109,6 +109,8 @@ export class PlatformerGame {
   /** Vor den ersten Bildern und nach dem Verlassen zeichnet nichts. */
   private canDraw = false;
   private isDestroyed = false;
+  /** The first play preserves only actual held movement received during asset load. */
+  private acceptInitialMovement = true;
 
   constructor(
     private readonly elements: PlatformerElements,
@@ -157,7 +159,11 @@ export class PlatformerGame {
     });
     this.controls = new PlatformerControls({
       isPlaying: () => this.frameHandle !== null,
-      pauseRequested: handlers.pauseRequested,
+      isPreparing: () => this.acceptInitialMovement && !this.isDestroyed,
+      pauseRequested: () => {
+        this.acceptInitialMovement = false;
+        handlers.pauseRequested();
+      },
       touchDetected: handlers.touchDetected,
       keyboardDetected: handlers.keyboardDetected,
       // Die Freigabe des Browsers für Ton holt sich `AudioOutputService` selbst.
@@ -208,13 +214,15 @@ export class PlatformerGame {
       return;
     }
 
-    this.controls.releaseAll();
+    if (!this.acceptInitialMovement) this.controls.releaseAll();
+    this.acceptInitialMovement = false;
     this.clock.reset();
     this.lastFrameTime = null;
     this.frameHandle = requestAnimationFrame(this.frame);
   }
 
   pause(): void {
+    this.acceptInitialMovement = false;
     if (this.frameHandle !== null) {
       cancelAnimationFrame(this.frameHandle);
       this.frameHandle = null;
@@ -227,8 +235,8 @@ export class PlatformerGame {
     this.controls.setAssistedMode(enabled);
   }
 
-  setFingerMode(enabled: boolean): void {
-    this.controls.setFingerMode(enabled);
+  setFingerMode(enabled: boolean, resetInputs = true): void {
+    this.controls.setFingerMode(enabled, resetInputs);
   }
 
   reverseAssistedRun(): void {

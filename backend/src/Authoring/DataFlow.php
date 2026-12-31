@@ -12,7 +12,7 @@ namespace App\Authoring;
 final class DataFlow
 {
     /** Eventtypen, deren Komponente ihre deklarierten Ausgaben wirklich schreibt. */
-    private const PRODUCERS = ['generate', 'compose', 'dialog', 'reward', 'gesture', 'logic_path', 'attention', 'interaction_scene', 'multiple_choice', 'text_input', 'sorting', 'word_match', 'memory', 'light_sequence', ...MathWorkbenchRules::TYPES, 'creative', 'trace_path', ClimbRules::TYPE, 'puzzle', 'arrangement', 'assembly_composer', 'squad_battle', 'card_duel', 'runner', 'micro_rally', 'hill_climb'];
+    private const PRODUCERS = ['generate', 'compose', 'dialog', 'reward', 'gesture', 'logic_path', 'attention', 'interaction_scene', 'multiple_choice', 'text_input', 'sorting', 'word_match', 'memory', 'light_sequence', ...MathWorkbenchRules::TYPES, 'creative', 'trace_path', ClimbRules::TYPE, 'puzzle', 'arrangement', 'assembly_composer', 'squad_battle', 'card_duel', 'runner', 'micro_rally', 'hill_climb', 'grid_puzzle'];
     private const QUESTION = ['/question' => 'text', '/question_simple' => 'text', '/question_audio_path' => 'voice', '/feedback_correct_audio_path' => 'voice', '/feedback_wrong_audio_path' => 'voice'];
     /** Bindbare Felder je Eventtyp mit erlaubtem Datentyp, `*` steht für jeden. */
     public const FIELDS = [
@@ -243,6 +243,9 @@ final class DataFlow
         }
         if ($kind === 'hill_climb') {
             $fields += ['distance' => 'number', 'coins' => 'number', 'ticks' => 'number'];
+        }
+        if ($kind === 'grid_puzzle') {
+            $fields += ['won' => 'boolean', 'grid_score' => 'number', 'turns' => 'number'];
         }
         if ($kind === 'micro_rally') {
             $fields += ['time_ms' => 'number', 'best_lap_ms' => 'number', 'rank' => 'number', 'collisions' => 'number', 'laps' => 'number', 'won' => 'boolean'];
