@@ -37,6 +37,16 @@ class Tests(unittest.TestCase):
         self.assertEqual(tile['7']['inputs']['pixels'],['1',0])
         self.assertEqual(tile['17']['inputs']['latent_image'],['11',0])
 
+    def test_4k_base_tile_layout(self):
+        image=Image.new('RGB',(4096,3614))
+        with tempfile.TemporaryDirectory() as d,patch.object(up,'save_asset',side_effect=lambda im,path:{'file':path.name,'width':im.width,'height':im.height}):
+            tiles=up.export_tiles(image,Path(d),1024,'base-tile')
+        self.assertEqual(len(tiles),16)
+        self.assertEqual(sum(t['width']*t['height'] for t in tiles),4096*3614)
+        self.assertAlmostEqual(sum(t['rect'][2]*t['rect'][3] for t in tiles),1.0)
+        self.assertEqual(tiles[-1]['height'],542)
+        self.assertTrue(all(max(t['width'],t['height'])<=1024 for t in tiles))
+
     def test_cpu_assembly_and_resume(self):
         with tempfile.TemporaryDirectory() as d, patch.multiple(up, TARGET=2048, BASE=1024):
             root=Path(d); source=root/'source.png'; dest=root/'out'
@@ -45,6 +55,9 @@ class Tests(unittest.TestCase):
             fake=FakeComfy(); result=up.process(source,'a'*32+'.png',dest,fake,False)
             self.assertEqual((result['width'],result['height']),(2048,1638))
             self.assertEqual(sum(t['width']*t['height'] for t in result['tiles']),2048*1638)
+            self.assertEqual((result['overview']['width'],result['overview']['height']),(1024,819))
+            self.assertEqual(sum(t['width']*t['height'] for t in result['base_tiles']),1024*819)
+            self.assertTrue(all(max(t['width'],t['height'])<=1024 for t in result['base_tiles']))
             self.assertTrue(all(t['bytes'] < up.MAX_ASSET_BYTES for t in result['tiles']))
             self.assertTrue(result['requires_visual_geometry_review'])
             self.assertEqual(len(fake.calls),1+len(up.plan_tiles((2048,1638))))

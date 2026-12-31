@@ -72,10 +72,11 @@ final class RallyRules
             || array_key_exists('background_mirror_x', $config) && (($config['background_mode'] ?? null) !== 'course' || !is_bool($config['background_mirror_x']))) {
             throw new DraftError('invalid_value', "$path/background_mode", hint: 'course verlangt ein vollständiges geometrisch passendes Raster-Hintergrundbild; Spiegelung nur dafür.');
         }
-        if (array_key_exists('background_detail_tiles', $config)) {
-            $tiles = $config['background_detail_tiles'];
-            $invalid = static function () use ($path): never {
-                throw new DraftError('invalid_value', "$path/background_detail_tiles", hint: '1–16 geschützte Rasterkacheln partitionieren die vollständige course-Karte lückenlos und überlappungsfrei.');
+        foreach (['background_base_tiles', 'background_detail_tiles'] as $field) {
+            if (!array_key_exists($field, $config)) continue;
+            $tiles = $config[$field];
+            $invalid = static function () use ($path, $field): never {
+                throw new DraftError('invalid_value', "$path/$field", hint: '1–16 geschützte Rasterkacheln partitionieren die vollständige course-Karte lückenlos und überlappungsfrei.');
             };
             if (($config['background_mode'] ?? null) !== 'course' || !is_array($tiles) || !array_is_list($tiles) || count($tiles) < 1 || count($tiles) > 16) {
                 $invalid();

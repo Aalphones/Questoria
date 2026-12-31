@@ -49,6 +49,7 @@ export interface RallyConfig {
   readonly solid_edges?:boolean;
   readonly music_asset_id?:string; readonly background?: string;
   /** Full top-down artwork registered to this exact closed course; never changes physics. */
+  readonly background_base_tiles?:readonly RallyDetailTile[];
   readonly background_detail_tiles?:readonly RallyDetailTile[];
   readonly background_mode?:'course'; readonly background_mirror_x?:boolean; readonly theme?: 'garden' | 'workbench' | 'courtyard';
   readonly ground_texture?:RallyMaterial;readonly road_texture?:RallyMaterial;readonly edge_texture?:RallyMaterial;readonly ramp_texture?:RallyMaterial;
@@ -81,7 +82,7 @@ const finite = (v: unknown, min: number, max: number): v is number => typeof v =
 const integer = (v: unknown, min: number, max: number): v is number => finite(v,min,max) && Number.isInteger(v);
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const text = (v: unknown, max = 120): v is string => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
-/** Detail tiles partition the same unit rectangle as the 4K base. */
+/** Either tile layer partitions the same normalized full-course rectangle. */
 export function isRallyDetailTiles(v:unknown):v is readonly RallyDetailTile[]{
   if(!Array.isArray(v)||v.length<1||v.length>16)return false;
   const seen=new Set<string>(),rects:number[][]=[];let area=0;
@@ -149,8 +150,10 @@ export function isRallyConfig(raw:unknown):raw is RallyConfig {
      (ai_skill!==undefined&&!finite(ai_skill,.5,1))||(background!==undefined&&!text(background,255)))return false;
   if(raw['background_mode']!==undefined&&(raw['background_mode']!=='course'||!text(background,255))||
      raw['background_mirror_x']!==undefined&&(raw['background_mode']!=='course'||typeof raw['background_mirror_x']!=='boolean'))return false;
-  if(raw['background_detail_tiles']!==undefined&&(raw['background_mode']!=='course'||
-    !isRallyDetailTiles(raw['background_detail_tiles'])||raw['background_detail_tiles'].some(t=>t.asset_id===background)))return false;
+  for(const field of ['background_base_tiles','background_detail_tiles'] as const){
+    const tiles=raw[field];
+    if(tiles!==undefined&&(raw['background_mode']!=='course'||!isRallyDetailTiles(tiles)||tiles.some(t=>t.asset_id===background)))return false;
+  }
   if(['ground_texture','road_texture','edge_texture','ramp_texture'].some(k=>raw[k]!==undefined&&!isRallyMaterial(raw[k]))||
      raw['edge_style']!==undefined&&!['curbs','natural'].includes(String(raw['edge_style']))||raw['lane_markings']!==undefined&&!['classic','subtle','none'].includes(String(raw['lane_markings'])))return false;
   const points=waypoints as Point[], n=points.length;

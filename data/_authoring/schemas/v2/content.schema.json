@@ -14853,6 +14853,20 @@
         "meters": {"type": "number", "minimum": 0.25, "maximum": 24}
       }
     },
+    "rally_course_tiles": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "required": ["asset_id", "rect"],
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {"type": "string", "maxLength": 255, "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(png|webp|jpe?g)$"},
+          "rect": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number", "minimum": 0, "maximum": 1}}
+        }
+      }
+    },
     "micro_rally_config": {
       "type": "object",
       "properties": {
@@ -15165,19 +15179,11 @@
         "background_mirror_x": {
           "type": "boolean"
         },
+        "background_base_tiles": {
+          "$ref": "#/$defs/rally_course_tiles"
+        },
         "background_detail_tiles": {
-          "type": "array",
-          "minItems": 1,
-          "maxItems": 16,
-          "items": {
-            "type": "object",
-            "required": ["asset_id", "rect"],
-            "additionalProperties": false,
-            "properties": {
-              "asset_id": {"type": "string", "maxLength": 255, "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(png|webp|jpe?g)$"},
-              "rect": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number", "minimum": 0, "maximum": 1}}
-            }
-          }
+          "$ref": "#/$defs/rally_course_tiles"
         },
         "theme": {
           "enum": [
@@ -15313,6 +15319,7 @@
       "dependentRequired": {
         "background_mode": ["background"],
         "background_mirror_x": ["background_mode"],
+        "background_base_tiles": ["background_mode", "background"],
         "background_detail_tiles": ["background_mode", "background"]
       },
       "additionalProperties": false

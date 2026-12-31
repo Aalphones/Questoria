@@ -40,35 +40,92 @@ export function drawCourseArt(g:CanvasRenderingContext2D,img:HTMLImageElement,wi
   g.restore();
 }
 
-/** Normalized 8K detail tiles, requested only for the visible high-density
- * desktop viewport. Base art is always drawn first; unloaded/bad tiles are
- * simply skipped. Never allocate a full-resolution composite canvas. */
+/** Both normalized tile layers use the same bounded visible cache. The overview
+ * is always drawn first; unloaded or invalid tiles never hide it. */
 export class RallyDetailTiles {
   private readonly images=new Map<string,HTMLImageElement>();
-  clear():void {this.images.clear();}
+  private evict(id:string,img:HTMLImageElement):void {if(!img.complete)img.removeAttribute?.('src');this.images.delete(id)}
+  clear():void {for(const [id,img] of this.images)this.evict(id,img)}
   draw(g:CanvasRenderingContext2D,tiles:readonly RallyDetailTile[]|undefined,width:number,height:number,mirror:boolean,
        screen:(p:Point)=>Point,viewportWidth:number,viewportHeight:number,pixelsPerMetre:number,baseWidth:number,
-       asset:(id:string)=>string,enabled:boolean):void {
-    if(!enabled||!tiles?.length||pixelsPerMetre<=baseWidth/width){this.clear();return;}
-    const candidates=tiles.flatMap(tile=>{
+       asset:(id:string)=>string,enabled:boolean,maxVisible=6,prefetch=0):number {
+    if(!enabled||!tiles?.length||pixelsPerMetre<=baseWidth/width){this.clear();return 0;}
+    const candidates=tiles.map(tile=>{
       const [x,y,w,h]=tile.rect,wx=(mirror?1-x-w:x)*width,wy=y*height,ww=w*width,wh=h*height;
       const corners=[screen({x:wx,y:wy}),screen({x:wx+ww,y:wy}),screen({x:wx,y:wy+wh}),screen({x:wx+ww,y:wy+wh})];
       const minX=Math.min(...corners.map(p=>p.x)),maxX=Math.max(...corners.map(p=>p.x));
       const minY=Math.min(...corners.map(p=>p.y)),maxY=Math.max(...corners.map(p=>p.y));
       const visibleArea=Math.max(0,Math.min(maxX,viewportWidth)-Math.max(minX,0))*Math.max(0,Math.min(maxY,viewportHeight)-Math.max(minY,0));
-      return visibleArea>0?[{tile,visibleArea}]:[];
-    }).sort((a,b)=>b.visibleArea-a.visibleArea).slice(0,6);
-    const active=new Set(candidates.map(({tile})=>tile.asset_id));
-    for(const id of this.images.keys())if(!active.has(id))this.images.delete(id);
+      const near=Math.hypot(Math.max(0,minX-viewportWidth,-maxX),Math.max(0,minY-viewportHeight,-maxY));
+      return {tile,visibleArea,near};
+    });
+    const visible=candidates.filter(t=>t.visibleArea>0).sort((a,b)=>b.visibleArea-a.visibleArea).slice(0,Math.min(6,maxVisible));
+    const nearby=prefetch>0?candidates.filter(t=>t.visibleArea===0&&t.near<=Math.max(48,.2*Math.min(viewportWidth,viewportHeight)))
+      .sort((a,b)=>a.near-b.near).slice(0,1):[];
+    const active=new Set([...visible,...nearby].map(({tile})=>tile.asset_id));
+    for(const [id,img] of this.images)if(!active.has(id))this.evict(id,img);
+    // Request visible tiles first; prefetch only one nearby invisible tile and only keep the bounded selection.
+    for(const {tile} of [...visible,...nearby])if(!this.images.has(tile.asset_id)){
+      const img=new Image();img.src=asset(tile.asset_id);this.images.set(tile.asset_id,img);
+    }
+    let density=0;
     g.save();
     if(mirror){g.translate(width,0);g.scale(-1,1);}
-    for(const {tile} of candidates){
-      let img=this.images.get(tile.asset_id);
-      if(!img){img=new Image();img.src=asset(tile.asset_id);this.images.set(tile.asset_id,img);}
+    for(const {tile} of visible){
+      const img=this.images.get(tile.asset_id)!;
       const [x,y,w,h]=tile.rect;
-      if(img.complete&&img.naturalWidth<=2048&&img.naturalHeight<=2048&&courseArtFits(w*width,h*height,img.naturalWidth,img.naturalHeight))
+      const tileDensity=Math.min(img.naturalWidth/(w*width),img.naturalHeight/(h*height));
+      if(img.complete&&img.naturalWidth<=2048&&img.naturalHeight<=2048&&tileDensity>baseWidth/width&&courseArtFits(w*width,h*height,img.naturalWidth,img.naturalHeight)){
         g.drawImage(img,x*width,y*height,w*width,h*height);
+        density=Math.max(density,tileDensity);
+      }
     }
     g.restore();
+    return density;
   }
+}
+
+export interface CourseViewportBounds {readonly left:number;readonly right:number;readonly top:number;readonly bottom:number}
+/** Inverse-project the screen corners using the renderer's own projection. */
+export function courseViewport(center:Point,w:number,h:number,scale:number,unproject:(p:Point)=>Point):CourseViewportBounds {
+  const x=w/(2*scale),y=h/(2*scale);
+  const corners=[unproject({x:center.x-x,y:center.y-y}),unproject({x:center.x+x,y:center.y-y}),unproject({x:center.x-x,y:center.y+y}),unproject({x:center.x+x,y:center.y+y})];
+  return {left:Math.min(...corners.map(p=>p.x)),right:Math.max(...corners.map(p=>p.x)),
+    top:Math.min(...corners.map(p=>p.y)),bottom:Math.max(...corners.map(p=>p.y))};
+}
+
+/** Fit the registered art where possible, but preserve a visible player margin.
+ * Corners of a rotated viewport sometimes cannot fit without obscuring the car. */
+export function clampCourseCamera(center:Point,player:Point,width:number,height:number,w:number,h:number,scale:number,
+       project:(p:Point)=>Point,unproject:(p:Point)=>Point):Point {
+  const bounds=courseViewport(center,w,h,scale,unproject),worldCenter=unproject(center),px=project(player);
+  const fit=(n:number,extent:number,total:number)=>extent>=total/2?total/2:Math.max(extent,Math.min(total-extent,n));
+  const q=project({x:fit(worldCenter.x,(bounds.right-bounds.left)/2,width),y:fit(worldCenter.y,(bounds.bottom-bounds.top)/2,height)});
+  // Keep the normal follow-camera composition, not merely a visible car at the very edge.
+  const safeX=Math.max(0,Math.min(w/(2*scale)-2,w*.20/scale)),safeY=Math.max(0,Math.min(h/(2*scale)-2,h*.20/scale));
+  return {x:Math.max(px.x-safeX,Math.min(px.x+safeX,q.x)),y:Math.max(px.y-safeY,Math.min(px.y+safeY,q.y))};
+}
+
+/** Only the visible non-playable peripheral strips extend edge colors. Narrow
+ * reflected overview strips meet the true image edge, not a new drivable area.
+ * No generated road geometry, giant bitmap or per-frame offscreen canvas. */
+export function drawCoursePeriphery(g:CanvasRenderingContext2D,img:HTMLImageElement,width:number,height:number,
+       mirror:boolean,bounds:CourseViewportBounds):void {
+  const l=Math.max(0,-bounds.left),r=Math.max(0,bounds.right-width),t=Math.max(0,-bounds.top),b=Math.max(0,bounds.bottom-height);
+  if(l+r+t+b<=.01)return;
+  const iw=img.naturalWidth,ih=img.naturalHeight,sx=Math.max(1,Math.round(iw*.025)),sy=Math.max(1,Math.round(ih*.025));
+  const left=mirror?r:l,right=mirror?l:r;
+  const parts=(extent:number,pixels:number,strip:number,low:number,high:number)=>[
+    {src:0,len:strip,dst:0,size:low,anchor:0,flip:true},
+    {src:0,len:pixels,dst:0,size:extent,anchor:0,flip:false},
+    {src:pixels-strip,len:strip,dst:-high,size:high,anchor:extent,flip:true}
+  ];
+  g.save();
+  if(mirror){g.translate(width,0);g.scale(-1,1);}
+  for(const x of parts(width,iw,sx,left,right))for(const y of parts(height,ih,sy,t,b)){
+    if(x.size<=.01||y.size<=.01||!x.flip&&!y.flip)continue;
+    g.save();g.translate(x.anchor,y.anchor);g.scale(x.flip?-1:1,y.flip?-1:1);
+    g.drawImage(img,x.src,y.src,x.len,y.len,x.dst,y.dst,x.size,y.size);g.restore();
+  }
+  g.restore();
 }

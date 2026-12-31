@@ -1,11 +1,12 @@
 import {RallyMaterialCache} from './rally-materials';
-import {courseArtFits,drawCourseArt,RallyDetailTiles,RallySpriteBounds} from './rally-art';
+import {clampCourseCamera,courseViewport,courseArtFits,drawCourseArt,drawCoursePeriphery,RallyDetailTiles,RallySpriteBounds} from './rally-art';
 import { arcadeActive, pickupReady, Car, carVehicle, Gate, hazardActive, Point, RaceState, surfaceAt, Track, trackDistance, Vehicle } from './rally.rules';
 import { dioramaProps, DioramaProp, drawDioramaProp, drawSurface, drawTerrain } from './rally-diorama';
 
 const ANGLE = Math.PI / 6;
 const COS = Math.cos(ANGLE), SIN = Math.sin(ANGLE), TILT = .72;
 const project = (p:Point,z=0):Point => ({x:COS*p.x-SIN*p.y,y:TILT*(SIN*p.x+COS*p.y)-z*.85});
+const unproject=(p:Point):Point=>({x:COS*p.x+SIN*p.y/TILT,y:-SIN*p.x+COS*p.y/TILT});
 const THEMES = {
   garden: { land:'#527c52', road:'#b9a588', edge:'#82735e', line:'#e9d8b3', grass:'#628a58' },
   workbench: { land:'#916b4d', road:'#c0bbaa', edge:'#776b58', line:'#f2e7c2', grass:'#a6815c' },
@@ -25,10 +26,11 @@ export class RallyRenderer {
   private readonly images = new Map<string,HTMLImageElement>();
   private readonly materials=new RallyMaterialCache();
   private readonly spriteBounds=new RallySpriteBounds();
+  private readonly baseTiles=new RallyDetailTiles();
   private readonly detailTiles=new RallyDetailTiles();
   constructor(private readonly canvas:HTMLCanvasElement,private readonly asset:(id:string)=>string){}
   reset():void {this.center=null;this.zoom=0;this.lastTick=-1;this.previous=[];this.wheels.length=0;this.trails=[]}
-  dispose():void {this.materials.clear();this.images.clear();this.detailTiles.clear();this.reset();this.props=[];this.track=null}
+  dispose():void {this.materials.clear();this.images.clear();this.baseTiles.clear();this.detailTiles.clear();this.reset();this.props=[];this.track=null}
   private image(id:string|undefined):HTMLImageElement|null{
     if(!id)return null;
     let img=this.images.get(id);
@@ -44,7 +46,7 @@ export class RallyRenderer {
     const g=canvas.getContext('2d'); if(!g)return;
     g.setTransform(dpr,0,0,dpr,0,0);
     const cfg=track.config,theme=THEMES[cfg.theme??'garden'];
-    if(this.track!==track){this.track=track;this.props=dioramaProps(track);this.materials.clear();this.detailTiles.clear();this.reset()}
+    if(this.track!==track){this.track=track;this.props=dioramaProps(track);this.materials.clear();this.baseTiles.clear();this.detailTiles.clear();this.reset()}
     if(state.ticks<this.lastTick)this.reset();
     const advance=this.lastTick<0?1:Math.max(0,state.ticks-this.lastTick),delta=Math.min(8,advance);
     const me=state.cars[0],speed=Math.hypot(me.vx,me.vy),base=Math.max(8,Math.min(w/23,h/14.5,38));
@@ -55,7 +57,10 @@ export class RallyRenderer {
     const targetScale=base*(reduced?1:1-Math.min(.12,speed*.006));
     this.zoom=!this.zoom||resized?targetScale:this.zoom+(targetScale-this.zoom)*weight;
     const scale=this.zoom;
+    const bg=this.image(cfg.background);
+    const courseArt=!!bg&&cfg.background_mode==='course'&&courseArtFits(cfg.width,cfg.height,bg.naturalWidth,bg.naturalHeight);
     this.center = !this.center?project(me):{x:this.center.x+(focus.x-this.center.x)*weight,y:this.center.y+(focus.y-this.center.y)*weight};
+    if(courseArt)this.center=clampCourseCamera(this.center,me,cfg.width,cfg.height,w,h,scale,project,unproject);
     if(advance>0){this.recordMotion(track,state);this.lastTick=state.ticks;}
     const center=this.center;
     const screen=(p:Point,z=0):Point=>{const q=project(p,z);return {x:(q.x-center.x)*scale+w/2,y:(q.y-center.y)*scale+h/2}};
@@ -67,18 +72,23 @@ export class RallyRenderer {
     world();
     g.fillStyle=theme.grass;g.fillRect(0,0,cfg.width,cfg.height);
     const texture=(material:typeof cfg.road_texture)=>this.materials.pattern(g,material,id=>this.image(id));
-    const bg=this.image(cfg.background),groundMaterial=texture(cfg.ground_texture);
-    const courseArt=!!bg&&cfg.background_mode==='course'&&courseArtFits(cfg.width,cfg.height,bg.naturalWidth,bg.naturalHeight);
+    const groundMaterial=texture(cfg.ground_texture);
     // The projected world rectangle no longer ends in a large, flat background
     // at a bend. Continue the same physical raster outside the playable border.
     if(groundMaterial){const margin=Math.ceil(Math.hypot(w,h)/scale/TILT)+4;g.fillStyle=groundMaterial;g.fillRect(-margin,-margin,cfg.width+2*margin,cfg.height+2*margin);}
     if(courseArt&&bg){
-      drawCourseArt(g,bg,cfg.width,cfg.height,!!cfg.background_mirror_x);
-      this.detailTiles.draw(g,cfg.background_detail_tiles,cfg.width,cfg.height,!!cfg.background_mirror_x,
-        screen,w,h,dpr*scale,bg.naturalWidth,this.asset,!reduced&&w>=900&&typeof matchMedia==='function'&&matchMedia('(hover: hover) and (pointer: fine)').matches);
+      const mirror=!!cfg.background_mirror_x,desktop=w>=900&&typeof matchMedia==='function'&&matchMedia('(hover: hover) and (pointer: fine)').matches;
+      drawCoursePeriphery(g,bg,cfg.width,cfg.height,mirror,courseViewport(center,w,h,scale,unproject));
+      drawCourseArt(g,bg,cfg.width,cfg.height,mirror);
+      const baseDensity=this.baseTiles.draw(g,cfg.background_base_tiles,cfg.width,cfg.height,mirror,
+        screen,w,h,dpr*scale,bg.naturalWidth,this.asset,true,reduced?2:desktop?6:4,reduced?0:1);
+      const tiledBase=!!cfg.background_base_tiles?.length;
+      this.detailTiles.draw(g,cfg.background_detail_tiles,cfg.width,cfg.height,mirror,
+        screen,w,h,dpr*scale,tiledBase?Math.max(bg.naturalWidth,baseDensity*cfg.width):bg.naturalWidth,this.asset,
+        !reduced&&desktop&&(!tiledBase||baseDensity>0));
     }
     else{
-      this.detailTiles.clear();
+      this.baseTiles.clear();this.detailTiles.clear();
       if(bg&&cfg.background_mode!=='course')g.drawImage(bg,0,0,cfg.width,cfg.height);
       else if(!groundMaterial&&!reduced)drawTerrain(g,track,me);
     }

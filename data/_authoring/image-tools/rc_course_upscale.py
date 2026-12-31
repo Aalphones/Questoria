@@ -220,22 +220,32 @@ def save_asset(image: Image.Image, target: Path) -> dict:
     raise ValueError(f'{target}: exceeds 8 MiB server cap; no automatic destructive reduction')
 
 
-def export_assets(canvas: Image.Image, base: Image.Image, dest: Path, source_id: str, source_hash: str) -> dict:
-    # Full-canvas 8K PNG is deliberately local-only. Full 4K base and exact
-    # non-overlapping 2048px asset tiles fit the existing server limits.
-    atomic_png(canvas, dest / 'course-8k.png')
-    base_entry = save_asset(base, dest / 'course-4k.webp')
-    w, h = canvas.size
+def export_tiles(image: Image.Image, dest: Path, edge: int, prefix: str) -> list:
+    w, h = image.size
     tiles = []
-    for y in range(0, h, 2048):
-        for x in range(0, w, 2048):
-            x1, y1 = min(w, x+2048), min(h, y+2048)
-            item = save_asset(canvas.crop((x, y, x1, y1)), dest / f'tile-{x}-{y}.webp')
+    for y in range(0, h, edge):
+        for x in range(0, w, edge):
+            x1, y1 = min(w, x+edge), min(h, y+edge)
+            item = save_asset(image.crop((x, y, x1, y1)), dest / f'{prefix}-{x}-{y}.webp')
             item.update({'x': x, 'y': y, 'rect': [x/w, y/h, (x1-x)/w, (y1-y)/h]})
             tiles.append(item)
     assert len(tiles) <= 16 and sum(t['width'] * t['height'] for t in tiles) == w*h
+    return tiles
+
+
+def export_assets(canvas: Image.Image, base: Image.Image, dest: Path, source_id: str, source_hash: str) -> dict:
+    # Overview is the complete small fallback. 4K/full 8K images remain
+    # optional local files; the browser receives independently loaded tiles.
+    atomic_png(canvas, dest / 'course-8k.png')
+    base_entry = save_asset(base, dest / 'course-4k.webp')
+    overview = base.resize(scaled_size(base.size, min(1024, max(base.size))), Image.Resampling.LANCZOS)
+    overview_entry = save_asset(overview, dest / 'course-overview.webp')
+    base_tiles = export_tiles(base, dest, 1024, 'base-tile')
+    tiles = export_tiles(canvas, dest, 2048, 'tile')
+    w, h = canvas.size
+    # Additive manifest keys keep existing checkpoint settings compatible.
     manifest = {'version': VERSION, 'source_asset_id': source_id, 'source_sha256': source_hash,
-                'width': w, 'height': h, 'base': base_entry, 'tiles': tiles,
+                'width': w, 'height': h, 'overview': overview_entry, 'base': base_entry, 'base_tiles': base_tiles, 'tiles': tiles,
                 'full_local': 'course-8k.png', 'requires_visual_geometry_review': True,
                 'noise_strength': NOISE, 'steps': STEPS, 'tile_size': TILE, 'overlap': OVERLAP}
     atomic_json(dest / 'manifest.json', manifest)
@@ -251,7 +261,8 @@ def process(source: Path, source_id: str, dest: Path, comfy: Comfy, dry_run: boo
                 'native_size': list(original.size), 'target_size': list(size), 'seed_model': SEED_MODEL,
                 'seed_vae': SEED_VAE, 'tile_size': TILE, 'overlap': OVERLAP, 'noise': NOISE, 'steps': STEPS}
     if dry_run:
-        print(json.dumps({**settings, 'gpu_tile_jobs': len(positions), 'asset_tiles': math.ceil(size[0]/2048)*math.ceil(size[1]/2048)}))
+        base_size = scaled_size(original.size, BASE)
+        print(json.dumps({**settings, 'gpu_tile_jobs': len(positions), 'asset_tiles': math.ceil(size[0]/2048)*math.ceil(size[1]/2048), 'base_asset_tiles': math.ceil(base_size[0]/1024)*math.ceil(base_size[1]/1024)}))
         return settings
     dest.mkdir(parents=True, exist_ok=True)
     settings_file = dest / 'settings.json'
