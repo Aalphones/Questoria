@@ -1,5 +1,7 @@
 # STATE
 
+**Abend-Gesamtupdate ausgeliefert (31.12.2026, auf questoria.info, im Spiel ungeprüft):** Commit `396b7374` (gemeinsame Eingabe, Strategie-MOBA-Modus, Worker 1.1.4 mit Qwen3 und Piper). Worker läuft mit den drei neuen Stimmen; die acht fehlgeschlagenen Rapunzel-Sprachaufträge sind neu geöffnet, ihre Aufnahmen ungehört. Die Silbenprobe „Ra – pun – zel“ mit Thorsten wies die Spracherkennung ab. Den MOBA-Entwurf nicht ohne neue Freigabe veröffentlichen.
+
 **Gesamtpaket ausgeliefert (30.12.2026, auf questoria.info, im Spiel ungeprüft):** 72 Commits bis `7c85e7bf`, unter anderem Strategie-Ausbau, versionierte Asset-Bibliothek, persönliche Aufgaben je Profil und Release und Worker 1.1.3. Migrationen 058 und 059 sind angewandt. Der Worker lief beim Ausrollen nicht; der nächste Start nutzt 1.1.3. Offen: die privaten Inhaltsupdates aus dem Paket (neun Kurzmissionen, zwölf Grafik-Updates) aktiviert Dot per MCP.
 
 **Phase 8 lokal abgeschlossen (30.12.2026).** Abenteuer und Heldenmissionen behalten Satz, Ziehung und Teilwahl beim Fortsetzen. Alte Läufe bleiben bei Standardaufgaben. Typprüfung, Lint, Build und lokale Regelproben erfolgreich. Noch nicht ausgeliefert. Im Spiel bleiben Medien, Netzfehler und der Wechsel zwischen zwei Geräten ungeprüft.
