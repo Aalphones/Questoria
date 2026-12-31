@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt und finale Abnahmekriterien](README.md) · [Sichern und Wiederherstellen](../../operations/backup.md), `deploy.cmd`, T/CLIENTS.md, `tools/worker/README.md`. Ziel questoria.info. Die Planfreigabe erlaubt keinen Deploy und keine Veröffentlichung.
+[Kontrakt und finale Abnahmekriterien](README.md) · [Sichern und Wiederherstellen](../../../operations/backup.md), `deploy.cmd`, T/CLIENTS.md, `tools/worker/README.md`. Ziel questoria.info. Die Planfreigabe erlaubt keinen Deploy und keine Veröffentlichung.
 
 ## Umsetzung
 

@@ -1,14 +1,16 @@
 # Persönliche Aufgaben per MCP
 
-Stand 22.12.2026, freigegeben. Start nach der [Nutzerverwaltung](../../archive/2026-12/2026-12-22_nutzerverwaltung/README.md) (M3a), dem [Spielausbau](../../archive/2026-12/2026-12-24_spielausbau/README.md) (M3b) und dem [Nachtatelier](../../archive/2026-12/2026-12-22_nachtatelier-kapitel-1/README.md) (M3c), vor M4. Seitdem hat jeder Nutzer genau ein Profil, „Profil“ meint hier dessen interne Zeile. Voraussetzung ist Schemaversion 2 mit Datenpools auf questoria.info (M3 Phase 17). Von der 3D-Arbeit in M4 hängt nichts ab. **Vorgemerkte Erweiterung (24.12.2026):** Die Schwesterwelten [Lexoria](../2026-12-24_lexoria/README.md) und [Numeria](../2026-12-24_numeria/README.md) sollen direkt nach der laufenden Umsetzung soweit möglich parallel entstehen — vor Planungsstart die dortigen gemeinsamen Lücken (Options-Audio, 48-px-Lautsprecher vs. 44 px, Modus-Trennung gehört/gelesen, Tonausfall-Filter) abgleichen statt doppelt bauen.
+**Archiviert am 31.12.2026.**
+
+Stand 22.12.2026, freigegeben. Start nach der [Nutzerverwaltung](../2026-12-22_nutzerverwaltung/README.md) (M3a), dem [Spielausbau](../2026-12-24_spielausbau/README.md) (M3b) und dem [Nachtatelier](../2026-12-22_nachtatelier-kapitel-1/README.md) (M3c), vor M4. Seitdem hat jeder Nutzer genau ein Profil, „Profil“ meint hier dessen interne Zeile. Voraussetzung ist Schemaversion 2 mit Datenpools auf questoria.info (M3 Phase 17). Von der 3D-Arbeit in M4 hängt nichts ab. **Vorgemerkte Erweiterung (24.12.2026):** Die Schwesterwelten [Lexoria](../../../planning/2026-12-24_lexoria/README.md) und [Numeria](../../../planning/2026-12-24_numeria/README.md) sollen direkt nach der laufenden Umsetzung soweit möglich parallel entstehen — vor Planungsstart die dortigen gemeinsamen Lücken (Options-Audio, 48-px-Lautsprecher vs. 44 px, Modus-Trennung gehört/gelesen, Tonausfall-Filter) abgleichen statt doppelt bauen.
 
 Ziel: Eine Welt bringt Standardaufgaben mit. Claude oder ChatGPT liest per MCP die Ergebnisse eines Spielerprofils und hinterlegt dafür eigene Aufgaben samt Bildern und Aufnahmen. Jeder Nutzer kann das für seine Profile, der Betreiber für alle.
 
-**Angepasst am 25.12.2026** an die [Entwicklungssteuerung](../../archive/2026-12/2026-12-25_entwicklungssteuerung/README.md), die vorher gebaut wird: Phase 1 ist dorthin vorgezogen und entfällt hier. Statt „jeder Nutzer“ gelten die Rollen: Autor und Betreiber arbeiten per MCP, Spieler haben keine Verbindung; wer das Profil eines Spielers bearbeiten darf, ist der Betreiber. Die neuen Rechte `learning:read` und `learning:write` gehören in die Obergrenze von Autor und Betreiber und laufen über `Scopes::allowed`. In Phase 6 sind `jobs.draft_id` und `draft_revision` bereits nullbar. Migrationsnummern ab der dann nächsten freien. Die Phasen 2 bis 10 vor Start gegen diesen Stand lesen.
+**Angepasst am 25.12.2026** an die [Entwicklungssteuerung](../2026-12-25_entwicklungssteuerung/README.md), die vorher gebaut wird: Phase 1 ist dorthin vorgezogen und entfällt hier. Statt „jeder Nutzer“ gelten die Rollen: Autor und Betreiber arbeiten per MCP, Spieler haben keine Verbindung; wer das Profil eines Spielers bearbeiten darf, ist der Betreiber. Die neuen Rechte `learning:read` und `learning:write` gehören in die Obergrenze von Autor und Betreiber und laufen über `Scopes::allowed`. In Phase 6 sind `jobs.draft_id` und `draft_revision` bereits nullbar. Migrationsnummern ab der dann nächsten freien. Die Phasen 2 bis 10 vor Start gegen diesen Stand lesen.
 
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
-| 1 | [Verbindungen bleiben ohne Zusatzwahl bestehen](phase-1-verbindung.md) | standard | vorgezogen in die [Entwicklungssteuerung](../../archive/2026-12/2026-12-25_entwicklungssteuerung/phase-1-verbindung.md) |
+| 1 | [Verbindungen bleiben ohne Zusatzwahl bestehen](phase-1-verbindung.md) | standard | vorgezogen in die [Entwicklungssteuerung](../2026-12-25_entwicklungssteuerung/phase-1-verbindung.md) |
 | 2 | [Lernziele und Ergebnisse speichern](phase-2-protokoll.md) | standard | complete |
 | 3 | [Ergebnisse im Spiel erfassen](phase-3-erfassung.md) | heikel | complete |
 | 4 | [Ergebnisse per MCP lesen](phase-4-auswertung.md) | standard | complete |
@@ -20,7 +22,7 @@ Ziel: Eine Welt bringt Standardaufgaben mit. Claude oder ChatGPT liest per MCP d
 | 9 | [Beispiel, Toolkit und lokale Abnahme](phase-9-abnahme.md) | standard | gestrichen |
 | 10 | [Auslieferung und Lauf aus Claude und ChatGPT](phase-10-betrieb.md) | standard | gestrichen, Auslieferung in Phase 14 |
 
-Die Phasen laufen nacheinander. Jede liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md), [AGENTS.md](../../../AGENTS.md) und die dort genannten Konventionen. B steht für `backend/src/`, A für `frontend/src/app/`, T für `data/_authoring/`.
+Die Phasen laufen nacheinander. Jede liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md), [AGENTS.md](../../../../AGENTS.md) und die dort genannten Konventionen. B steht für `backend/src/`, A für `frontend/src/app/`, T für `data/_authoring/`.
 
 ## Umplanung 30.12.2026
 
@@ -135,10 +137,20 @@ Persönliche Kopien ganzer Missionen oder Releases je Nutzer. Damit ließe sich 
 
 ## Summary
 
+Persönliche Aufgabensätze, Lernprotokoll und Medienzugriff sind ausgeliefert.
+
 ## Files touched
+
+Lernprotokoll, MCP-Autorentools, Medien, Spielstand und Aufgabenbindung.
 
 ## Commits
 
+8f4fdf2, f0866a1, 5df5539, f4dac53, 92ad855, fd893fe, 3934878a, 1676dab7.
+
 ## Deviations from plan
 
+Phasen 9 und 10 entfielen als eigene Stationen. Phase 14 übernahm die Auslieferung.
+
 ## Follow-ups
+
+Der durchgehende Profil- und Medienlauf mit OAuth aus Claude und ChatGPT sowie mit einem bestehenden Spielstand auf questoria.info ist offen.

@@ -1,10 +1,12 @@
 # Schwesterwelten Lexoria und Numeria, je erstes Gebiet
 
-Stand 28.12.2026. Konzepte: [Lexoria](../2026-12-24_lexoria/Lexoria.md), [Numeria](../2026-12-24_numeria/README.md). Nach M3d und [M3e](../2026-12-28_lernprofile/README.md). Entschieden von Sascha am 28.12.2026: je erstes Gebiet (Flüsterwald, Zählwiesen) mit je drei Missionen und allen sechs neuen Mechaniken.
+**Archiviert am 31.12.2026.**
+
+Stand 28.12.2026. Konzepte: [Lexoria](../../../planning/2026-12-24_lexoria/Lexoria.md), [Numeria](../../../planning/2026-12-24_numeria/README.md). Nach M3d und [M3e](../2026-12-28_lernprofile/README.md). Entschieden von Sascha am 28.12.2026: je erstes Gebiet (Flüsterwald, Zählwiesen) mit je drei Missionen und allen sechs neuen Mechaniken.
 
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
-| 15 | [Alles ist hörbar](phase-15-hoerbar.md) | heikel (Wiedergabe, Autostart und Tippflächen greifen in jeden Eventtyp) | umgesetzt |
+| 15 | [Alles ist hörbar](phase-15-hoerbar.md) | heikel (Wiedergabe, Autostart und Tippflächen greifen in jeden Eventtyp) | complete |
 | 16 | [Lauschlichtung `sound_hunt`](phase-16-sound-hunt.md) | standard | gestrichen |
 | 17 | [`word_loom` und `scene_instruction`](phase-17-word-scene.md) | standard | gestrichen |
 | 18 | [`split_tray` und `ten_frame_dock`](phase-18-split-tenframe.md) | standard | gestrichen |
@@ -14,7 +16,7 @@ Stand 28.12.2026. Konzepte: [Lexoria](../2026-12-24_lexoria/Lexoria.md), [Numeri
 | 22 | [Zählwiesen bauen](phase-22-numeria.md) | standard | gestrichen |
 | 23 | [Veröffentlichen und abnehmen](phase-23-abnahme.md) | standard | gestrichen |
 
-Phase 21 und 22 laufen parallel: Sie schreiben nur per MCP in getrennte Welten. Die Codephasen laufen nacheinander, weil sie dieselben Dateien ändern. Jede Phase liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md) und [AGENTS.md](../../../AGENTS.md). A = `frontend/src/app`, B = `backend/src`.
+Phase 21 und 22 laufen parallel: Sie schreiben nur per MCP in getrennte Welten. Die Codephasen laufen nacheinander, weil sie dieselben Dateien ändern. Jede Phase liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md) und [AGENTS.md](../../../../AGENTS.md). A = `frontend/src/app`, B = `backend/src`.
 
 ## Umplanung 30.12.2026
 
@@ -36,7 +38,7 @@ Vor den parallelen Weltentwürfen muss die verwendete MCP-Umgebung alle sechs Ty
 
 ## Kontrakt: neue Eventtypen
 
-Jeder Typ folgt der [Checkliste je neuem Eventtyp](../../archive/2026-12/2026-12-24_spielausbau/README.md#checkliste-je-neuem-eventtyp), ist inline und ausgelagert erlaubt, bewertet, mit bindbaren Feldern für Datenpools, mit `question`, `question_audio_path` und je sichtbarem Element einer Aufnahme (`audio_path`). Regeln rechnet der Browser. Ziehen und Antippen sind gleichwertig. Vor dem Bestätigen ist alles umbaubar. Die Typ-Tabelle in `JSON_SCHEMA_REFERENCE.md` 5.0 erhält den Typ erst mit seiner Komponente.
+Jeder Typ folgt der [Checkliste je neuem Eventtyp](../2026-12-24_spielausbau/README.md#checkliste-je-neuem-eventtyp), ist inline und ausgelagert erlaubt, bewertet, mit bindbaren Feldern für Datenpools, mit `question`, `question_audio_path` und je sichtbarem Element einer Aufnahme (`audio_path`). Regeln rechnet der Browser. Ziehen und Antippen sind gleichwertig. Vor dem Bestätigen ist alles umbaubar. Die Typ-Tabelle in `JSON_SCHEMA_REFERENCE.md` 5.0 erhält den Typ erst mit seiner Komponente.
 
 | Typ | Konfiguration | Richtig, wenn |
 |---|---|---|
@@ -80,10 +82,20 @@ Pflicht je Welt (Critical Rule 11): Insel, Logo, Beschreibung mit Aufnahme, Kapi
 
 ## Summary
 
+Phase 15 liefert die Option zur durchgängigen Vertonung einer Welt.
+
 ## Files touched
+
+Weltkonfiguration, Inhaltsprüfung, Spieloberfläche und Autorentoolkit.
 
 ## Commits
 
+6575518f, ausgeliefert mit 5358bdb1.
+
 ## Deviations from plan
 
+Die Phasen 16–23 einschließlich beider Welten und der sechs geplanten Eventtypen entfielen.
+
 ## Follow-ups
+
+Autoplay, Wiederholung und Computerstimme am Gerät sind ungeprüft. Die Abnahmekriterien für die gestrichenen Welten entfallen.

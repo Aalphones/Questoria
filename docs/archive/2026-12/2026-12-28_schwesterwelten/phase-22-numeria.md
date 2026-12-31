@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Weltaufbau und Pflichtteile](README.md#weltaufbau) · [Konzept](../2026-12-24_numeria/README.md) · Wahl im Report-Back von [Phase 20](phase-20-proben.md) · `data/_authoring/{README,ASSET_REQUIREMENTS,JSON_SCHEMA_REFERENCE}.md`, Questoria-MCP `get_agent_guide`, `get_guide("asset-quellen")`, `get_guide("lernaufgaben")`, Skills `krea2-bilder`, `flux2-bilder`, `vertonung`, `audio-erzeugen`, AGENTS.md Regeln 9 und 11.
+[Weltaufbau und Pflichtteile](README.md#weltaufbau) · [Konzept](../../../planning/2026-12-24_numeria/README.md) · Wahl im Report-Back von [Phase 20](phase-20-proben.md) · `data/_authoring/{README,ASSET_REQUIREMENTS,JSON_SCHEMA_REFERENCE}.md`, Questoria-MCP `get_agent_guide`, `get_guide("asset-quellen")`, `get_guide("lernaufgaben")`, Skills `krea2-bilder`, `flux2-bilder`, `vertonung`, `audio-erzeugen`, AGENTS.md Regeln 9 und 11.
 
 ## Umsetzung
 

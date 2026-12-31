@@ -1,6 +1,8 @@
 # Lernprofile und angepasste Schwierigkeit (M3e)
 
-Stand 28.12.2026. Baut auf [Persönliche Aufgaben](../2026-12-22_persoenliche-aufgaben/README.md) auf (Lernziele, Ergebnisse je Profil). Grundlage: [ADR-056](../../decisions/056-lernen-als-eigene-ausbaulinie.md), Masterplan § 6.5.
+**Archiviert am 31.12.2026.**
+
+Stand 28.12.2026. Baut auf [Persönliche Aufgaben](../2026-12-22_persoenliche-aufgaben/README.md) auf (Lernziele, Ergebnisse je Profil). Grundlage: [ADR-056](../../../decisions/056-lernen-als-eigene-ausbaulinie.md), Masterplan § 6.5.
 
 Ziel: Das Spiel wählt ohne KI leichtere oder schwerere Aufgaben und wiederholt schwache Lernziele. Entschieden von Sascha am 28.12.2026: Die Anpassung rechnet das Spiel selbst, ohne Bestätigung.
 
@@ -9,9 +11,9 @@ Ziel: Das Spiel wählt ohne KI leichtere oder schwerere Aufgaben und wiederholt 
 | 11 | [Stufen und Lernstand speichern](phase-11-grundlage.md) | standard | complete |
 | 12 | [Das Spiel passt an](phase-12-anpassung.md) | heikel (Ziehung, Fortsetzen und Spielstand hängen untrennbar zusammen) | complete |
 | 13 | [Lernprofile sehen und steuern](phase-13-uebersicht.md) | standard | complete |
-| 14 | [Toolkit und Auslieferung](phase-14-auslieferung.md) | standard | pending |
+| 14 | [Toolkit und Auslieferung](phase-14-auslieferung.md) | standard | complete |
 
-Jede Phase liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md) und [AGENTS.md](../../../AGENTS.md). A = `frontend/src/app`, B = `backend/src`, T = `data/_authoring`.
+Jede Phase liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md) und [AGENTS.md](../../../../AGENTS.md). A = `frontend/src/app`, B = `backend/src`, T = `data/_authoring`.
 
 ## Umplanung 30.12.2026
 
@@ -58,15 +60,25 @@ Von Sascha entschieden, geht Kontrakt und Phasendateien vor.
 
 ## Summary
 
+Lernstufen, Hilfen, Wiederholung und Betreiberübersicht sind ausgeliefert.
+
 ## Files touched
+
+Lernprofil- und Betreiber-Routen, Lernstand-Blatt, Spielstandbindung, Lernleitfaden und Autorentoolkit.
 
 ## Commits
 
+7c3ca152, 448f3fdc, 5358bdb1.
+
 ## Deviations from plan
+
+Beispielwelten entfielen. Auslieferung und Archivierung sind abgeschlossen, die persönliche Spielabnahme steht aus.
 
 - Phase 13: `learning-state` liefert zusätzlich `title`; die Betreiber-Routen liegen unter `/api/admin/profiles/{profileId}/…`.
 
 ## Follow-ups
+
+Automatische Stufenwechsel, Fortsetzen und Kompatibilität mit alten Welten wurden im produktiven Spiel nicht geprüft. Bedienung per Tastatur und bei 390 px Breite ist ebenfalls offen.
 
 
 ## Erweiterung aus Konzept V2 (31.12.2026)

@@ -15,7 +15,9 @@
         "Slide: je Zug einmal pro Stein fusionieren, nur nach tatsächlicher Änderung wird ein konfigurierter Stein erzeugt. Upgrades deklarativ und azyklisch.",
         "Merge/Split: bewusst gewählte erlaubte Rezepte, verfügbare belegte/einfreie Zellen; Mengenwert separat von Spielpunkten, optionale exakte Wertkonservation über den gemeinsamen Rezeptkern. Geordnete Wort-/Silbenrezepte möglich. Keine implizite Lernbewertung.",
         "Thematische Raster-Sprites, tatsächliche Brettgrafik, große Touchflächen, Tap/Drag, Tastatur/Controller und reduzierte Bewegung. Freigabepilot braucht echte Art und tatsächliche Spielprüfung.",
-        "Optionale assessment nur in Merge mit einem eindeutig zu bestätigenden Rezept und reach-Ziel dieses Rezeptoutputs. recipe_id, kurze question, stabiler item (Standard 0), optional question_audio_path. Spieler wählt Zutaten/Silben und bestätigt einmal ausdrücklich; falsche Bestätigungen werden als Wiederholungen gespeichert. Alle anderen Varianten bleiben unbewertetes freies Spiel; Spielpunkte sind separat von Lernwert."
+        "Optionale assessment nur in Merge mit einem eindeutig zu bestätigenden Rezept und reach-Ziel dieses Rezeptoutputs. recipe_id, kurze question, stabiler item (Standard 0), optional question_audio_path. Spieler wählt Zutaten/Silben und bestätigt einmal ausdrücklich; falsche Bestätigungen werden als Wiederholungen gespeichert. Alle anderen Varianten bleiben unbewertetes freies Spiel; Spielpunkte sind separat von Lernwert.",
+        "Bei einem neutralen gerenderten Spielstein palette[].show_label:true setzen, dann wird label in der Welt-Schrift zusätzlich auf das Sprite gesetzt. Optional label_layout mit x/y (0.1–0.9), scale (0.55–1.4), ink dark/light; dieselbe Grafik für viele Zahlen oder Silben wiederverwenden. Ohne show_label bleibt das bisherige Sprite ohne Zusatztext.",
+        "Sichtbare, kurze echte Zugphasen: Tausch, Treffer/Zeilenräumung, Schwerkraft/Nachfüllen, Blockeinsetzen, 2048-Fusion und Rezeptteilen/-verbinden. Die Engine liefert die tatsächlichen transienten Spielsteine und Bewegungen, keine Änderung an Punktestand, Seed, Replay oder Lernwert. Maximal 750 ms je Zug; neue Eingabe oder reduzierte Bewegung springt zur tatsächlich gespeicherten Endlage."
       ],
       "examples": {
         "match3": {
@@ -166,22 +168,54 @@
                         {
                           "id": "n2",
                           "label": "2",
-                          "value": 2
+                          "value": 2,
+                          "sprite": "blanker-zahlenstein.webp",
+                          "show_label": true,
+                          "label_layout": {
+                            "ink": "dark",
+                            "x": 0.5,
+                            "y": 0.5,
+                            "scale": 1
+                          }
                         },
                         {
                           "id": "n4",
                           "label": "4",
-                          "value": 4
+                          "value": 4,
+                          "sprite": "blanker-zahlenstein.webp",
+                          "show_label": true,
+                          "label_layout": {
+                            "ink": "dark",
+                            "x": 0.5,
+                            "y": 0.5,
+                            "scale": 1
+                          }
                         },
                         {
                           "id": "n8",
                           "label": "8",
-                          "value": 8
+                          "value": 8,
+                          "sprite": "blanker-zahlenstein.webp",
+                          "show_label": true,
+                          "label_layout": {
+                            "ink": "dark",
+                            "x": 0.5,
+                            "y": 0.5,
+                            "scale": 1
+                          }
                         },
                         {
                           "id": "n16",
                           "label": "16",
-                          "value": 16
+                          "value": 16,
+                          "sprite": "blanker-zahlenstein.webp",
+                          "show_label": true,
+                          "label_layout": {
+                            "ink": "dark",
+                            "x": 0.5,
+                            "y": 0.5,
+                            "scale": 1
+                          }
                         }
                       ],
                       "spawn": [
@@ -309,11 +343,21 @@
                       "palette": [
                         {
                           "id": "ra",
-                          "label": "Ra"
+                          "label": "Ra",
+                          "sprite": "blanke-silbentafel.webp",
+                          "show_label": true,
+                          "label_layout": {
+                            "ink": "dark"
+                          }
                         },
                         {
                           "id": "be",
-                          "label": "be"
+                          "label": "be",
+                          "sprite": "blanke-silbentafel.webp",
+                          "show_label": true,
+                          "label_layout": {
+                            "ink": "dark"
+                          }
                         },
                         {
                           "id": "rabe",
@@ -322,7 +366,12 @@
                         },
                         {
                           "id": "ma",
-                          "label": "Ma"
+                          "label": "Ma",
+                          "sprite": "blanke-silbentafel.webp",
+                          "show_label": true,
+                          "label_layout": {
+                            "ink": "dark"
+                          }
                         }
                       ],
                       "initial": [

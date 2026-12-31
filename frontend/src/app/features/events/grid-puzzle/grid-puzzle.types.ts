@@ -6,6 +6,14 @@ export interface GridKind {
   readonly id: string;
   readonly label: string;
   readonly sprite?: string;
+  /** Optional dynamic text over a reusable blank-faced sprite. */
+  readonly show_label?: boolean;
+  readonly label_layout?: {
+    readonly x?: number;
+    readonly y?: number;
+    readonly scale?: number;
+    readonly ink?: 'dark' | 'light';
+  };
   readonly audio_path?: string;
   readonly color?: string;
   readonly value?: number;
@@ -96,9 +104,16 @@ export interface GridEffect {
   readonly cells: readonly number[];
   readonly ids?: readonly number[];
 }
+/** Exact transient board checkpoint, paired with actual effects just emitted. Never persisted. */
+export interface GridMotionPhase {
+  readonly type: 'swap' | 'clear' | 'fall' | 'place' | 'slide' | 'merge' | 'spawn';
+  readonly board: GridBoard;
+  readonly effects: readonly GridEffect[];
+}
 export interface GridTurn {
   readonly state: GridState;
   readonly effects: readonly GridEffect[];
+  readonly motion?: readonly GridMotionPhase[];
 }
 const array = (v: unknown): boolean => Array.isArray(v);
 const record = (v: unknown): boolean => !!v && typeof v === 'object' && !array(v);
@@ -111,6 +126,38 @@ const id = (v: unknown): v is string =>
 const raster = (v: unknown): v is string =>
   typeof v === 'string' && /^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.(?:png|webp|jpe?g)$/.test(v);
 const unique = (v: readonly unknown[]) => new Set(v).size === v.length;
+export function validGridLabel(k: GridKind): boolean {
+  if (k.show_label !== undefined && typeof k.show_label !== 'boolean') return false;
+  const layout = k.label_layout;
+  if (layout === undefined) return true;
+  const bounded = (v: unknown, lo: number, hi: number) =>
+    typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
+  return (
+    !!k.sprite &&
+    k.show_label === true &&
+    record(layout) &&
+    Object.keys(layout).length > 0 &&
+    Object.keys(layout).every((key) => ['x', 'y', 'scale', 'ink'].includes(key)) &&
+    (layout.x === undefined || bounded(layout.x, 0.1, 0.9)) &&
+    (layout.y === undefined || bounded(layout.y, 0.1, 0.9)) &&
+    (layout.scale === undefined || bounded(layout.scale, 0.55, 1.4)) &&
+    (layout.ink === undefined || ['dark', 'light'].includes(layout.ink))
+  );
+}
+/** One visual label model for static, travelling, tray and goal tokens. */
+export function gridLabelPresentation(
+  k: GridKind,
+): { text: string; x: number; y: number; scale: number; ink: 'dark' | 'light' } | null {
+  if (k.sprite && k.show_label !== true) return null;
+  return {
+    text: k.label,
+    x: k.label_layout?.x ?? 0.5,
+    y: k.label_layout?.y ?? 0.5,
+    scale:
+      (k.label_layout?.scale ?? 1) * Math.max(0.5, Math.min(1, 4 / Math.max(1, k.label.length))),
+    ink: k.label_layout?.ink ?? 'dark',
+  };
+}
 export function isGridPuzzleConfig(value: unknown): value is GridPuzzleConfig {
   if (!record(value)) return false;
   const c = value as unknown as GridPuzzleConfig;
@@ -137,7 +184,10 @@ export function isGridPuzzleConfig(value: unknown): value is GridPuzzleConfig {
         !k.label.length ||
         k.label.length > 32 ||
         (k.sprite !== undefined && !raster(k.sprite)) ||
-        (k.audio_path !== undefined && (typeof k.audio_path !== 'string' || !/[.](?:wav|mp3|ogg|m4a|opus)$/i.test(k.audio_path))) ||
+        !validGridLabel(k) ||
+        (k.audio_path !== undefined &&
+          (typeof k.audio_path !== 'string' ||
+            !/[.](?:wav|mp3|ogg|m4a|opus)$/i.test(k.audio_path))) ||
         (k.color !== undefined && !/^#[0-9a-f]{6}$/i.test(k.color)) ||
         (k.value !== undefined && !int(k.value, 0, 1000000)) ||
         (k.special !== undefined && !['row', 'column', 'burst'].includes(k.special)) ||

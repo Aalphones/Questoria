@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[README](README.md) · [Vertonung und Bedienung](../2026-12-24_lexoria/Lexoria.md#vertonung-und-bedienung-ab-dem-ersten-schultag) · A/ui/{read-aloud-button,question-strip}/, A/services/narration.service.ts, A/features/events/ (alle), `frontend/src/styles/_tokens.scss` (`--size-frame-touch`, heute 44 px), B/Authoring/{DraftValidator,DataFlow,VariantRules}.php, `docs/conventions/{angular,css,typescript}.md`. Heute trägt bei den Aufgaben nur die Frage eine Aufnahme (`question_audio_path`), Antwortoptionen keine.
+[README](README.md) · [Vertonung und Bedienung](../../../planning/2026-12-24_lexoria/Lexoria.md#vertonung-und-bedienung-ab-dem-ersten-schultag) · A/ui/{read-aloud-button,question-strip}/, A/services/narration.service.ts, A/features/events/ (alle), `frontend/src/styles/_tokens.scss` (`--size-frame-touch`, heute 44 px), B/Authoring/{DraftValidator,DataFlow,VariantRules}.php, `docs/conventions/{angular,css,typescript}.md`. Heute trägt bei den Aufgaben nur die Frage eine Aufnahme (`question_audio_path`), Antwortoptionen keine.
 
 ## Umsetzung
 

@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt](README.md) (Rechte, Werkzeuge) · B/Authoring/{AssetUploads,Assets,Access,Jobs,Moderation}.php, B/Services/{ContentReader,ReleaseSource,ContentFileService,MediaTypes}.php, Migrationen 021, 022, 029, 030, 034, `tools/worker/worker.mjs`, T/ASSET_REQUIREMENTS.md, [ADR-028](../../decisions/028-besitz-rechte-und-beitraege.md), [ADR-029](../../decisions/029-geschuetzte-auslieferung.md).
+[Kontrakt](README.md) (Rechte, Werkzeuge) · B/Authoring/{AssetUploads,Assets,Access,Jobs,Moderation}.php, B/Services/{ContentReader,ReleaseSource,ContentFileService,MediaTypes}.php, Migrationen 021, 022, 029, 030, 034, `tools/worker/worker.mjs`, T/ASSET_REQUIREMENTS.md, [ADR-028](../../../decisions/028-besitz-rechte-und-beitraege.md), [ADR-029](../../../decisions/029-geschuetzte-auslieferung.md).
 
 Medien und Aufträge hängen heute an einem Entwurf (`Access::assetDraft`), den nur sein Ersteller hat. Der Worker übernimmt nur Aufträge des angemeldeten Kontos (`Jobs::claim`, `j.user_id = ?`).
 
@@ -29,6 +29,6 @@ Medien und Aufträge hängen heute an einem Entwurf (`Access::assetDraft`), den 
 
 ## Report-Back
 
-Status `complete` für die Umsetzung. [ADR-062](../../decisions/062-weltmedien.md) und Migration 053 dokumentieren bzw. ergänzen den Bestand. Die Änderung umfasst Zielwahl, Besitz und Kontingent, Leihen, Mediensuche, geschützte Auslieferung, Sperren, Worker und Werkzeugbeschreibungen. Der Spieler im Abnahmeszenario benötigt für MCP die Autorenrolle gemäß dem Abgleich vom 25.12. Reine Spielerkonten können berechtigte Weltmedien im Browser abrufen.
+Status `complete` für die Umsetzung. [ADR-062](../../../decisions/062-weltmedien.md) und Migration 053 dokumentieren bzw. ergänzen den Bestand. Die Änderung umfasst Zielwahl, Besitz und Kontingent, Leihen, Mediensuche, geschützte Auslieferung, Sperren, Worker und Werkzeugbeschreibungen. Der Spieler im Abnahmeszenario benötigt für MCP die Autorenrolle gemäß dem Abgleich vom 25.12. Reine Spielerkonten können berechtigte Weltmedien im Browser abrufen.
 
 PHP-Lint und JavaScript-Syntaxprüfung für den Worker waren erfolgreich. Datenbankmigration, Auslieferung und Durchlauf mit Worker und Browser sind offen. Phase 7 ergänzt die Invalidierung von `task_set_checks` beim Sperren in `Moderation::removeSharedAsset`.

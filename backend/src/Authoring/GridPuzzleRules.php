@@ -23,6 +23,26 @@ final class GridPuzzleRules
             if (isset($item['match_kind']) && !isset($kinds[$item['match_kind']])) {
                 $fail('palette');
             }
+            if (array_key_exists('show_label', $item) && !is_bool($item['show_label'])) {
+                $fail('palette/show_label');
+            }
+            if (array_key_exists('label_layout', $item)) {
+                $layout = $item['label_layout'];
+                if (!isset($item['sprite']) || ($item['show_label'] ?? false) !== true || !is_array($layout)
+                    || count($layout) < 1 || array_diff(array_keys($layout), ['x', 'y', 'scale', 'ink'])) {
+                    $fail('palette/label_layout');
+                }
+                foreach (['x' => [.1, .9], 'y' => [.1, .9], 'scale' => [.55, 1.4]] as $key => [$lo, $hi]) {
+                    if (!array_key_exists($key, $layout)) continue;
+                    $v = $layout[$key];
+                    if ((!is_int($v) && !is_float($v)) || !is_finite((float) $v) || $v < $lo || $v > $hi) {
+                        $fail('palette/label_layout/'.$key);
+                    }
+                }
+                if (array_key_exists('ink', $layout) && !in_array($layout['ink'], ['dark', 'light'], true)) {
+                    $fail('palette/label_layout/ink');
+                }
+            }
         }
         $mask = str_repeat('.', $n);
         if (isset($c['mask'])) {

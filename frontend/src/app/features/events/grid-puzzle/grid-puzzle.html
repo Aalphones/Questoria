@@ -1,12 +1,55 @@
+<ng-template #tileArt let-k>
+  <span
+    class="tile"
+    [class.sprite-tile]="k.sprite"
+    [style.--tile-color]="k.color ?? '#b08f54'"
+    aria-hidden="true"
+  >
+    @if (k.sprite) {
+      <img [src]="url(k.sprite)" alt="" draggable="false" />
+    }
+    @if (labelPresentation(k); as label) {
+      <span
+        class="tile-label"
+        [class.over-sprite]="k.sprite"
+        [class.light-ink]="label.ink === 'light'"
+        [style.left.%]="label.x * 100"
+        [style.top.%]="label.y * 100"
+        [style.--label-scale]="label.scale"
+        >{{ label.text }}</span
+      >
+    }
+    @if (k.special) {
+      <span class="special" aria-hidden="true">✦</span>
+    }
+  </span>
+</ng-template>
 <section class="grid-game" [style.background-image]="background(config().background_asset_id)">
   @if (state(); as s) {
     <header class="grid-hud">
       <h2>{{ config().title }}</h2>
-      @if (spokenEverything()) {<button class="round listen" type="button" [attr.aria-pressed]="listenMode()" [attr.aria-label]="listenMode()?'Hören beenden':'Steine anhören, ohne einen Zug zu machen'" (click)="toggleListen()">🔊</button>}
-      <span class="goal" aria-label="Ziel">
+      @if (spokenEverything()) {
+        <button
+          class="round listen"
+          type="button"
+          [attr.aria-pressed]="listenMode()"
+          [attr.aria-label]="
+            listenMode() ? 'Hören beenden' : 'Steine anhören, ohne einen Zug zu machen'
+          "
+          (click)="toggleListen()"
+        >
+          🔊
+        </button>
+      }
+      <span
+        class="goal"
+        [attr.aria-label]="goalKind()?.label ? 'Ziel: ' + goalKind()?.label : 'Ziel'"
+      >
         @if (goalKind(); as kind) {
           @if (kind.sprite) {
-            <img [src]="url(kind.sprite)" alt="" />
+            <span class="goal-token"
+              ><ng-container *ngTemplateOutlet="tileArt; context: { $implicit: kind }"
+            /></span>
           } @else {
             <b>{{ kind.label }}</b>
           }
@@ -32,6 +75,7 @@
         <div
           class="board"
           [class.slide-board]="config().mode === 'slide'"
+          [class.motion-active]="motionFrame() !== null"
           [style.--cols]="config().width"
         >
           @for (tile of s.board; track $index; let i = $index) {
@@ -42,7 +86,7 @@
                 [attr.data-grid-cell]="i"
                 [class.selected]="selected().includes(i)"
                 [class.preview]="preview().includes(i)"
-                [class.affected]="affected().includes(i)"
+                [class.affected]="!motionFrame() && affected().includes(i)"
                 [class.occupied]="tile"
                 [disabled]="busy() || s.result !== 'running'"
                 (pointerdown)="cellDown($event, i)"
@@ -51,22 +95,33 @@
               >
                 @if (tile) {
                   @if (kind(tile.kind); as k) {
-                    <span class="tile" [style.--tile-color]="k.color ?? '#b08f54'">
-                      @if (k.sprite) {
-                        <img [src]="url(k.sprite)" alt="" draggable="false" />
-                      } @else {
-                        <span class="tile-label">{{ k.label }}</span>
-                      }
-                      @if (k.special) {
-                        <span class="special" aria-hidden="true">✦</span>
-                      }
-                    </span>
+                    <ng-container *ngTemplateOutlet="tileArt; context: { $implicit: k }" />
                   }
                 }
               </button>
             } @else {
               <div class="mask" aria-hidden="true"></div>
             }
+          }
+          @if (motionFrame(); as phase) {
+            <div class="motion-layer" aria-hidden="true">
+              @for (t of phase.tiles; track t.key) {
+                <div
+                  class="motion-token"
+                  [class]="t.motion"
+                  [style.grid-column]="(t.at % config().width) + 1"
+                  [style.grid-row]="(t.at - (t.at % config().width)) / config().width + 1"
+                  [style.--dx]="t.dx"
+                  [style.--dy]="t.dy"
+                  [style.--motion-ms]="t.durationMs + 'ms'"
+                  [style.--motion-delay]="t.delayMs + 'ms'"
+                >
+                  @if (kind(t.kind); as k) {
+                    <ng-container *ngTemplateOutlet="tileArt; context: { $implicit: k }" />
+                  }
+                </div>
+              }
+            </div>
           }
         </div>
       </div>
@@ -89,10 +144,9 @@
                     [style.top.%]="p.y"
                     [style.width.%]="p.size"
                     [style.height.%]="p.size"
-                    [style.background-color]="kind(piece.kind)?.color ?? '#b08f54'"
                   >
-                    @if (kind(piece.kind)?.sprite; as src) {
-                      <img [src]="url(src)" alt="" draggable="false" />
+                    @if (kind(piece.kind); as k) {
+                      <ng-container *ngTemplateOutlet="tileArt; context: { $implicit: k }" />
                     }
                   </span>
                 }
@@ -132,7 +186,7 @@
         </nav>
       }
     </div>
-    @if (s.result === 'lost') {
+    @if (s.result === 'lost' && !motionFrame()) {
       <div class="end">
         <button
           class="round retry"
@@ -149,7 +203,7 @@
     }
     <qst-solved-transition
       [solved]="s.result === 'won'"
-      [blocked]="busy()"
+      [blocked]="busy() || motionFrame() !== null"
       (completed)="finish()"
     />
   }

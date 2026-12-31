@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt](README.md) · [ADR-038](../../decisions/038-datenpools-und-dynamische-felder.md), B/Authoring/{DataFlow,MissionFlow,DraftGraph,VariantRules,DraftValidator}.php, A/features/episode/resolve-data.ts, A/features/events/{question-audio.ts,number-line,image-search,multiple-choice}/, T/schemas/v2/{content.schema.json,catalog.json,mechanics.json}, T/JSON_SCHEMA_REFERENCE.md Abschnitte 5.0, 5.3–5.8 und „Datenpools und dynamische Felder“.
+[Kontrakt](README.md) · [ADR-038](../../../decisions/038-datenpools-und-dynamische-felder.md), B/Authoring/{DataFlow,MissionFlow,DraftGraph,VariantRules,DraftValidator}.php, A/features/episode/resolve-data.ts, A/features/events/{question-audio.ts,number-line,image-search,multiple-choice}/, T/schemas/v2/{content.schema.json,catalog.json,mechanics.json}, T/JSON_SCHEMA_REFERENCE.md Abschnitte 5.0, 5.3–5.8 und „Datenpools und dynamische Felder“.
 
 Zwei Lücken stehen persönlichen Aufgaben im Weg: Bei dynamischer Frage verbietet `DataFlow::check` jede Aufnahme (`dynamic_audio`), weil eine feste Aufnahme nicht zum wechselnden Text passt. Und `number_line` und `image_search` gibt es nur ausgelagert, sie können also nicht aus einem Pool gespeist werden.
 

@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt](README.md#kontrakt-neue-eventtypen) · [split_tray](../2026-12-24_numeria/README.md#1-split_tray--die-kristallschalen), [ten_frame_dock](../2026-12-24_numeria/README.md#2-ten_frame_dock--zwei-zehnerdecks) · [Checkliste je neuem Eventtyp](../../archive/2026-12/2026-12-24_spielausbau/README.md#checkliste-je-neuem-eventtyp) (alle Punkte) · die Komponente aus Phase 16 als Muster.
+[Kontrakt](README.md#kontrakt-neue-eventtypen) · [split_tray](../../../planning/2026-12-24_numeria/README.md#1-split_tray--die-kristallschalen), [ten_frame_dock](../../../planning/2026-12-24_numeria/README.md#2-ten_frame_dock--zwei-zehnerdecks) · [Checkliste je neuem Eventtyp](../2026-12-24_spielausbau/README.md#checkliste-je-neuem-eventtyp) (alle Punkte) · die Komponente aus Phase 16 als Muster.
 
 ## Umsetzung
 

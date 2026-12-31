@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt](README.md) (Datenbank, Routen) · B/Controllers/StatisticsController.php, B/Repositories/StatisticsRepository.php, B/Validators/StatisticsValidator.php als Muster für Schichtung und Profilprüfung, `backend/public/index.php` (Routen), B/Migrations/, [Lernzielkatalog](../../knowledge/lerninhalte-hessen-klasse-1.md) Abschnitte 4.2, 5.2, 6.2, 14.1, `docs/conventions/php.md`. Vault: `systeme/mysql.md` → Fehlerklassen (Typ `JSON` sortiert Schlüssel um), `topics/strato-shared-hosting.md` (keine Transaktion um DDL).
+[Kontrakt](README.md) (Datenbank, Routen) · B/Controllers/StatisticsController.php, B/Repositories/StatisticsRepository.php, B/Validators/StatisticsValidator.php als Muster für Schichtung und Profilprüfung, `backend/public/index.php` (Routen), B/Migrations/, [Lernzielkatalog](../../../knowledge/lerninhalte-hessen-klasse-1.md) Abschnitte 4.2, 5.2, 6.2, 14.1, `docs/conventions/php.md`. Vault: `systeme/mysql.md` → Fehlerklassen (Typ `JSON` sortiert Schlüssel um), `topics/strato-shared-hosting.md` (keine Transaktion um DDL).
 
 `statistics` speichert nur vier Summen je Profil und Welt. Die Tabelle bleibt für die Ergebnisansicht bestehen und wird nicht umgebaut.
 

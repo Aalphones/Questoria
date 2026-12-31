@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt](README.md#kontrakt-neue-eventtypen) · [Regeln im Konzept](../2026-12-24_numeria/README.md#3-mirror_tiles--die-segelwerkstatt) · [Checkliste je neuem Eventtyp](../../archive/2026-12/2026-12-24_spielausbau/README.md#checkliste-je-neuem-eventtyp) (alle Punkte) · die Komponente aus Phase 16 als Muster.
+[Kontrakt](README.md#kontrakt-neue-eventtypen) · [Regeln im Konzept](../../../planning/2026-12-24_numeria/README.md#3-mirror_tiles--die-segelwerkstatt) · [Checkliste je neuem Eventtyp](../2026-12-24_spielausbau/README.md#checkliste-je-neuem-eventtyp) (alle Punkte) · die Komponente aus Phase 16 als Muster.
 
 ## Umsetzung
 

@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt und Regeln](README.md) · A/services/{data-context,data-draw,run-store.service,savegame-codec,content.service,learning-log.service,learning-origin}.ts, A/features/episode/{episode,episode-run,resolve-data}.ts, A/ui/question-strip/, [ADR-031](../../decisions/031-spielstandrevisionen.md), [ADR-034](../../decisions/034-spielstand-und-konflikte.md), `docs/conventions/{angular,typescript,css}.md`.
+[Kontrakt und Regeln](README.md) · A/services/{data-context,data-draw,run-store.service,savegame-codec,content.service,learning-log.service,learning-origin}.ts, A/features/episode/{episode,episode-run,resolve-data}.ts, A/ui/question-strip/, [ADR-031](../../../decisions/031-spielstandrevisionen.md), [ADR-034](../../../decisions/034-spielstand-und-konflikte.md), `docs/conventions/{angular,typescript,css}.md`.
 
 ## Umsetzung
 

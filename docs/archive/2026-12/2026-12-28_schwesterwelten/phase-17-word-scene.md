@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt](README.md#kontrakt-neue-eventtypen) · [word_loom](../2026-12-24_lexoria/Lexoria.md#2-word_loom--die-silbenschmiede), [scene_instruction](../2026-12-24_lexoria/Lexoria.md#3-scene_instruction--das-lebende-bilderbuch) · [Checkliste je neuem Eventtyp](../../archive/2026-12/2026-12-24_spielausbau/README.md#checkliste-je-neuem-eventtyp) (alle Punkte) · die Komponente aus Phase 16 als Muster.
+[Kontrakt](README.md#kontrakt-neue-eventtypen) · [word_loom](../../../planning/2026-12-24_lexoria/Lexoria.md#2-word_loom--die-silbenschmiede), [scene_instruction](../../../planning/2026-12-24_lexoria/Lexoria.md#3-scene_instruction--das-lebende-bilderbuch) · [Checkliste je neuem Eventtyp](../2026-12-24_spielausbau/README.md#checkliste-je-neuem-eventtyp) (alle Punkte) · die Komponente aus Phase 16 als Muster.
 
 ## Umsetzung
 

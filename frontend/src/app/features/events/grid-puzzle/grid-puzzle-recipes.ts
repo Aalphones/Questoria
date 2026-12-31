@@ -68,6 +68,7 @@ export function recipeMove(t: GridTransaction, m: GridMove): boolean {
     ids.push(out.id);
   }
   t.effects.push({ type: 'merge', cells: [...m.output], ids });
+  t.capture('merge');
   t.score++;
   return true;
 }

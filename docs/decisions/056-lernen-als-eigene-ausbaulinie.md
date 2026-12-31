@@ -12,5 +12,5 @@ Questoria bleibt eine allgemeine Spiele- und Creator-Plattform. Lernprofile, Ler
 
 ## Konsequenzen
 
-- Reihenfolge: zuerst [persönliche Aufgaben](../planning/2026-12-22_persoenliche-aufgaben/README.md) als Grundlage (Lernziele, Ergebnisse je Profil, eigene Aufgabensätze), danach Lernprofile und Anpassung.
+- Reihenfolge: zuerst [persönliche Aufgaben](../archive/2026-12/2026-12-22_persoenliche-aufgaben/README.md) als Grundlage (Lernziele, Ergebnisse je Profil, eigene Aufgabensätze), danach Lernprofile und Anpassung.
 - Eine Elternrolle entsteht erst, wenn jemand außer dem Betreiber ein Kind betreut.

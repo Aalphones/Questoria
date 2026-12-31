@@ -1,3 +1,5 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { planGridMotion, type GridMotionStep } from './grid-motion';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -33,17 +35,20 @@ import {
 import { assessedRecipe, assessedSubmission, recipeForSelection } from './grid-puzzle-recipes';
 import { ReadAloudButton } from '../../../ui/read-aloud-button/read-aloud-button';
 import { questionAudioUrlOf } from '../question-audio';
-import type {
-  GridDirection,
-  GridMove,
-  GridPuzzleConfig,
-  GridShape,
-  GridState,
+import {
+  gridLabelPresentation,
+  type GridDirection,
+  type GridKind,
+  type GridMove,
+  type GridPuzzleConfig,
+  type GridShape,
+  type GridState,
+  type GridTurn,
 } from './grid-puzzle.types';
 
 @Component({
   selector: 'qst-grid-puzzle',
-  imports: [SolvedTransition, ReadAloudButton],
+  imports: [SolvedTransition, ReadAloudButton, NgTemplateOutlet],
   templateUrl: './grid-puzzle.html',
   styleUrl: './grid-puzzle.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,7 +60,9 @@ import type {
     '(window:pointermove)': 'pointerMove($event)',
     '(window:pointerup)': 'pointerUp($event)',
     '(window:pointercancel)': 'cancelPointer()',
-    '(window:blur)': 'cancelPointer()',
+    '(window:blur)': 'interruptMotion()',
+    '(window:resize)': 'stopMotion()',
+    '(document:visibilitychange)': 'visibilityChanged()',
   },
 })
 export class GridPuzzle {
@@ -77,12 +84,17 @@ export class GridPuzzle {
   protected readonly rotation = signal(0);
   protected readonly hover = signal(-1);
   protected readonly affected = signal<readonly number[]>([]);
+  protected readonly motionFrame = signal<GridMotionStep | null>(null);
+  private motionTimer?: ReturnType<typeof setTimeout>;
+  private motionGeneration = 0;
+  private readonly motionPreference =
+    typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   protected readonly notice = signal('');
   protected readonly listenMode = signal(false);
   protected readonly spokenEverything = this.narration.spokenEverything;
   protected toggleListen(): void {
-    this.cancelPointer();
-    this.listenMode.update(v => !v);
+    this.interruptMotion();
+    this.listenMode.update((v) => !v);
     if (!this.listenMode()) this.narration.stop();
   }
   private hearCell(i: number): void {
@@ -90,7 +102,10 @@ export class GridPuzzle {
     const kind = tile ? this.kind(tile.kind) : undefined;
     if (kind) {
       this.narration.markAssisted();
-      this.narration.speak(kind.label, questionAudioUrlOf(this.content, this.context(), kind.audio_path));
+      this.narration.speak(
+        kind.label,
+        questionAudioUrlOf(this.content, this.context(), kind.audio_path),
+      );
     }
   }
   protected readonly assessmentRetries = signal(0);
@@ -142,13 +157,28 @@ export class GridPuzzle {
   private padTimer?: ReturnType<typeof setInterval>;
   constructor() {
     effect(() => {
-      const a=this.config().assessment;
-      untracked(()=>{if(a && this.narration.autoSpeaks())this.narration.speak(a.question,this.assessmentAudio());});
+      if (this.pause.isOpen()) untracked(() => this.stopMotion());
+    });
+    const preferenceChanged = () => {
+      if (this.motionPreference?.matches) this.stopMotion();
+    };
+    this.motionPreference?.addEventListener('change', preferenceChanged);
+    this.destroy.onDestroy(() =>
+      this.motionPreference?.removeEventListener('change', preferenceChanged),
+    );
+    effect(() => {
+      const a = this.config().assessment;
+      untracked(() => {
+        if (a && this.narration.autoSpeaks())
+          this.narration.speak(a.question, this.assessmentAudio());
+      });
     });
     const navigation = new BoardNavigation(this.host, false, {
       blocked: () =>
         this.pause.isOpen() ||
-        (this.config().mode === 'slide' && !this.listenMode() && this.state()?.result === 'running') ||
+        (this.config().mode === 'slide' &&
+          !this.listenMode() &&
+          this.state()?.result === 'running') ||
         this.busy(),
       cancel: () => this.cancelSelection(),
     });
@@ -180,8 +210,53 @@ export class GridPuzzle {
       this.narration.stop();
       clearInterval(this.padTimer);
       clearTimeout(this.pulseTimer);
-      this.cancelPointer();
+      this.interruptMotion();
     });
+  }
+  /** Cancelled animation always reveals the already-committed board. A second
+   * intentional input never waits behind a previous cascade. */
+  protected stopMotion(): void {
+    this.motionGeneration++;
+    clearTimeout(this.motionTimer);
+    this.motionTimer = undefined;
+    this.motionFrame.set(null);
+  }
+  protected interruptMotion(): void {
+    this.cancelPointer();
+    this.stopMotion();
+  }
+  protected visibilityChanged(): void {
+    if (document.hidden) this.interruptMotion();
+  }
+  private beginMotion(before: GridState, turn: GridTurn): void {
+    this.stopMotion();
+    if (this.motionPreference?.matches || this.pause.isOpen() || document.hidden) return;
+    const plan = planGridMotion(this.config(), before.board, turn);
+    if (!plan.steps.length) return;
+    const generation = this.motionGeneration;
+    const play = (i: number): void => {
+      if (this.destroy.destroyed || generation !== this.motionGeneration) return;
+      if (
+        i >= plan.steps.length ||
+        this.pause.isOpen() ||
+        this.motionPreference?.matches ||
+        document.hidden
+      ) {
+        this.stopMotion();
+        return;
+      }
+      const step = plan.steps[i];
+      this.motionFrame.set({
+        ...step,
+        sequence: generation * 32 + step.sequence,
+        tiles: step.tiles.map((t) => ({ ...t, key: generation + ':' + t.key })),
+      });
+      this.motionTimer = setTimeout(() => play(i + 1), plan.steps[i].durationMs);
+    };
+    play(0);
+  }
+  protected labelPresentation(k: GridKind) {
+    return gridLabelPresentation(k);
   }
   protected kind(id: string) {
     return this.config().palette.find((k) => k.id === id);
@@ -218,7 +293,12 @@ export class GridPuzzle {
     }));
   }
   private allowed(): boolean {
-    return !this.listenMode() && !this.busy() && !this.pause.isOpen() && this.state()?.result === 'running';
+    return (
+      !this.listenMode() &&
+      !this.busy() &&
+      !this.pause.isOpen() &&
+      this.state()?.result === 'running'
+    );
   }
   private async commit(move: GridMove, confirmed = false): Promise<void> {
     if (
@@ -226,6 +306,7 @@ export class GridPuzzle {
       (move.type === 'recipe' && move.recipe === this.config().assessment?.recipe_id && !confirmed)
     )
       return;
+    this.stopMotion();
     const before = this.state()!,
       next = applyGridTurn(this.config(), before, move);
     if (next.state === before) {
@@ -248,6 +329,7 @@ export class GridPuzzle {
       if (this.destroy.destroyed) return;
       this.moves = moves;
       this.state.set(next.state);
+      this.beginMotion(before, next);
       this.selected.set([]);
       this.hover.set(-1);
       this.affected.set([...new Set(next.effects.flatMap((e) => e.cells))]);
@@ -267,8 +349,14 @@ export class GridPuzzle {
     }
   }
   protected pickCell(i: number): void {
-    if (this.listenMode()) { if (!this.pause.isOpen() && this.open(i))this.hearCell(i); return; }
-    if (performance.now() < this.suppressClick || !this.allowed() || !this.open(i)) return;
+    if (performance.now() < this.suppressClick) return;
+    if (this.listenMode()) {
+      this.stopMotion();
+      if (!this.pause.isOpen() && this.open(i)) this.hearCell(i);
+      return;
+    }
+    if (!this.allowed() || !this.open(i)) return;
+    this.stopMotion();
     const s = this.state()!;
     switch (this.config().mode) {
       case 'match3': {
@@ -306,6 +394,7 @@ export class GridPuzzle {
   }
   protected chooseSlot(i: number): void {
     if (!this.allowed() || performance.now() < this.suppressClick) return;
+    this.stopMotion();
     this.slot.set(i);
     this.rotation.set(0);
     this.hover.set(-1);
@@ -382,6 +471,7 @@ export class GridPuzzle {
   }
   protected cellDown(e: PointerEvent, i: number): void {
     if (this.allowed() && e.button === 0) {
+      this.stopMotion();
       this.suppressClick = 0;
       if (this.config().mode === 'block') return;
       this.pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, cell: i, slot: -1 };
@@ -389,6 +479,7 @@ export class GridPuzzle {
   }
   protected trayDown(e: PointerEvent, i: number): void {
     if (this.allowed() && e.button === 0) {
+      this.stopMotion();
       this.suppressClick = 0;
       this.slot.set(i);
       this.rotation.set(0);
@@ -476,6 +567,7 @@ export class GridPuzzle {
     this.hover.set(-1);
   }
   private cancelSelection(): boolean {
+    this.stopMotion();
     const has = this.selected().length > 0 || this.slot() >= 0;
     this.cancelPointer();
     this.selected.set([]);
@@ -484,6 +576,7 @@ export class GridPuzzle {
   }
   protected async retry(): Promise<void> {
     if (this.busy() || this.pause.isOpen() || this.state()?.result !== 'lost') return;
+    this.stopMotion();
     this.busy.set(true);
     try {
       if (

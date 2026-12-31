@@ -287,4 +287,6 @@ verifiziert (Testwelt spielte alle fünf damaligen Eventtypen durch, seit
 3. Mission nennt `data_pool_ids`, zieht mit `generate` und bindet die Felder an tatsächliche Aufgaben. Die Mission selbst legt Abläufe, Anzahl und Belohnungen fest. Reine Spielmissionen bleiben ohne Lernpool möglich.
 4. Nach Vollprüfung und Veröffentlichung `get_task_sets` für das erlaubte Lernprofil verwenden, die gezeigten Typen/Filter berücksichtigen. `save_task_set` zunächst mit `dry_run: true` prüfen. Ein `job:<job_id>` kann in einem Medienfeld auf einen eigenen Weltauftrag warten. Nur fertige passende Versionen werden aktiv; eine bestehende Version bleibt beim laufenden Spiel fest gebunden. `activate_task_set` mit `null` stellt für neue Läufe den Standard wieder her.
 
+Plane für jeden Pool mit adaptiver Fachstufe mindestens acht Einträge pro Stufe (1–3) ein. Setze `stage` je Eintrag und ergänze bei Bedarf `help_text` und `help_audio_path`. Halte auch auf Stufe 1 Aufgaben ohne fachlichen Hinweis bereit.
+
 Ein vollständiger Beispiel-Snapshot mit zwei persönlichen Sätzen steht unter [examples/lernen](examples/lernen/README.md).

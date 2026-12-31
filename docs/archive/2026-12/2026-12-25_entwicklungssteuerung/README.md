@@ -101,7 +101,7 @@ Belegt werden alle in Phase 8 auf questoria.info.
 | Autoren reichen Vorschläge ein, `submit_job` ist dem Betreiber vorbehalten | Eine Warteschlange, die der Betreiber füllt |
 | Leihe 2 Stunden, drei Versuche | Entwicklungsarbeit dauert länger als ein Bildauftrag mit 15 Minuten |
 | Auf der Tafel sind Knöpfe der Hauptweg, Ziehen gibt es zusätzlich am Rechner | Ziehen mit dem Browser-Standard geht auf dem Telefon nicht |
-| Die verlängerte Verbindung wird aus den [persönlichen Aufgaben](../../../planning/2026-12-22_persoenliche-aufgaben/README.md) vorgezogen | Ohne sie verliert ChatGPT nach einer Stunde den Zugriff |
+| Die verlängerte Verbindung wird aus den [persönlichen Aufgaben](../2026-12-22_persoenliche-aufgaben/README.md) vorgezogen | Ohne sie verliert ChatGPT nach einer Stunde den Zugriff |
 
 ## Unsicher
 

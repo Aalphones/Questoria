@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Lexoria](../2026-12-24_lexoria/Lexoria.md), [Numeria](../2026-12-24_numeria/README.md) · Skills `vertonung`, `audio-erzeugen`, `flux2-bilder`, `krea2-bilder` · `data/_authoring/image-prompts/WORLD_SCREENS.md`.
+[Lexoria](../../../planning/2026-12-24_lexoria/Lexoria.md), [Numeria](../../../planning/2026-12-24_numeria/README.md) · Skills `vertonung`, `audio-erzeugen`, `flux2-bilder`, `krea2-bilder` · `data/_authoring/image-prompts/WORLD_SCREENS.md`.
 
 ## Umsetzung
 

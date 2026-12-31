@@ -2,7 +2,7 @@
 
 **Archiviert am 30.12.2026 auf Saschas Wunsch.** Das Kapitel ist privat auf questoria.info veröffentlicht; die Phasen 1–6 sind abgeschlossen. Phase 7 ist nur hinsichtlich Veröffentlichung abgeschlossen, nicht hinsichtlich Abnahme auf einem echten Gerät. Die offenen Prüfpunkte bleiben unten und im [Report-Back](phase-7-abnahme.md#report-back) erhalten. Sascha spielt selbst auf Prod.
 
-Geschichte freigegeben am 22.12.2026, Zuschnitt als ganzes Spiel vom 24.12.2026. Start nach dem [Spielausbau](../2026-12-24_spielausbau/README.md) und der [Entwicklungssteuerung](../2026-12-25_entwicklungssteuerung/README.md), vor den [persönlichen Aufgaben](../../../planning/2026-12-22_persoenliche-aufgaben/README.md). Voraussetzung ist, dass Klettern, Kräfte, Stadt, Memory, Lichterfolge und Klang auf questoria.info laufen.
+Geschichte freigegeben am 22.12.2026, Zuschnitt als ganzes Spiel vom 24.12.2026. Start nach dem [Spielausbau](../2026-12-24_spielausbau/README.md) und der [Entwicklungssteuerung](../2026-12-25_entwicklungssteuerung/README.md), vor den [persönlichen Aufgaben](../2026-12-22_persoenliche-aufgaben/README.md). Voraussetzung ist, dass Klettern, Kräfte, Stadt, Memory, Lichterfolge und Klang auf questoria.info laufen.
 
 Ziel: Das erste Kapitel einer eigenen Superheldenwelt, vollständig bebildert, vertont, mit Musik und auf questoria.info spielbar. Fünf Missionen der Geschichte und drei freie Gassen, dazu Atelier und Stadt, zusammen rund eine Stunde. Die gemeinsamen Programmfunktionen für Belohnungen entstehen vorab im Spielausbau, Phase 15a. Die Welt selbst entsteht über MCP.
 
@@ -42,7 +42,7 @@ Dieser Plan baut nur Kapitel 1. Die übrigen stehen als Handlungsbögen im Weltk
 - Lernstufen: `lehrling` (Klasse 1, Vorlesen empfohlen) und `meister` (Klasse 2). Jede Aufgabe belegt beide. Die Level sind in beiden Stufen gleich, nur die Aufgaben dazwischen unterscheiden sich. Fragentore gibt es nicht.
 - Rohstoffe `garn` (häufig, zum Bauen und Flicken), `knopf` (selten, für Ideen) und `zahnrad` (Fundstück aus Messing, für Ruinen).
 - Kräfte: der geflickte Regenschirm (`glide`) und die geflickte Laterne (`light`).
-- Alle Aufgaben sind ausgelagert und tragen mindestens vier feste Fassungen je Stufe, das Sortieren zieht seine Gegenstände aus einem Vorrat, damit [persönliche Aufgaben](../../../planning/2026-12-22_persoenliche-aufgaben/README.md) sie später ersetzen können. Datenpools gibt es in dieser Welt nicht.
+- Alle Aufgaben sind ausgelagert und tragen mindestens vier feste Fassungen je Stufe, das Sortieren zieht seine Gegenstände aus einem Vorrat, damit [persönliche Aufgaben](../2026-12-22_persoenliche-aufgaben/README.md) sie später ersetzen können. Datenpools gibt es in dieser Welt nicht.
 - Dialogzeilen höchstens 110 Zeichen, mit `text_simple`, wenn die Zeile länger als 60 ist. Je Dialogblock höchstens zehn Zeilen.
 - Fünf Sammelkarten, je Mission der Geschichte eine: Romy und Zwirn, Tilda und Schaum, Elian und Tock, Jaro und Knurps, das Team.
 

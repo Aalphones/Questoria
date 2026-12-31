@@ -3,6 +3,7 @@ import {
   type GridBoard,
   type GridDirection,
   type GridEffect,
+  type GridMotionPhase,
   type GridMove,
   type GridPuzzleConfig,
   type GridShape,
@@ -43,9 +44,12 @@ export class GridTransaction {
   collected: Record<string, number>;
   combo: number;
   readonly effects: GridEffect[] = [];
+  readonly motion: GridMotionPhase[] = [];
+  private motionEffectIndex = 0;
   constructor(
     readonly config: GridPuzzleConfig,
     readonly before: GridState,
+    private readonly captureMotion = false,
   ) {
     this.board = [...before.board];
     this.tray = [...before.tray];
@@ -54,6 +58,16 @@ export class GridTransaction {
     this.score = before.score;
     this.collected = { ...before.collected };
     this.combo = before.combo;
+  }
+  /** Visual-only inspection of the exact real board after the preceding effects. */
+  capture(type: GridMotionPhase['type']): void {
+    if (!this.captureMotion || this.effects.length === this.motionEffectIndex) return;
+    this.motion.push({
+      type,
+      board: [...this.board],
+      effects: this.effects.slice(this.motionEffectIndex),
+    });
+    this.motionEffectIndex = this.effects.length;
   }
   random(n: number): number {
     this.rng = nudge(this.rng);
@@ -224,11 +238,14 @@ function applySwap(t: GridTransaction, move: GridMove): boolean {
   let found = matchCells(c, t.board);
   if (!found.some((i) => i === a || i === b)) return false;
   t.effects.push({ type: 'move', cells: [a, b], ids: [t.board[a]!.id, t.board[b]!.id] });
+  t.capture('swap');
   let cascade = 0;
   while (found.length && cascade < MAX_CASCADES) {
     cascade++;
     t.score += t.remove(expandSpecials(t, found)) * cascade;
+    t.capture('clear');
     fallAndFill(t);
+    t.capture('fall');
     found = matchCells(c, t.board);
   }
   t.combo = cascade;
@@ -305,11 +322,13 @@ function applyPlacement(t: GridTransaction, move: GridMove): boolean {
   const shape = t.config.shapes!.find((s) => s.id === t.tray[move.slot])!;
   for (const i of cells) t.board[i] = t.create(shape.kind);
   t.effects.push({ type: 'place', cells, ids: cells.map((i) => t.board[i]!.id) });
+  t.capture('place');
   t.score += cells.length;
   t.tray[move.slot] = null;
   const clear = clearLines(t);
   t.combo = clear.length ? t.combo + 1 : 0;
   t.score += t.remove(clear) * t.combo * 2;
+  t.capture('clear');
   if (t.tray.every((s) => s === null)) refillTray(t);
   return true;
 }
@@ -370,7 +389,9 @@ function applySlide(t: GridTransaction, move: GridMove): boolean {
     }
   }
   if (!changed) return false;
+  t.capture('slide');
   spawnRandom(t);
+  t.capture('spawn');
   return true;
 }
 function canSlide(c: GridPuzzleConfig, s: GridState): boolean {
@@ -453,9 +474,14 @@ export function startGrid(c: GridPuzzleConfig): GridState {
   return { ...s, result: goalMet(c, s) ? 'won' : canContinue(c, s) ? 'running' : 'lost' };
 }
 /** One public atomic turn. Invalid action, stale end-state, or no-op returns the same object and zero effects/RNG. */
-export function applyGridTurn(c: GridPuzzleConfig, s: GridState, m: GridMove): GridTurn {
+export function applyGridTurn(
+  c: GridPuzzleConfig,
+  s: GridState,
+  m: GridMove,
+  captureMotion = true,
+): GridTurn {
   if (s.result !== 'running') return { state: s, effects: [] };
-  const t = new GridTransaction(c, s),
+  const t = new GridTransaction(c, s, captureMotion),
     accepted =
       c.mode === 'match3'
         ? applySwap(t, m)
@@ -471,7 +497,11 @@ export function applyGridTurn(c: GridPuzzleConfig, s: GridState, m: GridMove): G
     : next.turn >= c.max_turns || t.effects.some((e) => e.type === 'limit') || !canContinue(c, next)
       ? 'lost'
       : 'running';
-  return { state: { ...next, result }, effects: t.effects };
+  return {
+    state: { ...next, result },
+    effects: t.effects,
+    ...(captureMotion ? { motion: t.motion } : {}),
+  };
 }
 function validMove(m: unknown): m is GridMove {
   if (!m || typeof m !== 'object') return false;
@@ -528,7 +558,7 @@ export function restoreGrid(
   try {
     let state = startGrid(c);
     for (const m of moves) {
-      const next = applyGridTurn(c, state, m).state;
+      const next = applyGridTurn(c, state, m, false).state;
       if (next === state) return null;
       state = next;
     }
@@ -560,7 +590,7 @@ export function gridAssessmentEvidence(
   if (!recipe || last?.type !== 'recipe' || last.recipe !== recipe.id || last.confirmed !== true)
     return [];
   const before = restoreGrid(c, gridReplay(moves.slice(0, -1))),
-    after = before && applyGridTurn(c, before.state, last).state;
+    after = before && applyGridTurn(c, before.state, last, false).state;
   if (!before || after?.result !== 'won') return [];
   const picked = last.input.map((i) => before.state.board[i]?.kind ?? '');
   const labels = (kinds: readonly string[]) =>

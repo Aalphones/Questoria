@@ -169,3 +169,5 @@ Ankleiden: get_schema("dress_up",2) für die gemeinsame Pose mit transparenten K
 
 
 Für ausdrücklich unabhängige Spiel-/Lernschwierigkeit in V2-Welten: `difficulty_levels[].game_stage` genau je einmal 1–3; Spielvarianten ändern nur Mechanikparameter, fachliche Werte kommen weiterhin aus `data_pool.stage`. Keine automatische Kopplung. Lernbelege nur für eindeutige absichtliche Fachantworten, nicht Sieg/Niederlage, Zufallskaskade, motorisches Verfehlen oder Undo. `help_kind: orientation` ist reine Bedienerklärung, `hint` eine fachliche Hilfe; auf Fachstufe 1 auch unabhängige Prüfeinträge ohne echten Fachhinweis vorsehen.
+
+Plane für jeden Pool mit adaptiver Fachstufe mindestens acht Einträge pro Stufe (1–3) ein. Setze `stage` je Eintrag und ergänze bei Bedarf `help_text` und `help_audio_path`. Halte auch auf Stufe 1 Aufgaben ohne fachlichen Hinweis bereit.

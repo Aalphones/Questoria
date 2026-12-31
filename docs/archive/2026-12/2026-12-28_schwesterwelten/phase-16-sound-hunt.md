@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt](README.md#kontrakt-neue-eventtypen) · [Regeln im Konzept](../2026-12-24_lexoria/Lexoria.md#1-sound_hunt--die-lauschlichtung) · [Checkliste je neuem Eventtyp](../../archive/2026-12/2026-12-24_spielausbau/README.md#checkliste-je-neuem-eventtyp) (alle Punkte) · A/features/events/word-match/ als Muster, A/features/episode/event-type-map.ts, B/Authoring/{DataFlow,DraftGraph,RoundRules,MissionFlow,VariantRules,DraftValidator}.php, `docs/conventions/{angular,typescript,css,php}.md`.
+[Kontrakt](README.md#kontrakt-neue-eventtypen) · [Regeln im Konzept](../../../planning/2026-12-24_lexoria/Lexoria.md#1-sound_hunt--die-lauschlichtung) · [Checkliste je neuem Eventtyp](../2026-12-24_spielausbau/README.md#checkliste-je-neuem-eventtyp) (alle Punkte) · A/features/events/word-match/ als Muster, A/features/episode/event-type-map.ts, B/Authoring/{DataFlow,DraftGraph,RoundRules,MissionFlow,VariantRules,DraftValidator}.php, `docs/conventions/{angular,typescript,css,php}.md`.
 
 ## Umsetzung
 

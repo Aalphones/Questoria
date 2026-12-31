@@ -15567,13 +15567,65 @@
                   "column",
                   "burst"
                 ]
+              },
+              "show_label": {
+                "type": "boolean",
+                "default": false
+              },
+              "label_layout": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number",
+                    "minimum": 0.1,
+                    "maximum": 0.9
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": 0.1,
+                    "maximum": 0.9
+                  },
+                  "scale": {
+                    "type": "number",
+                    "minimum": 0.55,
+                    "maximum": 1.4
+                  },
+                  "ink": {
+                    "enum": [
+                      "dark",
+                      "light"
+                    ]
+                  }
+                },
+                "minProperties": 1,
+                "additionalProperties": false
               }
             },
             "required": [
               "id",
               "label"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {
+                  "required": [
+                    "label_layout"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "show_label",
+                    "sprite"
+                  ],
+                  "properties": {
+                    "show_label": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            ]
           },
           "minItems": 1,
           "maxItems": 24

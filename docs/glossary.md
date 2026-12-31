@@ -26,6 +26,7 @@ Die Hierarchie ist Galaxie → Welt → Gebiet → Mission → Event. Im Code he
 | Capability | Eine von der Plattform angebotene, versionierte Fähigkeit (Eventtyp, Controller, Generator, Material- oder Lichtprofil) mit Schema, Grenzwerten und Status `available`/`experimental`/`retired`. Agenten erfahren über `get_capabilities`, was es gibt; Content darf nur `available` nutzen (Masterplan § 4.4). |
 | Aufgabensatz (`task_set`) | Unveränderliche Version persönlicher Einträge eines Datenpools, pro Profil/Welt aktiviert; ein Missionslauf bindet die tatsächlich gespielte Version. |
 | Lernprotokoll | Je bewerteter Aufgabe gesicherte Antworten und Lernziel-Referenzen, einschließlich der verwendeten persönlichen Aufgabensatz-Version. |
+| Lernprofil | Ergebnisse und Regeln je Spielerprofil und Lernziel. Die Fachstufe steuert die Aufgabenauswahl. Eine gesonderte Spielstufe kann die Mechanikvariante bestimmen. |
 | Weltmedium | Für ein Release oder als gemeinsam verwendbares Medium einer Welt freigegebenes Asset mit passender Rolle. |
 | Datenpool (`data_pool`) | Benannte Sammlung von Elementen einer Welt, aus der mehrere Missionen wählen. Eigenes Objekt im Entwurf und Release, nur in Katalogversion 2. Abgrenzung: `pool` innerhalb einer Lernstufe variiert Fassungen einer einzelnen Aufgabe ([ADR-038](decisions/038-datenpools-und-dynamische-felder.md)). |
 | Missionskontext | Typisierte Ergebnisse eines Laufs in den Bereichen `round` und `mission`, die spätere Schritte über `$bind` lesen. Endet mit der Runde bzw. dem Lauf, nie Teil des dauerhaften Fortschritts. |

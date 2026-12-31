@@ -4,7 +4,7 @@ Status: complete
 
 ## Kontext
 
-[Kontrakt](README.md) (Rechte) · B/Mcp/AuthorTools.php (`run`), B/Authoring/{Access,DraftReader,Drafts,DraftValidator,DraftPreview,Releases,ReleaseWorkflow,Sharing,ContributionReview,AssetUploads,Jobs}.php, B/Auth/{Audit,McpAuth,Scopes}.php, T/CLIENTS.md, [ADR-028](../../decisions/028-besitz-rechte-und-beitraege.md) (Rollentabelle, Testmodell A, B, C).
+[Kontrakt](README.md) (Rechte) · B/Mcp/AuthorTools.php (`run`), B/Authoring/{Access,DraftReader,Drafts,DraftValidator,DraftPreview,Releases,ReleaseWorkflow,Sharing,ContributionReview,AssetUploads,Jobs}.php, B/Auth/{Audit,McpAuth,Scopes}.php, T/CLIENTS.md, [ADR-028](../../../decisions/028-besitz-rechte-und-beitraege.md) (Rollentabelle, Testmodell A, B, C).
 
 Rund vierzig Abfragen vergleichen Welt, Entwurf, Paket und Prüfung mit `Access::accountId`. Statt jede um eine Ausnahme zu erweitern, handelt der Betreiber bei einer fremden Welt **als deren Besitzer**: `accountId` ist dann das Konto des Besitzers, das handelnde Konto steht getrennt daneben. Damit gelten alle Prüfungen, Sperren und Kontingente unverändert, und der Besitzer sieht den Entwurf des Betreibers in seiner Welt.
 

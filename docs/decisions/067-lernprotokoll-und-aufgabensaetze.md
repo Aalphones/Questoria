@@ -1,6 +1,6 @@
 # ADR-067 · Lernprotokoll und persönliche Aufgabensätze
 
-**Angenommen am 29.12.2026.** Kontrakt: [Plan „Persönliche Aufgaben per MCP“](../planning/2026-12-22_persoenliche-aufgaben/README.md). Ergänzt [ADR-028](028-besitz-rechte-und-beitraege.md) und [ADR-038](038-datenpools-und-dynamische-felder.md).
+**Angenommen am 29.12.2026.** Kontrakt: [Plan „Persönliche Aufgaben per MCP“](../archive/2026-12/2026-12-22_persoenliche-aufgaben/README.md). Ergänzt [ADR-028](028-besitz-rechte-und-beitraege.md) und [ADR-038](038-datenpools-und-dynamische-felder.md).
 
 ## Entscheidung
 

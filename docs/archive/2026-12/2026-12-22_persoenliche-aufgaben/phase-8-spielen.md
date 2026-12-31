@@ -4,7 +4,7 @@ Stand 30.12.2026 · complete · Spielabnahme ausstehend
 
 ## Kontext
 
-[Kontrakt](README.md) (Routen) · A/services/{content.service,run-store.service,world-actions,savegame-codec,data-draw}.ts, A/features/episode/{episode,episode-run}.ts, A/models/{game-state,savegame,world-actions}.types.ts, [ADR-031](../../decisions/031-spielstandrevisionen.md), [ADR-034](../../decisions/034-spielstand-und-konflikte.md).
+[Kontrakt](README.md) (Routen) · A/services/{content.service,run-store.service,world-actions,savegame-codec,data-draw}.ts, A/features/episode/{episode,episode-run}.ts, A/models/{game-state,savegame,world-actions}.types.ts, [ADR-031](../../../decisions/031-spielstandrevisionen.md), [ADR-034](../../../decisions/034-spielstand-und-konflikte.md).
 
 Ein Lauf speichert gezogene Werte und je Ziehplatz die restlichen Element-IDs (`DrawState.remaining`), nicht den Pool. Wechselt der Pool mitten im Lauf, findet `draw` diese IDs nicht mehr und die Aufgabe endet im Fehler. Deshalb merkt sich der Lauf seine Sätze.
 
