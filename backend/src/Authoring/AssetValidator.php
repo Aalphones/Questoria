@@ -97,11 +97,15 @@ final class AssetValidator
     public static function check(string $bytes, string $declaredMime, string $role, bool $regionOutput = false): array
     {
         $max = self::limit($role, $declaredMime);
-        if ($regionOutput && $declaredMime !== 'image/png') throw new DraftError('invalid_region_image', '/mime');
+        if ($regionOutput && $declaredMime !== 'image/png') {
+            throw new DraftError('invalid_region_image', '/mime');
+        }
         if (strlen($bytes) > $max) {
             throw new DraftError('ASSET_LIMIT_EXCEEDED', '/bytes');
         }
-        if ($role === 'conditioning') RegionEdit::mask($bytes);
+        if ($role === 'conditioning') {
+            RegionEdit::mask($bytes);
+        }
         $mime = self::detect($bytes);
         if ($mime !== $declaredMime || strlen($bytes) < 10) {
             throw new DraftError('invalid_media', '/mime');
@@ -116,7 +120,7 @@ final class AssetValidator
             if (!$info || $info['mime'] !== $mime || min($info[0], $info[1]) < 1 || max($info[0], $info[1]) > 4096) {
                 throw new DraftError('invalid_dimensions', '/bytes');
             }
-            if (($regionOutput || $role === 'conditioning') && $info[0]*$info[1] > 2000000) {
+            if (($regionOutput || $role === 'conditioning') && $info[0] * $info[1] > 2000000) {
                 throw new DraftError('invalid_region_image', '/bytes');
             }
             $metadata = ['width' => $info[0], 'height' => $info[1]];

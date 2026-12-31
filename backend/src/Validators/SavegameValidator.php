@@ -1365,17 +1365,25 @@ final class SavegameValidator
                 return false;
             }
             foreach ($arcade['readyAt'] as $ready) {
-                if (!$int($ready, 0, 55800)) return false;
+                if (!$int($ready, 0, 55800)) {
+                    return false;
+                }
             }
             foreach ($arcade['effects'] as $effect) {
-                if (!is_array($effect) || count($effect) !== 3) return false;
+                if (!is_array($effect) || count($effect) !== 3) {
+                    return false;
+                }
                 foreach (['boostUntil', 'shieldUntil', 'slowUntil'] as $key) {
-                    if (!$int($effect[$key] ?? null, 0, 54300)) return false;
+                    if (!$int($effect[$key] ?? null, 0, 54300)) {
+                        return false;
+                    }
                 }
             }
         }
         if (array_key_exists('knocked', $value)) {
-            if (!is_array($value['knocked']) || !array_is_list($value['knocked']) || count($value['knocked']) > 30) return false;
+            if (!is_array($value['knocked']) || !array_is_list($value['knocked']) || count($value['knocked']) > 30) {
+                return false;
+            }
             $seen = [];
             foreach ($value['knocked'] as $hit) {
                 if (!is_array($hit) || count($hit) !== 4 || !$int($hit['index'] ?? null, 0, 29) || isset($seen[$hit['index']])

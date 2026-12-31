@@ -73,7 +73,9 @@ final class RallyRules
             throw new DraftError('invalid_value', "$path/background_mode", hint: 'course verlangt ein vollständiges geometrisch passendes Raster-Hintergrundbild; Spiegelung nur dafür.');
         }
         foreach (['background_base_tiles', 'background_detail_tiles'] as $field) {
-            if (!array_key_exists($field, $config)) continue;
+            if (!array_key_exists($field, $config)) {
+                continue;
+            }
             $tiles = $config[$field];
             $invalid = static function () use ($path, $field): never {
                 throw new DraftError('invalid_value', "$path/$field", hint: '1–16 geschützte Rasterkacheln partitionieren die vollständige course-Karte lückenlos und überlappungsfrei.');
@@ -81,7 +83,8 @@ final class RallyRules
             if (($config['background_mode'] ?? null) !== 'course' || !is_array($tiles) || !array_is_list($tiles) || count($tiles) < 1 || count($tiles) > 16) {
                 $invalid();
             }
-            $rects = $ids = []; $area = 0.0;
+            $rects = $ids = [];
+            $area = 0.0;
             foreach ($tiles as $tile) {
                 if (!is_array($tile) || count($tile) !== 2 || !is_string($tile['asset_id'] ?? null) || strlen($tile['asset_id']) > 255
                     || !preg_match('/^[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:png|webp|jpe?g)$/D', $tile['asset_id'])
@@ -103,7 +106,9 @@ final class RallyRules
                         $invalid();
                     }
                 }
-                $ids[$tile['asset_id']] = true; $rects[] = $tile['rect']; $area += $w * $h;
+                $ids[$tile['asset_id']] = true;
+                $rects[] = $tile['rect'];
+                $area += $w * $h;
             }
             if (abs($area - 1) > 1e-8) {
                 $invalid();

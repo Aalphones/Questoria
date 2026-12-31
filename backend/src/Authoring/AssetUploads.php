@@ -350,18 +350,20 @@ final readonly class AssetUploads
         }
         if ($region) {
             // The lossless path is only for the leased job, never user metadata or imports.
-            $expected = ['answer_image'=>'answer','icon'=>'achievement'][$jobInput['role']] ?? $jobInput['role'];
+            $expected = ['answer_image' => 'answer','icon' => 'achievement'][$jobInput['role']] ?? $jobInput['role'];
             if ($target['job'] === null || $mime !== 'image/png' || $role !== $expected || $meta['roles'] !== [$role]) {
                 throw new DraftError('invalid_region_output', '/mime');
             }
         }
         $checked = AssetValidator::check($bytes, $mime, $role, $region);
-        if (strlen($checked['bytes']) > $remaining) throw new DraftError('ASSET_LIMIT_EXCEEDED', '/bytes');
+        if (strlen($checked['bytes']) > $remaining) {
+            throw new DraftError('ASSET_LIMIT_EXCEEDED', '/bytes');
+        }
         unset($meta['region_edit_verified']);
         if ($region) {
             $requester = new Assets($this->access->jobRequester((int)$jobRow['user_id']));
             [$source,$mask] = RegionEdit::assets($requester, $jobRow['world_id'], $jobRow['draft_id'], $jobInput['release_id'] ?? null, $jobInput['region_edit']);
-            RegionEdit::validate($source,$mask,$checked['bytes']);
+            RegionEdit::validate($source, $mask, $checked['bytes']);
             $meta['region_edit_verified'] = true;
         }
         $meta = array_replace($meta, AssetKeywords::decoration($meta['roles'], $meta['tags'] ?? [], $meta['label'] ?? null, $jobInput));

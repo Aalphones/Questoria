@@ -282,7 +282,7 @@ final readonly class Jobs
                         throw new DomainException('not_found');
                     }
                 } else {
-                    $reference=$this->asset($world,$asset);
+                    $reference = $this->asset($world, $asset);
                     if (!$reference || (isset($input['sprite_sheet']) && !in_array($reference['mime'], ['image/png','image/webp','image/jpeg'], true))) {
                         throw new DomainException('not_found');
                     }
@@ -520,7 +520,9 @@ final readonly class Jobs
         if ($isCompleted) {
             $input = json_decode($job['input'], true, flags: JSON_THROW_ON_ERROR);
             $role = ['answer_image' => 'answer', 'icon' => 'achievement'][$input['role']] ?? $input['role'];
-            if (isset($input['sprite_sheet'])) SpriteSheet::verifyCount($input['sprite_sheet'],$args['asset_ids']);
+            if (isset($input['sprite_sheet'])) {
+                SpriteSheet::verifyCount($input['sprite_sheet'], $args['asset_ids']);
+            }
             foreach ($args['asset_ids'] as $index => $id) {
                 $row = $this->asset($job['world_id'], $id, $job['updated_at'], (int) $job['user_id']);
                 $meta = json_decode($row['metadata'] ?? '{}', true, flags: JSON_THROW_ON_ERROR);
@@ -528,7 +530,9 @@ final readonly class Jobs
                     || !in_array($role, json_decode($row['roles'], true, flags: JSON_THROW_ON_ERROR), true)) {
                     throw new DraftError('not_found', '/asset_ids');
                 }
-                if (isset($input['sprite_sheet'])) SpriteSheet::verifyFrame($meta,$index);
+                if (isset($input['sprite_sheet'])) {
+                    SpriteSheet::verifyFrame($meta, $index);
+                }
                 if (isset($input['region_edit']) && (count($args['asset_ids']) !== 1 || ($meta['region_edit_verified'] ?? false) !== true || $row['mime'] !== 'image/png')) {
                     throw new DraftError('invalid_region_output', '/asset_ids');
                 }
