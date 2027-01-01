@@ -25,12 +25,14 @@
 }
 
 <ng-template #content>
+  @if (text() || detail()) {
   <span class="main-button__text">
     @if (detail(); as line) {
       <small class="main-button__detail">{{ line }}</small>
     }
     {{ text() }}
   </span>
+  }
   @if (icon(); as name) {
     <qst-icon class="main-button__icon" [name]="name" />
   }

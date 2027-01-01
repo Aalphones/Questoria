@@ -11,8 +11,8 @@ import { TaskCard } from '../../../ui/task-card/task-card';
 import type { PauseWay } from '../../../ui/game-menu/game-menu.types';
 import { questionAudioUrlOf } from '../question-audio';
 import { PointerInput } from '../assembly/pointer-input';
-import { traceGuideProgress, type TraceConfig } from './trace-path.rules';
-import { acknowledgeStoryAudio, localStoryPoint, compactStoryInk, compileStory, drawRows, nextStoryAudio, readTraceStorySave, storyMatch, undoStoryInk, validateStorySave, type StoryAudio, type StoryDrawGlyph, type StoryDrawRow, type TraceStorySave } from './trace-story.rules';
+import type { TraceConfig } from './trace-path.rules';
+import { acknowledgeStoryAudio, addStoryPiece, completedStoryPieces, localStoryPoint, compileStory, drawRows, nextStoryAudio, readTraceStorySave, storyCoverage, storySheetLayout, undoStoryInk, validateStorySave, type StoryAudio, type StoryDrawGlyph, type StoryDrawRow, type TraceStorySave } from './trace-story.rules';
 
 @Component({
   selector:'qst-trace-story',imports:[TaskCard],templateUrl:'./trace-story.html',styleUrl:'./trace-story.scss',
@@ -41,19 +41,29 @@ export class TraceStory {
   });
   protected readonly state=computed(()=>this.raw()&&!this.invalidSave()?readTraceStorySave(this.raw()):this.fresh());
   protected readonly page=computed(()=>this.plan().pages[this.state().page]);
-  protected readonly narrow=signal(false);
-  protected readonly rowsPerSheet=signal(4);
+  private readonly measured=signal({width:320,height:480});
+  private queuedMeasure:{width:number;height:number}|null=null;
+  protected readonly narrow=computed(()=>Math.max(...drawRows(this.page(),false).map(r=>r.width),1)*44>this.measured().width);
+  protected readonly layout=computed(()=>storySheetLayout(this.allRows(),this.measured().width,this.measured().height));
+  protected readonly rowsPerSheet=computed(()=>this.layout().perSheet);
   protected readonly allRows=computed(()=>drawRows(this.page(),this.narrow()));
   protected readonly activeIndex=computed(()=>this.state().ink.length);
   protected readonly pageComplete=computed(()=>this.activeIndex()===this.page().end);
   protected readonly shownRows=computed(()=>{
     const rows=this.allRows();
-    if(this.pageReady())return rows;
+    if(this.pageReady())return rows.slice(Math.max(0,rows.length-this.rowsPerSheet()));
     const i=rows.findIndex(row=>row.first<=this.activeIndex()&&this.activeIndex()<row.end);
     const index=i<0?rows.length-1:i, size=this.rowsPerSheet(), first=Math.floor(index/size)*size;
     return rows.slice(first,first+size);
   });
   protected readonly lineWidth=computed(()=>Math.max(...this.shownRows().map(r=>r.width),1));
+  protected readonly rowHeight=computed(()=>Math.min(this.measured().width/this.lineWidth(),this.layout().glyphSize));
+  protected readonly celebration=signal<{index:number;serial:number}|null>(null);
+  private celebrationSerial=0;
+  protected readonly partial=computed(()=>this.state().partial??[]);
+  protected readonly percent=computed(()=>Math.round((this.activeIndex()+(this.guidance()?.coverage??0))*100/this.plan().strokes.length));
+  protected inkParts(index:number){return completedStoryPieces(this.state(),index);}
+
   protected readonly trail=signal<readonly GesturePoint[]>([]);
   protected readonly notice=signal<string|null>(null);
   protected readonly hint=signal(false);
@@ -66,6 +76,7 @@ export class TraceStory {
   protected readonly keyboardPoint=signal<GesturePoint>([.2,.2]);
   private keyDrawing=false;
   private gestureIndex=-1;
+  private leftGlyph=false;
   private playbackEpoch=0;
   protected readonly question=computed(()=>this.narration.textFor(this.config().question,undefined));
   protected readonly questionAudio=computed(()=>questionAudioUrlOf(this.content,this.context(),this.config().question_audio_path));
@@ -78,7 +89,7 @@ export class TraceStory {
   protected readonly undoAvailable=computed(()=>undoStoryInk(this.plan(),this.state())!==this.state());
   protected readonly guidance=computed(()=>{
     const stroke=this.plan().strokes[this.activeIndex()];
-    return !stroke?null:traceGuideProgress({...this.config(),strokes:[stroke.points],tolerance:this.config().tolerance??.115,direction:this.config().direction??true},this.trail(),0);
+    return !stroke?null:storyCoverage(this.config(),stroke,[...this.partial(),...(this.trail().length>1?[this.trail()]:[])]);
   });
 
   constructor(){
@@ -89,8 +100,14 @@ export class TraceStory {
     effect(()=>{const paused=this.pause.isOpen()||this.hidden();untracked(()=>{this.narration.setPaused('trace-story',paused);if(paused)this.cancelDrawing();});});
     afterNextRender(()=>{
       const sheet=this.sheet().nativeElement;
-      const resize=()=>{const r=sheet.getBoundingClientRect();this.cancelDrawing();this.narrow.set(r.width<620);this.rowsPerSheet.set(r.height<230?1:r.width<620?2:r.height<390?3:4);};
-      const observer=new ResizeObserver(resize);observer.observe(sheet);resize();
+      const measure=(width:number,height:number)=>{
+        if(width<=0||height<=0)return;
+        const next={width:Math.floor(width),height:Math.floor(height)};
+        if(this.pointer.active||this.keyDrawing){this.queuedMeasure=next;return;}
+        const old=this.measured();if(next.width!==old.width||next.height!==old.height)this.measured.set(next);
+      };
+      const observer=new ResizeObserver(entries=>{const r=entries[0]?.contentRect;if(r)measure(r.width,r.height);});observer.observe(sheet);
+      const style=getComputedStyle(sheet);measure(sheet.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight),sheet.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom));
       this.destroy.onDestroy(()=>observer.disconnect());
     });
     // Do not interrupt the instruction or an in-progress word. If another explicit
@@ -118,7 +135,7 @@ export class TraceStory {
     effect(cleanup=>{
       const ways:PauseWay[]=[];
       if(!this.pageComplete()&&!this.invalidSave()){
-        ways.push({label:'Strich neu beginnen',icon:'replay',run:()=>this.cancelDrawing()});
+        ways.push({label:'Strich neu beginnen',icon:'replay',run:()=>this.restartStroke()});
         if(this.undoAvailable())ways.push({label:'Strich rückgängig',icon:'back',run:()=>this.undo()});
         ways.push({label:'Start zeigen',icon:'eye',run:()=>this.showHint()});
       }
@@ -165,15 +182,15 @@ export class TraceStory {
     const glyph=this.activeGlyph(row)!;
     const p=this.localPoint(e,e.currentTarget as SVGSVGElement,glyph);
     if(!p||!this.pointer.start(e))return;
-    e.preventDefault();this.keyboardMode.set(false);this.keyDrawing=false;this.gestureIndex=this.activeIndex();this.trail.set([p]);this.notice.set(null);
+    e.preventDefault();this.keyboardMode.set(false);this.keyDrawing=false;this.gestureIndex=this.activeIndex();this.leftGlyph=false;this.trail.set([p]);this.notice.set(null);
   }
   protected move(e:PointerEvent,row:StoryDrawRow):void{
-    if(!this.pointer.owns(e)||this.pause.isOpen()||this.gestureIndex!==this.activeIndex())return;
+    if(!this.pointer.owns(e)||this.pause.isOpen()||this.gestureIndex!==this.activeIndex()||this.leftGlyph)return;
     const glyph=this.activeGlyph(row);if(!glyph){this.cancelDrawing();return;}
     const samples=e.getCoalescedEvents?.()??[];
     for(const sample of samples.length?[...samples,e]:[e]){
       const p=this.localPoint(sample,e.currentTarget as SVGSVGElement,glyph);
-      if(!p){this.cancelDrawing();return;}
+      if(!p){this.leftGlyph=true;break;}
       this.extend(p);
     }
   }
@@ -186,19 +203,28 @@ export class TraceStory {
     if(!this.pointer.owns(e))return;
     this.move(e,row);
     if(!this.pointer.owns(e))return;
-    this.pointer.release();this.evaluate();
+    this.pointer.release();this.evaluate();this.applyMeasure();
   }
   protected cancel(e:PointerEvent):void{if(this.pointer.owns(e))this.cancelDrawing();}
-  protected cancelDrawing():void{this.pointer.release();this.gestureIndex=-1;this.keyDrawing=false;this.trail.set([]);}
+  private applyMeasure():void{if(this.queuedMeasure){this.measured.set(this.queuedMeasure);this.queuedMeasure=null;}}
+  protected cancelDrawing():void{this.pointer.release();this.gestureIndex=-1;this.keyDrawing=false;this.trail.set([]);this.applyMeasure();}
+  protected blurDrawing():void{if(this.keyDrawing)this.cancelDrawing();}
+  protected restartStroke():void{const {partial,...state}=this.state();if(partial)this.update(state);this.cancelDrawing();this.notice.set(null);}
   private evaluate():void{
-    const stroke=this.plan().strokes[this.activeIndex()],ink=compactStoryInk(this.trail()),state=this.state();
+    const stroke=this.plan().strokes[this.activeIndex()],ink=this.trail(),state=this.state();
     this.trail.set([]);this.gestureIndex=-1;
-    if(!stroke||this.invalidSave()||this.pageComplete()||this.pause.isOpen())return;
-    if(!storyMatch(this.config(),stroke,ink)){
-      this.update({...state,retries:Math.min(999,state.retries+1)});this.notice.set('Fahre die blasse Spur noch einmal.');return;
+    if(!stroke||this.invalidSave()||this.pageComplete()||this.pause.isOpen()||ink.length<2)return;
+    const updated=addStoryPiece(this.config(),this.plan(),state,ink);
+    if(updated===state){
+      // A missed stroke never deletes previously accepted ink. A simple hint
+      // sits inside the parchment, without resizing the active drawing row.
+      this.update({...state,retries:Math.min(999,state.retries+1)});this.notice.set('Fahre an der markierten Stelle weiter.');this.hint.set(true);return;
     }
-    this.update({...state,ink:[...state.ink,ink]});
-    this.hint.set(false);this.notice.set(null);pulseHaptic(16);
+    const completed=updated.ink.length>state.ink.length;
+    this.update(updated);this.hint.set(false);this.notice.set(null);pulseHaptic(completed?20:8);
+    if(!completed)return;
+    const glyph=this.page().lines.flatMap(line=>line.words.flatMap(word=>word.glyphs)).find(g=>g.strokes.at(-1)?.index===stroke.index);
+    if(glyph)this.celebration.set({index:stroke.index,serial:++this.celebrationSerial});
     const next=this.plan().strokes[this.activeIndex()];if(next)this.keyboardPoint.set(next.points[0]);
     // No collect sound over a word recording; the ink and haptic are immediate.
     if(!this.pending()&&this.playing()===null&&!this.narration.spokenLine())this.sound.play('collect');
@@ -212,7 +238,7 @@ export class TraceStory {
     const p=this.keyboardPoint(),next:GesturePoint=[Math.max(0,Math.min(1,p[0]+d[0])),Math.max(0,Math.min(1,p[1]+d[1]))];this.keyboardPoint.set(next);
     if(this.keyDrawing&&e.shiftKey)this.extend(next);
   }
-  protected keyUp(e:KeyboardEvent):void{if(e.key==='Shift'&&this.keyDrawing){this.keyDrawing=false;this.evaluate();}}
+  protected keyUp(e:KeyboardEvent):void{if(e.key==='Shift'&&this.keyDrawing){this.keyDrawing=false;this.evaluate();this.applyMeasure();}}
   protected undo():void{const state=this.state(),next=undoStoryInk(this.plan(),state);this.cancelDrawing();if(next!==state)this.update(next);}
   protected showHint():void{this.hint.set(true);this.cancelDrawing();}
   protected nextPage():void{

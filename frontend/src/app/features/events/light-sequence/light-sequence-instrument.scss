@@ -69,7 +69,7 @@
     justify-content: safe center;
     align-content: center;
     .count-actions {grid-column:2;grid-row:1;align-self:center;flex-direction:column;}
-    &.count-instrument {grid-template-columns: minmax(0, min(94cqh * 16 / 9, 70cqw)) auto;grid-template-rows: minmax(0, 94cqh);}
+    &.count-instrument {grid-template-columns: minmax(0, min(94cqh * var(--instrument-aspect, 1.777778), 70cqw)) auto;grid-template-rows: minmax(0, 94cqh);}
     .count-actions .pad-toggle {inline-size: clamp(48px, 18cqh, 70px);block-size: clamp(48px, 18cqh, 70px);}
   }
 }
@@ -84,9 +84,9 @@
 .light-sequence__signals.instrument {
   position: relative;
   display: block;
-  width: min(100cqw, calc(100cqh * 16 / 9));
+  width: min(100cqw, calc(100cqh * var(--instrument-aspect, 1.777778)));
   height: auto;
-  aspect-ratio: 16/9;
+  aspect-ratio: var(--instrument-aspect, 1.777778);
   overflow: visible;
 }
 .instrument-image {

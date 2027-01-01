@@ -17,12 +17,23 @@ export function gamepadActivity(pad: Gamepad): string {
     ...pad.axes.map(axis => axis > 0.55 ? 1 : axis < -0.55 ? -1 : 0)].join(',');
 }
 const identity=(pad:Gamepad):string=>`${pad.index}:${pad.id}`;
+/** Touch-first webviews can report an unknown primary pointer before the first event.
+ * A hybrid desktop with a fine pointer still starts in mouse/keyboard mode. */
+export function startsInTouchMode(coarse:boolean,fine:boolean,hoverNone:boolean,anyCoarse:boolean,touchPoints:number):boolean {
+  return coarse || (!fine && touchPoints > 0 && (hoverNone || anyCoarse));
+}
 function isEditing(target: EventTarget | null): boolean {
   return target instanceof Element && !!target.closest('input, textarea, select, [contenteditable="true"]');
 }
 @Injectable({ providedIn: 'root' })
 export class InputModeService {
-  private readonly coarse = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+  private readonly coarse = typeof matchMedia !== 'undefined' && startsInTouchMode(
+    matchMedia('(pointer: coarse)').matches,
+    matchMedia('(any-pointer: fine)').matches,
+    matchMedia('(hover: none)').matches,
+    matchMedia('(any-pointer: coarse)').matches,
+    typeof navigator === 'undefined' ? 0 : navigator.maxTouchPoints ?? 0,
+  );
   private readonly modeState = signal<InputMode>(this.coarse ? 'touch' : 'keyboard');
   readonly mode = this.modeState.asReadonly();
   private readonly deviceState = signal<InputDevice>(this.coarse ? 'touch' : 'mouse');

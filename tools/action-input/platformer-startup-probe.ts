@@ -66,6 +66,18 @@ async function main(){
   // Fresh touch ownership is not cancelled by automatic selection or release
   // of the other pointer; explicit pause still cancels it.
   const touch=create();await touch.game.prepare();touch.game.play();fire(touch.canvas,'pointerdown',pointer(1,370,180));touch.game.setFingerMode(true,false);assert.equal(touch.input().run,1);fire(windowMock,'pointerup',pointer(1,370,180));assert.equal(touch.input().run,0);fire(touch.run,'pointerdown',pointer(2,340,180));fire(touch.jump,'pointerdown',pointer(3,10,180));assert.deepEqual(touch.input(),{run:1,isJumpHeld:true});fire(windowMock,'pointercancel',pointer(3,10,180));assert.deepEqual(touch.input(),{run:1,isJumpHeld:false});touch.game.pause();assert.equal(touch.input().run,0);touch.game.destroy();
+  // Actual classic mobile pad at first touch, with independent simultaneous
+  // movement/jump ownership and a clean reacquire after release.
+  const classic=create();await classic.game.prepare();classic.game.play();
+  fire(classic.run,'pointerdown',pointer(11,340,180));
+  classic.game.setFingerMode(false,false);
+  assert.equal(classic.input().run,1);x=classic.position();paintFrames(15);
+  assert(classic.position()>x+.15);
+  fire(classic.jump,'pointerdown',pointer(12,10,180));assert.deepEqual(classic.input(),{run:1,isJumpHeld:true});
+  fire(windowMock,'pointerup',pointer(11,340,180));assert.deepEqual(classic.input(),{run:0,isJumpHeld:true});
+  fire(classic.run,'pointerdown',pointer(13,40,180));assert.deepEqual(classic.input(),{run:-1,isJumpHeld:true});
+  fire(windowMock,'pointercancel',pointer(12,10,180));assert.deepEqual(classic.input(),{run:-1,isJumpHeld:false});
+  fire(windowMock,'pointerup',pointer(13,40,180));assert.deepEqual(classic.input(),{run:0,isJumpHeld:false});classic.game.destroy();
   // Standard pad's neutral guard, then first active stick remains held across
   // the adaptive mode change; disconnect still requests pause.
   const controller=create();await controller.game.prepare();controller.game.play();controller.game.setFingerMode(true,false);controller.pad(pad(),true);paintFrames(2);controller.pad(pad([],[1,0]),true);paintFrames(2);controller.game.setFingerMode(false,false);assert.equal(controller.input().run,1);controller.pad(null,false);paintFrames(1);assert.equal(controller.pauses(),1);assert.equal(controller.input().run,0);controller.game.destroy();

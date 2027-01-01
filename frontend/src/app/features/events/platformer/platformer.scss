@@ -309,3 +309,21 @@
 .platformer__local-options .qst-mechanic-options__panel p {margin:.3rem;white-space:normal;line-height:1.3;}
 
 .platformer__key{background-size:100% 100%;background-repeat:no-repeat;background-position:center;}.platformer__control-art{width:66%;height:66%;object-fit:contain;pointer-events:none;}
+
+/* Keep the field open. The actual shared gear remains in its safe corner. */
+.platformer__top:not(.platformer__top--question) .platformer__stock {
+  grid-column:1;
+  justify-self:start;
+  justify-content:flex-start;
+  max-inline-size:calc(100% - 3.5rem);
+}
+.platformer__key--art {
+  background-color:transparent;
+  border-color:transparent;
+  box-shadow:none;
+  color:#fff;
+  filter:drop-shadow(0 1px 2px rgb(0 0 0 / 65%));
+}
+@media (prefers-reduced-motion: reduce) {
+  .platformer__key {transition:none;}
+}

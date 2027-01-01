@@ -50,6 +50,7 @@ interface LitSignal {
   templateUrl: './light-sequence.html',
   styleUrls: ['./light-sequence.scss', './light-sequence-instrument.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {'[class.episode-stage-fill]': 'scenePads() && !instrumentFailed()'},
 })
 export class LightSequence {
   private readonly haptic=learningHaptic();
@@ -111,6 +112,29 @@ export class LightSequence {
   // Large accessible pad bank stays available as an explicit alternate view.
   protected readonly padBank=computed(()=>this.manualPadMode()??(!(this.free()&&this.instrument())&&this.compactTouchState()));
   protected readonly scenePads=computed(()=>this.instrument()&&!this.padBank());
+  protected readonly instrumentUrl=computed(()=> {
+    const asset=this.config().instrument_background;
+    return asset ? this.imageUrl(asset) : null;
+  });
+  private readonly instrumentDimensions=signal<{url:string;ratio:number}|null>(null);
+  private readonly failedInstrumentUrl=signal<string|null>(null);
+  protected readonly instrumentAspect=computed(()=> {
+    const dimensions=this.instrumentDimensions();
+    return dimensions && dimensions.url===this.instrumentUrl() ? dimensions.ratio : 16/9;
+  });
+  protected readonly instrumentFailed=computed(()=>!!this.instrumentUrl()&&this.failedInstrumentUrl()===this.instrumentUrl());
+  protected instrumentLoaded(event:Event,url:string):void {
+    const image=event.target as HTMLImageElement;
+    if(url!==this.instrumentUrl() || !image.naturalWidth || !image.naturalHeight)return;
+    this.failedInstrumentUrl.set(null);
+    this.instrumentDimensions.set({url,ratio:image.naturalWidth/image.naturalHeight});
+  }
+  protected instrumentError(url:string):void {
+    if(url!==this.instrumentUrl())return;
+    this.failedInstrumentUrl.set(url);
+    this.cancelSweeps();
+    this.manualPadMode.set(true);
+  }
   protected readonly useHitShape=computed(()=>!this.instrument()||this.scenePads());
   protected togglePadBank():void {this.cancelSweeps();this.manualPadMode.set(!this.padBank());}
 

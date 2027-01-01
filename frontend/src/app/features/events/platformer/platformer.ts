@@ -155,7 +155,7 @@ export class Platformer {
   });
 
   protected readonly inputMode = inject(InputModeService);
-  protected readonly hasPads = computed(() => this.inputMode.showTouchControls()||this.inputMode.device()==='mouse');
+  protected readonly hasPads = computed(() => this.inputMode.showTouchControls());
   protected readonly assistedRun = signal<AssistedRun>(CLASSIC_RUN);
   protected readonly fingerMode = signal(false);
   protected readonly showButtonPads = computed(() => this.hasPads() && (!this.fingerMode()||this.inputMode.touchOverride()));
@@ -166,7 +166,7 @@ export class Platformer {
     const game = this.game(), device = this.inputMode.device(), override = this.inputMode.touchOverride();
     if (!game || this.explicitlyChosenMode) return;
     untracked(() => {
-      const finger = (device === 'touch' || device === 'mouse') && !override;
+      const finger = device === 'mouse' && !override;
       const explicitOverride = this.appliedTouchOverride !== undefined && this.appliedTouchOverride !== override;
       this.appliedTouchOverride = override;
       this.fingerMode.set(finger);
@@ -354,7 +354,12 @@ export class Platformer {
   /** Die Kamera hält die Figur unterhalb von Frage und Meldungen. */
   private followMessages(game: PlatformerGame): void {
     const top = this.top().nativeElement;
-    const observer = new ResizeObserver((): void => game.coverTop(top.offsetTop + top.offsetHeight));
+    const observer = new ResizeObserver((): void => {
+      // Only a gate or actual message covers the level, never the corner stock chip.
+      const bounds = this.host.nativeElement.getBoundingClientRect();
+      const banners = [...top.querySelectorAll<HTMLElement>('.platformer__question, .platformer__bubble, .platformer__note')];
+      game.coverTop(Math.max(0, ...banners.map(banner => banner.getBoundingClientRect().bottom - bounds.top)));
+    });
 
     observer.observe(top);
     this.destroyRef.onDestroy((): void => observer.disconnect());
@@ -579,12 +584,15 @@ export class Platformer {
     const context = this.context();
     const rules = this.content.rulesFor(context.world_id, context.release_id);
     const label = rules?.labels?.['resources']?.[id];
+    const cfg = this.config();
+    const tile = ([ 'thread', 'button', 'treasure' ] as const).find(kind => cfg.loot?.[kind] === id);
+    const image = (tile && cfg.look?.tiles?.[tile]?.prop) || label?.image;
 
     return {
       id,
       name: label?.name ?? id,
       amount,
-      imageUrl: label?.image === undefined ? null : this.content.assetUrl(context, label.image),
+      imageUrl: image === undefined ? null : this.content.assetUrl(context, image),
     };
   }
 }

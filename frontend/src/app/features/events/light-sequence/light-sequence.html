@@ -1,3 +1,8 @@
+@if (scenePads() && !instrumentFailed() && instrumentUrl(); as url) {
+  <div class="instrument-backdrop" aria-hidden="true">
+    <img [src]="url" alt="" draggable="false">
+  </div>
+}
 <qst-task-card [autoAdvance]="!free()"
   [tag]="free() || guided() ? 'Klangwerkstatt' : 'Aufgabe · Lichterfolge'"
   [question]="questionText()"
@@ -6,7 +11,7 @@
   (questionFinished)="startAfterQuestion()"
   (next)="finish()"
 >
-  <div class="light-sequence" [class.performing]="playingRecording()" [class.count-mode]="countMode()" [class.count-instrument]="countMode() && scenePads()" [class.completed]="solved() && !free()" tabindex="0" (keydown)="tapKey($event)">
+  <div class="light-sequence" [class.performing]="playingRecording()" [class.count-mode]="countMode()" [class.count-instrument]="countMode() && scenePads()" [style.--instrument-aspect]="instrumentAspect()" [class.completed]="solved() && !free()" tabindex="0" (keydown)="tapKey($event)">
     @if (!countMode()) {
     <div class="sequence-meter" [class.listen-mode]="phase() === 'Hören & merken'" [class.miss]="feedback() === 'miss'">
       @if (free()) {
@@ -47,7 +52,7 @@
 
     <div class="sound-stage">
     <div class="light-sequence__signals" [class.instrument]="scenePads()" [class.pad-bank]="instrument()&&padBank()" [class.many-pads]="signals().length > 6" [style.--pad-count]="signals().length" role="group" aria-label="Klangflächen">
-      @if(scenePads() && config().instrument_background; as background){<img class="instrument-image" [src]="imageUrl(background)" alt="">}
+      @if(scenePads() && instrumentUrl(); as url){<img class="instrument-image" [src]="url" alt="" draggable="false" (load)="instrumentLoaded($event,url)" (error)="instrumentError(url)">}
       @for (view of signals(); track view.id) {
         <button
           type="button"

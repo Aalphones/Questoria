@@ -3,6 +3,8 @@
 :host {
   display: block;
   min-block-size: 0;
+  position: relative;
+  isolation: isolate;
 }
 
 .light-sequence {
@@ -295,3 +297,28 @@
 @keyframes played-note-alternate {0%{translate:0 0;scale:.65;opacity:1}30%{scale:1.16}100%{translate:.55em -2.1em;scale:1;opacity:0}}
 @media(prefers-reduced-motion:reduce){.played-note,.played-note--alternate{animation:played-note-still .85s ease-out both;}}
 @keyframes played-note-still {0%,45%{opacity:1}100%{opacity:0}}
+
+// A real registered instrument owns the complete view. The identical asset
+// fills unused screen space, softly blurred; only the sharp rect is playable.
+:host(.episode-stage-fill) {
+  overflow: hidden;
+  background: var(--color-stage-bg);
+  padding: max(.35rem, env(safe-area-inset-top)) max(.35rem, env(safe-area-inset-right)) max(.35rem, env(safe-area-inset-bottom)) max(.35rem, env(safe-area-inset-left));
+  box-sizing: border-box;
+}
+.instrument-backdrop {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--color-stage-bg);
+  img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    filter: blur(clamp(20px, 5vmin, 52px)) brightness(.78);
+    transform: scale(1.12);
+  }
+}

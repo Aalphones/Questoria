@@ -51,3 +51,18 @@
   .stock-bar__image {height:1.55rem;}
   .stock-bar__item {gap:.2rem;}
 }
+
+/* Compact gameplay counter: no persistent panel behind the playing field. */
+:host(.stock-bar--compact) .stock-bar {
+  inline-size: max-content;
+  max-inline-size: 100%;
+  min-block-size: 0;
+  gap: .45rem;
+  padding: .2rem .4rem;
+  border-radius: .65rem;
+  background: rgb(18 24 28 / 72%);
+  color: #fff;
+  font-size: clamp(.85rem, 3.5vmin, 1.1rem);
+}
+:host(.stock-bar--compact) .stock-bar__image { block-size: 1.5rem; }
+:host(.stock-bar--compact) .stock-bar__name { color: inherit; }

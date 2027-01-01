@@ -14,7 +14,9 @@ export interface StockItem {
   templateUrl: './stock-bar.html',
   styleUrl: './stock-bar.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {'[class.stock-bar--compact]': 'compact()'},
 })
 export class StockBar {
   readonly items = input.required<readonly StockItem[]>();
+  readonly compact = input(false);
 }

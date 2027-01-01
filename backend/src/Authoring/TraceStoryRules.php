@@ -80,7 +80,7 @@ final class TraceStoryRules
             return false;
         }
         $r = json_decode($raw, true);
-        if (!is_array($r) || count($r) !== 6 || ($r['version'] ?? null) !== 1 || !is_string($r['id'] ?? null)
+        if (!is_array($r) || array_diff(array_keys($r), ['version', 'id', 'page', 'ink', 'spoken', 'retries', 'partial', 'pieces']) !== [] || ($r['version'] ?? null) !== 1 || !is_string($r['id'] ?? null)
             || preg_match('/^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$/D', $r['id']) !== 1
             || !is_int($r['page'] ?? null) || $r['page'] < 0 || $r['page'] > 2
             || !is_int($r['spoken'] ?? null) || $r['spoken'] < 0 || $r['spoken'] > 99
@@ -93,6 +93,34 @@ final class TraceStoryRules
                 return false;
             }
         }
+        if (array_key_exists('partial', $r) && !self::pieces($r['partial'])) {
+            return false;
+        }
+        if (array_key_exists('pieces', $r)) {
+            if (!is_array($r['pieces']) || !is_object(json_decode($raw)->pieces ?? null)) {
+                return false;
+            }
+            foreach ($r['pieces'] as $index => $pieces) {
+                if (!is_int($index) || $index < 0 || !isset($r['ink'][$index]) || !self::pieces($pieces) || count($pieces) < 2 || $pieces[0] !== $r['ink'][$index]) {
+                    return false;
+                }
+            }
+        }
         return true;
+    }
+
+    private static function pieces(mixed $value): bool
+    {
+        if (!is_array($value) || !array_is_list($value) || count($value) < 1 || count($value) > 8) {
+            return false;
+        }
+        $count = 0;
+        foreach ($value as $piece) {
+            if (!self::stroke($piece)) {
+                return false;
+            }
+            $count += count($piece);
+        }
+        return $count <= 64;
     }
 }

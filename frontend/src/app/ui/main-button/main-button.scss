@@ -15,9 +15,11 @@
   display: flex;
   align-items: center;
   inline-size:var(--main-button-inline-size,auto);
-  justify-content:var(--main-button-justify,start);
+  justify-content:var(--main-button-justify,center);
   gap: 0.7em;
   min-block-size: max(56px, var(--size-frame-main));
+  min-inline-size: 56px;
+  max-inline-size:100%;
   box-sizing:border-box;
   padding: var(--main-button-padding-block, max(17px, .7em)) var(--main-button-padding-inline, max(22px, 1.4em));
   border: 0;
@@ -28,7 +30,7 @@
   font-size: var(--font-size-frame-main);
   font-weight: 700;
   line-height: 1.25;
-  text-align: start;
+  text-align: center;
   text-decoration: none;
 
   // Die Naht der Welt, knapp innerhalb der Kante.
@@ -47,7 +49,7 @@
     scale: 1;
   }
 
-  &__text {min-inline-size:0;overflow-wrap:anywhere;}
+  &__text {min-inline-size:0;overflow-wrap:anywhere;text-align:center;}
   &__icon {flex:none;}
 
   &__detail {
@@ -77,7 +79,8 @@
 
   &--way {
     inline-size: 100%;
-    min-block-size: var(--size-frame-way);
+    min-block-size: max(68px, var(--size-frame-way));
+    padding: var(--main-button-padding-block, max(20px, .85em)) var(--main-button-padding-inline, max(24px, 1.4em));
     font-size: var(--font-size-frame-way);
   }
 }

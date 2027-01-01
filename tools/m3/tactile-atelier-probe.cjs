@@ -28,6 +28,34 @@ for(const [w,h,coarse] of [[1914,906,false],[360,800,true],[390,700,true],[800,3
  const target=Math.max(44,Math.min(62,bodyW*.21));assert(target<=separation+1e-6);
  console.log(`PASS calculated ${w}×${h} palette on ${coarse?'bottom':'right'}, centers ≥${separation.toFixed(1)}px / target ${target.toFixed(1)}px`);
 }
+// Actual illustrated tool strip: active selection changes art, not the hit slot.
+const css=fs.readFileSync(path.join(root,'app/features/events/creative/creative-painting-art.scss'),'utf8');
+const html=fs.readFileSync(path.join(root,'app/features/events/creative/creative.html'),'utf8');
+assert(css.includes('width:76%;height:76%')&&css.includes('scale:1.24'));
+assert(css.includes('width:clamp(54px,7vmin,76px)')&&css.includes('flex:0 0 clamp(56px,16vw,72px)'));
+assert(css.includes('gap:clamp(.5rem,1.2vmin,.85rem)')&&css.includes('gap:.5rem'));
+assert(css.includes('.painting-tools.toolbar button img {transition:none;}'));
+for(const tool of ['brush','erase'])assert(html.includes(`[attr.aria-pressed]="tool() === '${tool}'"`));
+assert(!html.match(/\(click\)="undo\(\)"[^>]*aria-pressed/));
+const painter=Object.create(m.Creative.prototype);
+let mixReset=0;Object.assign(painter,{pointer:{active:false},stirPointer:{active:false},tool:signal('brush'),brushPoint:signal([.2,.3]),resetMix:()=>mixReset++});
+painter.setTool('erase');assert.equal(painter.tool(),'erase');assert.equal(painter.brushPoint(),null);
+painter.pointer.active=true;painter.setTool('brush');assert.equal(painter.tool(),'erase');painter.pointer.active=false;
+painter.setTool('brush');assert.equal(painter.tool(),'brush');assert.equal(mixReset,2);
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
+for(const [w,h,coarse] of [[1914,906,false],[1024,768,false],[360,740,true],[390,700,true],[320,568,true],[800,360,true]]){
+ const portrait=h>w;
+ const vmin=Math.min(w,h),rail=portrait?clamp(w*.16,56,72):clamp(w*.28,192,272);
+ const slotW=portrait?rail:coarse?clamp(w*.07,48,72):clamp(vmin*.07,54,76);
+ const slotH=portrait?clamp(w*.16,54,68):coarse?clamp(vmin*.14,48,64):clamp(vmin*.09,56,86);
+ const gap=portrait?8:clamp(vmin*.012,8,13.6);
+ assert(slotW>=44&&slotH>=44);
+ assert(.76*1.24<1); // real active art stays inside the unchanged slot
+ if(portrait)assert(Math.min(w*.73,280)+rail+8<=w);
+ else if(!coarse)assert(slotW*3+gap*2<=rail);
+ else assert(140/art.aspect+slotW*3+gap*2+8<w);
+ console.log(`PASS calculated ${w}×${h} tool slot ${slotW.toFixed(1)}×${slotH.toFixed(1)} / gap ${gap.toFixed(1)}px / active ${(1.24*.76*100).toFixed(1)}% of slot`);
+}
 const zone={x:.39,y:.7,width:.57,height:.26},cells=[0,2,4,7,9,11,13,15,20,22,25,28,30,33,35];
 const a={id:'boden',scene:'zimmer',label:'Boden',prompt:'Wisch den Boden sauber.',tool:'schwamm',zone,gesture:'stroke',effect:'clean',mask:{sprite:'1ec83d78e4ac4ad29fa21f0b5bade340.png',cells},goal:cells.length};
 const c={mode:'process',scored:true,start_scene:'zimmer',scenes:[{id:'zimmer',label:'Turmzimmer',background:'9fae8d83ccce4f4d99bad76519ebdc68.webp',aspect:1.5,layers:[]}],tools:[{id:'schwamm',label:'Schwamm',sprite:'d04ee91267134f28ab2981de2dbd85b3.png',home:{scene:'zimmer',x:.25,y:.49,width:.12,height:.18}}],variables:[],actions:[a],allow_skip:false};

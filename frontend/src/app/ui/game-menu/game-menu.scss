@@ -41,7 +41,10 @@
   &__ways {
     display: grid;
     align-content: center;
-    gap: var(--size-frame-gap);
+    gap: clamp(.65rem, 2vmin, 1rem);
+    inline-size: min(100%, 28rem, 86vw);
+    min-inline-size:0;
+    justify-self: center;
   }
 
   &__settings {

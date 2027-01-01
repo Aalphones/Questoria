@@ -69,12 +69,24 @@ if (!TraceStoryRules::validReplay($raw) || $validate(['traceStory' => $raw]) !==
     throw new RuntimeException('valid actual/legacy trace save rejected');
 }
 $r = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+$partial = ['version' => 1, 'id' => 'mama-malt-oma', 'page' => 0, 'ink' => [], 'spoken' => 0, 'retries' => 0, 'partial' => [[[.16,.79],[.16,.13]]]];
+$completed = array_replace($partial, ['ink' => [[[.16,.79],[.16,.13]]], 'pieces' => (object) [0 => [[[.16,.79],[.16,.13]],[[.16,.13],[.5,.51]],[[.5,.51],[.84,.13]],[[.84,.13],[.84,.79]]]]]);
+unset($completed['partial']);
+foreach ([$partial, $completed] as $partialSave) {
+    $data = json_encode($partialSave, JSON_THROW_ON_ERROR);
+    if (!TraceStoryRules::validReplay($data) || $validate(['traceStory' => $data]) !== 'lab-release') {
+        throw new RuntimeException('actual lifted ink save rejected');
+    }
+}
 $invalid = [
     $r + ['unknown' => 'bad'],
     array_replace($r, ['spoken' => 100]),
     array_replace($r, ['page' => -1]),
     array_replace($r, ['ink' => [[[0,0],[2,1]]]]),
     array_replace($r, ['ink' => array_fill(0, 97, [[0,0],[.5,.5]])]),
+    array_replace($completed, ['pieces' => [0 => [[[.16,.79],[.16,.13]],[[.16,.13],[.5,.51]]]]]),
+    array_replace($partial, ['partial' => array_fill(0, 9, [[0,0],[.5,.5]])]),
+    array_replace($completed, ['pieces' => (object) [99 => [[[.16,.79],[.16,.13]],[[.16,.13],[.5,.51]]]]]),
 ];
 foreach ($invalid as $i => $case) {
     $bad = json_encode($case, JSON_THROW_ON_ERROR);

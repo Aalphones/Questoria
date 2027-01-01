@@ -81,6 +81,9 @@
 
   &__nav {
     @include frame.control;
+    display:grid;
+    place-items:center;
+    box-sizing:border-box;
     min-inline-size: var(--size-frame-side);
     min-block-size: var(--size-frame-side);
     border: 0;
@@ -187,7 +190,7 @@
 .dialog__controls--cinema {
   display:grid;grid-template-columns: minmax(54px,1fr) minmax(78px,1.2fr) minmax(54px,1fr);
   gap:.35rem; padding:.3rem; width:min(calc(100% - 1rem),34rem);
-  .dialog__nav {min-width:0;min-height:clamp(48px,8cqh,64px);padding:.25rem;}
+  .dialog__nav {min-width:56px;min-height:56px;padding:.65rem;}
   qst-icon {width:clamp(24px,5vmin,36px);height:clamp(24px,5vmin,36px);}
 }
 @media (orientation:portrait) {
@@ -217,7 +220,16 @@
 
 :host.caption-layout .dialog__controls {justify-self:end;width:auto;}
 .dialog__controls--cinema {display:flex;justify-content:flex-end;background:none;width:auto;padding:0;margin-inline:0;}
-.dialog__controls--cinema .dialog__nav--next {inline-size:48px;min-block-size:48px;}
+.dialog__controls--cinema .dialog__nav--next {
+  --dialog-next-size:clamp(56px, 12vmin, 72px);
+  inline-size:var(--dialog-next-size);
+  block-size:var(--dialog-next-size);
+  min-block-size:56px;
+  padding:0;
+  display:grid;
+  place-items:center;
+  qst-icon {inline-size:clamp(26px, 5vmin, 34px);block-size:clamp(26px, 5vmin, 34px);}
+}
 
 /* Background illustration and every character use the entire image
    stage, with the original picture blurred only in the unused surround. */
@@ -238,5 +250,5 @@
 }
 
 :host.caption-layout .dialog__scene {position:absolute;inset:0;width:100%;height:100%;}
-:host.caption-layout .dialog__cinema-caption {z-index:3;align-self:end;max-height:min(54cqh,calc(100cqh - 64px));}
+:host.caption-layout .dialog__cinema-caption {z-index:3;align-self:end;max-height:min(54cqh,calc(100cqh - 84px));}
 :host.caption-layout .dialog__controls {z-index:4;}

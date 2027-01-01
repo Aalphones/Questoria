@@ -52,11 +52,14 @@ jobs:
           node tools/adventure/dialog-cinematic.cjs
           node tools/reward/visible-delay-probe.cjs
           node tools/m3/p0-audio-instrument-probe.cjs
+          node tools/action-input/platformer-startup-probe.cjs
+          node tools/action-input/platformer-mobile-probe.cjs
           node tools/m3/learning-attempt-probe.cjs
           node tools/m3/learning-attempt-save-probe.cjs
           node tools/m3/tactile-atelier-probe.cjs
           node tools/trace-story/probe.mjs
           node tools/trace-story/save-probe.cjs
+          node tools/trace-story/pointer-probe.cjs
           node tools/image-search/contain-probe.mjs
           node tools/image-search/save-probe.cjs
       - name: Physics profiles and replay contracts

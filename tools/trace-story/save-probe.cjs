@@ -24,6 +24,23 @@ const esbuild=require('../../frontend/node_modules/esbuild');
   assert.throws(()=>m.decodeState(withInteraction({traceStory:JSON.stringify(r)})));
  }
  assert.throws(()=>m.decodeState(withInteraction({traceStory:'x'.repeat(96001)})));
+ const actual=JSON.parse(fs.readFileSync(path.join(__dirname,'released-pilot.json'),'utf8')).config,plan=m.compileStory(actual.story);
+ let writing={version:1,id:actual.id,page:0,ink:[],spoken:0,retries:0};
+ const stroke=plan.strokes[0].points;
+ writing=m.addStoryPiece(actual,plan,writing,[stroke[0],stroke[1]]);
+ const partialRaw=JSON.stringify(writing);
+ go({type:'run_saved',expected:m.tokenOf(entry.local.state.run),run:{...entry.local.state.run,cursor:{version:1,phase:'playing',round:0,interaction:{traceStory:partialRaw}}}});
+ assert.equal(m.decodeState(m.encodeState(entry.local.state)).run.cursor.interaction.traceStory,partialRaw);
+ assert(m.validateStorySave(m.readTraceStorySave(partialRaw),actual,plan));
+ for(let i=1;i<4;i++)writing=m.addStoryPiece(actual,plan,writing,[stroke[i],stroke[i+1]]);
+ assert(writing.pieces?.['0'].length===4);
+ const partsRaw=JSON.stringify(writing);
+ go({type:'run_saved',expected:m.tokenOf(entry.local.state.run),run:{...entry.local.state.run,cursor:{version:1,phase:'playing',round:0,interaction:{traceStory:partsRaw}}}});
+ assert.equal(m.decodeState(m.encodeState(entry.local.state)).run.cursor.interaction.traceStory,partsRaw);
+ assert.deepEqual(m.replay(base,entry.actions,getRules).local,entry.local);
+ for(const invalid of [{...writing,pieces:{0:[[[0,0],[.5,.5]],[[0,0],[.1,.1]]]}},{...writing,partial:Array(9).fill([[0,0],[.5,.5]])},{...writing,pieces:{99:writing.pieces['0']}},{...writing,pieces:[writing.pieces['0']]}]){
+   assert.throws(()=>m.readTraceStorySave(JSON.stringify(invalid)));
+ }
  const legacy={matched:[0,1],retries:2};
  assert.deepEqual(m.decodeState(withInteraction(legacy)).run.cursor.interaction,legacy);
  console.log('PASS actual savegame codec/journal preserved real handwritten ink and word acknowledgements; invalid bounds rejected; legacy matched/retries preserved; no event/reward advance.');

@@ -5,6 +5,8 @@ import { Level } from './level';
 const VISIBLE_ROWS = 11;
 /** So viele Spalten sind im Hochformat mindestens zu sehen. */
 const MIN_VISIBLE_COLUMNS = 10;
+/** Portrait zoom keeps the hero readable while retaining a look-ahead lane. */
+const PORTRAIT_VISIBLE_COLUMNS = 6;
 
 /** Anteil der Bildbreite, den die Kamera in Laufrichtung vorausschaut. */
 const LEAD_SHARE = 0.25;
@@ -39,6 +41,7 @@ export class PlatformerCamera {
   private centerY = 0;
   private lead = 0;
   private restingY = 0;
+  private portrait = false;
   /** So viele CSS-Pixel am oberen Rand verdecken Frage und Meldungen. */
   coveredTop = 0;
 
@@ -64,7 +67,8 @@ export class PlatformerCamera {
 
   /** Eine Kachel ist immer eine ganze Zahl Gerätepixel breit, sonst bleiben Nähte im Bild. */
   resize(width: number, height: number, pixelRatio: number): void {
-    const wanted = Math.min(height / VISIBLE_ROWS, width / MIN_VISIBLE_COLUMNS);
+    this.portrait = height > width;
+    const wanted = Math.min(height / VISIBLE_ROWS, width / (this.portrait ? PORTRAIT_VISIBLE_COLUMNS : MIN_VISIBLE_COLUMNS));
 
     this.tileSize = Math.max(Math.round(wanted * pixelRatio), 1) / pixelRatio;
     this.viewColumns = width / this.tileSize;
@@ -102,14 +106,14 @@ export class PlatformerCamera {
     this.centerY = this.keepInside(this.centerY, target, OUTER_ZONE_SHARE);
   }
 
-  /** Bei reduzierter Bewegung kein Vorlauf und kein Nachschwingen, nur so viel wie nötig. */
+  /** Bei reduzierter Bewegung kein Nachschwingen; im Hochformat bleibt der statische Sichtvorlauf. */
   private followRigidly(target: CameraTarget): void {
-    this.centerX = target.x;
+    this.centerX = target.x + this.fullLead(target);
     this.centerY = this.keepInside(this.centerY, target, CALM_ZONE_SHARE);
   }
 
   private fullLead(target: CameraTarget): number {
-    if (this.isMotionReduced) {
+    if (this.isMotionReduced && !this.portrait) {
       return 0;
     }
 

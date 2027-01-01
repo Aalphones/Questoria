@@ -5,7 +5,7 @@
 }
 <p class="visually-hidden" role="status">{{ announcement() }}</p>
 
-<div #top class="platformer__top">
+<div #top class="platformer__top" [class.platformer__top--question]="question() !== null">
   @if (question(); as gate) {
     <qst-question-strip
       class="platformer__question"
@@ -17,7 +17,7 @@
     />
   }
   <div class="platformer__stock">
-    <qst-stock-bar #stockBar [items]="stock()" />
+    <qst-stock-bar #stockBar [items]="stock()" [compact]="true" />
     @if (availableSpells().length && !activeSpell()) {
       <details class="platformer__hud-details">
         <summary title="Zauber auswählen" aria-label="Zauber auswählen">✧ <span class="platformer__toggle-label">Zauber</span></summary>
@@ -66,8 +66,8 @@
   [class.platformer__run-pad--visible]="showButtonPads() && !assistedRun().enabled"
   aria-hidden="true"
 >
-  <span class="platformer__key platformer__key--left" [style.background-image]="controlBackground('bezel')">@if(controlArt('left');as art){<img class="platformer__control-art" [src]="art" alt="" (error)="controlArtFailed(art)">}@else{<qst-icon name="previous" />}</span>
-  <span class="platformer__key platformer__key--right" [style.background-image]="controlBackground('bezel')">@if(controlArt('right');as art){<img class="platformer__control-art" [src]="art" alt="" (error)="controlArtFailed(art)">}@else{<qst-icon name="next" />}</span>
+  <span class="platformer__key platformer__key--left" [class.platformer__key--art]="controlArt('bezel') !== null" [style.background-image]="controlBackground('bezel')">@if(controlArt('left');as art){<img class="platformer__control-art" [src]="art" alt="" (error)="controlArtFailed(art)">}@else{<qst-icon name="previous" />}</span>
+  <span class="platformer__key platformer__key--right" [class.platformer__key--art]="controlArt('bezel') !== null" [style.background-image]="controlBackground('bezel')">@if(controlArt('right');as art){<img class="platformer__control-art" [src]="art" alt="" (error)="controlArtFailed(art)">}@else{<qst-icon name="next" />}</span>
 </div>
 @if (assistedRun().enabled && showButtonPads()) {
   <div class="platformer__assist-pad" role="group" aria-label="Auto-Lauf Steuerung">
@@ -91,7 +91,7 @@
   [class.platformer__jump-pad--visible]="showButtonPads()"
   aria-hidden="true"
 >
-  <span class="platformer__key platformer__key--jump" [style.background-image]="controlBackground('bezel')">
+  <span class="platformer__key platformer__key--jump" [class.platformer__key--art]="controlArt('bezel') !== null" [style.background-image]="controlBackground('bezel')">
     @if(controlArt('jump');as art){<img class="platformer__control-art" [src]="art" alt="" (error)="controlArtFailed(art)">}@else{<qst-icon name="jump" />}
     @if (assistedRun().enabled) {<span class="platformer__assist-hint">Tipp / ↑</span>}
     @if (skills().hasUmbrella) {

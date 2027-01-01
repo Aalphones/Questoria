@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync,writeFileSync } from 'node:fs';
 import { isTraceConfig,findTraceStroke,type TraceConfig } from '../../frontend/src/app/features/events/trace-path/trace-path.rules';
-import { compileStory,drawRows,storyMatch,compactStoryInk,validateStorySave,readTraceStorySave,nextStoryAudio,acknowledgeStoryAudio,undoStoryInk,localStoryPoint,type TraceStorySave } from '../../frontend/src/app/features/events/trace-path/trace-story.rules';
+import { compileStory,drawRows,storyMatch,addStoryPiece,storySheetLayout,compactStoryInk,validateStorySave,readTraceStorySave,nextStoryAudio,acknowledgeStoryAudio,undoStoryInk,localStoryPoint,type TraceStorySave } from '../../frontend/src/app/features/events/trace-path/trace-story.rules';
 import type { GesturePoint } from '../../frontend/src/app/models/gesture.types';
 import { PointerInput } from '../../frontend/src/app/features/events/assembly/pointer-input';
 
@@ -71,3 +71,34 @@ const event=(id:number,primary:boolean,button=0)=>({pointerId:id,isPrimary:prima
 assert(pointer.start(event(1,true)));assert(pointer.owns(event(1,true)));assert(!pointer.start(event(2,false)));assert(!pointer.owns(event(2,false)));pointer.release();assert.equal(capture,null);
 if(process.env['RECORD_TRACE_PILOT']==='1')writeFileSync(new URL('./pilot-replay.json',import.meta.url),JSON.stringify(state)+'\n');
 console.log('PASS actual gesture recognizer and real pilot: '+plan.strokes.length+' accepted strokes; mobile/desktop local coordinates, wrong paths, primary pen, ink save, undo, queue order and duplicate ack, two-page resume, legacy path.');
+const released=JSON.parse(readFileSync(new URL('./released-pilot.json',import.meta.url),'utf8')).config as TraceConfig;
+const real=compileStory(released.story!);
+const initial:TraceStorySave={version:1,id:released.id,page:0,ink:[],spoken:0,retries:0};
+const m=real.strokes[0];
+assert(storyMatch(released,m,[...m.points].reverse()));
+const natural=([x,y]:GesturePoint):GesturePoint=>[x+.035,y+.025];
+assert(storyMatch(released,m,[...m.points].reverse().map(natural)));
+let partial=addStoryPiece(released,real,initial,[natural(m.points[0]),natural(m.points[1])]);
+assert(partial.partial?.length===1 && partial.ink.length===0);assert(validateStorySave(partial,released,real));
+assert.deepEqual(readTraceStorySave(JSON.stringify(partial)),partial);
+const wrong:GesturePoint[]=[[.03,.96],[.95,.96],[.95,.04],[.03,.04],[.03,.96]];
+assert.equal(addStoryPiece(released,real,partial,wrong),partial);
+for(let i=1;i<4;i++){partial=addStoryPiece(released,real,partial,[natural(m.points[i+1]),natural(m.points[i])]);assert(validateStorySave(partial,released,real));}
+assert.equal(partial.ink.length,1);assert(!partial.partial);assert(partial.pieces?.['0'].length===4);
+assert.deepEqual(readTraceStorySave(JSON.stringify(partial)),partial);
+assert.equal(undoStoryInk(real,partial).ink.length,0);
+for(const [width,height] of [[298,590],[330,690],[688,248],[800,900],[1200,680]]){
+ const layout=storySheetLayout(drawRows(real.pages[0],false),width,height);
+ assert.equal(layout.perSheet,3);assert(layout.glyphSize>=44);
+ assert(layout.glyphSize*3+layout.gap*2<=height+.01);assert(layout.glyphSize*4<=width+.01);
+}
+assert(storySheetLayout(drawRows(real.pages[0],false),298,100).perSheet<3);
+let full=initial;
+for(const stroke of real.strokes){
+ const points=[...stroke.points].reverse().map(([x,y]):GesturePoint=>[x+.015,y+.015]);
+ full=addStoryPiece(released,real,full,points);assert(validateStorySave(full,released,real));
+}
+assert.equal(full.ink.length,16);
+for(const word of ['Mama','malt','Oma']){assert.equal(nextStoryAudio(real,full)?.text,word);full=acknowledgeStoryAudio(real,full,full.spoken);}
+assert.equal(nextStoryAudio(real,full),null);
+console.log('PASS actual released handwritten M natural reverse/split, tolerant offset, partial save and no wrong scribble erasure, all 3 compact lines, genuine words.');

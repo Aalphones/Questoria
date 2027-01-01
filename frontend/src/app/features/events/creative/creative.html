@@ -185,8 +185,8 @@
         }
         @if (config().mode !== 'mix' && !scored()) {
           <div class="toolbar" [class.painting-tools]="!!paintingArt()" aria-label="Werkzeuge" role="group">
-            <button type="button" (click)="setTool('brush')" [class.selected]="tool() === 'brush'" [disabled]="readOnly()" aria-label="Pinsel" title="Pinsel">@if(paintingArt();as art){<img [src]="url(art.brush)" alt="" draggable="false">}@else{<qst-icon name="brush" />}</button>
-            <button type="button" (click)="setTool('erase')" [class.selected]="tool() === 'erase'" [disabled]="readOnly()" aria-label="Radierer" title="Radierer">@if(paintingArt();as art){<img [src]="url(art.erase)" alt="" draggable="false">}@else{<qst-icon name="erase" />}</button>
+            <button type="button" (click)="setTool('brush')" [class.selected]="tool() === 'brush'" [attr.aria-pressed]="tool() === 'brush'" [disabled]="readOnly()" aria-label="Pinsel" title="Pinsel">@if(paintingArt();as art){<img [src]="url(art.brush)" alt="" draggable="false">}@else{<qst-icon name="brush" />}</button>
+            <button type="button" (click)="setTool('erase')" [class.selected]="tool() === 'erase'" [attr.aria-pressed]="tool() === 'erase'" [disabled]="readOnly()" aria-label="Radierer" title="Radierer">@if(paintingArt();as art){<img [src]="url(art.erase)" alt="" draggable="false">}@else{<qst-icon name="erase" />}</button>
             @if(paintingArt();as art){<button type="button" (click)="undo()" [disabled]="readOnly() || !history().length" aria-label="Rückgängig" title="Rückgängig"><img [src]="url(art.undo)" alt="" draggable="false"></button>}
             @if (config().regions?.length) {
               <button type="button" (click)="setTool('fill')" [class.selected]="tool() === 'fill'" [disabled]="readOnly()" aria-label="Füllen" title="Füllen">◩</button>
