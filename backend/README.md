@@ -127,6 +127,8 @@ deploy.cmd backup     Datenbank und storage/ vom Server nach BACKUP_DIR holen
 
 Nach einem Frontend-Upload vergleicht `deploy.cmd` jede Datei aus `ngsw.json` mit dem Build auf dem Server (`tools/deploy/verify-live.cjs`) und bricht bei fehlenden oder abweichenden Dateien mit Fehler ab. Deploys laufen ohne vorherige Sicherung, `deploy.cmd backup` nur auf Saschas Verlangen. Ablauf, Restore-Probe und Wiederherstellung auf dem Server: [docs/operations/backup.md](../docs/operations/backup.md).
 
+Zur Rolloutmeldung gehören ein Link zum wichtigsten Prüfbeleg für die technische Auslieferung und der Stand der fachlichen Prüfung. Wurde der betroffene Ablauf auf Produktion mit Anmeldung noch nicht geprüft, diesen Punkt als offen ausweisen. Bei Änderungen an der Autorenebene den betroffenen MCP-Aufruf und das geprüfte Ergebnis nennen.
+
 Beim ersten Mal `deploy.env.example` nach `deploy.env` kopieren und die
 Zugangsdaten eintragen. Die Datei liegt nicht im Git und ist die einzige Stelle,
 an der Geheimnisse stehen — `backend/.env` wird bei jedem Lauf daraus neu
