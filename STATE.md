@@ -1,5 +1,7 @@
 # STATE
 
+**Mengenbrett-, Dialog- und Musik-Gesamtpaket ausgeliefert (01.01.2027, auf questoria.info, im Spiel ungeprüft):** Commit `04f03eac` (Mengenbrett, Dialogbühne, Lichtmelodie, Gitterrätsel), ohne Migration. CI grün, Server mit Build verglichen. PHP-Stilprüfung lokal nicht gelaufen (Werkzeug fehlt).
+
 **Lernmechaniken-Gesamtpaket ausgeliefert (31.12.2026, auf questoria.info, ungeprüft):** Commit `5358bdb1` mit Migration 062 (angewandt, Leitfaden „lernaufgaben“ Version 4). Auf Saschas Wunsch ohne vorherige Proben, Lint oder Datenbanktest; die mitgelieferten Proben unter `tools/` sind nicht gelaufen. Im Spiel, mit vorhandenen Spielständen und beim Speichern von Lernergebnissen ungeprüft.
 
 **Runner- und Worker-Patch ausgeliefert (31.12.2026, auf questoria.info, im Spiel ungeprüft):** Commit `dae691bb` (kompakte Läufer-Kamera als Standard, gefilterter Boden, Einsammeln folgt dem sichtbaren Spurwechsel, vorsichtigere Freistellung). Worker neu gestartet.
