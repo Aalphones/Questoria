@@ -247,6 +247,7 @@ final readonly class Jobs
         $target = $this->access->assetTarget($args, $this->family, true);
         $draft = $target['draft'];
         $world = $target['world'];
+        $guideRevision = (new WorldGuides($this->access))->requireMediaRevision($world, $draft, $args['expected_guide_revision'] ?? null);
         $proposal = $this->proposal($args);
         $revision = $draft === null ? null : (int) $this->query('SELECT revision FROM drafts WHERE draft_id = ?', [$draft])->fetchColumn();
         $isAudio = in_array($args['type'], AudioJobs::TYPES, true);
@@ -339,7 +340,10 @@ final readonly class Jobs
             }
             $input['voice'] = $voice;
         }
-        return $this->enqueue($world, $draft, $revision, $args['type'], $input, $proposal);
+        if ($guideRevision > 0) {
+            $input['world_guide_revision'] = $guideRevision;
+        }
+        return $this->enqueue($world, $draft, $revision, $args['type'], $input, $proposal) + ['world_guide_revision' => $guideRevision];
     }
 
     private function enqueue(string $world, ?string $draft, ?int $revision, string $type, array $input, ?string $proposal): array

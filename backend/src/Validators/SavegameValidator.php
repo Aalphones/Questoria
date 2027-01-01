@@ -140,6 +140,18 @@ final class SavegameValidator
         }
 
         $interaction = $state['run']['cursor']['interaction'] ?? null;
+        if (is_array($interaction) && array_key_exists('rallyState', $interaction)) {
+            $raw = $interaction['rallyState'];
+            if (!is_string($raw) || strlen($raw) > 100000) {
+                throw new ApiException(422, 'Ungültiger RC-Spielstand');
+            }
+            if ($raw !== '') {
+                $rally = json_decode($raw, true);
+                if (strlen($raw) > (isset($rally['rigid']) ? 100000 : 5000) || !self::validRallySnapshot($rally)) {
+                    throw new ApiException(422, 'Ungültiger RC-Spielstand');
+                }
+            }
+        }
         if (is_array($interaction) && array_key_exists('strategyState', $interaction)) {
             $this->strategyCheckpoint($interaction['strategyState']);
         }
@@ -174,6 +186,16 @@ final class SavegameValidator
             }
         }
 
+        if (is_array($interaction) && array_key_exists('traceStory', $interaction)
+            && !\App\Authoring\TraceStoryRules::validReplay($interaction['traceStory'])) {
+            throw new ApiException(422, 'Ungültiger Schreibgeschichten-Spielstand');
+        }
+
+        if (is_array($interaction['climb'] ?? null) && array_key_exists('platformerPhysics', $interaction['climb'])
+            && !\App\Authoring\PlatformerPhysicsRules::validReplay($interaction['climb']['platformerPhysics'])) {
+            throw new ApiException(422, 'Ungültiger Kletter-Physik-Spielstand');
+        }
+
         if (is_array($interaction) && array_key_exists('gridAssessmentRetries', $interaction)) {
             $retries = $interaction['gridAssessmentRetries'];
             if (!is_int($retries) || $retries < 0 || $retries > 1000 || !isset($interaction['gridReplay'])) {
@@ -188,6 +210,11 @@ final class SavegameValidator
 
         if (is_array($interaction) && array_key_exists('hillState', $interaction)) {
             $this->hillCheckpoint($interaction['hillState']);
+        }
+
+        if (is_array($interaction) && array_key_exists('physicsReplay', $interaction)
+            && !\App\Authoring\PhysicsCoreRules::validReplay($interaction['physicsReplay'])) {
+            throw new ApiException(422, 'Ungültiger Physik-Spielstand');
         }
 
         return $release;
@@ -279,7 +306,7 @@ final class SavegameValidator
         }
     }
 
-    private function hillCheckpoint(mixed $raw): void
+    private function hillCheckpoint(mixed $raw, bool $allowRigid = true): void
     {
         $fail = static function (): never {
             throw new ApiException(422, 'Ungültiger Bergfahrt-Spielstand');
@@ -291,6 +318,12 @@ final class SavegameValidator
             $fail();
         }
         $actions = json_decode($raw, true);
+        if (is_array($actions) && !array_is_list($actions)) {
+            if (!$allowRigid || count($actions) !== 2 || ($actions['profile'] ?? null) !== 'hill-rigid-v1') {
+                $fail();
+            }
+            $actions = $actions['actions'] ?? null;
+        }
         if (!is_array($actions) || !array_is_list($actions) || count($actions) > 4000) {
             $fail();
         }
@@ -1340,7 +1373,7 @@ final class SavegameValidator
             || $value['serial'] < 1 || $release === null || ($m['releaseId'] ?? null) !== $release
             || !in_array($m['phase'] ?? '', ['active', 'finished', 'abandoned'], true)
             || !is_string($m['replay'] ?? null) || strlen($m['replay']) > (match ($m['kind'] ?? '') {
-                'hill_climb' => 100000, 'strategy_simulation' => 220000, default => 28000
+                'hill_climb' => 100000, 'micro_rally' => 100000, 'strategy_simulation' => 220000, default => 28000
             })) {
             $fail();
         }
@@ -1362,7 +1395,7 @@ final class SavegameValidator
             return;
         }
         if (($m['kind'] ?? '') === 'hill_climb') {
-            $this->hillCheckpoint($m['replay']);
+            $this->hillCheckpoint($m['replay'], false);
             if (!isset($value['hillGarage']) || !$validId($m['track'] ?? null) || !self::validDirectHillReplay($replay)
                 || ($m['phase'] === 'finished'
                     ? (!is_int($m['distance'] ?? null) || $m['distance'] < 0 || $m['distance'] > 5000)
@@ -1375,7 +1408,7 @@ final class SavegameValidator
             $fail();
         }
         if (isset($m['kind'])) {
-            if ($m['kind'] !== 'micro_rally' || strlen($m['replay']) > 5000 || !self::validRallySnapshot($replay)
+            if ($m['kind'] !== 'micro_rally' || strlen($m['replay']) > (isset($replay['rigid']) ? 100000 : 5000) || !self::validRallySnapshot($replay)
                 || (($m['phase'] === 'finished') !== ($replay['result'] !== 'running'))) {
                 $fail();
             }
@@ -1450,16 +1483,39 @@ final class SavegameValidator
     {
         $num = static fn (mixed $v, float $min, float $max): bool => (is_int($v) || is_float($v)) && is_finite($v) && $v >= $min && $v <= $max;
         $int = static fn (mixed $v, int $min, int $max): bool => is_int($v) && $v >= $min && $v <= $max;
-        if (!is_array($value) || array_diff(array_keys($value), ['ticks', 'vehicle', 'cars', 'result', 'assistLane', 'arcade', 'knocked']) !== []
+        if (!is_array($value) || array_diff(array_keys($value), ['ticks', 'vehicle', 'cars', 'result', 'assistLane', 'arcade', 'knocked', 'rigid']) !== []
             || (array_key_exists('assistLane', $value) && !$int($value['assistLane'], 0, 2)) || !$int($value['ticks'] ?? null, 0, 54000)
             || !$int($value['vehicle'] ?? null, 0, 3) || !in_array($value['result'] ?? null, ['running', 'finished', 'timeout'], true)
             || !is_array($value['cars'] ?? null) || !array_is_list($value['cars']) || count($value['cars']) < 1 || count($value['cars']) > 4) {
             return false;
         }
+        $rigid = array_key_exists('rigid', $value);
+        if ($rigid) {
+            $r = $value['rigid'];
+            if (isset($value['knocked']) || $value['ticks'] > 32400 || !is_array($r) || count($r) !== 4
+                || ($r['version'] ?? null) !== 1 || ($r['profile'] ?? null) !== 'rc-rigid-v1'
+                || !is_string($r['hash'] ?? null) || !preg_match('/^[a-f0-9]{64}$/D', $r['hash'])
+                || !is_string($r['inputs'] ?? null) || strlen($r['inputs']) !== 4 * (int) ceil($value['ticks'] * 2 / 3)) {
+                return false;
+            }
+            $raw = base64_decode($r['inputs'], true);
+            if ($raw === false || strlen($raw) !== $value['ticks'] * 2 || base64_encode($raw) !== $r['inputs']) {
+                return false;
+            }
+            $assist = array_key_exists('assistLane', $value);
+            for ($i = 0; $i < strlen($raw); $i += 2) {
+                $code = ord($raw[$i]) | (ord($raw[$i + 1]) << 8);
+                $lane = ($code >> 12) & 3;
+                if ($code >= 16384 || ($code & 31) === 31 || ($assist ? $lane === 0 || ($code & 4095) !== 15 : $lane !== 0)) {
+                    return false;
+                }
+            }
+        }
+        $vmax = $rigid ? 35 : 18;
         foreach ($value['cars'] as $car) {
             if (!is_array($car) || count($car) !== 14 || !$num($car['x'] ?? null, 0, 240) || !$num($car['y'] ?? null, 0, 240)
-                || !$num($car['angle'] ?? null, -M_PI, 2 * M_PI) || !$num($car['vx'] ?? null, -18, 18)
-                || !$num($car['vy'] ?? null, -18, 18) || !$num($car['z'] ?? null, 0, 7) || !$num($car['vz'] ?? null, -15, 10)
+                || !$num($car['angle'] ?? null, -M_PI, 2 * M_PI) || !$num($car['vx'] ?? null, -$vmax, $vmax)
+                || !$num($car['vy'] ?? null, -$vmax, $vmax) || !$num($car['z'] ?? null, 0, 7) || !$num($car['vz'] ?? null, -15, 10)
                 || !$int($car['crossed'] ?? null, 0, 217) || !$int($car['lapStart'] ?? null, 0, $value['ticks'])
                 || !$int($car['bestLap'] ?? null, 0, $value['ticks']) || !$int($car['finish'] ?? null, 0, $value['ticks'])
                 || !$int($car['collisions'] ?? null, 0, $value['ticks']) || !$int($car['hit'] ?? null, 0, 30) || !$int($car['ramp'] ?? null, -1, 15)) {

@@ -1,0 +1,17 @@
+<qst-page-frame [backLink]="['/guides']">
+  <section class="author-worlds" aria-labelledby="author-worlds-title">
+    <h1 id="author-worlds-title">Weltenverwaltung</h1>
+    <p>Leitbild, Agentenregeln und Art Style einer Welt. Nur für berechtigte Mitwirkende, nicht Teil des Spiels.</p>
+    @if (error()) { <p role="alert">{{ error() }}</p><button type="button" (click)="load()">Erneut laden</button> }
+    <ul>
+      @for (world of worlds(); track world.world_id) {
+        <li><a [routerLink]="['/world-guides',world.world_id]">
+          <strong><bdi>{{ world.title }}</bdi></strong>
+          <span>{{ world.revision ? 'Leitbild · Fassung ' + world.revision : 'Noch kein Leitbild' }} · {{ world.can_edit ? 'Bearbeiten' : 'Lesen' }}</span>
+        </a></li>
+      } @empty { @if (!busy() && !error()) { <li>Keine berechtigten Welten gefunden.</li> } }
+    </ul>
+    @if (busy()) { <p role="status">Welten werden geladen …</p> }
+    @if (next()) { <button type="button" [disabled]="busy()" (click)="load(true)">Weitere Welten</button> }
+  </section>
+</qst-page-frame>

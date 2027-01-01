@@ -8,6 +8,7 @@ import { AudioOutputService } from './audio-output.service';
 import { ContentService } from './content.service';
 import { DraftPreviewService } from './draft-preview.service';
 import { NarrationService } from './narration.service';
+import {materialTimbre,type PhysicsCue} from './physics/contact-feedback';
 import { RouteSceneService } from './route-scene.service';
 
 const PITCHES_HZ = [262, 294, 330, 392, 440] as const;
@@ -46,6 +47,7 @@ export class GameSound {
   private readonly preview = inject(DraftPreviewService);
   /** Klingende Stimmen mit ihrem Ausgang, die älteste zuerst. */
   private readonly dynamicVoices = new Set<DynamicSoundVoice>();
+  private readonly contactRequested = new Set<string>();
   private readonly voices = new Map<AudioScheduledSourceNode, AudioNode>();
   private readonly buffers = new Map<string, AudioBuffer>();
   private readonly loading = new Map<string, Promise<AudioBuffer | null>>();
@@ -149,11 +151,33 @@ export class GameSound {
 
   /** A cancellable authored SFX voice with continuously adjustable pitch and gain.
    * Start only if its owner still owns the request after decoding. */
-  async dynamicVoice(url:string,loop:boolean,rate:number,level:number,valid:()=>boolean):Promise<DynamicSoundVoice|null>{
+  async dynamicVoice(url:string,loop:boolean,rate:number,level:number,valid:()=>boolean,maxSeconds?:number):Promise<DynamicSoundVoice|null>{
     const context=this.output.running();
     if(!context||!this.narration.soundOn()||!valid())return null;
     const buffer=this.buffers.get(url)??await this.load(context,url);
     if(!buffer||this.output.running()!==context||!this.narration.soundOn()||!valid())return null;
+    return this.startDynamicBuffer(context,buffer,loop,rate,level,maxSeconds);
+  }
+  /** Short, non-musical contact transient: same mixer, volume, and voice cap. */
+  async physicsVoice(cue:PhysicsCue,url:string|undefined,valid:()=>boolean):Promise<DynamicSoundVoice|null>{
+    const motion=cue.kind==='slide'||cue.kind==='roll'||cue.kind==='joint';
+    if(url&&this.buffers.has(url)){const voice=await this.dynamicVoice(url,false,cue.rate,cue.gain,valid,motion?.28:.65);if(voice)return voice;}
+    else if(url&&!this.contactRequested.has(url)&&this.contactRequested.size<128){this.contactRequested.add(url);this.preload(url);}
+    const context=this.output.running();
+    if(!context||!this.narration.soundOn()||!valid())return null;
+    const mat=materialTimbre(cue.material), duration=motion?.19:mat.decay;
+    const buffer=context.createBuffer(1,Math.max(1,Math.floor(context.sampleRate*duration)),context.sampleRate), data=buffer.getChannelData(0);
+    let seed=0x5a17,filtered=0;
+    const mix=1-Math.exp(-2*Math.PI*mat.frequency/context.sampleRate);
+    for(let i=0;i<data.length;i++){
+      seed=(Math.imul(seed,1664525)+1013904223)|0;
+      const noise=(seed>>>0)/2147483648-1;filtered+=mix*(noise-filtered);
+      const t=i/data.length,envelope=Math.min(1,t*35)*Math.exp(-t*(motion?3.5:6.5));
+      data[i]=filtered*envelope*.8;
+    }
+    return this.startDynamicBuffer(context,buffer,false,cue.rate,cue.gain);
+  }
+  private startDynamicBuffer(context:AudioContext,buffer:AudioBuffer,loop:boolean,rate:number,level:number,maxSeconds?:number):DynamicSoundVoice|null{
     const source=context.createBufferSource(), gain=context.createGain();
     source.buffer=buffer;source.loop=loop;
     source.playbackRate.value=rate;gain.gain.value=0;
@@ -169,7 +193,12 @@ export class GameSound {
     source.addEventListener('ended',finish,{once:true});
     while(this.dynamicVoices.size>=8)this.dynamicVoices.values().next().value?.stop();
     this.dynamicVoices.add(voice);
-    try{source.start();voice.update(rate,level);}catch{voice.stop();return null;}
+    try{
+      source.start();voice.update(rate,level);
+      if(!loop&&maxSeconds!==undefined&&buffer.duration/rate>maxSeconds){
+        gain.gain.setTargetAtTime(0,context.currentTime+Math.max(0,maxSeconds-.105),.025);source.stop(context.currentTime+maxSeconds);
+      }
+    }catch{voice.stop();return null;}
     return voice;
   }
   stop(): void {

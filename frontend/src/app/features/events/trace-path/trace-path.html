@@ -1,3 +1,6 @@
+@if(config().story){
+  <qst-trace-story [config]="config()" [context]="context()" (next)="doneStory()" />
+} @else {
 <qst-task-card [autoAdvance]="!free()" tag="Zeichenpfad" [question]="question()" [questionAudioUrl]="audio()"
   [notice]="notice()" [solved]="solved()" [fill]="true" (next)="done()">
   @if (!solved() || free()) {
@@ -80,3 +83,5 @@
     </div>
   </div>
 </qst-task-card>
+
+}

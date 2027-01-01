@@ -1,3 +1,7 @@
+import {PhysicsFeedback,contactSamples,type PhysicsCue} from '../../../services/physics/contact-feedback';
+import {TILE_METERS} from './dynamic-profile';
+import { DynamicView, PlatformerDynamicLayer } from './dynamic-layer';
+import { returnToCheckpoint } from './physics';
 import { CameraTarget, PlatformerCamera } from './camera';
 import { CritterState } from './critters';
 import { PlatformerEffects, Point, centerOf } from './effects';
@@ -12,11 +16,14 @@ import {
   step,
 } from './physics';
 import { PulledThread } from './powers';
+import { STEPS_PER_SECOND } from './units';
 
 /** Darunter gilt die Figur als stehend, in Kacheln je Sekunde. */
 const MOVING_SPEED = 0.5;
 /** So lange wackelt ein Block nach der falschen Antwort. */
 const SHAKE_SECONDS = 0.28;
+/** 150 ms in gameplay ticks, not wall time: pauses and saved checkpoints never fabricate a landing. */
+export const LANDING_STEPS = Math.round(STEPS_PER_SECOND * .15);
 /** Der Begleiter schwebt so weit hinter und so hoch neben der Figur. */
 const COMPANION_BEHIND = 0.95;
 const COMPANION_ABOVE = 1.5;
@@ -28,10 +35,12 @@ export interface PlatformerFrame {
   readonly state: PlatformerState;
   /** Gemittelte Lage zwischen zwei Rechenschritten. */
   readonly figure: PlatformerState;
+  readonly landing?: boolean;
   readonly critters: readonly CritterState[];
   /** `null`, wenn die Figur allein unterwegs ist. */
   readonly companion: Point | null;
   readonly shake: Shake | null;
+  readonly dynamic?: DynamicView;
 }
 
 /** Ein falscher Antwortblock, `share` läuft von 0 bis 1. */
@@ -44,6 +53,7 @@ export interface Shake {
 export class PlatformerStage {
   readonly camera: PlatformerCamera;
   readonly effects: PlatformerEffects;
+  dynamic?: PlatformerDynamicLayer;
 
   private current: PlatformerState;
   private previous: PlatformerState;
@@ -52,6 +62,11 @@ export class PlatformerStage {
   private shaking: AnswerBlock | null = null;
   private shakeSeconds = 0;
   private stepDistance = 0;
+  private landingSteps = 0;
+  readonly contactFeedback = new PhysicsFeedback();
+  private priorJoint=new Map<string,number>();
+  private physicsTick=-1;
+  physicsCues:readonly PhysicsCue[]=[];
 
   constructor(
     readonly level: Level,
@@ -79,6 +94,7 @@ export class PlatformerStage {
     this.companion = besideFigure(state);
     this.effects.clearTrail();
     this.stepDistance = 0;
+    this.landingSteps = 0;
     this.camera.snap(cameraTarget(state));
   }
 
@@ -88,8 +104,43 @@ export class PlatformerStage {
   }
 
   step(input: PlatformerInput): readonly PlatformerEvent[] {
-    const { state, events } = step(this.current, input, this.level);
+    this.physicsCues=[];
+    const { state, events } = step(this.current, input, this.level, this.dynamic);
+    const physicalEvents: PlatformerEvent[]=[];
+    if(this.dynamic){
+      this.dynamic.advance();
+      const frame=this.dynamic.contactFrame();
+      if(frame.tick<=this.physicsTick)this.priorJoint.clear();
+      const samples=[...contactSamples(frame.contacts),...this.dynamic.rollingSamples()];
+      for(const j of frame.joints){
+        const last=this.priorJoint.get(j.id);this.priorJoint.set(j.id,j.distance);
+        if(last!==undefined&&frame.tick>this.physicsTick&&this.physicsTick>=0){
+          samples.push({key:'joint/'+j.id,kind:'joint',material:this.dynamic.jointMaterial(j.id),speed:Math.abs(j.distance-last)*60/(frame.tick-this.physicsTick),point:j.anchorB});
+        }
+      }
+      this.physicsTick=frame.tick;
+      this.physicsCues=this.contactFeedback.consume(frame.tick,samples);
+      for(const cue of this.physicsCues)if(cue.point&&cue.kind!=='joint')this.effects.burst('dust',{x:cue.point.x/TILE_METERS,y:cue.point.y/TILE_METERS});
+      for(const point of this.dynamic.newlyLit){
+        this.effects.wave('magic',point);
+        this.effects.burst('spark',point);
+        physicalEvents.push({kind:'physics-sensor'});
+      }
+      if(this.dynamic.exhausted && !state.door){
+        this.dynamic.reset();this.physicsCues=[];this.contactFeedback.reset();this.priorJoint.clear();this.physicsTick=-1;
+        this.place(returnToCheckpoint({...state,respawn:this.level.start}));
+        return [...events.filter(e=>e.kind!=='checkpoint'&&e.kind!=='door'),{kind:'physics-reset'}];
+      }
+      if(events.some(e=>e.kind==='checkpoint'))this.dynamic.checkpoint();
+    }
     const hasReturned = this.current.fallSteps > 0 && state.fallSteps === 0;
+    if (!state.isGrounded || state.fallSteps > 0 || state.door || hasReturned) {
+      this.landingSteps = 0;
+    } else if (!this.current.isGrounded && this.current.fallSteps === 0 && events.some(event => event.kind === 'land')) {
+      this.landingSteps = LANDING_STEPS;
+    } else {
+      this.landingSteps = Math.max(0, this.landingSteps - 1);
+    }
 
     if (state.isGrounded && state.fallSteps === 0 && this.current.fallSteps === 0) {
       this.stepDistance += Math.abs(state.x - this.current.x);
@@ -105,10 +156,11 @@ export class PlatformerStage {
 
     if (hasReturned) {
       // Kein Mittelwert zwischen Sturzstelle und Haltepunkt.
+      this.dynamic?.restore();this.physicsCues=[];this.contactFeedback.reset();this.priorJoint.clear();this.physicsTick=-1;
       this.place(state);
     }
 
-    return events;
+    return [...events,...physicalEvents];
   }
 
   /** Alles, was der Figur folgt. */
@@ -143,7 +195,9 @@ export class PlatformerStage {
   frame(blend: number): PlatformerFrame {
     return {
       state: this.current,
+      dynamic: this.dynamic?.frame(blend),
       figure: this.figure,
+      landing: this.landingSteps > 0,
       critters: this.current.critters.map((critter: CritterState, index: number) => ({
         ...critter,
         x: mix(this.previous.critters[index]?.x ?? critter.x, critter.x, blend),

@@ -16,7 +16,7 @@ export function isVehicleSoundProfile(value:unknown):value is VehicleSoundProfil
   return Object.keys(p).every(k=>k==='mode'||ASSETS.includes(k))&&ASSETS.every(k=>p[k]===undefined||asset(p[k]))&&
     (p['mode']==='engine'?asset(p['loop_asset_id'])&&p['step_asset_id']===undefined:p['mode']==='hooves'&&asset(p['step_asset_id'])&&p['loop_asset_id']===undefined);
 }
-export interface DrivingSoundFrame {readonly active:boolean;readonly speed:number;readonly maxSpeed:number;readonly throttle:number;readonly brake:number;readonly grounded:boolean;readonly boost?:boolean;readonly slip?:number;readonly load?:number;}
+export interface DrivingSoundFrame {readonly active:boolean;readonly speed:number;readonly maxSpeed:number;readonly throttle:number;readonly brake:number;readonly grounded:boolean;readonly boost?:boolean;readonly slip?:number;readonly load?:number;readonly contactDriven?:boolean;}
 export interface DrivingSoundState {rate:number;gain:number;cadence:number;stepPhase:number;brakeHeld:boolean};
 export const SILENT_DRIVING:DrivingSoundState={rate:.7,gain:0,cadence:0,stepPhase:0,brakeHeld:false};
 const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
@@ -31,5 +31,5 @@ export function driveSound(mode:VehicleSoundProfile['mode'],before:DrivingSoundS
   const cadence=f.grounded&&speed>.025?clamp(.8+speed*5.2,0,7.5):0;
   const phase=cadence>0?before.stepPhase+dt*cadence:0;
   const brakeHeld=f.grounded&&speed>.2&&(f.brake>.6||(f.slip??0)>.55);
-  return {state:{rate,gain,cadence,stepPhase:phase%1,brakeHeld},step:mode==='hooves'&&phase>=1,brake:brakeHeld&&!before.brakeHeld};
+  return {state:{rate,gain,cadence,stepPhase:phase%1,brakeHeld},step:mode==='hooves'&&phase>=1,brake:!f.contactDriven&&brakeHeld&&!before.brakeHeld};
 }

@@ -1,8 +1,8 @@
 interface Zone { x:number;y:number;width:number;height:number }
 /** Authored scene is 16:9. Guided scenes may crop around the active task, but never crop its whole target.
  * For free exploration contain the complete illustration. Pointer coordinates remain tied to scene rect. */
-export function fitInteractionScene(width:number,height:number,focus?:Zone) {
-  const ratio=16/9;
+export function fitInteractionScene(width:number,height:number,focus?:Zone,ratio=16/9) {
+  ratio=Number.isFinite(ratio)&&ratio>=.5&&ratio<=3?ratio:16/9;
   width=Math.max(1,width);height=Math.max(1,height);
   const fit=Math.min(width/ratio,height);
   let scale=fit;

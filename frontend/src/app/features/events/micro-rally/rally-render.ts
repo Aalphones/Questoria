@@ -1,5 +1,7 @@
+import {materialTimbre,type PhysicsCue} from '../../../services/physics/contact-feedback';
+import {rigidRallyVisual,rigidWheelDimensions,type RigidCarVisual} from './rally-physics';
 import {RallyMaterialCache} from './rally-materials';
-import {clampCourseCamera,courseViewport,courseArtFits,drawCourseArt,drawCoursePeriphery,RallyDetailTiles,RallySpriteBounds} from './rally-art';
+import {clampCourseCamera,courseViewport,courseArtFits,drawCourseArt,drawCoursePeriphery,RallyDetailTiles,RallySpriteBounds,rallySuspensionDrawSize} from './rally-art';
 import { arcadeActive, pickupReady, Car, carVehicle, CAR_BODY_LENGTH, CAR_BODY_WIDTH, Gate, hazardActive, Point, RaceState, surfaceAt, Track, trackDistance, Vehicle } from './rally.rules';
 import { dioramaProps, DioramaProp, drawDioramaProp, drawSurface, drawTerrain } from './rally-diorama';
 
@@ -22,6 +24,8 @@ export class RallyRenderer {
   private props:readonly DioramaProp[]=[];
   private previous:readonly Car[]=[];
   private readonly wheels:number[]=[];
+  private contactParticles:{cue:PhysicsCue;tick:number}[]=[];
+  physicsFeedback(cues:readonly PhysicsCue[],tick:number):void{this.contactParticles=this.contactParticles.filter(p=>tick>=p.tick&&tick-p.tick<18);this.contactParticles.push(...cues.filter(c=>c.point).map(cue=>({cue,tick})));this.contactParticles=this.contactParticles.slice(-8);}
   private trails:{a:Point;b:Point;tick:number;color:string}[]=[];
   private readonly images = new Map<string,{image:HTMLImageElement;attempts:number;started:number}>();
   private readonly materials=new RallyMaterialCache();
@@ -29,7 +33,7 @@ export class RallyRenderer {
   private readonly baseTiles=new RallyDetailTiles();
   private readonly detailTiles=new RallyDetailTiles();
   constructor(private readonly canvas:HTMLCanvasElement,private readonly asset:(id:string)=>string){}
-  reset():void {this.center=null;this.zoom=0;this.lastTick=-1;this.previous=[];this.wheels.length=0;this.trails=[]}
+  reset():void {this.center=null;this.zoom=0;this.lastTick=-1;this.previous=[];this.wheels.length=0;this.trails=[];this.contactParticles=[]}
   dispose():void {this.materials.clear();this.images.clear();this.baseTiles.clear();this.detailTiles.clear();this.reset();this.props=[];this.track=null}
   private image(id:string|undefined):HTMLImageElement|null{
     if(!id)return null;
@@ -50,6 +54,7 @@ export class RallyRenderer {
     if(resized){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
     const g=canvas.getContext('2d'); if(!g)return;
     g.setTransform(dpr,0,0,dpr,0,0);
+    const rigid=rigidRallyVisual(state);
     const cfg=track.config,theme=THEMES[cfg.theme??'garden'];
     if(this.track!==track){this.track=track;this.props=dioramaProps(track);this.materials.clear();this.baseTiles.clear();this.detailTiles.clear();this.reset()}
     if(state.ticks<this.lastTick)this.reset();
@@ -176,6 +181,11 @@ export class RallyRenderer {
       const a=screen(trace.a),b=screen(trace.b),alpha=Math.max(0,1-(state.ticks-trace.tick)/180);
       if(alpha<=0)continue;g.save();g.globalAlpha=alpha*.48;g.lineWidth=Math.max(1,scale*.075);g.strokeStyle=trace.color;g.lineCap='round';g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();g.restore();
     }
+    if(!reduced)for(const {cue,tick} of this.contactParticles){
+      const age=(state.ticks-tick)/18;if(age<0||age>=1||!cue.point)continue;const p=screen(cue.point);
+      g.save();g.fillStyle=materialTimbre(cue.material).color;g.globalAlpha=(1-age)*Math.min(.55,cue.gain+.15);
+      for(let i=0;i<4;i++){const a=i*1.57+.4,r=age*scale*.42;g.beginPath();g.arc(p.x+Math.cos(a)*r,p.y+Math.sin(a)*r,Math.max(1,scale*.055),0,Math.PI*2);g.fill();}g.restore();
+    }
     const actors:{y:number;draw:()=>void}[]=[];
     for(const prop of courseArt?[]:this.props){
       const p=screen(prop),size=prop.size*scale;
@@ -184,8 +194,9 @@ export class RallyRenderer {
     for(const [index,o] of (cfg.obstacles??[]).entries()){
       const knocked=state.knocked?.find(k=>k.index===index);
       const age=knocked?Math.min(1,Math.max(0,(state.ticks-knocked.tick)/32)):0,ease=1-(1-age)**3;
-      const position=knocked?{x:o.x+(knocked.x-o.x)*ease,y:o.y+(knocked.y-o.y)*ease}:o;
-      const tilt=knocked?ease*.95*(knocked.x>=o.x?1:-1):0;
+      const physical=rigid?.obstacles.get(index);
+      const position=physical?.position??(knocked?{x:o.x+(knocked.x-o.x)*ease,y:o.y+(knocked.y-o.y)*ease}:o);
+      const tilt=physical?.rotation??(knocked?ease*.95*(knocked.x>=o.x?1:-1):0);
       const p=screen(position),r=o.radius*scale;
       if(!visible(p,r+scale*4))continue;
       actors.push({y:p.y,draw:()=>{
@@ -227,7 +238,7 @@ export class RallyRenderer {
     state.cars.forEach((car,i)=>{
       const p=screen(car),v=carVehicle(cfg,state,i);
       if(visible(p,scale*4))actors.push({y:p.y,draw:()=>{
-        this.car(g,car,v,p,screen(car,car.z),scale,i===0,this.wheels[i]??0,reduced);
+        this.car(g,car,v,p,screen(car,car.z),scale,i===0,this.wheels[i]??0,reduced,rigid?.cars[i]);
         const kind=arcadeActive(state,i,'shield')?'shield':arcadeActive(state,i,'slow')?'slow':arcadeActive(state,i,'boost')?'boost':null;
         if(kind){const color=kind==='shield'?'#63e1dd':kind==='slow'?'#bfa3ff':'#ffcd56';
           g.save();g.strokeStyle=color;g.globalAlpha=.88;g.lineWidth=Math.max(2,scale*.07);
@@ -261,14 +272,32 @@ export class RallyRenderer {
     }
     g.restore();
   }
-  private car(g:CanvasRenderingContext2D,car:Car,v:Vehicle,p:Point,raised:Point,s:number,player:boolean,rotation:number,reduced:boolean):void{
+  private car(g:CanvasRenderingContext2D,car:Car,v:Vehicle,p:Point,raised:Point,s:number,player:boolean,rotation:number,reduced:boolean,physical?:RigidCarVisual):void{
     const size=s*.95;g.save();
     const heading=project({x:Math.cos(car.angle),y:Math.sin(car.angle)}),a=Math.atan2(heading.y,heading.x);
     // No permanent ring/marker. Only a tight contact shadow during a jump.
     if(car.z>.05){g.fillStyle='#1d28283b';g.beginPath();g.ellipse(p.x,p.y,size*.78,size*.30,a,0,Math.PI*2);g.fill();}
     g.translate(raised.x,raised.y);
     const overhead=this.image(v.race_sprite),image=overhead??this.image(v.sprite);
-    if(overhead){
+    const shell=physical?this.image(v.rally_body_sprite):null,tire=physical?this.image(v.rally_tire_sprite):null,suspension=physical?this.image(v.rally_suspension_sprite):null;
+    if(physical&&shell&&tire){
+      // These raster layers share the same world XY orientation and metre scale
+      // as the collider; front steering and suspension compression are actual profile state.
+      g.transform(COS,TILT*SIN,-SIN,TILT*COS,0,0);g.rotate(car.angle);
+      const dim=rigidWheelDimensions(),tb=this.spriteBounds.of(tire),sb=this.spriteBounds.of(shell);
+      for(const wheel of physical.wheels){
+        g.save();g.translate(wheel.anchor.x*s,wheel.anchor.y*s);
+        if(suspension){const b=this.spriteBounds.of(suspension),size=rallySuspensionDrawSize(wheel.compression,s,b);g.drawImage(suspension,b.x,b.y,b.w,b.h,-size.width/2,-size.height/2,size.width,size.height);}
+        g.rotate(wheel.steer);
+        const length=2*dim.radius*s,width=dim.width*s;
+        g.drawImage(tire,tb.x,tb.y,tb.w,tb.h,-length/2,-width/2,length,width);
+        if(!reduced){g.globalAlpha=.16;g.fillStyle='#eee4c9';const stripe=((wheel.spin/Math.PI)%1+1)%1;g.fillRect(-length/2+stripe*length,-width*.4,Math.max(1,s*.035),width*.8);}
+        g.restore();
+      }
+      const fit=s*Math.min(CAR_BODY_LENGTH/sb.w,CAR_BODY_WIDTH/sb.h),length=sb.w*fit,width=sb.h*fit;
+      g.save();if(!reduced){g.scale(Math.cos(physical.pitch),Math.cos(physical.roll));}
+      g.drawImage(shell,sb.x,sb.y,sb.w,sb.h,-length/2,-width/2,length,width);g.restore();
+    }else if(overhead){
       // A true 90° top-down sprite rotates in world XY, then receives the
       // identical affine projection as the course. Fit the chassis footprint
       // with one uniform scale; never compress one source axis.
@@ -306,9 +335,21 @@ export class RallyRenderer {
     }
   }
   private recordMotion(track:Track,state:RaceState):void{
+    const physical=rigidRallyVisual(state);
     state.cars.forEach((car,i)=>{
       const before=this.previous[i];if(!before){this.wheels[i]=0;return;}
       this.wheels[i]=((this.wheels[i]??0)+Math.hypot(car.x-before.x,car.y-before.y)*2.3)%1;
+      const body=physical?.cars[i];
+      if(body){
+        if(Math.hypot(car.vx,car.vy)<2)return;
+        for(const wheel of body.wheels){
+          const dirty=wheel.surface==='mud'||wheel.surface==='shoulder';
+          if(!wheel.grounded||wheel.load<=0||(!dirty&&Math.max(wheel.slip,wheel.longitudinalSlip)<1.6))continue;
+          const point=(c:Car)=>({x:c.x+Math.cos(c.angle)*wheel.anchor.x-Math.sin(c.angle)*wheel.anchor.y,y:c.y+Math.sin(c.angle)*wheel.anchor.x+Math.cos(c.angle)*wheel.anchor.y});
+          this.trails.push({a:point(before),b:point(car),tick:state.ticks,color:dirty?'#a48b67':'#344340'});
+        }
+        return;
+      }
       const slip=Math.abs(-car.vx*Math.sin(car.angle)+car.vy*Math.cos(car.angle));
       const off=trackDistance(track,car)>track.config.road_width/2||surfaceAt(track,car)==='mud';
       if(car.z>.09||before.z>.09||Math.hypot(car.vx,car.vy)<2||(!off&&slip<1.6))return;

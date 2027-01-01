@@ -1,0 +1,28 @@
+const assert=require('node:assert/strict'),path=require('node:path');
+const esbuild=require('../../frontend/node_modules/esbuild');
+(async()=>{
+ const root=path.join(__dirname,'../../frontend/src/app');
+ const bundle=await esbuild.build({stdin:{contents:`export * from './services/world-actions';export * from './services/savegame-codec';export {EMPTY_SAVEGAME_STATE} from './models/savegame.types';export * from './services/physics/physics-validation';`,resolveDir:root,loader:'ts'},bundle:true,format:'cjs',platform:'node',write:false,plugins:[{name:'stubs',setup(b){b.onResolve({filter:/^@angular\//},()=>({path:path.join(__dirname,'../m3/ng-stub.ts')}));b.onResolve({filter:/save-journal$/},()=>({path:path.join(__dirname,'../m3/journal-stub.ts')}));}}]});
+ const exp={exports:{}};new Function('module','exports',bundle.outputFiles[0].text)(exp,exp.exports);const m=exp.exports;
+ const release='55cdc93e044f5b88a5d5ff3e21746c19',episode='375e0c0904801d61fbbfaec7350462d9';
+ const rules={buildings:{},missions:{[episode]:{eventCount:2,eventTypes:['platformer','platformer'],objectives:[{type:'completed'}],optional:true}}};
+ const getRules=id=>id===release?rules:null;
+ const base={state:{...m.EMPTY_SAVEGAME_STATE,worldProgress:{...m.EMPTY_SAVEGAME_STATE.worldProgress,releaseId:release}},episodeId:null,nodeId:null,revision:0,updatedAt:''};
+ let entry={format:1,account:1,profile:1,world:'lab',base,actions:[],local:{state:base.state,episodeId:null,nodeId:null},packet:null,conflicts:[],touchedAt:''};
+ const go=input=>{const out=m.append(entry,[input],getRules,1000);assert(out.result.ok,JSON.stringify(out.result));entry=out.entry;};
+ go({type:'run_started',profileId:'profile',episodeId:episode,releaseId:release,eventCount:2,resume:false,expected:null,runId:'probe-physics-save',attempt:1});
+ const r={identity:{version:1,dimension:2,backend:m.BACKEND_ID,solverVersion:m.RAPIER_VERSION,configHash:'a'.repeat(64)},ticks:480,batches:[{tick:1,actions:[{kind:'impulse',body:'ball',vector:{x:1,y:0}}]}]};
+ const raw=m.encodePhysicsReplay(r);assert.deepEqual(m.decodePhysicsReplay(raw),r);
+ const run=entry.local.state.run;
+ go({type:'run_saved',expected:m.tokenOf(run),run:{...run,cursor:{version:1,phase:'playing',round:0,interaction:{physicsReplay:raw}}}});
+ const wire=m.encodeState(entry.local.state);
+ assert.equal(m.decodeState(wire).run.cursor.interaction.physicsReplay,raw);
+ assert.deepEqual(m.replay(base,entry.actions,getRules).local,entry.local);
+ assert.equal(entry.local.state.run.eventIndex,0);assert.deepEqual(entry.local.state.run.pendingRewards??[],[]);
+ const bad=raw=>({...wire,run:{...wire.run,cursor:{...wire.run.cursor,interaction:{physicsReplay:raw}}}});
+ const invalid=[{...r,snapshot:'arbitrary wasm'}, {...r,identity:{...r.identity,dimension:3}}, {...r,ticks:54001}, {...r,batches:[r.batches[0],r.batches[0]]},{...r,batches:[{tick:481,actions:r.batches[0].actions}]},{...r,batches:[{tick:1,actions:[{kind:'impulse',body:'ball',vector:{x:999,y:0}}]}]}];
+ for(const v of invalid)assert.throws(()=>m.decodeState(bad(JSON.stringify(v))));
+ assert.throws(()=>m.decodeState(bad('x'.repeat(100001))));
+ assert.deepEqual(m.decodeState({...wire,run:{...wire.run,cursor:{...wire.run.cursor,interaction:{}}}}).run.cursor.interaction,{});
+ console.log('PASS actual savegame codec and run journal preserve physics replay only; reject bad snapshot/foreign version/order/bounds and do not advance rewards/events; legacy preserved.');
+})().catch(err=>{console.error(err);process.exitCode=1;});

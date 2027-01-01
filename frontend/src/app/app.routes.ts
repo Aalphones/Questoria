@@ -61,6 +61,19 @@ export const routes: Routes = [
     loadComponent: () => import('./features/guides/guides').then((module) => module.Guides),
   },
   {
+    path: 'world-guides',
+    canActivate: [authGuard, authorGuard, profileLoadedGuard],
+    data: { profileOnly: true },
+    loadComponent: () => import('./features/world-guides/world-guides').then((module) => module.WorldGuides),
+  },
+  {
+    path: 'world-guides/:worldId',
+    canActivate: [authGuard, authorGuard, profileLoadedGuard],
+    canDeactivate: [unsavedChangesGuard],
+    data: { profileOnly: true },
+    loadComponent: () => import('./features/world-guides/world-guide-detail').then((module) => module.WorldGuideDetail),
+  },
+  {
     path: 'guides/:slug',
     canActivate: [authGuard, authorGuard, profileLoadedGuard],
     canDeactivate: [unsavedChangesGuard],

@@ -1,3 +1,4 @@
+import {PhysicsAudio} from '../../../services/physics/physics-audio';
 import type {ControlArtKey} from '../../../services/control-art';
 import { InputModeService } from '../../../services/input-mode.service';
 import {
@@ -89,6 +90,7 @@ const PRAISE_MS = 2600;
 export class Platformer {
   private readonly content = inject(ContentService);
   private readonly sound = inject(GameSound);
+  private readonly physicsAudio=new PhysicsAudio();
   private readonly narration = inject(NarrationService);
   private readonly pause = inject(StagePause);
   private readonly run = inject(EpisodeRun);
@@ -126,6 +128,7 @@ export class Platformer {
   );
   /** `null`, bis die ersten Bilder da sind. */
   private readonly game = signal<PlatformerGame | null>(null);
+  protected readonly loadError = signal(false);
   private readonly castSpells = signal<readonly string[]>([]);
   private readonly column = signal(-1);
   protected readonly activeSpell = signal<PlatformerSpell | null>(null);
@@ -175,7 +178,7 @@ export class Platformer {
   protected readonly assistAvailable = computed(() => this.game() !== null);
   /** Ohne Bilder geht es sofort los, dann blitzte der Hinweis nur auf. */
   protected readonly isLoading = computed<boolean>(
-    () => this.game() === null && firstImageUrls(this.look()).length > 0,
+    () => this.game() === null && (this.config().physics_profile!==undefined || firstImageUrls(this.look()).length > 0 || this.loadError()),
   );
 
   protected readonly line = computed<PlatformerLine | null>(() => {
@@ -357,14 +360,31 @@ export class Platformer {
     this.destroyRef.onDestroy((): void => observer.disconnect());
   }
 
-  private async start(): Promise<void> {
+  protected resetPhysicsCheckpoint():void {
+    const {platformerPhysics: discarded,...old}=this.climb();
+    if(discarded===undefined)return;
+    this.climb.set({...old,checkpoint:null});
+    void this.start();
+  }
+
+  protected hasPhysicsCheckpoint():boolean{return this.config().physics_profile!==undefined&&this.climb()['platformerPhysics']!==undefined;}
+
+  protected async start(): Promise<void> {
+    this.loadError.set(false);
     const game = this.createGame();
 
     this.destroyRef.onDestroy(() => game.destroy());
-    await game.prepare();
+    try { await game.prepare(); } catch(error) {
+      game.destroy();
+      console.warn('Platformer setup failed',error);
+      this.loadError.set(true);
+      return;
+    }
+    if(this.destroyRef.destroyed)return;
     for (const spell of this.config().spells ?? []) {
       if (this.castSpells().includes(spell.id)) game.castMagic(spell.effect, false);
     }
+    if(this.config().physics_profile)this.pause.ways.update(ways=>ways.map(way=>way.label==='Hilf mir rüber'?{...way,label:'Hinweis ansehen'}:way));
     this.game.set(game);
     this.followMessages(game);
     this.announceHelp();
@@ -394,6 +414,7 @@ export class Platformer {
       throw new Error('Der Browser gibt keine 2D-Zeichenfläche her.');
     }
 
+    this.physicsAudio.prepare((this.config().physics_profile?.contact_sounds??[]).flatMap(a=>[a.impact_sound_asset_id,a.slide_sound_asset_id,a.joint_sound_asset_id]).filter((id):id is string=>!!id).map(id=>this.content.assetUrl(this.context(),id)));
     return new PlatformerGame(
       {
         canvas,
@@ -411,6 +432,8 @@ export class Platformer {
         foundBefore: this.run.foundBefore(),
         skills: this.skills(),
         perks: this.context().perks,
+        physics: this.config().physics_profile,
+        assetUrl: id=>this.content.assetUrl(this.context(),id),
       },
       {
         findsChanged: (current: ClimbSave) => this.held.set(current),
@@ -422,11 +445,22 @@ export class Platformer {
         finished: () => this.finish(),
         pauseRequested: () => this.pause.isOpen.set(true),
         sounded: (event: SoundEvent) => this.sound.play(event),
+        physicalSound:cues=>this.physicsAudio.play(cues,cue=>{
+          const material=this.config().physics_profile?.contact_sounds?.find(a=>a.material===cue.material);
+          const id=cue.kind==='slide'||cue.kind==='roll'?material?.slide_sound_asset_id:cue.kind==='joint'?material?.joint_sound_asset_id:material?.impact_sound_asset_id;
+          return id?this.content.assetUrl(this.context(),id):undefined;
+        }),
+        stopPhysicalSound:()=>this.physicsAudio.stop(),
         touchDetected: () => undefined,
         keyboardDetected: () => undefined,
         gamepad: () => this.inputMode.gamepad(),
         gamepadActive: () => this.inputMode.mode() === 'gamepad',
         positionChanged: (column: number) => this.column.set(column),
+        physicsReset:()=>{
+          clearTimeout(this.praiseTimer);
+          this.praised.set('Die Spielobjekte stehen wieder am Start.');
+          this.praiseTimer=setTimeout(()=>this.praised.set(null),PRAISE_MS);
+        },
         assistChanged: (state: AssistedRun) => this.assistedRun.set(state),
       },
     );

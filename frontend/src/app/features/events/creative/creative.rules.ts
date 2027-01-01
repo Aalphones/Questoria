@@ -14,12 +14,23 @@ export interface Sticker {
   readonly symbol?: string;
 }
 export interface MixRule { readonly ingredients: readonly [string, string]; readonly result: string }
+export interface PaintingArt {
+  readonly palette: string;
+  readonly dab: string;
+  readonly brush: string;
+  readonly erase: string;
+  readonly undo: string;
+  readonly aspect: number;
+  /** Centers in the unrotated original palette image; the page repeats this physical layout. */
+  readonly positions: readonly GesturePoint[];
+}
 export interface CreativeConfig {
   readonly id: string;
   readonly question: string;
   readonly question_audio_path?: string;
   readonly mode: 'free' | 'paint' | 'mix' | 'pattern' | 'collage' | 'gallery';
   readonly palette: readonly PaintColor[];
+  readonly painting_art?: PaintingArt;
   readonly background?: string;
   readonly regions?: readonly PaintRegion[];
   readonly stickers?: readonly Sticker[];
@@ -105,6 +116,24 @@ const point = (x: unknown): x is GesturePoint => Array.isArray(x) &&
   x.length === 2 && x.every(axis => inRange(axis, 0, 1));
 const unique = (rows: readonly { id: string }[]): boolean => new Set(rows.map(row => row.id)).size === rows.length;
 
+export function validPaintingArt(value: unknown): value is PaintingArt {
+  if (!isRecord(value) || !['palette','dab','brush','erase','undo'].every(key => text(value[key])) ||
+      !inRange(value['aspect'], .5, 2) || !Array.isArray(value['positions']) ||
+      value['positions'].length < 1 || value['positions'].length > 12 ||
+      !value['positions'].every(p => point(p) && p.every(v => inRange(v,.08,.92)))) return false;
+  const points=value['positions'] as GesturePoint[];
+  const aspect=value['aspect'];
+  return points.every(([x,y],i) => points.slice(i+1).every(([a,b]) =>
+    Math.hypot((x-a)*Math.max(1,aspect),(y-b)*Math.max(1,1/aspect)) >= .18));
+}
+
+export function paintingPage<T>(items: readonly T[], positions: readonly GesturePoint[], page: number):
+  readonly {entry:T; position:GesturePoint}[] {
+  const size=positions.length;
+  if (!size) return [];
+  const start=Math.max(0,Math.min(Math.ceil(items.length/size)-1,Math.floor(page))) * size;
+  return items.slice(start,start+size).map((entry,i)=>({entry,position:positions[i]}));
+}
 export function isCreativeConfig(value: unknown): value is CreativeConfig {
   if (!isRecord(value) || !identifier(value['id']) || !text(value['question']) ||
       !['free', 'paint', 'mix', 'pattern', 'collage', 'gallery'].includes(String(value['mode']))) return false;
@@ -112,6 +141,7 @@ export function isCreativeConfig(value: unknown): value is CreativeConfig {
   if (!Array.isArray(palette) || palette.length < 1 || palette.length > 20 ||
       !palette.every(c => isRecord(c) && identifier(c['id']) && text(c['label']) && text(c['hex']) && HEX.test(c['hex'])) ||
       !unique(palette)) return false;
+  if (value['painting_art'] !== undefined && !validPaintingArt(value['painting_art'])) return false;
   const colors = new Set(palette.map(c => c.id));
   const regions = value['regions'] ?? [];
   if (!Array.isArray(regions) || regions.length > 32 || !regions.every(r => isRecord(r) &&

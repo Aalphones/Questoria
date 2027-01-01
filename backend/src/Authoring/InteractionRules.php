@@ -29,6 +29,59 @@ final class InteractionRules
         }
     }
 
+    /** Only explicit, authored sparse stroke masks are pixel-checked. */
+    public static function sparseMasks(array $data, string $path): iterable
+    {
+        if (($data['gesture'] ?? null) === 'stroke' && isset($data['mask']['sprite'], $data['mask']['cells'])) {
+            yield [$path . '/mask/cells', $data['mask']['sprite'], $data['mask']['cells']];
+        }
+        foreach ($data as $key => $value) {
+            if (is_array($value)) {
+                yield from self::sparseMasks($value, $path . '/' . $key);
+            }
+        }
+    }
+
+    /**
+     * Canonical raster alpha, not a declaration or bounding-box guess, defines
+     * playable dirt. Each complete silhouette fits one six-by-six cell with a
+     * transparent seam; tiny antialias (<~6% opacity) never creates a target.
+     */
+    public static function validateMaskCells(string $bytes, array $cells, string $path): void
+    {
+        $size = @getimagesizefromstring($bytes);
+        if (!$size || $size[0] % 6 !== 0 || $size[1] % 6 !== 0 || $size[0] * $size[1] > 1048576) {
+            throw new DraftError('invalid_value', $path, hint: 'Wischgrafik muss auf 6×6 Zellen teilbar und höchstens 1 MP groß sein.');
+        }
+        $im = @imagecreatefromstring($bytes);
+        if ($im === false) {
+            throw new DraftError('invalid_value', $path, hint: 'Wischgrafik muss ein echtes transparentes Rasterbild sein.');
+        }
+        imagepalettetotruecolor($im);
+        $width = imagesx($im);
+        $height = imagesy($im);
+        $cw = intdiv($width, 6);
+        $ch = intdiv($height, 6);
+        $hits = array_fill(0, 36, 0);
+        for ($y = 0; $y < $height; ++$y) {
+            for ($x = 0; $x < $width; ++$x) {
+                if ((imagecolorat($im, $x, $y) >> 24 & 127) >= 119) {
+                    continue;
+                }
+                $cell = intdiv($y, $ch) * 6 + intdiv($x, $cw);
+                ++$hits[$cell];
+                if ($x % $cw === 0 || $x % $cw === $cw - 1 || $y % $ch === 0 || $y % $ch === $ch - 1) {
+                    throw new DraftError('invalid_value', $path, hint: 'Schmutzflecken dürfen keine Zellgrenzen schneiden.');
+                }
+            }
+        }
+        $actual = array_keys(array_filter($hits));
+        sort($cells);
+        if ($actual !== $cells || array_filter($hits, static fn (int $n): bool => $n > 0 && $n < 4)) {
+            throw new DraftError('invalid_value', $path, hint: 'Belegte Zellen müssen den tatsächlich sichtbaren Schmutzflecken entsprechen.');
+        }
+    }
+
     public static function config(array $c, string $path): void
     {
         if (($c['scored'] ?? false) && ($c['mode'] !== 'process' || ($c['allow_skip'] ?? false))) {
@@ -39,6 +92,15 @@ final class InteractionRules
         $variables = VariantRules::unique($c['variables'], 'id', "$path/variables");
         $actions = VariantRules::unique($c['actions'], 'id', "$path/actions");
         self::ref($scenes, $c['start_scene'], "$path/start_scene");
+        foreach ($c['tools'] as $i => $tool) {
+            if (isset($tool['home'])) {
+                self::ref($scenes, $tool['home']['scene'], "$path/tools/$i/home/scene");
+                self::region($tool['home'], "$path/tools/$i/home");
+                if (!isset($tool['sprite'])) {
+                    throw new DraftError('missing_reference', "$path/tools/$i/sprite");
+                }
+            }
+        }
         foreach ($variables as $id => $variable) {
             if ($variable['initial'] > $variable['max']) {
                 throw new DraftError('out_of_bounds', "$path/variables/$id/initial");
@@ -99,6 +161,15 @@ final class InteractionRules
             if (($a['goal'] ?? 1) > ($a['gesture'] === 'stroke' ? 36 : 20)) {
                 throw new DraftError('out_of_bounds', "$base/goal");
             }
+            if (isset($a['mask']['cells'])) {
+                $cells = $a['mask']['cells'];
+                if ($a['gesture'] !== 'stroke' || !$cells || count($cells) > 36
+                    || count(array_unique($cells)) !== count($cells)
+                    || array_filter($cells, static fn ($cell): bool => !is_int($cell) || $cell < 0 || $cell > 35)
+                    || (isset($a['goal']) && $a['goal'] !== count($cells))) {
+                    throw new DraftError('invalid_value', "$base/mask/cells", hint: 'Nur tatsächlich bemalte eindeutige Wischzellen angeben; das Ziel entspricht ihrer Anzahl.');
+                }
+            }
             if (isset($a['next_scene'])) {
                 self::ref($scenes, $a['next_scene'], "$base/next_scene");
             }
@@ -131,6 +202,13 @@ final class InteractionRules
             foreach ($a['mask_remove'] ?? [] as $j => $id) {
                 self::ref($actions, $id, "$base/mask_remove/$j");
                 $target = $actions[$id];
+                $cells = $a['mask']['cells'] ?? null;
+                $targetCells = $target['mask']['cells'] ?? null;
+                if ($cells !== null || $targetCells !== null) {
+                    if ($cells === null || $targetCells === null || array_diff($cells, $targetCells) || array_diff($targetCells, $cells)) {
+                        throw new DraftError('invalid_value', "$base/mask_remove/$j", hint: 'Spülen und Schaum müssen dieselben belegten Zellen haben.');
+                    }
+                }
                 if ($id === $a['id'] || $a['gesture'] !== 'stroke' || $target['gesture'] !== 'stroke'
                     || $target['scene'] !== $a['scene'] || $target['zone'] != $a['zone']) {
                     throw new DraftError('invalid_value', "$base/mask_remove/$j", hint: 'Masken einer identischen Fläche und Szene angeben.');

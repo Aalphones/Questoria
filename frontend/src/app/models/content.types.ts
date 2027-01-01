@@ -1017,6 +1017,8 @@ export interface PlatformerLook {
     /** Kacheln je Durchgang aller Laufbilder. */
     readonly stride?: number;
     readonly jump?: PlatformerSprite;
+    /** Real contact phase, optional and purely visual. */
+    readonly landing?: PlatformerSprite;
   };
   readonly companion?: PlatformerSprite;
   /** Echte freigestellte Atelier-Requisiten, statt gezeichneter Ersatzformen. */
@@ -1043,6 +1045,7 @@ export interface PlatformerLook {
 
 /** Die aufgelöste Konfiguration eines `platformer`-Events (Abschnitt 5.10, inline oder ausgelagert). */
 export interface PlatformerConfig {
+  readonly physics_profile?: import('../features/events/platformer/dynamic-profile').PlatformerPhysicsProfile;
   readonly control_art?:import('../services/control-art').ControlArt;
   /** ein Zeichen je Kachel, Zeile 0 oben */
   readonly level: readonly string[];

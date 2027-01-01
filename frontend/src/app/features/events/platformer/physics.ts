@@ -1,3 +1,4 @@
+import type { PlatformerDynamicLayer } from './dynamic-layer';
 import type { PlatformerMagicEffect } from '../../../models/gesture.types';
 import {
   AirFlow,
@@ -175,6 +176,8 @@ export type PlatformerEvent =
   | { readonly kind: 'fold' }
   | { readonly kind: 'fall' }
   | { readonly kind: 'bridge' }
+  | { readonly kind: 'physics-reset' }
+  | { readonly kind: 'physics-sensor' }
   | { readonly kind: 'door'; readonly cell: Cell };
 
 export interface StepResult {
@@ -251,7 +254,7 @@ export function countThreads(state: PlatformerState): number {
 }
 
 /** Rechnet genau einen Schritt von 1/60 Sekunde. */
-export function step(state: PlatformerState, rawInput: PlatformerInput, level: Level): StepResult {
+export function step(state: PlatformerState, rawInput: PlatformerInput, level: Level, dynamic?: PlatformerDynamicLayer): StepResult {
   const terrain = terrainOf(state, level);
   const critters = state.critters.map((critter: CritterState) => walkCritter(critter, terrain));
   const moved: PlatformerState = {
@@ -271,12 +274,12 @@ export function step(state: PlatformerState, rawInput: PlatformerInput, level: L
   let next: PlatformerState;
 
   if (ready.bridgeRide === null) {
-    next = moveFigure(ready, rawInput, level, events);
+    next = moveFigure(ready, rawInput, level, events, dynamic);
   } else {
     next = walkBridge(ready, ready.bridgeRide, rawInput, level, events);
   }
 
-  return { state: answerGate(collect(next, level, events), level, events), events };
+  return { state: answerGate(collect(next, level, events, dynamic?.canExit ?? true), level, events), events };
 }
 
 /** „Hilf mir rüber“: eine Brücke zum nächsten Halt, vor einem geschlossenen Tor zu den Antworten. */
@@ -311,6 +314,7 @@ function moveFigure(
   rawInput: PlatformerInput,
   level: Level,
   events: PlatformerEvent[],
+  dynamic?: PlatformerDynamicLayer,
 ): PlatformerState {
   const input = state.door === null ? rawInput : NO_INPUT;
   const body: Body = {
@@ -328,7 +332,8 @@ function moveFigure(
   moveHorizontally(body, terrain);
 
   const air = airFor(state, input, body, level);
-  const vertical = moveVertically(body, terrain, air ?? STILL_AIR);
+  let vertical = moveVertically(body, terrain, air ?? STILL_AIR);
+  if (dynamic) vertical = dynamic.resolve(state, body, vertical, terrain);
 
   if (vertical.isOnAwning) {
     bounce(body, AWNING_SPEED, 'awning', events);
@@ -937,7 +942,7 @@ function pullThreads(
 
 // ── Aufsammeln, Haltepunkt, Sturz, Ausgang ─────────────────────────────────
 
-function collect(moved: PlatformerState, level: Level, events: PlatformerEvent[]): PlatformerState {
+function collect(moved: PlatformerState, level: Level, events: PlatformerEvent[], canExit: boolean): PlatformerState {
   if (moved.door !== null) {
     return moved;
   }
@@ -963,7 +968,7 @@ function collect(moved: PlatformerState, level: Level, events: PlatformerEvent[]
   const takenButtons = take(state, level.buttons, state.takenButtons, 'button', events);
   const takenTreasures = take(state, level.treasures, state.takenTreasures, 'treasure', events);
   const checkpoint = reachedCheckpoint(state, level);
-  const door = level.doors.find((cell: Cell) => isInDoorway(state, shape, cell)) ?? null;
+  const door = canExit ? level.doors.find((cell: Cell) => isInDoorway(state, shape, cell)) ?? null : null;
 
   if (door !== null) {
     events.push({ kind: 'door', cell: door });

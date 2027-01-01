@@ -20,6 +20,9 @@ final class ClimbRules
     public static function config(array $config, string $path): void
     {
         GestureRules::platformer($config, $path);
+        if (isset($config['physics_profile'])) {
+            PlatformerPhysicsRules::check($config, $path);
+        }
         $gates = $config['gates'] ?? [];
         LevelRules::check(
             $config['level'],

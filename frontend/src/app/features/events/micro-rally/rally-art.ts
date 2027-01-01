@@ -6,6 +6,11 @@ export function courseArtFits(worldWidth:number,worldHeight:number,imageWidth:nu
   if(![worldWidth,worldHeight,imageWidth,imageHeight].every(v=>Number.isFinite(v)&&v>0))return false;
   return Math.abs(imageWidth/imageHeight/(worldWidth/worldHeight)-1)<=.025;
 }
+/** Keep a registered spring's actual narrow alpha silhouette as its physical length changes. */
+export function rallySuspensionDrawSize(compression:number,scale:number,bounds:{w:number;h:number}):{width:number;height:number}{
+  const height=(.35+compression)*scale;
+  return {width:Math.min(.40*scale,height*bounds.w/Math.max(1,bounds.h)),height};
+}
 export interface ImageBounds {readonly x:number;readonly y:number;readonly w:number;readonly h:number}
 export class RallySpriteBounds {
   private readonly bounds=new WeakMap<HTMLImageElement,ImageBounds>();

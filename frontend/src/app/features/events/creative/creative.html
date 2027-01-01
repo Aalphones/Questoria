@@ -5,6 +5,7 @@
       @if (mixer()) {
         <button type="button" (click)="finishMix()" [disabled]="ingredients().length!==2">Mischen</button><button type="button" (click)="resetMix()">Farben zurücksetzen</button>
       } @else {
+        @if(paintingArt() && !scored()) { <button type="button" (click)="setTool('mix')">Farben mischen</button> }
         <button type="button" (click)="undo()" [disabled]="readOnly() || !history().length">Rückgängig</button>
         <button type="button" (click)="redo()" [disabled]="readOnly() || !redoHistory().length">Wiederholen</button>
 <div class="advanced-dock">
@@ -51,7 +52,7 @@
       @if (scored()) { <button type="button" (click)="hint()">Tipp</button> }
     </div></details>
   }
-  <div class="workspace">
+  <div class="workspace" [class.workspace--painting-art]="!!paintingArt()">
     @if (!mixer()) {
       <div class="art-area">
       <svg #canvas class="canvas" [style.--canvas-ratio]="canvasAspect()" [attr.preserveAspectRatio]="canvasAspect() !== 1 ? 'none' : 'xMidYMid meet'" [class.drop-ready]="paletteGhost()?.valid" viewBox="0 0 100 100" role="img" aria-label="Dein Kunstwerk. Pfeile bewegen den Cursor, Umschalt und Pfeile malen, Enter setzt Werkzeug." data-board-canvas [attr.aria-disabled]="readOnly() ? true : null" [attr.tabindex]="readOnly() ? -1 : 0" (keydown)="keyboard($event)" (keyup)="keyReleased($event)" (blur)="cancelKeyboard()"
@@ -140,10 +141,35 @@
         @if (mixed() && config().mode !== 'mix') { <button type="button" (click)="useMixedColor()">Mit {{ label(mixed()) }} malen</button> }
       </div>
     }
-    <div class="tools">
+    <div class="tools" [class.tools--painting-art]="!!paintingArt()">
       @if (config().mode !== 'gallery' && !solved()) {
+        @if(paintingArt();as art) {
+          <div class="painting-palette-shell" [style.--palette-ratio]="art.aspect">
+            <div class="painting-palette" [style.--palette-ratio]="art.aspect" role="group" aria-label="Farbpalette">
+              <img class="palette-wood" [src]="url(art.palette)" alt="" draggable="false">
+              @for(slot of paintedColors();track slot.entry.id) {
+                <button class="paint-dab" type="button" [disabled]="readOnly()" [class.selected]="color()===slot.entry.id"
+                  [attr.aria-label]="slot.entry.label" [attr.aria-pressed]="color()===slot.entry.id"
+                  [style.--dab-x]="slot.position[0]" [style.--dab-y]="slot.position[1]"
+                  [style.--pigment]="slot.entry.hex" [style.--dab-art]="'url('+url(art.dab)+')'"
+                  (click)="paletteClick('color',slot.entry.id,$event)"
+                  (pointerdown)="paletteStart($event,'color',slot.entry.id)" (pointermove)="paletteMove($event)"
+                  (pointerup)="paletteEnd($event)" (pointercancel)="paletteCancel($event)" (lostpointercapture)="paletteCancel($event)">
+                  <span class="paint-dab-shape"><img [src]="url(art.dab)" alt="" draggable="false"></span>
+                </button>
+              }
+            </div>
+            @if(palettePages()>1) {
+              <nav class="painting-page-nav" aria-label="Weitere Farben">
+                <button type="button" (click)="movePalettePage(-1)" [disabled]="palettePageIndex()===0" aria-label="Vorige Farben">‹</button>
+                <span aria-live="polite">{{palettePageIndex()+1}}/{{palettePages()}}</span>
+                <button type="button" (click)="movePalettePage(1)" [disabled]="palettePageIndex()===palettePages()-1" aria-label="Weitere Farben">›</button>
+              </nav>
+            }
+          </div>
+        } @else {
         <div class="palette-shell">
-        @if (config().palette.length>6) { <button type="button" class="rail-scroll" (click)="scrollPalette(colorsRail,-1)" aria-label="Farben zurück">‹</button> }
+        @if (config().palette.length>8) { <button type="button" class="rail-scroll" (click)="scrollPalette(colorsRail,-1)" aria-label="Farben zurück">‹</button> }
         <div #colorsRail class="toolbar palette" role="group" aria-label="Farbpalette">
           @for (entry of config().palette; track entry.id) {
             <button type="button" [disabled]="readOnly()" [class.selected]="color() === entry.id" [attr.aria-pressed]="color() === entry.id"
@@ -154,12 +180,14 @@
             </button>
           }
         </div>
-        @if (config().palette.length>6) { <button type="button" class="rail-scroll" (click)="scrollPalette(colorsRail,1)" aria-label="Farben vor">›</button> }
+        @if (config().palette.length>8) { <button type="button" class="rail-scroll" (click)="scrollPalette(colorsRail,1)" aria-label="Farben vor">›</button> }
         </div>
+        }
         @if (config().mode !== 'mix' && !scored()) {
-          <div class="toolbar" aria-label="Werkzeuge" role="group">
-            <button type="button" (click)="setTool('brush')" [class.selected]="tool() === 'brush'" [disabled]="readOnly()" aria-label="Pinsel" title="Pinsel"><qst-icon name="brush" /></button>
-            <button type="button" (click)="setTool('erase')" [class.selected]="tool() === 'erase'" [disabled]="readOnly()" aria-label="Radierer" title="Radierer"><qst-icon name="erase" /></button>
+          <div class="toolbar" [class.painting-tools]="!!paintingArt()" aria-label="Werkzeuge" role="group">
+            <button type="button" (click)="setTool('brush')" [class.selected]="tool() === 'brush'" [disabled]="readOnly()" aria-label="Pinsel" title="Pinsel">@if(paintingArt();as art){<img [src]="url(art.brush)" alt="" draggable="false">}@else{<qst-icon name="brush" />}</button>
+            <button type="button" (click)="setTool('erase')" [class.selected]="tool() === 'erase'" [disabled]="readOnly()" aria-label="Radierer" title="Radierer">@if(paintingArt();as art){<img [src]="url(art.erase)" alt="" draggable="false">}@else{<qst-icon name="erase" />}</button>
+            @if(paintingArt();as art){<button type="button" (click)="undo()" [disabled]="readOnly() || !history().length" aria-label="Rückgängig" title="Rückgängig"><img [src]="url(art.undo)" alt="" draggable="false"></button>}
             @if (config().regions?.length) {
               <button type="button" (click)="setTool('fill')" [class.selected]="tool() === 'fill'" [disabled]="readOnly()" aria-label="Füllen" title="Füllen">◩</button>
             }
@@ -168,7 +196,7 @@
               <button type="button" (click)="setTool('move')" [class.selected]="tool() === 'move'" [disabled]="readOnly()" aria-label="Bewegen" title="Bewegen">✥</button>
             }
             @if (!scored()) {
-              <button type="button" (click)="setTool('mix')" [class.selected]="tool() === 'mix'" [disabled]="readOnly()" aria-label="Mischen" title="Mischen">↻</button>
+              @if(!paintingArt()){<button type="button" (click)="setTool('mix')" [class.selected]="tool() === 'mix'" [disabled]="readOnly()" aria-label="Mischen" title="Mischen">↻</button>}
               @if (mixed()) { <button type="button" (click)="useMixedColor()" [disabled]="readOnly()"><span class="swatch" [style.background-color]="hex(mixed())"></span>Farbe</button> }
             }
           </div>

@@ -15,6 +15,16 @@ final class CreativeRules
     public static function creative(array $c, string $path): void
     {
         $palette = VariantRules::unique($c['palette'], 'id', "$path/palette");
+        if (isset($c['painting_art'])) {
+            $art = $c['painting_art'];
+            foreach ($art['positions'] as $i => [$x, $y]) {
+                foreach (array_slice($art['positions'], $i + 1) as [$a, $b]) {
+                    if (hypot(($x - $a) * max(1, $art['aspect']), ($y - $b) * max(1, 1 / $art['aspect'])) < .18) {
+                        throw new DraftError('invalid_value', "$path/painting_art/positions/$i", hint: 'Farbkleckse brauchen ausreichend Abstand.');
+                    }
+                }
+            }
+        }
         $regions = VariantRules::unique($c['regions'] ?? [], 'id', "$path/regions");
         VariantRules::unique($c['stickers'] ?? [], 'id', "$path/stickers");
         $keys = [];
@@ -56,6 +66,10 @@ final class CreativeRules
 
     public static function trace(array $c, string $path): void
     {
+        if (isset($c['story'])) {
+            TraceStoryRules::check($c, $path);
+            return;
+        }
         if ($c['mode'] !== 'free' && empty($c['strokes'])) {
             throw new DraftError('invalid_count', "$path/strokes");
         }

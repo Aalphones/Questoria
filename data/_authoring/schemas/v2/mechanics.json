@@ -17547,15 +17547,16 @@
     "hill_climb": {
       "since": 2,
       "placement": "inline",
-      "summary": "Generische seitliche 2D-Bergfahrt: dynamische Steigung, Motor-/Hufkraft, Traktion, Sprünge, Sammelmünzen, Boost und speicherbarer Fortschritt. Fahrzeuge und Reittiere verwenden dieselbe Physik.",
+      "summary": "Generische seitliche 2D-Bergfahrt: Steigung, Motor-/Hufkraft, Traktion, Sprünge, Sammelmünzen, Boost und speicherbarer Fortschritt. Bewährte Legacy-Fahrzeuge und Reittiere bleiben unverändert; echte Radkörper und Federung sind optional über hill-rigid-v1 verfügbar.",
       "combines": [
         "Kurze begrenzte Abenteuer-Mission im Modus distance oder wiederholbare Single-Game-Endlosfahrt."
       ],
       "notes": [
-        "Optionale stability forgiving (gedämpfte Nickbewegung, verzeihende Landungen und Kippgefahr bei dauerhaftem Vollgas), balanced (ursprüngliche dynamische Gewichtsverlagerung) oder challenging (weniger stabil, aktive Gas-/Bremsbalance). Das niedrige Rad bzw. die niedrige Achse bestimmt die physische Stützhöhe, Beschleunigung, Steigung und Turbo erzeugen Nickmoment, Sprung und Landung können kippen. Gas vor Kuppen und im Sprung lösen; ohne stability bleibt die klassische Physik unverändert.",
+        "Im Legacy-Profil optionale stability forgiving (gedämpfte Nickbewegung, verzeihende Landungen und Kippgefahr bei dauerhaftem Vollgas), balanced (ursprüngliche dynamische Gewichtsverlagerung) oder challenging (weniger stabil, aktive Gas-/Bremsbalance). Das niedrige Rad bzw. die niedrige Achse bestimmt die physische Stützhöhe, Beschleunigung, Steigung und Turbo erzeugen Nickmoment, Sprung und Landung können kippen. Gas vor Kuppen und im Sprung lösen; ohne stability bleibt die klassische Physik unverändert.",
         "track: aufsteigende Gelände-Stützpunkte in Metern, Start x=0, Ziel ≤ letztem x; Steigung ≤1,4. coins relativ zum Boden, 0–8 Meter. Physik läuft deterministisch in 60Hz, keine Lernabfrage.",
         "garage_id ist ein stabiler Spieler-Garage-Schlüssel innerhalb der Welt. Motor/Reifen/Nitro sind abstrahierte Leistungswerte; upgrade_labels, vehicle_label, gas_label, boost_label und vehicle_kind mount/wheeled gestalten die Oberfläche. initial_upgrades statt Pflichtkauf in einer einzelnen Mission; initial_coins nur bei neuer Garage.",
         "mode distance ist für Abenteuer-Missionen, endless nur in single_game. Upgrades und gesammelte Münzen werden aus dem Eingabe-Replay geprüft; kein frei gesetzter Münzstand.",
+        "Opt-in physics_profile hill-rigid-v1 nur finite distance, Radfahrzeug, brake_control:true für beide Pedale, statische Trackdaten, maximal 450m, erster Abschnitt mindestens 4m und Steigung höchstens 0.12. Verwendet gemeinsame reale 2D Physik: getrennte Karosserie, zwei Radkörper mit Achsen, Slider-/Feder-/Motorgelenken und Kontakttraktion. Vier freigestellte Raster-Layer rigid_vehicle_art erforderlich, ohne eingebrannte Räder. Normale Legacy-/Reittier-/Endlosprofile unverändert.",
         "Optional sound_profile analog Micro Rally direkt in der Bergfahrt-Konfiguration; echte Motorlast bei Steigung, Hufschlag-Frequenz nach Geschwindigkeit, keine Hufe im Sprung. Optionale music_asset_id. Nur echte SFX/ Musik-Assets des Releases referenzieren.",
         "vehicle_animation.run (1–12 sprite-Frames) animiert echte Radbewegung oder Beine anhand der zurückgelegten Strecke; jump optional, ground_anchor setzt den gemeinsamen Bodenkontakt 0.5–1.",
         "Optional terrain_texture (Kachel in Weltmetern, texture oder role=background) für echten Boden entlang der vorhandenen Strecke; coin_sprite_asset_id und goal_sprite_asset_id für thematische Sammel- und Zielmotive. Rein visuell, keine Änderung der Fahrphysik."

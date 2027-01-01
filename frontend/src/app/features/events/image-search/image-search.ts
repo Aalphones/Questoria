@@ -21,7 +21,7 @@ import { ImageSearchConfig, ScenePoint, SearchTarget } from '../../../models/con
 import { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
-import { ImageSlot } from '../../../ui/image-slot/image-slot';
+import type { PauseWay } from '../../../ui/game-menu/game-menu.types';
 import { QuestionStrip } from '../../../ui/question-strip/question-strip';
 import { MainButton } from '../../../ui/main-button/main-button';
 import { MISS_NOTICE } from '../../../ui/task-card/task-card.types';
@@ -30,7 +30,7 @@ import { questionAudioUrlOf } from '../question-audio';
 import { GameSound } from '../../../services/game-sound.service';
 import { SceneLayerView } from '../scene-media/scene-layer';
 import { hitTarget, motionPosition, translatedTarget } from './image-search.types';
-import { clampScenePan, coverZoom, fitScene, isPointerTap,panAtFocalPoint } from './pointer-geometry';
+import { clampScenePan, fitScene, isPointerTap, panAtFocalPoint, sceneAspect, scenePercent, sceneScreenPoint, touchRadiusPercent, type SceneSize } from './pointer-geometry';
 
 /** Bezugsseitenverhältnis der Suchfläche — passend zum Rest der App. */
 const IMAGE_ASPECT_RATIO = 16 / 9;
@@ -53,7 +53,7 @@ interface TargetView {
  */
 @Component({
   selector: 'qst-image-search',
-  imports: [SolvedTransition, QuestionStrip, MainButton, ImageSlot, SceneLayerView],
+  imports: [SolvedTransition, QuestionStrip, MainButton, SceneLayerView],
   host: { class: 'episode-stage-fill' },
   templateUrl: './image-search.html',
   styleUrl: './image-search.scss',
@@ -78,7 +78,17 @@ export class ImageSearch {
   protected readonly explore = computed(() => this.config().mode === 'explore');
   protected readonly maxZoom = computed(() => this.config().max_zoom ?? (this.config().mode !== undefined || this.config().image_aspect !== undefined || this.config().targets.some(target=>target.motion!==undefined) ? 4 : 3));
   protected readonly advanced = computed(() => this.maxZoom() > 1 || this.config().mode !== undefined || this.config().targets.some(target=>target.motion!==undefined));
-  protected readonly aspect = computed(() => this.config().image_aspect ?? IMAGE_ASPECT_RATIO);
+  private readonly intrinsic = signal<{url:string;size:SceneSize|null}|null>(null);
+  private readonly failedImage = signal<string|null>(null);
+  private readonly viewport = signal<SceneSize>({width:0,height:0});
+  protected readonly aspect = computed(() => {
+    const actual=this.intrinsic();
+    return sceneAspect(actual&&actual.url===this.imageUrl()?actual.size:null,this.config().image_aspect,IMAGE_ASPECT_RATIO);
+  });
+  protected readonly fitted = computed(()=>fitScene(this.viewport(),this.aspect()));
+  protected readonly imageReady = computed(()=>this.intrinsic()?.url===this.imageUrl()&&this.failedImage()!==this.imageUrl());
+  protected readonly imageFailed = computed(()=>this.failedImage()===this.imageUrl()||!this.imageUrl());
+  protected readonly sharedMenu = this.pause!==null;
   protected readonly activations = signal<Readonly<Record<number, number>>>({});
   protected readonly activated = signal<readonly number[]>([]);
   protected readonly hidden = signal<readonly number[]>([]);
@@ -197,9 +207,9 @@ export class ImageSearch {
       const area=this.area()?.nativeElement;
       if(area){
         let size={width:area.clientWidth,height:area.clientHeight};
-        // Tall phones open on an enlarged scene with real pan/zoom instead of a
-        // narrow postcard. The overview button always restores the entire motif.
-        if(this.advanced() && size.height>size.width*1.1) this.zoom.set(coverZoom(size,this.aspect(),this.maxZoom()));
+        // The entire natural image is always the default overview, including portrait phones.
+        // Zoom is a deliberate player action, never an automatic crop.
+        this.viewport.set(size);
         resize=new ResizeObserver(()=>{
           const next={width:area.clientWidth,height:area.clientHeight};
           if(next.width===size.width && next.height===size.height) return;
@@ -210,6 +220,7 @@ export class ImageSearch {
           const previousFit=fitScene(size,this.aspect()),nextFit=fitScene(next,this.aspect());
           this.applyPan(pan.x*nextFit.width/Math.max(1,previousFit.width),pan.y*nextFit.height/Math.max(1,previousFit.height),area);
           size=next;
+          this.viewport.set(next);
         });
         resize.observe(area);
       }
@@ -217,24 +228,48 @@ export class ImageSearch {
         if (target.sound_asset_id) this.sound.preload(this.url(target.sound_asset_id));
       }
     });
+    if(this.pause)effect(cleanup=>{
+      const ways:PauseWay[]=[{label:'Anleitung anhören',icon:'sound',run:()=>this.narration.speak(this.questionText(),this.questionAudioUrl())}];
+      if(this.advanced()&&this.imageReady()){
+        if(this.zoom()<this.maxZoom())ways.push({label:'Bild vergrößern',icon:'search',run:()=>{const el=this.area()?.nativeElement;if(el)this.changeZoom(1.25,el);}});
+        if(this.zoom()>1)ways.push({label:'Bild verkleinern',icon:'search',run:()=>{const el=this.area()?.nativeElement;if(el)this.changeZoom(.8,el);}});
+        if(this.zoom()>1)ways.push({label:'Ganzes Bild anzeigen',icon:'replay',run:()=>this.resetView()});
+      }
+      if(this.explore())ways.push({label:'Neue Entdeckung starten',icon:'replay',run:()=>this.restart()});
+      if(this.config().prompt_sound_asset_id)ways.push({label:'Geräusch erneut hören',icon:'sound',run:()=>this.replayPrompt()});
+      untracked(()=>this.pause?.ways.update(current=>[...current,...ways]));
+      cleanup(()=>this.pause?.ways.update(current=>current.filter(w=>!ways.includes(w))));
+    });
     this.destroyRef.onDestroy(() => {resize?.disconnect();cancelInput();window.removeEventListener('pointermove',fallbackMove);window.removeEventListener('pointerup',fallbackUp);window.removeEventListener('pointercancel',fallbackUp);window.removeEventListener('blur',cancelInput);document.removeEventListener('visibilitychange',visibility);clearTimeout(this.missMarkerTimeout); this.cancelPan(); this.cancelMotion(); this.stopSound?.(); this.narration.stop();});
   }
+
+  protected imageLoaded(event:Event,url:string):void {
+    const img=event.target as HTMLImageElement;
+    if(url!==this.imageUrl())return;
+    const previous=this.intrinsic();
+    const size=img.naturalWidth>0&&img.naturalHeight>0?{width:img.naturalWidth,height:img.naturalHeight}:null;
+    // Some legacy SVGs provide no intrinsic width/height despite loading.
+    // They still work with the declared/default aspect, rather than hanging.
+    if(previous?.url!==url||previous.size?.width!==size?.width||previous.size?.height!==size?.height)this.resetView();
+    this.intrinsic.set({url,size});
+    this.failedImage.set(null);
+  }
+  protected imageError(url:string):void {if(url===this.imageUrl()){this.failedImage.set(url);this.intrinsic.set(null);this.resetView();}}
 
   /** Nur eine abgeschlossene einzelne Zeigergeste zählt als Tipp; der Browser-
    * Click nach Pinch/Pan/Pen wird nicht zusätzlich ausgewertet. */
   private tapAt(x:number,y:number,area:HTMLElement):void {
-    if(this.pause?.isOpen() || (this.solved()&&!this.explore()))return;
-    const rect=(area.querySelector('.image-search__world') ?? area).getBoundingClientRect();
-    if(rect.width<=0 || rect.height<=0)return;
-    const xPercent=(x-rect.left)/rect.width*100;
-    const yPercent=(y-rect.top)/rect.height*100;
-    if(xPercent<0 || xPercent>100 || yPercent<0 || yPercent>100)return;
-    this.registerTap(xPercent,yPercent,rect.width);
+    if(this.pause?.isOpen() || (this.solved()&&!this.explore()) || !this.imageReady())return;
+    const rect=area.querySelector('.image-search__world')?.getBoundingClientRect();
+    if(!rect||!scenePercent(area.getBoundingClientRect(),x,y))return;
+    const point=scenePercent(rect,x,y);
+    if(!point)return;
+    this.registerTap(point.x,point.y,rect.width,rect.height);
   }
 
   /** Tastatur-Weg: ein Ziel aus der unsichtbaren Liste — Enter zählt als Tipp genau darauf. */
   protected pickTarget(index: number): void {
-    if (this.pause?.isOpen() || (this.solved() && !this.explore()) || !this.available(index)) {
+    if (this.pause?.isOpen() || !this.imageReady() || (this.solved() && !this.explore()) || !this.available(index)) {
       return;
     }
 
@@ -256,14 +291,14 @@ export class ImageSearch {
     this.finishStep({ kind: 'scored', correctFirstTry: this.missCount() === 0, retries: this.missCount() });
   }
 
-  private registerTap(xPercent: number, yPercent: number, renderedWidth: number): void {
+  private registerTap(xPercent: number, yPercent: number, renderedWidth: number, renderedHeight: number): void {
     const visible = this.targetViews().filter(view=>this.available(view.index));
     // Bereits gesammelte Motive verdecken keinen weiteren Treffer. Exploren
     // erlaubt dagegen Wiederholungen, auch für Ton und Animationsobjekte.
     const active = this.explore() ? visible : visible.filter(view=>!view.found);
-    const radius = Math.min(7, 22 / Math.max(1, renderedWidth) * 100);
-    const hit = hitTarget(active.map(view=>view.target), xPercent, yPercent, 1 / this.aspect(), radius);
-    if (!hit && !this.explore() && hitTarget(visible.filter(v=>v.found).map(v=>v.target), xPercent, yPercent, 1/this.aspect(), radius)) return;
+    const radius = touchRadiusPercent(renderedWidth),ratio=renderedHeight/renderedWidth;
+    const hit = hitTarget(active.map(view=>view.target), xPercent, yPercent, ratio, radius);
+    if (!hit && !this.explore() && hitTarget(visible.filter(v=>v.found).map(v=>v.target), xPercent, yPercent, ratio, radius)) return;
 
     if (hit === null) {
       if (!this.explore()) this.registerMiss(xPercent, yPercent);
@@ -298,14 +333,14 @@ export class ImageSearch {
     this.applyPan(next.x,next.y,element);
   }
   protected wheel(event:WheelEvent):void {
-    if (!this.advanced()) return;
+    if (!this.advanced()||!this.imageReady()) return;
     event.preventDefault();
     this.changeZoom(event.deltaY < 0 ? 1.15 : 1/1.15,event.currentTarget as HTMLElement,event.clientX,event.clientY);
   }
   protected readonly keyCursor=signal({x:.5,y:.5});
   protected readonly keyCursorVisible=signal(false);
   protected moveKey(event:KeyboardEvent):void{
-    if(this.pause?.isOpen()||this.solved()&&!this.explore())return;
+    if(this.pause?.isOpen()||!this.imageReady()||this.solved()&&!this.explore())return;
     if(event.altKey||event.ctrlKey||event.metaKey)return;
     const el=event.currentTarget as HTMLElement,p=this.pan();
     const arrows:Record<string,readonly [number,number]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
@@ -318,13 +353,13 @@ export class ImageSearch {
       event.preventDefault();this.changeZoom(event.key==='+'?1.25:.8,el);
     }else if(event.key==='Enter'||event.key===' '){
       if(event.repeat)return;event.preventDefault();
-      const rect=el.getBoundingClientRect(),q=this.keyCursor();
-      this.keyCursorVisible.set(true);this.tapAt(rect.left+q.x*rect.width,rect.top+q.y*rect.height,el);
+      const rect=el.querySelector('.image-search__world')?.getBoundingClientRect(),q=this.keyCursor();
+      if(rect){const point=sceneScreenPoint(rect,{x:q.x*100,y:q.y*100});this.keyCursorVisible.set(true);this.tapAt(point.x,point.y,el);}
     }
   }
   protected hideKeyCursor():void {this.keyCursorVisible.set(false);}
   protected down(event:PointerEvent):void {
-    if(this.pause?.isOpen() || event.button!==0 || this.pointers.has(event.pointerId))return;
+    if(this.pause?.isOpen() || !this.imageReady() || event.button!==0 || this.pointers.has(event.pointerId))return;
     if(this.pointers.size>=2){this.dragged=true;return;}
     const el=event.currentTarget as HTMLElement;
     if(event.pointerType!=='mouse' && event.cancelable)event.preventDefault();

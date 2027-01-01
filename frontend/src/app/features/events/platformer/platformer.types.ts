@@ -1,3 +1,4 @@
+import { platformerSpec } from './dynamic-profile';
 import {isControlArt} from '../../../services/control-art';
 import {
   PlatformerConfig,
@@ -41,7 +42,12 @@ export function isPlatformerConfig(config: unknown): config is PlatformerConfig 
 
   try {
     // `parseLevel` erlaubt mehrere Türen, die Prüflevel in `tools/platformer/` nutzen das.
-    return readLevel(level, gates).doors.length === 1;
+    const parsed=readLevel(level,gates);
+    if(config['physics_profile']!==undefined){
+      if(spells.length!==0)return false;
+      platformerSpec(config['physics_profile'],parsed);
+    }
+    return parsed.doors.length===1;
   } catch (error: unknown) {
     console.warn('Kletterlevel nicht spielbar:', error);
 
@@ -100,8 +106,8 @@ function isLook(value: unknown): value is PlatformerLook {
     return false;
   }
 
-  const { idle, run = [], stride, jump } = hero;
-  const singleSprites = [idle, jump, companion].filter((sprite: unknown) => sprite !== undefined);
+  const { idle, run = [], stride, jump, landing } = hero;
+  const singleSprites = [idle, jump, landing, companion].filter((sprite: unknown) => sprite !== undefined);
 
   return (
     areImages(singleSprites, 'sprite') &&

@@ -1,0 +1,20 @@
+{
+  "version":1,"dimension":2,"gravity":{"x":0,"y":-9.81},
+  "materials":[{"id":"stone","density":2,"friction":0.8,"restitution":0},{"id":"rubber","density":1,"friction":0.6,"restitution":0}],
+  "bodies":[
+    {"id":"floor","kind":"static","position":{"x":0,"y":-0.5},"rotation":0,"shape":{"kind":"box","half":{"x":50,"y":0.5}},"material":"stone"},
+    {"id":"ball","kind":"dynamic","position":{"x":0,"y":5},"rotation":0,"shape":{"kind":"circle","radius":0.5},"material":"rubber","mass":{"value":2,"center":{"x":0,"y":0},"inertia":0.25}},
+    {"id":"anchor","kind":"static","position":{"x":8,"y":6},"rotation":0,"shape":{"kind":"circle","radius":0.1},"material":"stone"},
+    {"id":"pendulum","kind":"dynamic","position":{"x":10,"y":6},"rotation":0,"shape":{"kind":"circle","radius":0.25},"material":"rubber"},
+    {"id":"sensor","kind":"static","position":{"x":0,"y":2.5},"rotation":0,"shape":{"kind":"box","half":{"x":1,"y":0.1}},"material":"stone","sensor":true},
+    {"id":"wall","kind":"static","position":{"x":25,"y":2},"rotation":0,"shape":{"kind":"box","half":{"x":0.05,"y":2}},"material":"stone"},
+    {"id":"fast","kind":"dynamic","position":{"x":20,"y":2},"rotation":0,"shape":{"kind":"circle","radius":0.1},"material":"rubber","mass":{"value":1,"center":{"x":0,"y":0},"inertia":0.01},"ccd":true},
+    {"id":"spring_anchor","kind":"static","position":{"x":-8,"y":6},"rotation":0,"shape":{"kind":"circle","radius":0.1},"material":"stone"},
+    {"id":"spring_body","kind":"dynamic","position":{"x":-8,"y":4},"rotation":0,"shape":{"kind":"box","half":{"x":0.25,"y":0.25}},"material":"rubber"},
+    {"id":"kinematic","kind":"kinematic","position":{"x":-18,"y":2},"rotation":0,"shape":{"kind":"capsule","radius":0.3,"halfHeight":0.5},"material":"stone"}
+  ],
+  "joints":[
+    {"id":"pendulum_hinge","kind":"hinge","a":"anchor","b":"pendulum","anchorA":{"x":0,"y":0},"anchorB":{"x":-2,"y":0}},
+    {"id":"spring","kind":"spring","a":"spring_anchor","b":"spring_body","anchorA":{"x":0,"y":0},"anchorB":{"x":0,"y":0},"length":2,"stiffness":80,"damping":5}
+  ]
+}

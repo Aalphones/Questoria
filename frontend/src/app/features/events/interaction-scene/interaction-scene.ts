@@ -1,4 +1,5 @@
 import {MotionPresenter} from '../../../services/motion/motion-presenter';
+import { QuestionStrip } from '../../../ui/question-strip/question-strip';
 import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { pulseHaptic } from '../../../services/haptics';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef,
@@ -16,13 +17,13 @@ import { fitInteractionScene, taskFocus } from './scene-layout';
 import type { PauseWay } from '../../../ui/game-menu/game-menu.types';
 import { StagePause } from '../../episode/stage-pause';
 import type { Action, Frame, InteractionConfig, InteractionState, SceneLayer } from './interaction-scene.types';
-import { addProgress, available, inZone, percent, requirement, restoreState, solved, deliberateStroke } from './interaction-rules';
+import { addProgress, available, inZone, percent, requirement, restoreState, solved, deliberateStroke, requiredStrokeCells } from './interaction-rules';
 
 @Component({
   selector: 'qst-interaction-scene',
-  imports:[SolvedTransition,MotionPresenter],
+  imports:[SolvedTransition,MotionPresenter,QuestionStrip],
   templateUrl: './interaction-scene.html',
-  styleUrl: './interaction-scene.scss',
+  styleUrls: ['./interaction-scene.scss','./physical-scene.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'episode-stage-fill' },
 })
@@ -41,6 +42,14 @@ export class InteractionScene {
   protected readonly state = computed(() => restoreState(this.config(), this.saved()));
   protected readonly scene = computed(() => this.config().scenes.find(s => s.id === this.state().scene)!);
   protected readonly tools = computed(() => this.config().tools);
+  protected readonly homeTools=computed(()=>this.tools().filter(t=>t.home?.scene===this.scene().id&&t.sprite));
+  protected readonly dockTools=computed(()=>this.tools().filter(t=>!this.homeTools().includes(t)));
+  protected readonly physicalScene=computed(()=>this.homeTools().length>0);
+  protected homeToolStart(id:string):void {
+    if(!this.pointer.active&&!this.presentationPaused()&&!this.complete())this.chooseTool(id);
+    // Let pointerdown bubble to the persistent stage: capture must not belong to
+    // the disappearing home image, which hides while the tool follows the finger.
+  }
   protected readonly selected = signal('');
   protected readonly currentTool = computed(() => this.tools().find(t => t.id === this.selected()) ??
     this.tools().find(t=>t.id===this.action()?.tool) ?? this.tools()[0]);
@@ -126,7 +135,7 @@ export class InteractionScene {
     if(union){union.width=Math.max(...zones.map(z=>z.x+z.width))-union.x;union.height=Math.max(...zones.map(z=>z.y+z.height))-union.y;}
     const focus=this.config().mode==='guided' && union && !this.config().scene_choice
       ? taskFocus(union,scene.layers) : undefined;
-    return fitInteractionScene(width,height,focus);
+    return fitInteractionScene(width,height,this.physicalScene()?undefined:focus,scene.aspect);
   });
   private reduceMotion = false;
 
@@ -166,7 +175,7 @@ export class InteractionScene {
       }
       if (!action || action.id === this.lastPrompt || this.finished) return;
       this.lastPrompt = action.id;
-      if (this.narration.mode() === 'listen') this.narration.speak(action.prompt, this.audio(action.audio_path));
+      if (this.narration.autoSpeaks()) this.narration.speak(action.prompt, this.audio(action.audio_path));
     });
     afterNextRender(() => {
       this.reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -203,7 +212,7 @@ export class InteractionScene {
   }
 
   protected url(asset: string): string { return this.content.assetUrl(this.context(), asset); }
-  private audio(asset: string | undefined): string | undefined { return asset ? this.url(asset) : undefined; }
+  protected audio(asset: string | undefined): string | undefined { return asset ? this.url(asset) : undefined; }
   protected replay(): void {
     const action = this.action();
     if (action) {this.narration.markHeard();this.narration.speak(action.prompt,this.audio(action.audio_path));}
@@ -324,11 +333,11 @@ export class InteractionScene {
         if(!this.nearZone(action,point.x,point.y)){this.strokeAnchor=null;continue;}
         const anchor=this.strokeAnchor;
         if(!anchor || !inZone(action.zone,anchor.x,anchor.y,.02)){this.strokeAnchor=point;continue;}
-        const cells=deliberateStroke(action.zone,anchor,point);
-        if(cells.length){
+        const swept=deliberateStroke(action.zone,anchor,point,action.mask?.cells ? .9 : 1.4);
+        if(swept.length){
           this.strokeAnchor=point;
-          this.emitParticle(point,action);
-          this.apply(action,cells);
+          const cells=action.mask?.cells?swept.filter(c=>requiredStrokeCells(action).includes(c)&&!this.hasCell(action,c)):swept;
+          if(cells.length){this.emitParticle(point,action);this.apply(action,cells);}
         }
       }
     }
@@ -392,7 +401,7 @@ export class InteractionScene {
       this.notice.set('Wähle zuerst das passende Werkzeug.');
       return;
     }
-    this.apply(action, action.gesture === 'stroke' ? this.cells.filter(cell => !this.hasCell(action, cell)).slice(0, 6) : []);
+    this.apply(action, action.gesture === 'stroke' ? requiredStrokeCells(action).filter(cell => !this.hasCell(action, cell)).slice(0, 6) : []);
   }
   protected undo(): void {
     this.stopTouch();

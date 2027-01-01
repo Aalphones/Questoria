@@ -121,6 +121,7 @@ final readonly class Tool
             'outputSchema' => ['type' => 'object', 'required' => ['ok'], 'properties' => [
                 'ok' => ['type' => 'boolean'], 'code' => ['type' => 'string'], 'path' => ['type' => 'string'],
                 'hint' => ['type' => 'string'], 'message' => ['type' => 'string'], 'current_revision' => ['type' => 'integer'],
+                'current_guide_revision' => ['type' => 'integer'],
                 ...AuthorTools::outputs($this->name),
             ]],
         ];

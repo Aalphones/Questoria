@@ -1,3 +1,4 @@
+import { TraceStory } from './trace-story';
 import { pulseHaptic } from '../../../services/haptics';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, signal, effect, untracked } from '@angular/core';
 import type { GesturePoint } from '../../../models/gesture.types';
@@ -16,7 +17,7 @@ import { BoardNavigation } from '../assembly/board-navigation';
 
 @Component({
   selector: 'qst-trace-path',
-  imports: [TaskCard],
+  imports: [TaskCard, TraceStory],
   templateUrl: './trace-path.html',
   styleUrl: './trace-path.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -271,6 +272,7 @@ export class TracePath {
       this.accept(index);
     }
   }
+  protected doneStory():void { this.finish({kind:'story'}); }
   protected done(): void {
     if (!this.solved()) return;
     this.finish(this.free() ? { kind: 'story' } : { kind: 'scored',

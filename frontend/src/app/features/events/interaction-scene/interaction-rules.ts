@@ -42,14 +42,20 @@ export function actionValues(config:InteractionConfig,state:InteractionState,act
     counts.every((n,i)=>n<=capacity[i])?counts:null;
 }
 
+export const ALL_STROKE_CELLS: readonly number[]=Array.from({length:36},(_,i)=>i);
+export function requiredStrokeCells(action:Action):readonly number[]{return action.mask?.cells??ALL_STROKE_CELLS;}
+export function interactionGoal(action:Action):number {
+  return action.mask?.cells?.length??action.goal??(action.gesture==='stroke'?28:action.gesture==='hold'?6:1);
+}
 /** Erledigte Schritte werden nur einmal gezählt, wiederholbare Effekte jedoch erneut angewandt. */
 export function addProgress(config: InteractionConfig, state: InteractionState, action: Action,
   cells: readonly number[] = []): InteractionState {
   if (!available(config, state, action)) return state;
-  const previous = state.progress[action.id] ?? [];
-  const goal = action.goal ?? (action.gesture === 'stroke' ? 28 : action.gesture === 'hold' ? 6 : 1);
+  const eligible=requiredStrokeCells(action);
+  const previous = (state.progress[action.id] ?? []).filter(cell=>action.gesture!=='stroke'||eligible.includes(cell));
+  const goal = interactionGoal(action);
   const added = action.gesture === 'stroke' ? [...new Set([...previous, ...cells.filter(cell =>
-    Number.isInteger(cell) && cell >= 0 && cell < 36)])] : [...previous, previous.length];
+    Number.isInteger(cell) && eligible.includes(cell))])] : [...previous, previous.length];
   if (added.length === previous.length) return state;
   const progress = { ...state.progress };
   for (const id of action.mask_remove ?? []) {
@@ -63,7 +69,7 @@ export function addProgress(config: InteractionConfig, state: InteractionState, 
   return { scene: action.next_scene ?? state.scene, values,
     completed: state.completed.includes(action.id) ? state.completed : [...state.completed, action.id],
     progress: { ...progress, [action.id]: action.repeatable ? [] : action.gesture === 'stroke' ?
-      Array.from({ length: 36 }, (_, i) => i) : added } };
+      [...eligible] : added } };
 }
 
 export function inZone(zone: Region, x: number, y: number, tolerance = 0): boolean {
@@ -72,35 +78,36 @@ export function inZone(zone: Region, x: number, y: number, tolerance = 0): boole
 }
 
 /** Werkzeugradius von etwas mehr als einer Zelle; die Abdeckung bleibt auf das Ziel begrenzt. */
-export function strokeCells(zone: Region, x: number, y: number): number[] {
+export function strokeCells(zone: Region, x: number, y: number,radius=1.4): number[] {
   const cx = (x - zone.x) / zone.width * 6;
   const cy = (y - zone.y) / zone.height * 6;
   return Array.from({ length: 36 }, (_, i) => i).filter(i =>
-    Math.hypot(i % 6 + .5 - cx, Math.floor(i / 6) + .5 - cy) <= 1.4);
+    Math.hypot(i % 6 + .5 - cx, Math.floor(i / 6) + .5 - cy) <= radius);
 }
 /** Fill the cells actually swept by a sampled pointer segment, even when it enters/leaves a zone. */
-export function sweptStrokeCells(zone:Region, from:{x:number;y:number},to:{x:number;y:number}):number[] {
+export function sweptStrokeCells(zone:Region, from:{x:number;y:number},to:{x:number;y:number},radius=1.4):number[] {
   const relative=Math.max(Math.abs(to.x-from.x)/zone.width,Math.abs(to.y-from.y)/zone.height);
   const samples=Math.min(192,Math.max(1,Math.ceil(relative*18)));
   const cells=new Set<number>();
   for (let i=0;i<=samples;i++) {
     const t=i/samples;
-    for (const cell of strokeCells(zone,from.x+(to.x-from.x)*t,from.y+(to.y-from.y)*t)) cells.add(cell);
+    for (const cell of strokeCells(zone,from.x+(to.x-from.x)*t,from.y+(to.y-from.y)*t,radius)) cells.add(cell);
   }
   return [...cells];
 }
 /** Deliberate contact movement, not a tap/drop or pointer jitter. A short physical
  * movement threshold (relative to the authored zone) applies before painting cells.
  * Keep the anchor until enough movement accumulates so slow rubbing is valid. */
-export function deliberateStroke(zone: Region, from: {x:number;y:number}, to: {x:number;y:number}): number[] {
+export function deliberateStroke(zone: Region, from: {x:number;y:number}, to: {x:number;y:number},radius=1.4): number[] {
   if (!inZone(zone,from.x,from.y,.02) || !inZone(zone,to.x,to.y,.02) ||
       Math.hypot((to.x-from.x)/zone.width,(to.y-from.y)/zone.height) < .045) return [];
-  return sweptStrokeCells(zone,from,to);
+  return sweptStrokeCells(zone,from,to,radius);
 }
 export function percent(action: Action, state: InteractionState): number {
   if (!action.repeatable && state.completed.includes(action.id)) return 100;
-  const goal = action.goal ?? (action.gesture === 'stroke' ? 28 : action.gesture === 'hold' ? 6 : 1);
-  return Math.min(100, Math.round((state.progress[action.id]?.length ?? 0) * 100 / goal));
+  const goal = interactionGoal(action);
+  const progress=state.progress[action.id]??[];
+  return Math.min(100, Math.round(progress.filter(c=>action.gesture!=='stroke'||requiredStrokeCells(action).includes(c)).length*100/goal));
 }
 
 export function solved(config: InteractionConfig, state: InteractionState): boolean {
@@ -121,5 +128,11 @@ export function restoreState(config: InteractionConfig, saved: unknown): Interac
     if (!config.actions.some(action => action.id === id) || !Array.isArray(cells) ||
         cells.length > 36 || new Set(cells).size!==cells.length || !cells.every(cell => Number.isInteger(cell) && cell >= 0 && cell < 36)) return initialState(config);
   }
-  return state as InteractionState;
+  // For opt-in masks, retain only the authored, visible dirt cells. Existing legacy
+  // save formats remain unchanged; stale complete states preserve their completion.
+  const progress={...state.progress};
+  for(const a of config.actions)if(a.mask?.cells&&progress[a.id]){
+    progress[a.id]=progress[a.id].filter(c=>a.mask?.cells?.includes(c));
+  }
+  return {...state,progress} as InteractionState;
 }

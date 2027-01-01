@@ -4,7 +4,8 @@
 }
 
   <canvas #canvas aria-hidden="true"></canvas>
-  @if(state();as s){
+  @if(loading()){<div class="fault" role="status">Fahrzeug wird geladen …</div>}
+  @if(!loading()&&state();as s){
     <div class="hill-hud">
       <span class="meter" [attr.aria-label]="'Entfernung '+distance()+' Meter'"><span aria-hidden="true">↗</span> {{ distance() }} m</span>
       @if(!endless()){<div class="distance-track" role="progressbar" [attr.aria-valuemin]="0" [attr.aria-valuemax]="config().goal" [attr.aria-valuenow]="distance()" aria-label="Streckenfortschritt"><i [style.width.%]="percent()"></i></div>}
@@ -87,6 +88,6 @@
     }
   }
   @if(fault()){
-    <div class="fault" role="alert">Spielstand nicht verfügbar. @if(externalSession()===null&&!endless()){<button type="button" (click)="restart()">↻ Von vorne starten</button>}@else{Bitte Spiel neu öffnen.}</div>
+    <div class="fault" role="alert">@if(loadFailure()){Fahrzeug konnte nicht geladen werden. <button type="button" (click)="retryLoad()">↻ Erneut laden</button>}@else{Spielstand nicht verfügbar. @if(externalSession()===null&&!endless()){<button type="button" (click)="restart()">↻ Von vorne starten</button>}@else{Bitte Spiel neu öffnen.}}</div>
   }
 </div>

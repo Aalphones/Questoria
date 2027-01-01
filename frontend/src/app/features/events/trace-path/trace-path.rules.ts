@@ -1,3 +1,4 @@
+import { isTraceStory, type TraceStoryConfig } from './trace-story.rules';
 import type { GesturePoint, GestureShape } from '../../../models/gesture.types';
 import { matchesGesture } from '../gesture/path-match';
 
@@ -10,6 +11,7 @@ export interface TraceConfig extends Omit<GestureShape, 'path'> {
   readonly stroke_order?: boolean;
   readonly width?: number;
   readonly illustration?: string;
+  readonly story?: TraceStoryConfig;
   readonly time_limit_ms?: number;
 }
 
@@ -23,7 +25,8 @@ export function isTraceConfig(value: unknown): value is TraceConfig {
       typeof c['question'] !== 'string' || !c['question'].trim() ||
       !['trace', 'connect', 'contour', 'route', 'free'].includes(String(c['mode'])) ||
       !Array.isArray(c['strokes']) || c['strokes'].length > 12 ||
-      (c['mode'] !== 'free' && !c['strokes'].length)) return false;
+      (c['mode'] !== 'free' && !c['strokes'].length && c['story']===undefined)) return false;
+  if(c['story']!==undefined&&(c['mode']!=='trace'||c['strokes'].length!==0||c['time_limit_ms']!==undefined||c['anchored']===false||c['min_size']!==undefined||c['max_size']!==undefined||c['stroke_order']===false||c['guide']==='memory'||!isTraceStory(c['story'])))return false;
   if (!c['strokes'].every(stroke => Array.isArray(stroke) && stroke.length >= 2 && stroke.length <= 64 &&
       stroke.every(point) && stroke.some(p => Math.hypot(p[0] - stroke[0][0], p[1] - stroke[0][1]) >= .03))) return false;
   if (c['mode'] === 'contour' && c['strokes'].some(s => Math.hypot(s[0][0] - s.at(-1)[0], s[0][1] - s.at(-1)[1]) > .05)) return false;

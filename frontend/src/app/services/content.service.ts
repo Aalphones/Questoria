@@ -9,6 +9,7 @@ import {
   defer,
   firstValueFrom,
   forkJoin,
+  from,
   map,
   of,
   shareReplay,
@@ -36,6 +37,7 @@ import type { WorldRules } from '../models/world-actions.types';
 import type { WorldProgress } from '../models/world-progress.types';
 import { AuthService } from './auth.service';
 import { catalogRules, keepsEconomy } from './catalog.rules';
+import { preparePhysicsRules } from './physics/profile-preload';
 import { CONTENT_API, WORLD_MEDIA } from './content-endpoints';
 import { DraftPreviewService } from './draft-preview.service';
 
@@ -135,7 +137,7 @@ export class ContentService {
       config: this.get<WorldConfig>(release),
       manifest: this.get<ReleaseManifest>(release, '/manifest'),
     }).pipe(
-      map(({ config, manifest }): WorldContext => {
+      switchMap(({ config, manifest }): Observable<WorldContext> => {
         if (
           manifest.world_id !== world_id ||
           manifest.release_id !== release_id ||
@@ -158,9 +160,13 @@ export class ContentService {
           return id === undefined || typeof hash !== 'string' ? [] : [[id, hash]];
         }));
         const world = { ...config, world_id, release_id, cityTextureHashes };
-        this.rules.set(key, catalogRules(config));
-        this.contexts.set(key, world);
-        return world;
+        const rules=catalogRules(config),session=this.session;
+        return from(preparePhysicsRules(rules)).pipe(map(()=>{
+          if(session!==this.session)throw new Error('Sitzung beendet.');
+          this.rules.set(key,rules);
+          this.contexts.set(key,world);
+          return world;
+        }));
       }),
     );
   }

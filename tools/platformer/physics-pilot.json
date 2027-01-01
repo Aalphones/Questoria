@@ -1,0 +1,161 @@
+{
+  "level": [
+    "............................",
+    "............................",
+    "............................",
+    "............................",
+    "............................",
+    "............................",
+    "............................",
+    "..S*...................C..T.",
+    "############################",
+    "############################"
+  ],
+  "physics_profile": {
+    "version": 1,
+    "world": {
+      "version": 1,
+      "dimension": 2,
+      "gravity": {
+        "x": 0,
+        "y": 22
+      },
+      "materials": [
+        {
+          "id": "wood",
+          "density": 0.8,
+          "friction": 0.5,
+          "restitution": 0.15
+        }
+      ],
+      "bodies": [
+        {
+          "id": "ball",
+          "kind": "dynamic",
+          "position": {
+            "x": 3,
+            "y": 3.58
+          },
+          "rotation": 0,
+          "shape": {
+            "kind": "circle",
+            "radius": 0.4
+          },
+          "material": "wood",
+          "ccd": true,
+          "linearDamping": 1
+        },
+        {
+          "id": "crate",
+          "kind": "dynamic",
+          "position": {
+            "x": 7,
+            "y": 3.58
+          },
+          "rotation": 0,
+          "shape": {
+            "kind": "box",
+            "half": {
+              "x": 0.4,
+              "y": 0.4
+            }
+          },
+          "material": "wood",
+          "ccd": true,
+          "linearDamping": 1
+        },
+        {
+          "id": "plate",
+          "kind": "static",
+          "position": {
+            "x": 5,
+            "y": 3.85
+          },
+          "rotation": 0,
+          "shape": {
+            "kind": "box",
+            "half": {
+              "x": 0.55,
+              "y": 0.1
+            }
+          },
+          "material": "wood",
+          "sensor": true
+        },
+        {
+          "id": "anchor",
+          "kind": "static",
+          "position": {
+            "x": 10,
+            "y": 1
+          },
+          "rotation": 0,
+          "shape": {
+            "kind": "circle",
+            "radius": 0.05
+          },
+          "material": "wood",
+          "sensor": true,
+          "collision": {
+            "membership": 1,
+            "mask": 0
+          }
+        },
+        {
+          "id": "pendulum",
+          "kind": "dynamic",
+          "position": {
+            "x": 11,
+            "y": 2
+          },
+          "rotation": 0,
+          "shape": {
+            "kind": "circle",
+            "radius": 0.35
+          },
+          "material": "wood",
+          "ccd": true
+        }
+      ],
+      "joints": [
+        {
+          "id": "hang",
+          "kind": "rope",
+          "a": "anchor",
+          "b": "pendulum",
+          "anchorA": {
+            "x": 0,
+            "y": 0
+          },
+          "anchorB": {
+            "x": 0,
+            "y": 0
+          },
+          "length": 1.415
+        }
+      ]
+    },
+    "art": [
+      {
+        "body": "ball",
+        "sprite": "physics-pilot-ball.webp"
+      },
+      {
+        "body": "crate",
+        "sprite": "physics-pilot-crate.webp"
+      },
+      {
+        "body": "plate",
+        "sprite": "physics-pilot-plate.webp",
+        "reaction": "physics-pilot-plate-active.webp"
+      },
+      {
+        "body": "pendulum",
+        "sprite": "physics-pilot-pendulum.webp"
+      }
+    ],
+    "exit_sensors": [
+      "plate"
+    ]
+  }
+}

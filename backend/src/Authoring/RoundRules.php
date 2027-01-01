@@ -29,7 +29,7 @@ final class RoundRules
             return CreativeRules::isScored($event['config']);
         }
         if ($event['type'] === 'trace_path') {
-            return ($event['config']['mode'] ?? null) !== 'free';
+            return ($event['config']['mode'] ?? null) !== 'free' && !isset($event['config']['story']);
         }
         $mode = $event['config']['mode'] ?? '';
         if (($event['type'] === 'image_search' && $mode === 'explore') || ($event['type'] === 'light_sequence' && $mode === 'free_play')) {

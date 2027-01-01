@@ -1,0 +1,50 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const esbuild=require('../../frontend/node_modules/esbuild');
+const root=path.resolve(__dirname,'../../frontend/src');
+const built=esbuild.buildSync({stdin:{contents:`import '@angular/compiler';export * from './app/features/events/creative/creative.rules';export * from './app/features/events/interaction-scene/interaction-rules';export * from './app/features/events/interaction-scene/interaction-scene.types';export * from './app/features/events/interaction-scene/scene-layout';export {Creative} from './app/features/events/creative/creative';export {InteractionScene} from './app/features/events/interaction-scene/interaction-scene';`,resolveDir:root,loader:'ts'},bundle:true,format:'cjs',platform:'node',write:false}).outputFiles[0].text;
+const mod={exports:{}};new Function('module','exports',built)(mod,mod.exports);const m=mod.exports;
+const positions=[[.179,.301],[.701,.129],[.872,.352],[.483,.493],[.155,.575],[.835,.615],[.312,.808],[.653,.838]];
+const art={palette:'0ea6348ab49d43e2ba28992e6dc31026.png',dab:'2fc24539fb0540b8bd4a7c49f2f47d0c.png',brush:'61d30d3c34474ef591a230a32be4b04e.png',erase:'7bb57bdaf26b420aa6d2be9a2c5bd4a8.png',undo:'3d9bd0da4dfa4ad7a81948d8c6b0f501.png',aspect:576/691,positions};
+const colors=[['gold','#F4C04B'],['lila','#A779BD'],['rosa','#E9ABC9'],['blau','#527EB7'],['gruen','#78A56A'],['rot','#C65968'],['creme','#F5E7C8'],['braun','#8E624C']].map(([id,hex])=>({id,label:id,hex}));
+const paint={id:'turm_malerin',mode:'free',question:'Male, was dir gefällt!',palette:colors,frames:1,layers:2,painting_art:art};
+assert(m.isCreativeConfig(paint));assert(m.isCreativeConfig({...paint,painting_art:undefined}));
+assert(!m.isCreativeConfig({...paint,painting_art:{...art,positions:[[.2,.2],[.21,.21]]}}));
+assert.deepEqual(m.paintingPage(colors,positions,0).map(x=>x.entry),colors);
+const twenty=Array.from({length:20},(_,i)=>({id:i}));
+assert.deepEqual(m.paintingPage(twenty,positions,2).map(x=>x.entry.id),[16,17,18,19]);
+assert.deepEqual(m.paintingPage(twenty,positions,99).map(x=>x.entry.id),[16,17,18,19]);
+const signal=v=>Object.assign(()=>v,{set:x=>{v=x},update:f=>{v=f(v)}});
+const drawing=Object.create(m.Creative.prototype),old={fills:{},strokes:[],stickers:[]},newer={...old,strokes:[{color:'gold',size:3,layer:0,points:[[.2,.3]]}]};
+let saved=0;Object.assign(drawing,{pointer:{active:false},history:signal([old]),redoHistory:signal([]),readOnly:()=>false,art:signal(newer),setArt:x=>drawing.art.set(x),save:()=>saved++});drawing.undo();assert.deepEqual(drawing.art(),old);assert.equal(saved,1);drawing.redo();assert.deepEqual(drawing.art(),newer);assert.equal(saved,2);
+for(const [w,h,coarse] of [[1914,906,false],[360,800,true],[390,700,true],[800,360,true]]){
+ const portrait=h>w;
+ let bodyW,bodyH;
+ if(!coarse){bodyW=Math.min(272,w*.28);bodyH=bodyW/art.aspect;}
+ else if(portrait){bodyH=Math.min(280,w*.73);bodyW=bodyH*art.aspect;} // unrotated width/height
+ else {bodyW=140;bodyH=140/art.aspect;}
+ const points=positions.map(([x,y])=>coarse?[(1-y)*bodyH,x*bodyW]:[x*bodyW,y*bodyH]);
+ const separation=Math.min(...points.flatMap(([x,y],i)=>points.slice(i+1).map(([a,b])=>Math.hypot(x-a,y-b))));
+ assert(separation>=44,`Hit separation ${separation}`);
+ const target=Math.max(44,Math.min(62,bodyW*.21));assert(target<=separation+1e-6);
+ console.log(`PASS calculated ${w}×${h} palette on ${coarse?'bottom':'right'}, centers ≥${separation.toFixed(1)}px / target ${target.toFixed(1)}px`);
+}
+const zone={x:.39,y:.7,width:.57,height:.26},cells=[0,2,4,7,9,11,13,15,20,22,25,28,30,33,35];
+const a={id:'boden',scene:'zimmer',label:'Boden',prompt:'Wisch den Boden sauber.',tool:'schwamm',zone,gesture:'stroke',effect:'clean',mask:{sprite:'1ec83d78e4ac4ad29fa21f0b5bade340.png',cells},goal:cells.length};
+const c={mode:'process',scored:true,start_scene:'zimmer',scenes:[{id:'zimmer',label:'Turmzimmer',background:'9fae8d83ccce4f4d99bad76519ebdc68.webp',aspect:1.5,layers:[]}],tools:[{id:'schwamm',label:'Schwamm',sprite:'d04ee91267134f28ab2981de2dbd85b3.png',home:{scene:'zimmer',x:.25,y:.49,width:.12,height:.18}}],variables:[],actions:[a],allow_skip:false};
+assert(m.isInteractionConfig(c));
+for(const bad of [{...a,goal:2},{...a,gesture:'tap'},{...a,mask:{...a.mask,cells:[0,0]}},{...a,mask:{...a.mask,cells:[36]}}])assert(!m.isInteractionConfig({...c,actions:[bad]}));
+assert(!m.isInteractionConfig({...c,tools:[{...c.tools[0],home:{...c.tools[0].home,x:.99}}]}));
+const point=(x,y)=>({x:zone.x+x*zone.width,y:zone.y+y*zone.height});
+let state=m.initialState(c);
+assert.deepEqual(m.deliberateStroke(zone,point(.05,.05),point(.05,.05),.9),[]);
+assert.equal(m.addProgress(c,state,a,[1,3,6]),state);
+const first=m.deliberateStroke(zone,point(.02,.08),point(.2,.08),.9);
+state=m.addProgress(c,state,a,first);assert(state.progress.boden.length>0&&state.progress.boden.length<cells.length);assert(!m.solved(c,state));
+const savedState=JSON.parse(JSON.stringify(state));assert.deepEqual(m.restoreState(c,savedState),savedState);
+for(let row=0;row<6;row++)state=m.addProgress(c,state,a,m.deliberateStroke(zone,point(.01,(row+.5)/6),point(.99,(row+.5)/6),.9));
+assert(m.solved(c,state));assert.equal(m.percent(a,state),100);assert.deepEqual([...state.progress.boden].sort((a,b)=>a-b),cells);
+const soap={...a,id:'soap',effect:'foam'},rinse={...a,id:'rinse',effect:'water',after:['soap'],mask_remove:['soap']};const wash={...c,actions:[soap,rinse]};
+assert(m.isInteractionConfig(wash));let ws=m.initialState(wash);ws=m.addProgress(wash,ws,soap,cells);assert(ws.completed.includes('soap'));ws=m.addProgress(wash,ws,rinse,cells.slice(0,4));assert.equal(ws.progress.soap.length,cells.length-4);ws=m.restoreState(wash,JSON.parse(JSON.stringify(ws)));assert.equal(ws.progress.soap.length,cells.length-4);ws=m.addProgress(wash,ws,rinse,cells);assert(m.solved(wash,ws));assert.equal(ws.progress.soap.length,0);assert.equal(m.restoreState(wash,ws).progress.soap.length,0);
+const home=Object.create(m.InteractionScene.prototype);let chosen=[];Object.assign(home,{pointer:{active:false},presentationPaused:()=>false,complete:()=>false,chooseTool:x=>chosen.push(x)});home.homeToolStart('schwamm');home.pointer.active=true;home.homeToolStart('other');assert.deepEqual(chosen,['schwamm']);
+for(const [w,h] of [[1914,906],[360,800],[390,700],[800,360]]){const r=m.fitInteractionScene(w,h,undefined,1.5);assert.equal(r.width/r.height,1.5);assert(r.width<=w&&r.height<=h);assert(r.top>=0&&r.left>=0);}
+console.log('PASS actual free paint legacy/page/undo/redo, sparse authored strokes, stationary tap/empty cells, real contact sweep, save/reload/rinse, hand-grab pointer lease and natural scene aspect; deterministic technical probe, no live game play.');

@@ -68,6 +68,9 @@ final class RallyRules
 
     public static function check(array $config, string $path): void
     {
+        if (array_key_exists('physics_profile', $config) && ($config['physics_profile'] !== 'rc-rigid-v1' || $config['time_limit'] > 540)) {
+            throw new DraftError('invalid_value', "$path/physics_profile", hint: 'RC rigid v1: maximal 540 Sekunden für den vollständigen Eingabe-Replay.');
+        }
         if (array_key_exists('background_mode', $config) && ($config['background_mode'] !== 'course' || !is_string($config['background'] ?? null) || trim($config['background']) === '')
             || array_key_exists('background_mirror_x', $config) && (($config['background_mode'] ?? null) !== 'course' || !is_bool($config['background_mirror_x']))) {
             throw new DraftError('invalid_value', "$path/background_mode", hint: 'course verlangt ein vollständiges geometrisch passendes Raster-Hintergrundbild; Spiegelung nur dafür.');
@@ -141,6 +144,9 @@ final class RallyRules
         }
         VariantRules::unique($config['vehicles'], 'id', "$path/vehicles");
         foreach ($config['vehicles'] as $i => $vehicle) {
+            if (isset($vehicle['rally_body_sprite']) !== isset($vehicle['rally_tire_sprite'])) {
+                throw new DraftError('invalid_value', "$path/vehicles/$i/rally_body_sprite", hint: 'Karosserie und Reifen gemeinsam registrieren.');
+            }
             if (trim($vehicle['name']) === '') {
                 throw new DraftError('invalid_value', "$path/vehicles/$i/name");
             }

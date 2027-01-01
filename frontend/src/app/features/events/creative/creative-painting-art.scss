@@ -1,0 +1,34 @@
+
+.workspace.workspace--painting-art {grid-template-columns:minmax(0,1fr) minmax(12rem,min(28%,17rem));}
+.tools.tools--painting-art {display:flex;flex-direction:column;justify-content:center;align-items:center;background:transparent;overflow:visible;padding:0;gap:.45rem;}
+.painting-palette-shell {width:100%;display:grid;justify-items:center;min-width:0;}
+.painting-palette {position:relative;width:min(100%,17rem);aspect-ratio:var(--palette-ratio);container-type:size;isolation:isolate;}
+.palette-wood {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 .3rem .28rem #172a3073);}
+.paint-dab {position:absolute;left:calc(var(--dab-x)*100%);top:calc(var(--dab-y)*100%);transform:translate(-50%,-50%);z-index:1;display:grid;place-items:center;
+  width:clamp(44px,21cqw,62px);height:clamp(44px,21cqw,62px);min-width:44px;min-height:44px;padding:0;border:0;background:transparent;box-shadow:none;touch-action:none;}
+.paint-dab-shape {display:block;width:85%;height:85%;isolation:isolate;background:var(--pigment);mask:var(--dab-art) center/contain no-repeat;pointer-events:none;}
+.paint-dab-shape img {display:block;width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;pointer-events:none;}
+.paint-dab {filter:drop-shadow(0 1px 1.5px #34241cbb);}
+.paint-dab.selected {outline:none;background:transparent;filter:drop-shadow(0 0 3px #fff3ae) drop-shadow(0 0 2px #4c2422);}
+.paint-dab:focus-visible {outline:3px solid #fff4ad;outline-offset:0;border-radius:50%;}
+.paint-dab:active .paint-dab-shape {scale:.92;}
+.painting-page-nav {display:flex;gap:.3rem;align-items:center;color:var(--look-on-paper);background:var(--look-paper);border-radius:1rem;}
+.painting-page-nav button {padding:0;min-width:44px;min-height:44px;justify-content:center;}
+.painting-tools.toolbar button {display:grid;place-items:center;min-width:44px;min-height:44px;width:clamp(44px,6vmin,64px);height:clamp(44px,8vmin,78px);padding:.15rem;background:transparent;border:0;box-shadow:none;}
+.painting-tools.toolbar button img {width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 2px #172a306e);pointer-events:none;}
+.painting-tools.toolbar button.selected {outline:none;filter:drop-shadow(0 0 4px #fff4ad);}
+.painting-tools.toolbar button:focus-visible {outline:3px solid #fff4ad;}
+@media (orientation:portrait),(max-width:680px),(pointer:coarse) {
+ .workspace.workspace--painting-art {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;}
+ .tools.tools--painting-art {height:auto;max-height:none;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:.3rem;}
+ .painting-palette-shell {width:min(73vw,17.5rem);flex:0 1 auto;}
+ .painting-palette {width:100%;aspect-ratio:calc(1/var(--palette-ratio));}
+ .palette-wood {inset:auto;left:50%;top:50%;width:100cqh;height:100cqw;transform:translate(-50%,-50%) rotate(90deg);}
+ .paint-dab {left:calc((1 - var(--dab-y))*100%);top:calc(var(--dab-x)*100%);width:clamp(44px,21cqh,62px);height:clamp(44px,21cqh,62px);}
+ .painting-tools.toolbar {flex:0 0 44px;flex-direction:column;gap:.2rem;}
+}
+@media (pointer:coarse) and (orientation:landscape) {
+ .painting-palette-shell {width:calc(140px / var(--palette-ratio));flex:0 0 auto;}
+ .painting-tools.toolbar {flex:0 1 auto;flex-direction:row;}
+}
+@media(prefers-reduced-motion:reduce) {.paint-dab:active .paint-dab-shape {scale:none;}}

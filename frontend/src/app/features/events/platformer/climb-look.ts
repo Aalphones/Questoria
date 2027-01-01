@@ -27,6 +27,7 @@ export interface HeroUrls {
   /** Kacheln je Durchgang aller Laufbilder. */
   readonly stride: number;
   readonly jump: string | null;
+  readonly landing?: string | null;
 }
 
 /** Die Ausstattung aus `look`, statt der Kennungen stehen hier Adressen. */
@@ -63,6 +64,7 @@ export function climbLook(
         .map(({ sprite }: { readonly sprite: string }) => urlOf(sprite)),
       stride: hero?.stride ?? DEFAULT_STRIDE,
       jump: optionalUrl(hero?.jump?.sprite),
+      landing: optionalUrl(hero?.landing?.sprite),
     },
     companion: optionalUrl(companion?.sprite),
     umbrella: optionalUrl(umbrella?.prop),
@@ -82,7 +84,7 @@ export function climbLook(
 
 /** Alles, was schon im ersten Bild zu sehen sein kann. Fassaden kommen nach Entfernung dazu. */
 export function firstImageUrls({ hero, companion, umbrella, lantern, layers, tiles }: ClimbLook): readonly string[] {
-  return [hero.idle, ...hero.run, hero.jump, companion, umbrella ?? null, lantern ?? null, ...layers, ...tiles.values()].filter(
+  return [hero.idle, ...hero.run, hero.jump, hero.landing ?? null, companion, umbrella ?? null, lantern ?? null, ...layers, ...tiles.values()].filter(
     (url: string | null): url is string => url !== null,
   );
 }

@@ -164,7 +164,13 @@ final class VisualReadiness
                     $list($c['items'] ?? [], 'items', 'sprite', 'Freigestellte Kleidung.');
                     break;
                 case 'hill_climb':
-                    $need($a($c['vehicle_asset_id'] ?? null) || !empty($c['vehicle_animation']), 'vehicle_asset_id', 'Fahrzeug-Sprite.');
+                    if (($c['physics_profile'] ?? null) === 'hill-rigid-v1') {
+                        foreach (['body_asset_id', 'rear_tire_asset_id', 'front_tire_asset_id', 'suspension_asset_id'] as $layer) {
+                            $need($a($c['rigid_vehicle_art'][$layer] ?? null), "rigid_vehicle_art/$layer", 'Passendes freigestelltes registriertes Fahrzeugteil.');
+                        }
+                    } else {
+                        $need($a($c['vehicle_asset_id'] ?? null) || !empty($c['vehicle_animation']), 'vehicle_asset_id', 'Fahrzeug-Sprite.');
+                    }
                     $need($a($c['background_asset_id'] ?? null), 'background_asset_id', 'Passende Umgebung.');
                     $need($a($c['terrain_texture']['texture_asset_id'] ?? null), 'terrain_texture', 'Gestaltetes Bodenmaterial.');
                     if (!empty($c['coins'])) {

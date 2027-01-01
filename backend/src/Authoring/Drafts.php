@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Authoring;
 
 use App\Auth\Audit;
+use App\Auth\Scopes;
 use App\Database\Connection;
 use DomainException;
 use PDO;
@@ -66,7 +67,7 @@ final readonly class Drafts
             if ($this->access->actorId !== $this->access->accountId) {
                 (new Audit($this->db))->record($this->access->actorId, 'operator.edit', $world, $result['draft_id']);
             }
-            return $result;
+            return $result + ['world_guide' => $this->guideView($world, $result['draft_id'], 'draft:write')];
         });
     }
 
@@ -88,8 +89,21 @@ final readonly class Drafts
                     json_encode($policy['allowed_kinds'], JSON_THROW_ON_ERROR)],
             );
             (new Audit($this->db))->record($this->access->actorId, 'contribution.begin', $contribution);
-            return ['contribution_id' => $contribution, 'status' => 'draft', 'allowed_kinds' => $policy['allowed_kinds']] + $result;
+            return ['contribution_id' => $contribution, 'status' => 'draft', 'allowed_kinds' => $policy['allowed_kinds'],
+                'world_guide' => $this->guideView($world, $result['draft_id'], 'contribution:create')] + $result;
         }, 'contribution:create');
+    }
+
+    private function guideView(string $world, string $draft, string $scope): array
+    {
+        try {
+            $this->access->requireScope(Scopes::READ);
+            $reader = $this->access;
+        } catch (DomainException) {
+            // The context accompanying a mutation does not grant general content:read privileges.
+            $reader = $this->access->readerFor($scope);
+        }
+        return (new WorldGuides($reader))->read($world, ['draft_id' => $draft]);
     }
 
     private static function checkPurpose(string $purpose): void
@@ -120,12 +134,12 @@ final readonly class Drafts
         return ['draft_id' => $draft, 'world_id' => $world, 'revision' => 0];
     }
 
-    public function change(string $draft, int $expected, string $key, array $operation): array
+    public function change(string $draft, int $expected, string $key, array $operation, ?int $guideRevision = null): array
     {
-        return $this->apply($draft, $expected, $key, [$operation]);
+        return $this->apply($draft, $expected, $key, [$operation], $guideRevision);
     }
 
-    public function apply(string $draft, int $expected, string $key, array $operations): array
+    public function apply(string $draft, int $expected, string $key, array $operations, ?int $guideRevision = null): array
     {
         return $this->revise($draft, $expected, $key, $operations, function (string $world, string $draft) use ($operations) {
             $root = $this->query(
@@ -220,11 +234,11 @@ final readonly class Drafts
                 $ids[] = ['kind' => $kind, 'id' => $id];
             }
             return ['objects' => $ids, 'local_ids' => $batch->aliases];
-        });
+        }, $guideRevision, true);
     }
 
     /** Markiert ein Objekt des Entwurfs als ersetzt. Die ID bleibt in `world_objects` für immer reserviert. */
-    public function deprecate(string $draft, int $expected, string $key, string $kind, string $id, ?string $replacement): array
+    public function deprecate(string $draft, int $expected, string $key, string $kind, string $id, ?string $replacement, ?int $guideRevision = null): array
     {
         $request = ['deprecate_content', $kind, $id, $replacement];
         return $this->revise($draft, $expected, $key, $request, function (string $world, string $draft) use ($kind, $id, $replacement) {
@@ -249,7 +263,7 @@ final readonly class Drafts
                 throw new DraftError('not_found', '/id');
             }
             return ['objects' => [['kind' => $kind, 'id' => $id]], 'local_ids' => []];
-        });
+        }, $guideRevision, true);
     }
 
     /**
@@ -340,9 +354,9 @@ final readonly class Drafts
      * Gemeinsamer Rahmen aller Entwurfsänderungen: Sperre, Idempotenz, Revisionsprüfung, Revisionssprung und
      * Ablage der Antwort. `$mutate` ändert die Objekte und liefert die Zusatzfelder der Antwort.
      */
-    private function revise(string $draft, int $expected, string $key, array $request, callable $mutate): array
+    private function revise(string $draft, int $expected, string $key, array $request, callable $mutate, ?int $guideRevision = null, bool $guardGuide = false): array
     {
-        return $this->write(function () use ($draft, $expected, $key, $request, $mutate) {
+        return $this->write(function () use ($draft, $expected, $key, $request, $mutate, $guideRevision, $guardGuide) {
             // Der erste Lesezugriff muss bereits sperren, sonst sieht ein wartender
             // Aufruf unter REPEATABLE READ die soeben gespeicherte Antwort nicht.
             $row = $this->query(
@@ -355,7 +369,7 @@ final readonly class Drafts
                 throw new DraftError('invalid_key', '/idempotency_key');
             }
             $identity = [$this->access->accountId, $draft, $key];
-            $hash = hash('sha256', json_encode([$expected, $request], JSON_THROW_ON_ERROR), true);
+            $hash = hash('sha256', json_encode($guideRevision === null ? [$expected, $request] : [$expected, $request, $guideRevision], JSON_THROW_ON_ERROR), true);
             $previous = $this->query(
                 'SELECT request_hash, response FROM draft_requests WHERE user_id = ? AND draft_id = ? AND idempotency_key = ?',
                 $identity,
@@ -369,7 +383,11 @@ final readonly class Drafts
             if ((int) $row['revision'] !== $expected) {
                 throw new DraftError('revision_conflict', '/expected_revision', (int) $row['revision']);
             }
+            $knownGuide = $guardGuide ? (new WorldGuides($this->access))->requireDraftRevision($world, $guideRevision) : null;
             $changes = $mutate($world, $draft);
+            if ($knownGuide !== null) {
+                $changes['world_guide_revision'] = $knownGuide;
+            }
             $this->query('UPDATE drafts SET revision = revision + 1 WHERE draft_id = ?', [$draft]);
             $this->query("UPDATE release_reviews SET status = 'invalid' WHERE draft_id = ? AND status = 'pending'", [$draft]);
             // Eine Änderung nach dem Einreichen macht den eingereichten Stand ungültig; neu einreichen.

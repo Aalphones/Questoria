@@ -1,3 +1,6 @@
+import type {PhysicsCue} from '../../../services/physics/contact-feedback';
+import { PlatformerDynamicLayer } from './dynamic-layer';
+import type { PlatformerPhysicsProfile } from './dynamic-profile';
 import type { PlatformerMagicEffect } from '../../../models/gesture.types';
 import { PlatformerLine, SoundEvent } from '../../../models/content.types';
 import type { CityPerks } from '../../../services/perks.rules';
@@ -47,6 +50,8 @@ export interface PlatformerSetup {
   readonly foundBefore: readonly string[];
   readonly skills: Skills;
   readonly perks: CityPerks;
+  readonly physics?: PlatformerPhysicsProfile;
+  readonly assetUrl?: (id:string)=>string|null;
 }
 
 export interface GateAnswer {
@@ -69,10 +74,13 @@ export interface PlatformerHandlers {
   readonly finished: () => void;
   readonly pauseRequested: () => void;
   readonly sounded: (event: SoundEvent) => void;
+  readonly physicalSound?: (cues:readonly PhysicsCue[])=>void;
+  readonly stopPhysicalSound?:()=>void;
   readonly touchDetected: () => void;
   readonly keyboardDetected: () => void;
   readonly gamepad?: () => Gamepad | null;
   readonly gamepadActive?: () => boolean;
+  readonly physicsReset?: () => void;
   readonly positionChanged?: (column: number) => void;
   readonly assistChanged?: (state: AssistedRun) => void;
 }
@@ -179,7 +187,14 @@ export class PlatformerGame {
 
   /** Lädt, was das erste Bild zeigt, und zeichnet es. */
   async prepare(): Promise<void> {
-    await this.images.loadFirst([...firstImageUrls(this.setup.look), ...this.takeNearFacades()]);
+    const p=this.setup.physics;
+    if(p){
+      const layer=await PlatformerDynamicLayer.create(p,this.setup.level,this.setup.assetUrl!,this.save['platformerPhysics']);
+      if(this.isDestroyed){layer.dispose();return;}
+      this.stage.dynamic=layer;
+    }
+    const art=p?.art.flatMap(a=>[a.sprite,a.reaction].filter((id):id is string=>!!id).map(id=>this.setup.assetUrl?.(id)).filter((url):url is string=>!!url))??[];
+    await this.images.loadFirst([...firstImageUrls(this.setup.look), ...this.takeNearFacades(), ...art]);
 
     if (!this.isDestroyed) {
       this.canDraw = true;
@@ -222,6 +237,7 @@ export class PlatformerGame {
   }
 
   pause(): void {
+    this.handlers.stopPhysicalSound?.();
     this.acceptInitialMovement = false;
     if (this.frameHandle !== null) {
       cancelAnimationFrame(this.frameHandle);
@@ -250,22 +266,29 @@ export class PlatformerGame {
   /** „Hilf mir rüber“ */
   help(): void {
     this.controls.stopAssistedRun();
+    if(this.stage.dynamic){
+      for(const point of this.stage.dynamic.hintPoints())this.stage.effects.wave('magic',point);
+      return;
+    }
     this.stage.place(helpAcross(this.stage.state, this.setup.level));
   }
 
   returnToCheckpoint(): void {
     if (this.stage.state.door === null) {
       this.controls.stopAssistedRun();
+      this.stage.dynamic?.restore();
       this.stage.place(returnToCheckpoint(this.stage.state));
     }
   }
 
   destroy(): void {
+    if(this.isDestroyed)return;
     this.pause();
     this.isDestroyed = true;
     this.canDraw = false;
     this.detachControls();
     this.resizeObserver.disconnect();
+    this.stage.dynamic?.dispose();
     this.renderer.release();
     this.segmentColors?.mask.release();
     this.images.release();
@@ -292,6 +315,7 @@ export class PlatformerGame {
 
   private readonly runStep = (): void => {
     this.stage.step(this.controls.read()).forEach((event: PlatformerEvent) => this.react(event));
+    if(this.stage.physicsCues.length)this.handlers.physicalSound?.(this.stage.physicsCues);
     this.watchGate();
     this.reportPosition();
   };
@@ -378,6 +402,14 @@ export class PlatformerGame {
         effects.wave('magic', { x: event.gate.barrierColumn + .5, y: event.gate.barrierRow });
         effects.burst('magic', { x: event.gate.barrierColumn + .5, y: event.gate.barrierRow });
         break;
+      case 'physics-reset':
+        this.controls.stopAssistedRun();
+        this.store();
+        this.handlers.physicsReset?.();
+        break;
+      case 'physics-sensor':
+        this.handlers.sounded('repair');
+        break;
       case 'fall':
         this.controls.stopAssistedRun();
         break;
@@ -459,6 +491,7 @@ export class PlatformerGame {
 
   private store(): void {
     this.save = this.currentSave();
+    if(this.stage.dynamic)this.save={...this.save,platformerPhysics:this.stage.dynamic.save()};
     this.handlers.progressMade(this.save);
   }
 

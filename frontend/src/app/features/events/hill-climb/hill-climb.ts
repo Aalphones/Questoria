@@ -1,3 +1,5 @@
+import {PhysicsFeedback} from '../../../services/physics/contact-feedback';
+import {PhysicsAudio} from '../../../services/physics/physics-audio';
 import {readHillControls} from './hill-input';
 import type {ControlArtKey} from '../../../services/control-art';
 import {ActionPad,padButton} from '../action-pad';
@@ -12,8 +14,9 @@ import { GameSound } from '../../../services/game-sound.service';
 import { EpisodeRun } from '../../episode/episode-run';
 import { VisibleDelay } from '../../../ui/reward-stage/visible-delay';
 import { StagePause } from '../../episode/stage-pause';
-import { appendHillTick,applyHillAction,HillAction,HillConfig,HillGarage,HillInput,HillPart,HillState,HILL_MAX_ACTIONS,HILL_MAX_DRIVE_TICKS,HILL_MAX_RAW,HILL_TICK_MS,hillUpgradesAllowed,replayHill,stepHill,upgradeCost } from './hill.rules';
+import { appendHillTick,applyHillAction,encodeHillSession,HillAction,HillConfig,HillGarage,HillInput,HillPart,HillState,HILL_MAX_ACTIONS,HILL_MAX_DRIVE_TICKS,HILL_MAX_RAW,HILL_TICK_MS,hillUpgradesAllowed,replayHill,stepHill,upgradeCost } from './hill.rules';
 import { HillRenderer } from './hill-render';
+import {prepareHillPhysics,restoreHillRigidSession,type HillRigidSession} from './hill-rigid';
 
 type Pedal=keyof HillInput;
 const PARTS:readonly {id:HillPart;label:string;icon:string}[]=[{id:'engine',label:'Motor',icon:'⚙'},{id:'tires',label:'Reifen',icon:'◉'},{id:'nitro',label:'Nitro',icon:'⚡'}];
@@ -35,6 +38,8 @@ export class HillClimb {
   readonly sessionFinished=output<{session:string;distance:number}>();
   private readonly sound=inject(GameSound);
   private readonly content=inject(ContentService);
+  private readonly contactFeedback=new PhysicsFeedback();
+  private readonly physicsAudio=new PhysicsAudio();
   private readonly audio=new VehicleAudio(id=>this.content.assetUrl(this.context(),id));
   private readonly run=inject(EpisodeRun,{optional:true});
   private readonly stage=inject(StagePause,{optional:true});
@@ -52,6 +57,8 @@ export class HillClimb {
   protected readonly autoGas=signal(false);
   protected readonly busy=signal(false);
   protected readonly fault=signal(false);
+  protected readonly loading=signal(false);
+  protected readonly loadFailure=signal(false);
   protected readonly pedalGas=signal(false);
   protected readonly pedalBrake=signal(false);
   protected readonly pedalNitro=signal(false);
@@ -68,6 +75,12 @@ export class HillClimb {
   private actions:HillAction[]=[];
   private driveTicks=0;
   private core:HillState|null=null;
+  private rigid:HillRigidSession|null=null;
+  private loadEpoch=0;
+  private preparing=false;
+  private destroyed=false;
+  private loadRaw='';
+  private loadPrior?:HillGarage;
   private wallet:HillGarage|null=null;
   private baseline?:HillGarage;
   private renderer:HillRenderer|null=null;
@@ -119,13 +132,37 @@ export class HillClimb {
       this.renderer=new HillRenderer(this.canvas().nativeElement,this.config(),id=>this.content.assetUrl(this.context(),id));
       this.resetFrom(raw,prior);this.loop(0);
     });
-    destroy.onDestroy(()=>{this.stage?.ways.set([]);this.stage?.resumeAction.set(null);cancelAnimationFrame(this.frame);this.resultDelay.destroy();this.clearControls();this.renderer=null;if(!this.submitted&&this.externalSession()===null)this.checkpoint();});
+    destroy.onDestroy(()=>{this.destroyed=true;this.loadEpoch++;this.rigid?.dispose();this.rigid=null;this.stage?.ways.set([]);this.stage?.resumeAction.set(null);cancelAnimationFrame(this.frame);this.resultDelay.destroy();this.clearControls();this.renderer=null;if(!this.submitted&&this.externalSession()===null)this.checkpoint();});
   }
   private resetFrom(raw:string,prior?:HillGarage):void {
-    this.baseline=prior;const restored=replayHill(this.config(),prior,raw);
+    this.baseline=prior;this.loadRaw=raw;this.loadPrior=prior;
+    const epoch=++this.loadEpoch;
+    if(this.config().physics_profile){
+      this.preparing=true;this.loading.set(true);this.loadFailure.set(false);this.fault.set(false);this.paused.set(true);this.clearControls();
+      void prepareHillPhysics(this.config()).then(()=>{
+        if(this.destroyed||epoch!==this.loadEpoch)return;
+        this.preparing=false;
+        const restored=restoreHillRigidSession(this.config(),prior,raw);
+        if(!restored){this.loading.set(false);this.fault.set(true);return;}
+        this.rigid?.dispose();this.rigid=restored.session;
+        this.installRestore(restored.actions,restored.session.state,restored.session.garage);
+        this.loading.set(!this.renderer?.rigidArtReady());
+      }).catch(()=>{if(!this.destroyed&&epoch===this.loadEpoch){this.preparing=false;this.loading.set(false);this.loadFailure.set(true);this.fault.set(true);}});
+      return;
+    }
+    const restored=replayHill(this.config(),prior,raw);
     if(!restored){this.fault.set(true);this.paused.set(true);return;}
-    this.actions=[...restored.actions];this.driveTicks=this.actions.reduce((n,a)=>n+(a.type==='drive'?a.ticks:0),0);
-    this.core=restored.state;this.wallet=restored.garage;this.lastSave=JSON.stringify(this.actions);
+    this.rigid?.dispose();this.rigid=null;this.loading.set(false);this.loadFailure.set(false);
+    this.installRestore(restored.actions,restored.state,restored.garage);
+  }
+  protected retryLoad():void{
+    if(!this.config().physics_profile||!this.mounted)return;
+    this.renderer=new HillRenderer(this.canvas().nativeElement,this.config(),id=>this.content.assetUrl(this.context(),id));
+    this.resetFrom(this.loadRaw,this.loadPrior);
+  }
+  private installRestore(actions:readonly HillAction[],state:HillState,garage:HillGarage):void{
+    this.actions=[...actions];this.driveTicks=this.actions.reduce((n,a)=>n+(a.type==='drive'?a.ticks:0),0);
+    this.core=state;this.wallet=garage;this.lastSave=encodeHillSession(this.config(),this.actions);
     this.resultDelay.reset(1500);this.resultArmed=false;this.submitted=false;this.busy.set(false);this.fault.set(false);this.paused.set(this.core.phase==='driving');
     this.clearControls();this.publish();this.renderer?.reset();this.last=0;this.accumulator=0;
   }
@@ -136,8 +173,10 @@ export class HillClimb {
   protected controlBackground(key:ControlArtKey):string|null{const src=this.controlArt(key);return src?`url("${src}")`:null;}
   protected upgrade(part:HillPart):void{if(this.apply({type:'upgrade',part})){this.feedback(28);this.sound.play('collect');}}
   private apply(action:HillAction):boolean{
-    if(!this.core||!this.wallet||this.busy()||this.fault()||this.actions.length>=HILL_MAX_ACTIONS)return false;
-    const next=applyHillAction(this.config(),this.wallet,this.core,action);if(!next)return false;
+    if(!this.core||!this.wallet||this.busy()||this.fault()||this.loading()||this.actions.length>=HILL_MAX_ACTIONS)return false;
+    let next:{state:HillState;garage:HillGarage}|null;
+    try{if(this.rigid){if(!this.rigid.apply(action))return false;next={state:this.rigid.state,garage:this.rigid.garage};}else next=applyHillAction(this.config(),this.wallet,this.core,action);}catch{this.fault.set(true);this.pause();return false;}
+    if(!next)return false;
     this.actions.push(action);this.core=next.state;this.wallet=next.garage;this.publish();this.checkpoint();return true;
   }
   protected optionsChanged(open:boolean):void{
@@ -146,19 +185,20 @@ export class HillClimb {
     else if(this.resumeAfterOptions){this.resumeAfterOptions=false;if(!document.hidden&&!this.stage?.isOpen())this.resume();}
   }
   protected start():void{
-    if(this.optionsOpen()||this.externalPaused())return;
+    if(this.optionsOpen()||this.externalPaused()||this.loading())return;
     if(this.core?.phase==='driving'){this.resume();return;}
     if(this.driveTicks>=HILL_MAX_DRIVE_TICKS-600){this.fault.set(true);return;}
     const action=this.core?.phase==='ready'?'start':this.core?.phase==='crashed'&&!this.endless()?'retry':null;
     if(action&&this.apply({type:action})){this.clearControls(false);this.paused.set(false);this.renderer?.reset();this.last=0;this.sound.play('tap');this.feedback();}
   }
   protected restart():void{
-    if(this.endless()||this.busy()||this.submitted||this.core?.phase==='won')return;
+    if(this.endless()||this.busy()||this.submitted||this.loading()||this.core?.phase==='won')return;
     this.resumeAfterOptions=false;
-    this.autoGas.set(false);this.audio.stop();this.clearControls();
+    this.autoGas.set(false);this.audio.stop();this.physicsAudio.stop();this.clearControls();
     if((this.fault()||this.driveTicks>=HILL_MAX_DRIVE_TICKS-600||this.actions.length>=1250)&&this.externalSession()===null){
       this.resetFrom('',this.baseline);
-      this.saved.set('[]');this.run?.flushInteraction();
+      this.saved.set(encodeHillSession(this.config(),[]));this.run?.flushInteraction();
+      if(this.config().physics_profile)return;
     }else if(this.core?.phase==='driving'||this.core?.phase==='crashed'){
       if(!this.apply({type:'retry'}))return;
     }else if(this.core?.phase!=='ready')return;
@@ -170,7 +210,7 @@ export class HillClimb {
   protected toggleTouch():void {this.inputMode.toggleTouchControls();}
   private feedback(ms=12):void{pulseHaptic(ms,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);}
   protected hold(event:PointerEvent,pedal:Pedal):void{
-    if(event.button!==0||this.externalPaused()||this.stage?.isOpen()||this.optionsOpen()||this.busy()||this.pointers.has(event.pointerId))return;
+    if(event.button!==0||this.loading()||this.externalPaused()||this.stage?.isOpen()||this.optionsOpen()||this.busy()||this.pointers.has(event.pointerId))return;
     if(this.core?.phase==='ready'&&pedal==='gas')this.start();
     if(this.core?.phase!=='driving'||this.paused())return;
     event.preventDefault();
@@ -205,7 +245,7 @@ export class HillClimb {
     event.preventDefault();this.keys.add(code);
   }
   protected pause():void{
-    this.audio.stop();this.audio.pauseMusic();this.clearControls();if(this.core?.phase==='driving'){this.paused.set(true);this.checkpoint();}
+    this.audio.stop();this.physicsAudio.stop();this.audio.pauseMusic();this.clearControls();if(this.core?.phase==='driving'){this.paused.set(true);this.checkpoint();}
     this.last=0;this.accumulator=0;
   }
   private resumeFromStage():void{const resume=this.resumeAfterStage;this.resumeAfterStage=false;if(resume&&!document.hidden)this.resume();}
@@ -213,9 +253,13 @@ export class HillClimb {
   protected visibility():void{if(document.hidden){this.resumeAfterOptions=false;this.resumeAfterStage=false;this.pause();}}
   private inputFor():HillInput{return readHillControls(this.keys,{gas:this.pedalGas(),brake:this.pedalBrake(),nitro:this.pedalNitro()},this.autoGas(),this.activePad);}
   private loop=(time:number):void=>{
+    if(this.config().physics_profile&&this.rigid&&!this.preparing&&this.loading()&&this.renderer){
+      if(this.renderer.rigidArtFailed()){this.loading.set(false);this.loadFailure.set(true);this.fault.set(true);this.pause();}
+      else if(this.renderer.rigidArtReady())this.loading.set(false);
+    }
     const sample=this.padGate.read(this.inputMode.gamepad(),this.inputMode.mode()==='gamepad');
     if(sample.lost&&this.core?.phase==='driving'&&!this.paused())this.pause();
-    const blocked=document.hidden||this.externalPaused()||!!this.stage?.isOpen()||this.optionsOpen()||this.busy()||this.fault();
+    const blocked=document.hidden||this.externalPaused()||!!this.stage?.isOpen()||this.optionsOpen()||this.busy()||this.fault()||this.loading();
     if(blocked){this.padGate.block();this.activePad=null;this.gamepadAction=false;this.gamepadPause=false;}
     else{
       this.activePad=sample.pad;
@@ -229,21 +273,44 @@ export class HillClimb {
     }
     this.audio.music(this.config().music_asset_id,this.core?.phase==='driving',this.paused()||!!this.stage?.isOpen()||document.hidden||this.busy());
     const elapsed=this.last?Math.min(120,time-this.last):0;this.last=time;
-    if(this.core?.phase==='driving'&&this.wallet&&!this.paused()&&!this.externalPaused()&&!this.stage?.isOpen()&&!document.hidden&&!this.busy()){
+    if(this.core?.phase==='driving'&&this.wallet&&!this.paused()&&!this.externalPaused()&&!this.stage?.isOpen()&&!document.hidden&&!this.busy()&&!this.loading()){
       this.accumulator+=elapsed;
       while(this.accumulator>=HILL_TICK_MS&&this.core.phase==='driving'){
         if(this.driveTicks>=HILL_MAX_DRIVE_TICKS||this.actions.length>=1250){this.fault.set(true);this.pause();break;}
         const input=this.inputFor();
+        const length=this.actions.length,tail=this.actions.at(-1);
         if(!appendHillTick(this.actions,input)){this.fault.set(true);this.pause();break;}
-        this.accumulator-=HILL_TICK_MS;this.driveTicks++;
+        this.accumulator-=HILL_TICK_MS;
         const before=this.core,coins=this.wallet.coins;
-        const next=stepHill(this.config(),this.wallet,this.core,input);this.core=next.state;this.wallet=next.garage;
-        this.audio.update(this.config().sound_profile,{active:true,speed:this.core.vx,maxSpeed:14+this.wallet.engine*1.5,throttle:Number(input.gas),brake:Number(input.brake),grounded:this.core.grounded,boost:this.core.boost,load:Math.max(0,Math.sin(this.core.angle))*Number(input.gas)},HILL_TICK_MS/1000);
+        try{
+          if(this.rigid){this.rigid.step(input);this.core=this.rigid.state;this.wallet=this.rigid.garage;}
+          else{const next=stepHill(this.config(),this.wallet,this.core,input);this.core=next.state;this.wallet=next.garage;}
+        }catch{
+          this.actions.length=length;if(tail&&length)this.actions[length-1]=tail;
+          this.fault.set(true);this.pause();break;
+        }
+        this.driveTicks++;
+        const rigid=this.core.rigid;
+        const speed=rigid?Math.max(Math.abs(this.core.vx),Math.abs(rigid.front.omega*rigid.front.radius),Math.abs(rigid.rear.omega*rigid.rear.radius)):this.core.vx;
+        const load=rigid?Math.min(1,(rigid.front.load+rigid.rear.load)/((this.config().rigid_tuning?.mass??14)+3.35)/9.81):Math.max(0,Math.sin(this.core.angle))*Number(input.gas);
+        this.audio.update(this.config().sound_profile,{active:true,speed,maxSpeed:rigid?10.5+this.wallet.engine*1.35:14+this.wallet.engine*1.5,throttle:Number(input.gas),brake:Number(input.brake),grounded:this.core.grounded,boost:this.core.boost,load,...(rigid?{contactDriven:true,slip:Math.min(1,Math.max(rigid.rear.slip,rigid.front.slip)/6)}:{})},HILL_TICK_MS/1000);
         if(this.wallet.coins>coins){this.sound.play('collect');this.feedback(18);this.publish();}
-        if(!before.grounded&&this.core.grounded&&Math.abs(before.vy)>3){this.feedback(9);this.audio.event('landing',Math.min(1,Math.abs(before.vy)/10));}
+        if(rigid){
+          const wheels=[rigid.rear,rigid.front];
+          const cues=this.contactFeedback.consume(this.core.ticks,wheels.flatMap((wheel,i)=>{
+            const point={x:wheel.x,y:wheel.y-wheel.radius};
+            return [{key:'wheel'+i,kind:'landing' as const,material:'soil',speed:Math.max(Math.abs(before.vy),wheel.landingImpulse/3),impulse:wheel.landingImpulse,point},
+              {key:'wheel'+i,kind:'slide' as const,material:'soil',speed:Math.abs(this.core!.vx),slip:wheel.slip,load:wheel.grounded?wheel.load:0,point}];
+          }));
+          const profile=this.config().sound_profile;
+          this.physicsAudio.play(cues,c=>{const id=c.kind==='landing'?profile?.landing_asset_id:profile?.brake_asset_id;return id?this.content.assetUrl(this.context(),id):undefined;});
+          if(cues.some(c=>c.kind==='landing'&&c.gain>.16))this.feedback(9);
+          this.renderer?.physicsFeedback(cues,this.core.ticks);
+        }
+        else if(!before.grounded&&this.core.grounded&&Math.abs(before.vy)>3){this.feedback(9);this.audio.event('landing',Math.min(1,Math.abs(before.vy)/10));}
         if(this.core.ticks%120===0)this.checkpoint();
         if(this.core.phase!=='driving'){
-          this.audio.finish(this.core.phase==='crashed');this.publish();this.checkpoint();this.clearControls();this.sound.play(this.core.phase==='won'?'gate_right':'gate_wrong');this.feedback(32);break;
+          this.physicsAudio.stop();this.audio.finish(this.core.phase==='crashed');this.publish();this.checkpoint();this.clearControls();this.sound.play(this.core.phase==='won'?'gate_right':'gate_wrong');this.feedback(32);break;
         }
       }
       if(time-this.lastHud>=85){this.lastHud=time;this.publish();}
@@ -253,11 +320,11 @@ export class HillClimb {
       if(!this.resultArmed){this.resultDelay.reset(1500);this.resultArmed=true;}
       if(document.hidden||this.stage?.isOpen()||this.optionsOpen())this.resultDelay.pause();else this.resultDelay.resume();
     }else if(!terminal&&this.resultArmed){this.resultDelay.pause();this.resultArmed=false;}
-    if(this.core)this.renderer?.draw(this.core);
+    if(this.core)this.renderer?.draw(this.rigid?this.rigid.renderState(this.paused()||this.core.phase!=='driving'?1:this.accumulator/HILL_TICK_MS):this.core);
     this.frame=requestAnimationFrame(this.loop);
   };
   private checkpoint():void{
-    const raw=JSON.stringify(this.actions);if(raw===this.lastSave||raw.length>HILL_MAX_RAW)return;
+    const raw=encodeHillSession(this.config(),this.actions);if(raw===this.lastSave||raw.length>HILL_MAX_RAW)return;
     this.lastSave=raw;
     if(this.externalSession()!==null)this.sessionCheckpoint.emit({session:raw});
     else{this.saved.set(raw);this.run?.flushInteraction();}
@@ -266,7 +333,7 @@ export class HillClimb {
     if(this.busy()||this.submitted||!this.core||!this.wallet)return;
     const direct=this.externalSession()!==null;
     if(this.core.phase!=='won'&&!(direct&&this.core.phase==='crashed'))return;
-    const raw=JSON.stringify(this.actions),verified=replayHill(this.config(),this.baseline,raw);
+    const raw=encodeHillSession(this.config(),this.actions),verified=replayHill(this.config(),this.baseline,raw);
     if(!verified||verified.state.phase!==this.core.phase){this.fault.set(true);return;}
     this.checkpoint();this.busy.set(true);
     if(direct){this.submitted=true;this.sessionFinished.emit({session:raw,distance:verified.state.distance});return;}

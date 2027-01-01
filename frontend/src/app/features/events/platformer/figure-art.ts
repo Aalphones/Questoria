@@ -38,6 +38,7 @@ export class FigureArtist {
     figure: Point,
     effects: PlatformerEffects,
     seconds: number,
+    landing = false,
   ): void {
     const { context } = this;
     const size = this.heroSize(state.fallSteps) * effects.size;
@@ -47,20 +48,21 @@ export class FigureArtist {
     }
 
     const standing = this.standingImage();
-    const { stride, jump } = this.look.hero;
+    const { stride, jump, landing: landingUrl } = this.look.hero;
     const frames: HeroFrames = {
       runCount: this.runImages().length,
       stride,
       hasJump: this.images.image(jump) !== null,
+      hasLanding: this.images.image(landingUrl ?? null) !== null,
     };
-    let pose = heroPose(state, frames, figure.x, seconds, this.isMotionReduced);
+    let pose = heroPose(state, frames, figure.x, seconds, this.isMotionReduced, landing);
 
     if (standing === null) {
       // Die gezeichnete Form bewegt ihre Beine selbst.
       pose = { ...pose, stretch: 1, lift: 0, tilt: 0 };
     }
 
-    const physicalStretch = standing === null ? effects.stretch : 1 + (effects.stretch - 1) * 0.25;
+    const physicalStretch = pose.frame === 'landing' && standing !== null ? 1 : standing === null ? effects.stretch : 1 + (effects.stretch - 1) * 0.25;
     const stretch = physicalStretch * pose.stretch;
 
     context.save();
@@ -198,6 +200,8 @@ export class FigureArtist {
       image = this.runImages()[runIndex] ?? standing;
     } else if (frame === 'jump') {
       image = this.images.image(hero.jump) ?? standing;
+    } else if (frame === 'landing') {
+      image = this.images.image(hero.landing ?? null) ?? standing;
     }
 
     // Gleiche relative Auflösung, unterschiedliche transparente Ränder:

@@ -539,7 +539,7 @@ final class MissionFlow
                 'instances' => [], 'metrics' => [], 'valid' => false,
             ], JSON_THROW_ON_ERROR)];
         }
-        if (($type === 'creative' && !CreativeRules::isScored($config)) || ($type === 'trace_path' && $config['mode'] === 'free')) {
+        if (($type === 'creative' && !CreativeRules::isScored($config)) || ($type === 'trace_path' && ($config['mode'] === 'free' || isset($config['story'])))) {
             return $result;
         }
         if ($type === 'creative') {

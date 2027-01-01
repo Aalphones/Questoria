@@ -20,7 +20,7 @@ use Closure;
  */
 final readonly class DocumentTools
 {
-    public const GUIDE_HINT = 'Vor dem Bauen list_guides aufrufen und den Leitfaden ablauf lesen.';
+    public const GUIDE_HINT = 'Vor dem Bauen list_guides aufrufen und ablauf sowie designregeln lesen. Für die Zielwelt get_agent_guide mit world_id aufrufen; das aktuelle Welt-Leitbild und seine Revision vor Änderungen beachten.';
     private const WRITING = ['save_concept', 'add_concept_file', 'propose_guide_change', 'save_guide', 'decide_guide_proposal'];
     private const DELETING = ['delete_concept', 'delete_concept_file', 'archive_guide'];
     private const ON_REQUEST = ' Nur auf ausdrücklichen Wunsch des Nutzers aufrufen.';

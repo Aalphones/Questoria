@@ -17,7 +17,9 @@ final readonly class Registry
         $category['required'] = [];
         $topic = Schema::object(['topic' => [
             'type' => 'string', 'enum' => array_keys(AgentGuide::TOPICS), 'description' => 'Ohne Angabe eine Übersicht',
-        ]]);
+        ], 'world_id' => ['type' => 'string', 'description' => 'Vor der Arbeit die Zielwelt angeben'], 'context' => ['oneOf' => [
+            Schema::object(['draft_id' => ['type' => 'string']]), Schema::object(['release_id' => ['type' => 'string']]),
+        ]]]);
         $topic['required'] = [];
         $this->tools = [
             ...$authors->tools(),
@@ -31,11 +33,11 @@ final readonly class Registry
                 'get_agent_guide',
                 'Anleitung lesen',
                 'Zuerst aufrufen. Nennt deine Rolle, die wirksamen Rechte, die damit möglichen Abläufe mit ihren Werkzeugen, bei '
-                    . 'Entwicklungsrechten offene Aufträge und wartende Freigaben und die Anleitung zum Thema.',
+                    . 'Entwicklungsrechten offene Aufträge und wartende Freigaben und die Anleitung zum Thema. Vor Arbeit an einer Welt world_id angeben, um die aktuellen Weltregeln und Revision zu erhalten.',
                 $topic,
                 Tool::annotations('Anleitung lesen', 'R'),
                 Scopes::READ,
-                fn (array $args): array => $this->agentGuide()->read($args['topic'] ?? null),
+                fn (array $args): array => $this->agentGuide()->read($args['topic'] ?? null, $args['world_id'] ?? null, $args['context'] ?? []),
             ),
             new Tool(
                 'get_capabilities',
@@ -123,7 +125,7 @@ final readonly class Registry
             }
 
             try {
-                if ($tool->scope === 'draft:write') {
+                if ($tool->scope === 'draft:write' && $tool->name !== 'save_world_guide') {
                     self::checkSource($args, '', self::typedPaths($tool->name, $args));
                 }
                 $result = ($tool->handler)($args);

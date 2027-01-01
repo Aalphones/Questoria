@@ -129,7 +129,7 @@ export function isScored(event: EpisodeEvent, climb: ClimbRule | undefined): boo
   // Mode is static even when the question or its authored points are dynamically bound.
   if (event.type === 'creative' || event.type === 'trace_path') {
     const mode = (event.config as { mode?: string } | null)?.mode;
-    return event.type === 'creative' ? ['paint', 'pattern', 'mix'].includes(mode ?? '') : mode !== 'free';
+    return event.type === 'creative' ? ['paint', 'pattern', 'mix'].includes(mode ?? '') : mode !== 'free' && !(event.config as {story?:unknown})?.story;
   }
   if (event.type === 'image_search' && (event.config as { mode?: string }).mode === 'explore') return false;
   if (event.type === 'light_sequence' && (event.config as { mode?: string }).mode === 'free_play') return false;

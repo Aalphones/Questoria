@@ -16,7 +16,7 @@ import { lifted,scrollRail,railHorizontal,railIntent } from '../assembly/palette
 import { BoardNavigation } from '../assembly/board-navigation';
 import {
   Artwork, CreativeConfig, DrawStroke, blendHex, creativeScored, emptyArtwork, eraseAt, filledCorrectly,
-  mixColors, readArtwork, svgPoints, MAX_WORK_BYTES, boundedStrokePoints, canAddStroke, quantizePoint, pointInRegion, paintRegionAt,
+  mixColors, readArtwork, svgPoints, paintingPage, MAX_WORK_BYTES, boundedStrokePoints, canAddStroke, quantizePoint, pointInRegion, paintRegionAt,
 } from './creative.rules';
 
 type Tool = 'brush' | 'erase' | 'fill' | 'sticker' | 'move' | 'mix';
@@ -25,7 +25,7 @@ type Tool = 'brush' | 'erase' | 'fill' | 'sticker' | 'move' | 'mix';
   selector: 'qst-creative',
   imports: [TaskCard, Icon],
   templateUrl: './creative.html',
-  styleUrl: './creative.scss',
+  styleUrls: ['./creative.scss','./creative-painting-art.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'episode-stage-fill' },
 })
@@ -78,6 +78,14 @@ export class Creative implements OnInit {
   protected readonly redoHistory = signal<readonly Artwork[]>([]);
   protected readonly animate = signal(false);
   protected readonly moreTools=signal(false);
+  protected readonly palettePageIndex=signal(0);
+  protected readonly paintingArt=computed(()=>this.config().painting_art);
+  protected readonly palettePages=computed(()=>Math.ceil(this.config().palette.length/(this.paintingArt()?.positions.length??8)));
+  protected readonly paintedColors=computed(()=>paintingPage(this.config().palette,this.paintingArt()?.positions??[],this.palettePageIndex()));
+  protected movePalettePage(by:number):void {
+    if(this.readOnly()||this.palettePointer.active)return;
+    this.palettePageIndex.update(n=>Math.max(0,Math.min(this.palettePages()-1,n+by)));
+  }
   protected readonly layerNumbers = computed(() => Array.from({ length: this.config().layers ?? 3 }, (_, i) => i));
   protected readonly scored = computed(() => creativeScored(this.config()));
   protected readonly readOnly = computed(() => this.config().mode === 'gallery' || this.animate() || this.solved());

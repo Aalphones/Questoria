@@ -1,12 +1,15 @@
+@if (imageUrl() && !imageFailed()) {
+  <img class="image-search__blur" [src]="imageUrl()" alt="" aria-hidden="true" draggable="false" />
+}
 <header class="image-search__hud">
-  <qst-question-strip [question]="questionText()" [audioUrl]="questionAudioUrl()" [missed]="missCount() > 0" />
+  <qst-question-strip [question]="questionText()" [audioUrl]="questionAudioUrl()" [showInstructionReplay]="!sharedMenu" [missed]="missCount() > 0" />
   <div class="image-search__counter" role="status" aria-live="polite">
     <strong>{{ explore() ? activated().length + " entdeckt" : foundLabel() }}</strong>
     @if (!explore()) {
       <progress [value]="foundIndexes().length" [max]="requiredFinds()" aria-label="Fundfortschritt"></progress>
     }
   </div>
-  @if (advanced() || explore() || config().prompt_sound_asset_id) {
+  @if (!sharedMenu && (advanced() || explore() || config().prompt_sound_asset_id)) {
     <details class="qst-mechanic-options image-search__options" #options>
       <summary aria-label="Optionen">⚙</summary>
       <div class="qst-mechanic-options__panel">
@@ -22,12 +25,16 @@
   }
 </header>
 <section class="image-search__stage" aria-label="Suchbild">
-  <button #area type="button" class="image-search__area" data-board-canvas data-gamepad-default aria-label="Suchbild. Pfeile bewegen Suchzeiger, Enter oder A sucht. Umschalt und Pfeile verschieben das vergrößerte Bild." (blur)="hideKeyCursor()" [class.zoomable]="advanced()" [style.--image-aspect]="aspect()"
+  <button #area type="button" class="image-search__area" data-board-canvas data-gamepad-default aria-label="Suchbild. Pfeile bewegen Suchzeiger, Enter oder A sucht. Umschalt und Pfeile verschieben das vergrößerte Bild." (blur)="hideKeyCursor()" [class.zoomable]="advanced()" [attr.aria-busy]="!imageReady() && !imageFailed()"
     (wheel)="wheel($event)" (pointerdown)="down($event)"
     (lostpointercapture)="up($event)" (keydown)="moveKey($event)">
-    <span class="image-search__world" [style.transform]="'translate('+pan().x+'px,'+pan().y+'px) scale('+zoom()+')'">
-    <qst-image-slot [src]="imageUrl()" [label]="config().image" />
-
+    <span class="image-search__world" [style.width.px]="fitted().width" [style.height.px]="fitted().height"
+      [style.transform]="'translate('+pan().x+'px,'+pan().y+'px) scale('+zoom()+')'">
+    @if (imageUrl(); as url) {
+      <img class="image-search__foreground" [class.image-search__foreground--loading]="!imageReady()" [src]="url" alt="" draggable="false"
+        (load)="imageLoaded($event,url)" (error)="imageError(url)" />
+    }
+    @if(imageReady()){
     @for(view of targetViews(); track view.index) {
       @if(view.target.layer; as layer) {
         @if(!hidden().includes(view.index)) { <qst-scene-layer [layer]="layer" [context]="context()" [position]="targetPosition(view.index)" [active]="!!activations()[view.index]" [activation]="activations()[view.index] ?? 0"/> }
@@ -61,15 +68,18 @@
         <span class="image-search__miss" aria-hidden="true">×</span>
       </span>
     }
-    </span>
     @if(keyCursorVisible()){<span class="image-search__key-cursor" aria-hidden="true" [style.left.%]="keyCursor().x*100" [style.top.%]="keyCursor().y*100">⊕</span>}
+    }
+    </span>
+    @if(imageFailed()){<span class="image-search__load-message">Das Suchbild konnte nicht geladen werden.</span>}
+    @else if(!imageReady()){<span class="image-search__load-message" role="status">Suchbild wird geladen …</span>}
   </button>
   <ul class="visually-hidden image-search__keyboard-targets">
     @for (view of targetViews(); track view.index) {
       <li>
         <button
           type="button"
-          [disabled]="!available(view.index) || (!explore() && solved())"
+          [disabled]="!imageReady() || !available(view.index) || (!explore() && solved())"
           (click)="pickTarget(view.index)"
         >
           {{ view.target.label }}

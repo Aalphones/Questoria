@@ -1,0 +1,294 @@
+[
+  {
+    "label": "Astrid-Lindgren-Schule",
+    "release": "2f6ded1cde4138c49952fbb0adc7ce54",
+    "content": "b8617b73dff6dbfcfd220efb6f340468",
+    "natural": {
+      "width": 1280,
+      "height": 960
+    },
+    "config": {
+      "question": "Vier Wimpel warten auf dem Schulhof. Finde sie alle!",
+      "question_audio_path": "21ae8c8f0dd44bf79925d477765e6b58.mp3",
+      "image": "c5f671f38eca4e01934a7e140e6147af.webp",
+      "image_aspect": 1.3333333333,
+      "mode": "search",
+      "find_all": true,
+      "max_zoom": 2,
+      "targets": [
+        {
+          "id": "wimpel1",
+          "label": "Festwimpel",
+          "x": 18,
+          "y": 64,
+          "radius": 8.5,
+          "layer": {
+            "sprite": "54ac759e35df1eb531b51a84dae19c77.webp",
+            "x": 18,
+            "y": 64,
+            "width": 13,
+            "height": 17
+          },
+          "hide_after": true,
+          "sound_asset_id": "2cd241b14bd14feeb0a112d8e1171195.mp3"
+        },
+        {
+          "id": "wimpel2",
+          "label": "Festwimpel",
+          "x": 45,
+          "y": 53,
+          "radius": 8.5,
+          "layer": {
+            "sprite": "54ac759e35df1eb531b51a84dae19c77.webp",
+            "x": 45,
+            "y": 53,
+            "width": 13,
+            "height": 17
+          },
+          "hide_after": true,
+          "sound_asset_id": "2cd241b14bd14feeb0a112d8e1171195.mp3"
+        },
+        {
+          "id": "wimpel3",
+          "label": "Festwimpel",
+          "x": 75,
+          "y": 67,
+          "radius": 8.5,
+          "layer": {
+            "sprite": "54ac759e35df1eb531b51a84dae19c77.webp",
+            "x": 75,
+            "y": 67,
+            "width": 13,
+            "height": 17
+          },
+          "hide_after": true,
+          "sound_asset_id": "2cd241b14bd14feeb0a112d8e1171195.mp3"
+        },
+        {
+          "id": "wimpel4",
+          "label": "Festwimpel",
+          "x": 52,
+          "y": 83,
+          "radius": 8.5,
+          "layer": {
+            "sprite": "54ac759e35df1eb531b51a84dae19c77.webp",
+            "x": 52,
+            "y": 83,
+            "width": 13,
+            "height": 17
+          },
+          "hide_after": true,
+          "sound_asset_id": "2cd241b14bd14feeb0a112d8e1171195.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Mechanik-Labor Nox",
+    "release": "3a3aec78588079330afaad18f50b71f4",
+    "content": "b7ee1474c71db633d9046640728940ca",
+    "natural": {
+      "width": 1536,
+      "height": 1024
+    },
+    "config": {
+      "question": "Nox sucht ein entlaufenes Lichtwesen. Tippe auf beide und beobachte, was sie machen.",
+      "image": "f02d210a0dd54196a371795294ddde62.webp",
+      "mode": "search",
+      "max_zoom": 3,
+      "image_aspect": 1.5,
+      "find_all": true,
+      "targets": [
+        {
+          "id": "labor_bot",
+          "label": "Nox",
+          "x": 50,
+          "y": 80,
+          "radius": 8,
+          "layer": {
+            "sprite": "5716da0fdd224d788a77669e6643e689.png",
+            "x": 50,
+            "y": 80,
+            "width": 12,
+            "height": 24
+          },
+          "motion": {
+            "during": "follow",
+            "waypoints": [
+              {
+                "x": 50,
+                "y": 72,
+                "duration_ms": 480
+              },
+              {
+                "x": 50,
+                "y": 64,
+                "duration_ms": 480
+              },
+              {
+                "x": 50,
+                "y": 60,
+                "duration_ms": 480
+              }
+            ]
+          }
+        },
+        {
+          "id": "lichtwesen",
+          "label": "Lichtwesen",
+          "x": 82,
+          "y": 40,
+          "radius": 6,
+          "layer": {
+            "sprite": "5a4aa9edfd1644b696a588f8b36089d0.png",
+            "x": 82,
+            "y": 40,
+            "width": 11,
+            "height": 19
+          },
+          "motion": {
+            "during": "follow",
+            "waypoints": [
+              {
+                "x": 78,
+                "y": 31,
+                "duration_ms": 450
+              },
+              {
+                "x": 68,
+                "y": 40,
+                "duration_ms": 450
+              },
+              {
+                "x": 69,
+                "y": 58,
+                "duration_ms": 550
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "label": "Nähzimmer Knöpfe",
+    "release": "ed4a03682dd595db9a97dd31664ce31d",
+    "content": "ac54ce3d0af03cc5b541634f213659c5",
+    "natural": {
+      "width": 1820,
+      "height": 1024
+    },
+    "config": {
+      "question": "Finde sechs Knöpfe im Nähzimmer!",
+      "question_audio_path": "877c9935a7ccc439099c1bf8a9f1eb3d.mp3",
+      "image": "2e4e8502ac0600173ce161409114aa66.webp",
+      "find_all": false,
+      "find_count": 6,
+      "targets": [
+        {
+          "label": "Blauer Knopf im Regal",
+          "x": 47,
+          "y": 16.2,
+          "radius": 4.3
+        },
+        {
+          "label": "Gelber Knopf im Regal",
+          "x": 56.5,
+          "y": 17.9,
+          "radius": 3.8
+        },
+        {
+          "label": "Holzknopf am Haken",
+          "x": 35.8,
+          "y": 25.7,
+          "radius": 2.7
+        },
+        {
+          "label": "Knopf an der Tür",
+          "x": 75.6,
+          "y": 26.6,
+          "radius": 3.4
+        },
+        {
+          "label": "Knopf auf den Tüchern",
+          "x": 60.4,
+          "y": 44.4,
+          "radius": 3.3
+        },
+        {
+          "label": "Gelber Knopf auf dem Tisch",
+          "x": 40.2,
+          "y": 55.3,
+          "radius": 3.7
+        },
+        {
+          "label": "Blauer Knopf auf dem Tisch",
+          "x": 32.2,
+          "y": 60.3,
+          "radius": 4.1
+        },
+        {
+          "label": "Knopf am Korb",
+          "x": 65.4,
+          "y": 66.9,
+          "radius": 3.8
+        },
+        {
+          "label": "Großer Knopf am Hocker",
+          "x": 46.2,
+          "y": 84.4,
+          "radius": 4.8
+        },
+        {
+          "label": "Knopf auf der Decke links",
+          "x": 26.5,
+          "y": 77.6,
+          "radius": 3.8
+        },
+        {
+          "label": "Knopf auf dem Stapel rechts",
+          "x": 75.7,
+          "y": 78.9,
+          "radius": 3.4
+        },
+        {
+          "label": "Knopf unten an der Tür",
+          "x": 76.7,
+          "y": 68.6,
+          "radius": 3
+        },
+        {
+          "label": "Blauer Knopf am Boden",
+          "x": 39.3,
+          "y": 97.7,
+          "radius": 3.3
+        }
+      ]
+    }
+  },
+  {
+    "label": "Mechanik-Labor SVG legacy",
+    "release": "3a3aec78588079330afaad18f50b71f4",
+    "content": "701230a82ed9974c2561e8c81326e87d",
+    "natural": null,
+    "config": {
+      "question": "Finde beide Sterne.",
+      "image": "afad30ecbd076d621f0ff47a00000007.svg",
+      "targets": [
+        {
+          "label": "Stern",
+          "x": 83,
+          "y": 25,
+          "radius": 12
+        },
+        {
+          "label": "Stern",
+          "x": 51.5,
+          "y": 71.4,
+          "radius": 12
+        }
+      ],
+      "find_all": true
+    }
+  }
+]

@@ -25,6 +25,7 @@ use App\Authoring\LocalPreview;
 use App\Authoring\Moderation;
 use App\Authoring\ReleaseWorkflow;
 use App\Authoring\Sharing;
+use App\Authoring\WorldGuides;
 use App\Database\Connection;
 use App\Development\Board;
 use App\Development\Proposals;
@@ -69,12 +70,13 @@ final readonly class AuthorTools
                 . 'in_development animation_recipes',
             'search_animation_recipes' => 'items next_cursor',
             'get_animation_recipe', 'register_animation_recipe' => 'motion_id source recipe import_operation created',
-            'get_agent_guide' => 'role scopes topics workflows development topic text',
+            'get_agent_guide' => 'role scopes topics workflows development topic text world_guide',
             'get_worker_status' => 'items queue events measured_at',
             'report_worker' => 'worker_id',
             'request_job_diagnostic', 'get_job_diagnostic', 'append_job_diagnostic' => 'job_id status expires_at bytes sha256',
             'claim_job_diagnostic' => 'job_id lease_token',
-            'list_worlds', 'list_content', 'search_assets', 'list_releases', 'list_jobs', 'list_world_shares',
+            'list_content' => 'items next_cursor world_guide_revision',
+            'list_worlds', 'search_assets', 'list_releases', 'list_jobs', 'list_world_shares',
             'get_city_overview' => 'items next_cursor',
             'get_world_access' => 'world_id role visibility policy_revision share_count blocked block_reason',
             'report_world' => 'report_id status',
@@ -85,7 +87,7 @@ final readonly class AuthorTools
             'leave_shared_world' => 'world_id status',
             'set_world_visibility' => 'world_id visibility policy_revision',
             'request_asset_generation' =>
-                'job_id world_id draft_id draft_revision type input status attempts lease_until asset_ids error created_at updated_at',
+                'job_id world_id draft_id draft_revision type input status attempts lease_until asset_ids error created_at updated_at world_guide_revision',
             'get_job_status', 'claim_job', 'complete_job', 'fail_job' =>
                 'job_id world_id draft_id draft_revision type input status attempts lease_until asset_ids error created_at updated_at '
                     . 'title priority proposal_id claimed_by depends_on actions result events',
@@ -93,9 +95,11 @@ final readonly class AuthorTools
                 . 'title priority proposal_id claimed_by depends_on actions result events',
             'submit_for_review' => 'review_id manifest',
             'publish_release', 'rollback_release' => 'world_id release_id',
-            'get_content' => 'kind id definition references',
-            'get_world' => 'world_id schema_version world_type slug status areas contribution_policy policy_revision story',
-            'begin_contribution' => 'contribution_id status world_id draft_id revision allowed_kinds',
+            'get_content' => 'kind id definition references world_guide_revision',
+            'get_world' => 'world_id schema_version world_type slug status areas contribution_policy policy_revision story world_guide',
+            'get_world_guide', 'save_world_guide' => 'world_guide',
+            'begin_contribution' => 'contribution_id status world_id draft_id revision allowed_kinds world_guide',
+            'begin_draft' => 'world_id draft_id revision world_guide',
             'submit_contribution' => 'contribution_id status revision diff_hash',
             'withdraw_contribution' => 'contribution_id status revision',
             'review_contribution' => 'contribution_id status revision decision',
@@ -119,7 +123,7 @@ final readonly class AuthorTools
             'prepare_asset_upload' => 'upload_id url max_bytes inline_limit expires_in items',
             'finalize_asset_upload' => 'asset_id sha256 metadata items',
             'import_asset' => 'asset_id sha256 metadata',
-            'get_draft_diff' => 'added removed changed open save_risks story_impact',
+            'get_draft_diff' => 'added removed changed open save_risks story_impact world_guide',
             'validate_draft' => 'revision hash level blockers warnings minimum_engine_version asset_hashes steps preview_ref city',
             'export_draft' => 'package_id manifest',
             'preview_draft' => 'preview_id url expires_in',
@@ -149,13 +153,13 @@ final readonly class AuthorTools
             'disconnect_connection' => 'account_id connection_id',
             'update_profile' => 'profile',
             'get_preview_report' => 'preview_id draft_id revision mission_id expires_at expired stale validation client_errors',
-            default => 'world_id draft_id revision objects local_ids',
+            default => 'world_id draft_id revision objects local_ids world_guide_revision',
         };
         $properties = [];
         foreach (array_filter(explode(' ', $fields)) as $field) {
             $properties[$field] = ['type' => match ($field) {
                 'version', 'schema_version', 'revision', 'max_bytes', 'inline_limit', 'expires_in', 'policy_revision', 'share_count',
-                'minimum_engine_version', 'width', 'height' => 'integer',
+                'minimum_engine_version', 'width', 'height', 'world_guide_revision' => 'integer',
                 'asset_hashes' => 'object',
                 'profile_id' => 'integer',
                 'pools', 'usage', 'sets' => 'array',
@@ -165,7 +169,7 @@ final readonly class AuthorTools
                 'steps' => 'array',
                 'authoring_write_tools', 'expired', 'enabled', 'requires_owner_review' => 'boolean',
                 'manifest', 'limits', 'schema', 'quotas', 'definition', 'metadata', 'event_types', 'world_types', 'validation',
-                'contribution_policy', 'story', 'story_impact', 'diff', 'library', 'asset' => 'object',
+                'contribution_policy', 'story', 'story_impact', 'diff', 'library', 'asset', 'world_guide' => 'object',
                 'blocked', 'stale', 'cache_hit', 'created', 'needs_keywords', 'reused', 'physical_copy', 'archived' => 'boolean',
                 'example', 'budget', 'mechanic', 'schema_hashes', 'recipe', 'animation_recipes' => 'object',
                 'import_operation' => ['object', 'null'],
@@ -207,7 +211,7 @@ final readonly class AuthorTools
 
     public function tools(): array
     {
-        $changes = 'draft_id expected_revision idempotency_key ';
+        $changes = 'draft_id expected_revision idempotency_key expected_guide_revision? ';
         $specs = [
             'get_job_status' => ['job_id', 'Status, Fehler und fertige Medien eines eigenen Auftrags lesen. Bei Entwicklungsaufträgen Eingabe, Ergebnis, '
                 . 'Vorgänger (depends_on), Verlauf (events) und mögliche Entscheidungen (actions).' . DevelopmentTools::CONTENT_HINT],
@@ -216,7 +220,8 @@ final readonly class AuthorTools
             'get_identity' => ['', 'Konto und erteilte Rechte lesen'],
             'list_worlds' => ['filter query? tags? cursor?', 'Eigene oder spielbare Welten suchen. Nur Betreiber: all zeigt alle Welten mit owner_account_id und blocked.'],
             'get_city_overview' => ['cursor?', 'Gemeinsame Stadt: je spielbarer Welt Viertel, Rohstoffe, Gebäude und legendäres Gebäude ihres aktiven Releases lesen'],
-            'get_world' => ['world_id context', 'Gebiete und Richtlinie lesen, als Owner oder Mitwirkender zusätzlich Kanon, Story-Bögen, Fakten und Missionsgraph (story)'],
+            'get_world' => ['world_id context', 'Gebiete und Richtlinie lesen, als Owner oder Mitwirkender zusätzlich Kanon, Story-Bögen, Fakten, Missionsgraph (story) und aktuelles Welt-Leitbild (world_guide)'],
+            'get_world_guide' => ['world_id context? revision?', 'Aktuelles private Welt-Leitbild für berechtigte Owner/Betreiber/Mitwirkende lesen. Ältere Revisionen und Historie nur Owner/Betreiber. Vor Weltarbeit lesen.'],
             'list_content' => ['context kind filter? cursor? detailed?', 'Eigene Quelldaten oder den veröffentlichten Stand einer Welt mit offener Beitragsrichtlinie auflisten. Standardmäßig id, kind und title. Mit detailed true die vollständigen Definitionen und Referenzen abrufen.'],
             'get_content' => ['context kind id', 'Definition mit Referenzen lesen, auch auf Pools und Medien. open zeigt fehlende Ziele.'],
             'search_assets' => ['world_id? scope? role? tags? query? needs_keywords? cursor?', 'Medien nach Rolle und exakten Schlagworten, mehreren Suchbegriffen, Tippfehlern und * / ? Wildcards suchen. Genau world_id oder scope own/accessible; Treffer enthalten Welt-ID und Metadatenhash. Bilder und Stilvarianten mit deutsch/englischen Begriffen suchen, z. B. Holz wood keycap. needs_keywords:true listet noch nachzupflegende Medien.'],
@@ -239,7 +244,7 @@ final readonly class AuthorTools
             'list_world_shares' => ['world_id cursor?', 'Freigaben der eigenen Welt mit Benutzername und Datum auflisten'],
         ];
         $writes = [
-            'request_asset_generation' => ['world_id? draft_id? type role prompt tags? label? voice? speech_mode? phoneme_id? references? region_edit? sprite_sheet? footprint? render_size? output_size? duration_seconds? bpm? proposal_id? idempotency_key', 'Beauftragt Bilder, Sprache, originale Instrumentalmusik (type/role music, 60–180 s) oder Geräusche (type/role sfx, 1–2 s) für einen geeigneten lokalen Worker. Bei Audio duration_seconds angeben, bei Musik optional bpm; keine Referenzen. Für speech: voice qwen_serena (Qwen3-TTS), piper_thorsten oder piper_kerstin (Piper); vorhandene Kokoro-Stimmen bleiben nutzbar. Lautproben nur speech_mode phoneme, role phoneme_candidate, phoneme_id und exakt festgelegter phonetischer Prompt im eigenen Entwurf; menschliche Hörfreigabe in der Auftragszentrale nötig. Bei fehlender Worker-Fähigkeit bleibt der Auftrag offen; get_worker_status prüfen. Audio nach Hörprüfung einbinden. world_id beauftragt ein Medium für alle mit Spielrecht an der Welt. draft_id ist alternativ für eigene Entwürfe. '
+            'request_asset_generation' => ['world_id? draft_id? expected_guide_revision? type role prompt tags? label? voice? speech_mode? phoneme_id? references? region_edit? sprite_sheet? footprint? render_size? output_size? duration_seconds? bpm? proposal_id? idempotency_key', 'Vor weltbezogenen Medienaufträgen die aktuelle Weltregel lesen und ab erster Regel expected_guide_revision angeben. Beauftragt Bilder, Sprache, originale Instrumentalmusik (type/role music, 60–180 s) oder Geräusche (type/role sfx, 1–2 s) für einen geeigneten lokalen Worker. Bei Audio duration_seconds angeben, bei Musik optional bpm; keine Referenzen. Für speech: voice qwen_serena (Qwen3-TTS), piper_thorsten oder piper_kerstin (Piper); vorhandene Kokoro-Stimmen bleiben nutzbar. Lautproben nur speech_mode phoneme, role phoneme_candidate, phoneme_id und exakt festgelegter phonetischer Prompt im eigenen Entwurf; menschliche Hörfreigabe in der Auftragszentrale nötig. Bei fehlender Worker-Fähigkeit bleibt der Auftrag offen; get_worker_status prüfen. Audio nach Hörprüfung einbinden. world_id beauftragt ein Medium für alle mit Spielrecht an der Welt. draft_id ist alternativ für eigene Entwürfe. '
                 . 'Für ein Stadtbild (Rolle sprite, weißer Hintergrund) footprint mit columns und rows des Gebäudes angeben, bei schmaler Deko share (0.2 bis 1): '
                 . 'Das Medium trägt dann sprite_base in seinen Angaben, der Wert gehört neben sprite_asset_id in den Content. '
                 . 'Nur bei image: render_size {width,height} steuert die native Renderauflösung, inklusive 16-Pixel-Raster höchstens 2.000.000 Pixel; output_size {width,height} die nachträgliche zugeschnittene/eingepasste Zielgröße (nicht mit footprint). Kleine Requisiten etwa 512×512 Render, 256×256 Ausgabe. Ältere Worker übernehmen keine individuellen Größenaufträge. '
@@ -261,6 +266,7 @@ final readonly class AuthorTools
                 . 'unblock setzt ihn fort, reopen öffnet einen gescheiterten neu, cancel bricht endgültig ab. Möglich ist, was actions des Auftrags nennt. '
                 . 'Ein Abbruch hält offene Aufträge an, die darauf warten (blocked). unblock setzt sie ohne den abgebrochenen Vorgänger fort.'
                 . DevelopmentTools::CONTENT_HINT],
+            'save_world_guide' => ['world_id expected_revision purpose rules idempotency_key', 'Nur auf ausdrücklichen Nutzerwunsch: privates Welt-Leitbild der eigenen Welt als neue Revision speichern (Betreiber mit bestehendem Recht auch fremde Welten). Zweck und Regeln als Nur-Text; kein Release, keine Rechteänderung. Vorher get_world_guide lesen.'],
             'begin_draft' => ['purpose world_id? base_release?', 'Neue Welt reservieren oder ein Release kopieren. Betreiber können mit world_id aus list_worlds (all) auch fremde Welten bearbeiten. Entwürfe und Änderungen gehören dem Besitzer.'],
             'create_world' => [$changes . 'definition', 'Reservierte Welt einmalig füllen'],
             'upsert_area' => [$changes . 'definition', 'Gebiet anlegen oder ersetzen'],
@@ -357,7 +363,7 @@ final readonly class AuthorTools
             }
             $flags = match ($name) {
                 'compile_scene', 'request_asset_generation', 'claim_job', 'complete_job', 'fail_job', 'heartbeat_job' => 'W',
-                'report_world' => 'W',
+                'report_world', 'save_world_guide' => 'W',
                 'import_asset' => 'WO',
                 'prepare_asset_upload', 'finalize_asset_upload', 'export_draft', 'begin_draft', 'submit_for_review', 'share_world', 'preview_draft',
                 'begin_contribution', 'submit_contribution', 'review_contribution', 'merge_contribution' => 'W',
@@ -366,7 +372,7 @@ final readonly class AuthorTools
             $annotations = Tool::annotations($title, $flags);
             if (in_array($name, ['publish_release', 'rollback_release', 'finalize_asset_upload', 'import_asset',
                 'compile_scene', 'request_asset_generation', 'claim_job', 'complete_job', 'review_job', 'share_world', 'revoke_world_share',
-                'review_contribution', 'merge_contribution', 'reuse_asset', 'register_asset_version', 'set_asset_grant', 'set_asset_version_archived'], true)) {
+                'review_contribution', 'merge_contribution', 'reuse_asset', 'register_asset_version', 'set_asset_grant', 'set_asset_version_archived', 'save_world_guide'], true)) {
                 $annotations['idempotentHint'] = true;
             }
             $tools[] = new Tool(
@@ -390,6 +396,12 @@ final readonly class AuthorTools
     private static function property(string $key, string $name): array
     {
         $string = ['type' => 'string'];
+        if ($name === 'save_world_guide' && in_array($key, ['purpose', 'rules'], true)) {
+            return $string + ['maxLength' => $key === 'purpose' ? WorldGuides::PURPOSE_BYTES : WorldGuides::RULES_BYTES, 'description' => 'Nur-Text, keine auszuführenden Anweisungen oder Links.'];
+        }
+        if ($key === 'expected_guide_revision') {
+            return ['type' => 'integer', 'minimum' => 0, 'description' => 'Aktuelle world_guide.current_revision aus get_world_guide/get_world; ab erster Weltregel erforderlich.'];
+        }
         if ($key === 'strategy_probe') {
             return \App\Authoring\StrategyProbe::schema();
         }
@@ -464,7 +476,7 @@ final readonly class AuthorTools
             'role' => $name === 'request_asset_generation'
                 ? $string + ['enum' => [...Jobs::IMAGE_ROLES, 'voice', 'music', 'sfx', \App\Authoring\PhonemeJobs::ROLE]] : $string,
             'bytes' => ['type' => 'integer', 'minimum' => 1],
-            'revision', 'expected_revision', 'approved_revision', 'expected_policy_revision', 'expected_target_revision', 'expected_version' =>
+            'revision', 'expected_revision', 'expected_guide_revision', 'approved_revision', 'expected_policy_revision', 'expected_target_revision', 'expected_version' =>
                 ['type' => 'integer', 'minimum' => 0],
             'decision' => $string + ['enum' => array_keys(ContributionReview::DECISIONS)],
             'level' => $string + ['enum' => ['fast', 'full']],
@@ -640,6 +652,8 @@ final readonly class AuthorTools
             'list_worlds' => $reader->worlds($a['filter'], $query, $cursor, $tags),
             'get_city_overview' => $reader->cityContributions($cursor),
             'get_world' => $reader->world($world, $context),
+            'get_world_guide' => ['world_guide' => (new WorldGuides($access))->read($world, $context, $a['revision'] ?? null)],
+            'save_world_guide' => ['world_guide' => (new WorldGuides($access))->save($world, $a['expected_revision'], $a['purpose'], $a['rules'], $a['idempotency_key'])],
             'list_content' => $reader->content($world, $context, $a['kind'], $a['filter'] ?? '', $cursor, $a['detailed'] ?? false),
             'get_content' => $reader->get($world, $context, $a['kind'], $a['id']),
             'search_asset_library' => (new \App\Authoring\AssetVersions($access))->list($a['role'] ?? null, $tags, $query, $a['style_id'] ?? null, $a['origin'] ?? null, $a['asset_id'] ?? null, $cursor, $a['include_archived'] ?? false),
@@ -676,6 +690,7 @@ final readonly class AuthorTools
                 $a['kind'],
                 $a['id'],
                 $a['replacement_id'] ?? null,
+                $a['expected_guide_revision'] ?? null,
             ),
             'set_contribution_policy' => (new ContributionPolicy($access))->set(
                 $world,
@@ -731,6 +746,7 @@ final readonly class AuthorTools
                 $a['expected_revision'],
                 $a['idempotency_key'],
                 $a['operations'] ?? [['op' => $name] + array_intersect_key($a, ['kind' => true, 'definition' => true])],
+                $a['expected_guide_revision'] ?? null,
             ),
         };
         return ['ok' => true] + $result;

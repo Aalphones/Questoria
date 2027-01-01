@@ -1,3 +1,5 @@
+import {PhysicsFeedback,contactSamples,type PhysicsSample} from '../../../services/physics/contact-feedback';
+import {PhysicsAudio} from '../../../services/physics/physics-audio';
 import {readRallyControls,steeringAt,throttleAt} from './rally-input';
 import type {ControlArtKey} from '../../../services/control-art';
 import {ActionPad,padButton} from '../action-pad';
@@ -13,8 +15,9 @@ import { InputModeService, pulseHaptic } from '../../../services/input-mode.serv
 import { ProfileService } from '../../../services/profile.service';
 import { EpisodeRun } from '../../episode/episode-run';
 import { StagePause } from '../../episode/stage-pause';
-import { clamp, DriverInput, lapsDone, makeTrack, RallyConfig, RallyInputBatch, RallyLane, RaceState, rank, restoreRace,
-  startRace, stepRace, surfaceAt, TICK_MS } from './rally.rules';
+import { clamp, DriverInput, lapsDone, makeTrack, RallyConfig, RallyInputBatch, RallyLane, RaceState, rank, restoreRace, restoreRaceAsync,
+  startRace, startRaceLegacy, stepRace, surfaceAt, TICK_MS } from './rally.rules';
+import {prepareRallyPhysics,rallyPhysicsPrepared,disposeRigidRace,rigidRallyVisual} from './rally-physics';
 import { RallyRenderer } from './rally-render';
 
 @Component({
@@ -29,6 +32,8 @@ import { RallyRenderer } from './rally-render';
 export class MicroRally {
   private readonly content=inject(ContentService);
   private readonly sound=inject(GameSound);
+  private readonly contactFeedback=new PhysicsFeedback();
+  private readonly physicsAudio=new PhysicsAudio();
   private readonly audio=new VehicleAudio(id=>this.content.assetUrl(this.context(),id));
   private readonly profile=inject(ProfileService);
   protected readonly inputMode=inject(InputModeService);
@@ -123,6 +128,8 @@ export class MicroRally {
   private wantsRun=false;
   private wasBusy=false;
   private mounted=false;
+  private destroyed=false;
+  private readonly mountAbort=new AbortController();
   private submitted=false;
   constructor(){
     this.run?.trackInteraction({rallyState:this.saved});
@@ -140,7 +147,7 @@ export class MicroRally {
             if(this.core.ticks===0&&this.wantsRun){this.countdown.set(3);this.countdownStart=0;}
             this.recordBest();
           }else{
-            this.state.set(startRace(this.track(),this.selected(),this.laneAssist()));
+            this.state.set(startRaceLegacy(this.track(),this.selected(),this.laneAssist()));
             this.wantsRun=false;
           }
           this.active.set(!!this.core&&this.core.result==='running'&&this.wantsRun&&!busy&&!this.stagePause?.isOpen());
@@ -157,25 +164,43 @@ export class MicroRally {
     effect(()=>{if(!this.screenControls())untracked(()=>this.clearTouchControls())});
     this.stagePause?.resumeAction.set(()=>this.resumeFromStage());
     effect(()=>{if(this.stagePause?.isOpen())untracked(()=>{this.resumeAfterStage=this.active();this.pause();})});
-    afterNextRender(()=>{
-      this.mounted=true;this.reduced.set(matchMedia('(prefers-reduced-motion: reduce)').matches);
-      this.renderer=new RallyRenderer(this.canvas().nativeElement,id=>this.content.assetUrl(this.context(),id));
-      const external=this.externalState();this.canonical=external;
-      const raw=external===null?this.saved():external;
-      this.core=raw?restoreRace(this.track(),raw):null;
-      this.started.set(this.core!==null);
-      this.selected.set(this.core?.vehicle??0);
-      let preference:string|null=null;
-      try{preference=localStorage.getItem('qst-rally-mode');this.haptics.set(localStorage.getItem('qst-rally-haptics')!=='false')}catch{/* optional */}
-      this.laneAssist.set(this.core?this.core.assistLane!==undefined:preference===null?this.inputMode.mode()==='touch':preference==='assist');this.lane.set(this.core?.assistLane??1);
-      this.state.set(this.core??startRace(this.track(),this.selected(),this.laneAssist()));
-      this.loadBest();this.recordBest();
-      this.zone.runOutsideAngular(()=>{this.frame=requestAnimationFrame(this.loop)});
-    });
+    afterNextRender(()=>{void this.prepareMount()});
     inject(DestroyRef).onDestroy(()=>{
+      this.destroyed=true;this.mountAbort.abort();disposeRigidRace(this.core);
       this.stagePause?.resumeAction.set(null);
       cancelAnimationFrame(this.frame);clearTimeout(this.pendingTimer);this.renderer?.dispose();this.clearControls();
     });
+  }
+  private async prepareMount():Promise<void>{
+    if(this.mounted||this.destroyed)return;
+    if(!rallyPhysicsPrepared(this.config())){
+      this.pending.set(true);this.notice.set('Physik wird geladen …');
+      try{await prepareRallyPhysics(this.config())}catch{if(!this.destroyed){this.pending.set(false);this.notice.set('Physik konnte nicht geladen werden. Erneut starten.')}return;}
+      if(this.destroyed)return;this.pending.set(false);this.notice.set('');
+    }
+    this.reduced.set(matchMedia('(prefers-reduced-motion: reduce)').matches);
+    this.renderer=new RallyRenderer(this.canvas().nativeElement,id=>this.content.assetUrl(this.context(),id));
+    const external=this.externalState();this.canonical=external;
+    const raw=external===null?this.saved():external;
+    if(raw&&this.config().physics_profile){
+      this.pending.set(true);this.notice.set('Rennstand wird wiederhergestellt …');
+      const restored=await restoreRaceAsync(this.track(),raw,this.mountAbort.signal);
+      if(this.destroyed)return;
+      this.core=restored;this.pending.set(false);this.notice.set('');
+    }else this.core=raw?restoreRace(this.track(),raw):null;
+    this.mounted=true;
+    if(external!==this.externalState()&&this.externalState()!==null){
+      this.canonical=this.externalState();this.core=this.canonical?restoreRace(this.track(),this.canonical):null;
+    }
+    if(raw&&!this.core&&this.config().physics_profile)this.notice.set('Rennstand gehört nicht zu diesem Physikprofil oder ist ungültig. Neu starten.');
+    this.started.set(this.core!==null);
+    this.selected.set(this.core?.vehicle??0);
+    let preference:string|null=null;
+    try{preference=localStorage.getItem('qst-rally-mode');this.haptics.set(localStorage.getItem('qst-rally-haptics')!=='false')}catch{/* optional */}
+    this.laneAssist.set(this.core?this.core.assistLane!==undefined:preference===null?this.inputMode.mode()==='touch':preference==='assist');this.lane.set(this.core?.assistLane??1);
+    this.state.set(this.core??startRaceLegacy(this.track(),this.selected(),this.laneAssist()));
+    this.loadBest();this.recordBest();
+    this.zone.runOutsideAngular(()=>{this.frame=requestAnimationFrame(this.loop)});
   }
   protected changeKeyboard(event:Event):void{
     const value=(event.target as HTMLSelectElement).value;
@@ -184,12 +209,12 @@ export class MicroRally {
   protected selectVehicle(index:number):void{
     if(this.started()||this.waiting())return;
     if(index<0||index>=this.config().vehicles.length)return;
-    this.feedback();this.selected.set(index);this.state.set(startRace(this.track(),index,this.laneAssist()));this.renderer?.reset();this.loadBest();
+    this.feedback();this.selected.set(index);this.state.set(startRaceLegacy(this.track(),index,this.laneAssist()));this.renderer?.reset();this.loadBest();
   }
   protected chooseMode(assisted:boolean):void{
     if(this.started()||this.waiting())return;
     this.feedback();this.laneAssist.set(assisted);this.lane.set(1);try{localStorage.setItem('qst-rally-mode',assisted?'assist':'classic')}catch{/* optional */}
-    this.state.set(startRace(this.track(),this.selected(),assisted));this.renderer?.reset();this.loadBest();
+    this.state.set(startRaceLegacy(this.track(),this.selected(),assisted));this.renderer?.reset();this.loadBest();
   }
   protected selectLane(lane:number):void{
     if(!this.active()||this.waiting()||!this.laneAssist())return;
@@ -222,6 +247,7 @@ export class MicroRally {
   }
   protected start():void{
     if(this.waiting()||this.stagePause?.isOpen()||this.submitted)return;
+    if(!this.mounted){void this.prepareMount();return}
     this.settingsOpen.set(false);this.notice.set('');this.clearControls();this.resetClock();this.wantsRun=true;
     if(!this.core||!this.started()){
       if(this.externalState()!==null){this.pending.set(true);this.watchPending();this.raceStarted.emit({vehicle:this.selected(),assisted:this.laneAssist()});return}
@@ -231,7 +257,7 @@ export class MicroRally {
     if(this.core.result==='running')this.active.set(true);
   }
   protected pause():void{
-    this.audio.stop();this.audio.pauseMusic();this.wantsRun=false;this.clearControls();this.active.set(false);this.countdown.set(0);this.countdownStart=0;this.resetClock();
+    this.audio.stop();this.physicsAudio.stop();this.audio.pauseMusic();this.wantsRun=false;this.clearControls();this.active.set(false);this.countdown.set(0);this.countdownStart=0;this.resetClock();
     if(this.core&&this.started())this.checkpoint();
   }
   private resumeFromStage():void{const resume=this.resumeAfterStage;this.resumeAfterStage=false;if(resume&&!document.hidden)this.start();}
@@ -244,7 +270,7 @@ export class MicroRally {
       this.restartRequested.emit();
       return;
     }
-    this.started.set(false);this.core=null;this.lane.set(1);this.state.set(startRace(this.track(),this.selected(),this.laneAssist()));this.saved.set('');
+    this.started.set(false);disposeRigidRace(this.core);this.core=null;this.lane.set(1);this.state.set(startRaceLegacy(this.track(),this.selected(),this.laneAssist()));this.saved.set('');
   }
   protected finish():void{
     const s=this.core;
@@ -358,7 +384,7 @@ export class MicroRally {
   private rollback():void{
     this.clearControls();
     this.core=this.canonical?restoreRace(this.track(),this.canonical):null;
-    this.started.set(this.core!==null);if(this.core){this.laneAssist.set(this.core.assistLane!==undefined);this.lane.set(this.core.assistLane??1)}this.state.set(this.core??startRace(this.track(),this.selected(),this.laneAssist()));
+    this.started.set(this.core!==null);if(this.core){this.laneAssist.set(this.core.assistLane!==undefined);this.lane.set(this.core.assistLane??1)}this.state.set(this.core??startRaceLegacy(this.track(),this.selected(),this.laneAssist()));
     this.active.set(false);this.wantsRun=false;this.pending.set(false);clearTimeout(this.pendingTimer);this.batches=[];this.count=0;this.resetClock();
   }
   private watchPending():void{
@@ -437,13 +463,25 @@ export class MicroRally {
         if(this.externalState()!==null)this.addBatch(input);
         const next=this.core;
         const car=next.cars[0],prior=old.cars[0],vehicle=this.config().vehicles[next.vehicle];
-        this.audio.update(vehicle.sound_profile,{active:true,speed:Math.hypot(car.vx,car.vy),maxSpeed:vehicle.speed,throttle:input.throttle,brake:input.brake,grounded:car.z<=0,slip:input.drift?Math.abs(input.steer):0},TICK_MS/1000);
-        if(prior.z>0&&car.z<=0&&prior.vz< -1)this.audio.event('landing',Math.min(1,-prior.vz/10));
+        const visual=rigidRallyVisual(next),physical=visual?.cars[0];
+        this.audio.update(vehicle.sound_profile,{active:true,speed:Math.hypot(car.vx,car.vy),maxSpeed:vehicle.speed,throttle:input.throttle,brake:input.brake,grounded:physical?physical.wheels.some(w=>w.grounded):car.z<=0,...(physical?{contactDriven:true,load:Math.min(1,physical.wheels.reduce((v,w)=>v+w.load,0)/100)}:{}),slip:physical?Math.min(1,Math.max(...physical.wheels.map(w=>Math.max(w.slip,w.longitudinalSlip)))/5):input.drift?Math.abs(input.steer):0},TICK_MS/1000);
+        if(physical&&visual){
+          const samples:PhysicsSample[]=contactSamples(visual.contacts,'car_0');
+          if(physical.landing>0)samples.push({key:'landing',kind:'landing',material:physical.wheels.find(w=>w.grounded)?.surface??'road',speed:physical.landing,point:{x:car.x,y:car.y}});
+          for(const [i,w] of physical.wheels.entries()){
+            const point={x:car.x+w.anchor.x*Math.cos(car.angle)-w.anchor.y*Math.sin(car.angle),y:car.y+w.anchor.x*Math.sin(car.angle)+w.anchor.y*Math.cos(car.angle)};
+            samples.push({key:'tire'+i,kind:'slide',material:w.surface,speed:Math.hypot(car.vx,car.vy),load:w.grounded?w.load:0,slip:Math.max(w.slip,w.longitudinalSlip),point});
+          }
+          const cues=this.contactFeedback.consume(next.ticks,samples);
+          const profile=vehicle.sound_profile;
+          this.physicsAudio.play(cues,c=>{const id=c.kind==='landing'?profile?.landing_asset_id:c.kind==='impact'?profile?.crash_asset_id:profile?.brake_asset_id;return id?this.content.assetUrl(this.context(),id):undefined;});
+          this.renderer?.physicsFeedback(cues,next.ticks);
+        }else if(prior.z>0&&car.z<=0&&prior.vz< -1)this.audio.event('landing',Math.min(1,-prior.vz/10));
         if(next.cars[0].crossed!==old.cars[0].crossed)this.zone.run(()=>{this.sound.play('gate_right');this.feedback(12)});
-        if(next.cars[0].collisions>old.cars[0].collisions){this.audio.event('crash');this.zone.run(()=>{this.sound.play('gate_wrong');this.feedback(30)});}
+        if(next.cars[0].collisions>old.cars[0].collisions){if(!physical)this.audio.event('crash');this.zone.run(()=>{if(!physical)this.sound.play('gate_wrong');this.feedback(30)});}
         if(next.ticks%6===0||next.result!=='running')this.zone.run(()=>this.state.set(next));
         if(next.result!=='running'){
-          this.audio.finish(false);
+          this.physicsAudio.stop();this.audio.finish(false);
           this.zone.run(()=>{
             this.wantsRun=false;this.active.set(false);this.clearControls();this.checkpoint();
             if(this.externalState()===null)this.recordBest();

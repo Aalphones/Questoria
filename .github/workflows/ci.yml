@@ -54,6 +54,25 @@ jobs:
           node tools/m3/p0-audio-instrument-probe.cjs
           node tools/m3/learning-attempt-probe.cjs
           node tools/m3/learning-attempt-save-probe.cjs
+          node tools/m3/tactile-atelier-probe.cjs
+          node tools/trace-story/probe.mjs
+          node tools/trace-story/save-probe.cjs
+          node tools/image-search/contain-probe.mjs
+          node tools/image-search/save-probe.cjs
+      - name: Physics profiles and replay contracts
+        if: steps.check.outputs.exists == 'true'
+        run: |
+          node tools/physics-core/run.mjs
+          node tools/physics-core/save-probe.cjs
+          node tools/physics-hill/run.mjs
+          node tools/physics-rc/run.mjs
+          node tools/platformer/physics-probe.mjs
+          node tools/platformer/physics-save-probe.cjs
+          node tools/platformer/landing-probe.cjs
+          node tools/physics-sound/run.mjs
+      - name: World guide editor conflict and access-bound UI contract
+        if: steps.check.outputs.exists == 'true'
+        run: node tools/world-guide/ui-probe.cjs
       - name: Lint
         if: steps.check.outputs.exists == 'true'
         working-directory: frontend
@@ -77,6 +96,7 @@ jobs:
           # Muss zur Serverversion passen: backend/composer.json nagelt die
           # Zielplattform auf 8.5 fest, gegen die die Pakete aufgeloest werden.
           php-version: '8.5'
+          extensions: pdo_sqlite
       - name: Install
         if: steps.check.outputs.exists == 'true'
         working-directory: backend
@@ -91,3 +111,17 @@ jobs:
           php tools/m3/semantic-save-probe.php
           php tools/m3/robot-blocks-probe.php
           php tools/m3/learning-attempt-save-probe.php
+          php tools/m3/light-swing-media-probe.php
+          php tools/m3/tactile-atelier-probe.php
+          php tools/trace-story/probe.php
+      - name: Physics authoring and replay validation
+        if: steps.check.outputs.exists == 'true'
+        run: |
+          php tools/physics-core/probe.php
+          php tools/physics-hill/probe.php
+          php tools/physics-rc/probe.php
+          php tools/platformer/physics-probe.php
+          php tools/physics-sound/probe.php
+      - name: World authoring guide access and revision contracts
+        if: steps.check.outputs.exists == 'true'
+        run: php tools/world-guide/probe.php

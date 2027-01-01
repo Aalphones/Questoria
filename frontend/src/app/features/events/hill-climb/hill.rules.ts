@@ -1,3 +1,5 @@
+import {HILL_RIGID_PROFILE,isHillRigidArt,isHillRigidTuning,type HillRigidArt,type HillRigidFrame,type HillRigidTuning} from './hill-rigid.types';
+import {replayHillRigid} from './hill-rigid';
 import {isControlArt,type ControlArt} from '../../../services/control-art';
 import {isVehicleSoundProfile,type VehicleSoundProfile} from '../../../services/vehicle-audio.rules';
 /** Deterministic side-view hill driving; all persistent rewards come from
@@ -24,6 +26,9 @@ export interface HillConfig {
   readonly music_asset_id?:string;
   readonly vehicle_kind?:'wheeled'|'mount';
   readonly stability?:'balanced'|'challenging'|'forgiving';
+  readonly physics_profile?:typeof HILL_RIGID_PROFILE;
+  readonly rigid_vehicle_art?:HillRigidArt;
+  readonly rigid_tuning?:HillRigidTuning;
   readonly upgrade_labels?:Readonly<Partial<Record<HillPart,string>>>;
   readonly gas_label?:string;
   readonly boost_label?:string;
@@ -45,6 +50,7 @@ export interface HillState {
   readonly angle:number;readonly omega:number;readonly wheel:number;readonly grounded:boolean;
   readonly nitroLeft:number;readonly boost:boolean;readonly ticks:number;readonly attempt:number;
   readonly claimed:readonly number[];readonly earned:number;readonly tipping:number;
+  readonly rigid?:HillRigidFrame;
 }
 export interface HillReplay { readonly garage:HillGarage;readonly won:boolean;readonly state:HillState;readonly actions:readonly HillAction[]; }
 
@@ -103,6 +109,11 @@ export function isHillConfig(raw:unknown):raw is HillConfig {
     if(i>0){const prev=track[i-1] as HillPoint,dx=p['x']-prev.x;if(dx<1||Math.abs(p['y']-prev.y)>1.4*dx)return false;}
   }
   if((track.at(-1) as HillPoint).x<raw['goal'])return false;
+  if(raw['physics_profile']!==undefined){
+    const t=track as HillPoint[],last=t[t.length-1];
+    if(raw['physics_profile']!==HILL_RIGID_PROFILE||raw['vehicle_kind']==='mount'||raw['mode']==='endless'||raw['brake_control']!==true||last.x>450||
+      t[1].x<4||Math.abs((t[1].y-t[0].y)/t[1].x)>.12||!isHillRigidArt(raw['rigid_vehicle_art'])||!isHillRigidTuning(raw['rigid_tuning']))return false;
+  }else if(raw['rigid_vehicle_art']!==undefined||raw['rigid_tuning']!==undefined)return false;
   const coins=raw['coins'];
   return coins===undefined||Array.isArray(coins)&&coins.length<=100&&coins.every(p=>record(p)&&finite(p['x'],0,raw['mode']==='endless'?(track.at(-1) as HillPoint).x:raw['goal'] as number)&&finite(p['y'],0,8)&&int(p['value'],1,100));
 }
@@ -172,6 +183,7 @@ export function readyHill(config:HillConfig,garage:HillGarage,previous?:HillStat
  * contact points; descending terrain can leave the chassis ballistic, where
  * throttle and brake affect pitch instead of traction. */
 export function stepHill(config:HillConfig,garage:HillGarage,state:HillState,input:HillInput):{state:HillState;garage:HillGarage} {
+  if(config.physics_profile)throw new Error('Hill: use the prepared rigid profile');
   if(state.phase!=='driving')return {state,garage};
   const surface=hillSurface(config,state.x);
   const boost=input.nitro&&state.nitroLeft>0;
@@ -253,10 +265,14 @@ export function stepHill(config:HillConfig,garage:HillGarage,state:HillState,inp
   return {garage:wallet===garage.coins?garage:{...garage,coins:wallet},state:{phase,distance:Math.max(state.distance,x),x,y,vx,vy,angle,omega,wheel:state.wheel+(grounded?vx:state.vx)*DT/.48,
     grounded,nitroLeft:Math.max(0,state.nitroLeft-Number(boost)),boost,ticks,attempt:state.attempt,claimed,earned,tipping}};
 }
-export function readHillReplay(raw:unknown):HillAction[]|null {
+export function readHillReplay(raw:unknown,expected:'legacy'|'rigid'|'either'='either'):HillAction[]|null {
   if(typeof raw!=='string'||raw.length>HILL_MAX_RAW)return null;
   let value:unknown;
   try{value=raw===''?[]:JSON.parse(raw);}catch{return null;}
+  if(record(value)){
+    if(expected==='legacy'||Object.keys(value).length!==2||value['profile']!==HILL_RIGID_PROFILE||!Array.isArray(value['actions']))return null;
+    value=value['actions'];
+  }else if(expected==='rigid'&&Array.isArray(value)&&value.length>0)return null;
   if(!Array.isArray(value)||value.length>HILL_MAX_ACTIONS)return null;
   let ticks=0;
   const result:HillAction[]=[];
@@ -275,6 +291,7 @@ export function readHillReplay(raw:unknown):HillAction[]|null {
   return result;
 }
 export function applyHillAction(config:HillConfig,garage:HillGarage,state:HillState,action:HillAction):{state:HillState;garage:HillGarage}|null {
+  if(config.physics_profile)return null;
   if(action.type==='upgrade'){
     if(state.phase==='driving'||!hillUpgradesAllowed(config))return null;
     const cost=upgradeCost(garage,action.part);
@@ -296,7 +313,8 @@ export function applyHillAction(config:HillConfig,garage:HillGarage,state:HillSt
 }
 export function replayHill(config:HillConfig,initialGarage:HillGarage|undefined,raw:string):HillReplay|null {
   if(!isHillConfig(config)||initialGarage!==undefined&&!isHillGarage(initialGarage))return null;
-  const actions=readHillReplay(raw);
+  if(config.physics_profile===HILL_RIGID_PROFILE)return replayHillRigid(config,initialGarage,raw);
+  const actions=readHillReplay(raw,'legacy');
   if(!actions)return null;
   const garage=hillGarage(config,initialGarage);
   let next={garage,state:readyHill(config,garage)};
@@ -306,6 +324,9 @@ export function replayHill(config:HillConfig,initialGarage:HillGarage|undefined,
     next=result;
   }
   return {...next,won:next.state.phase==='won',actions};
+}
+export function encodeHillSession(config:HillConfig,actions:readonly HillAction[]):string{
+  return JSON.stringify(config.physics_profile===HILL_RIGID_PROFILE?{profile:HILL_RIGID_PROFILE,actions}:actions);
 }
 export function appendHillTick(actions:HillAction[],input:HillInput):boolean {
   const last=actions.at(-1);

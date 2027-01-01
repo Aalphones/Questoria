@@ -1,0 +1,49 @@
+<qst-task-card [tag]="'Schreibwerkstatt'" [question]="question()" [questionAudioUrl]="questionAudio()" [questionVisible]="!!notice()" [notice]="notice()" [fill]="true"
+  [solved]="solved()" [autoAdvance]="false" [successBadge]="false" (questionFinished)="questionReady.set(true)" (next)="done()">
+  <div class="story-stage" [class.story-stage--result]="!!result()">
+    <div #sheet class="story-sheet" [class.story-sheet--fallback]="!paper()||paperFailed()">
+      @if(!paperFailed()){ @if (paper();as image) { <img class="paper-art" [src]="image" alt="" draggable="false" (error)="paperFailed.set(true)"> } }
+      @if(invalidSave()){
+        <div class="save-error"><p>Diese Schreibseite konnte nicht wiederhergestellt werden.</p><button type="button" (click)="resetInvalid()">Neu beginnen</button></div>
+      } @else {
+        <div class="writing-rows">
+          @for(row of shownRows();track row.first){
+            <svg class="writing-line" [attr.viewBox]="'0 0 '+lineWidth()*100+' 100'" preserveAspectRatio="xMidYMid meet"
+              role="img" aria-label="Schreibzeile. Pfeile bewegen den Cursor, Umschalt und Pfeile zeichnen."
+              [attr.tabindex]="activeGlyph(row)?0:-1" data-board-canvas
+              (pointerdown)="begin($event,row)" (pointermove)="move($event,row)" (pointerup)="end($event,row)"
+              (pointercancel)="cancel($event)" (lostpointercapture)="cancel($event)" (keydown)="key($event,row)" (keyup)="keyUp($event)" (blur)="cancelDrawing()">
+              <line class="rule rule--top" x1="0" y1="13" [attr.x2]="lineWidth()*100" y2="13"/>
+              <line class="rule rule--mid" x1="0" y1="46" [attr.x2]="lineWidth()*100" y2="46"/>
+              <line class="rule rule--base" x1="0" y1="79" [attr.x2]="lineWidth()*100" y2="79"/>
+              <line class="rule rule--lower" x1="0" y1="94" [attr.x2]="lineWidth()*100" y2="94"/>
+              @for(glyph of row.glyphs;track glyph.x){
+                <g [attr.transform]="'translate('+glyph.x*100+' 0)'">
+                  @for(stroke of glyph.strokes;track stroke.index){
+                    @if(state().ink[stroke.index];as ink){
+                      <polyline class="ink" [attr.points]="svg(ink)"/>
+                    }@else{
+                      <polyline class="sample" [attr.points]="svg(stroke.points)"/>
+                      @if(stroke.index===activeIndex()){
+                        <polyline class="active-guide" [attr.points]="svg(stroke.points)"/>
+                        @if(hint()||!trail().length){
+                          <circle class="start-dot" [attr.cx]="stroke.points[0][0]*100" [attr.cy]="stroke.points[0][1]*100" [attr.r]="hint()?3:1.9"/>
+                        }
+                        <polyline class="ink ink--wet" [attr.points]="svg(trail())"/>
+                        @if(guidance()?.next;as p){<circle class="next-dot" [attr.cx]="p[0]*100" [attr.cy]="p[1]*100" r="1.8"/>}
+                        @if(isKeyboard()){<circle class="keyboard-cursor" [attr.cx]="keyboardPoint()[0]*100" [attr.cy]="keyboardPoint()[1]*100" r="3"/>}
+                      }
+                    }
+                  }
+                  @if(glyph.punctuation;as mark){<text x="100" y="79" class="punctuation">{{ mark }}</text>}
+                </g>
+              }
+            </svg>
+          }
+        </div>
+      }
+    </div>
+    @if(result();as image){<img class="story-result" [src]="image" alt="Die Geschichte wird lebendig" draggable="false">}
+    @if(pageReady()&&state().page<plan().pages.length-1&&!manualPlaying()){<button class="next-page" type="button" (click)="nextPage()" aria-label="Nächste Schreibseite">Weiter ›</button>}
+  </div>
+</qst-task-card>

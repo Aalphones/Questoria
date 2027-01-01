@@ -1,3 +1,4 @@
+import { decodePhysicsReplay } from './physics/physics-validation';
 import {isAttemptHelp,isAttemptHearing,readLearningAttempts} from './learning-attempt';
 import { readGridReplay } from '../features/events/grid-puzzle/grid-puzzle.rules';
 import { validAdaptation, validGameProfile } from './learning-adapt';
@@ -33,6 +34,8 @@ import { assemblyProjectBytes, isProjectSlot, MAX_ASSEMBLY_PROJECT_BYTES, MAX_AS
 import { MAX_PARCELS } from './city-land.rules';
 import { MAX_ORDERS, MAX_ROADS, MAX_STORED, parseCell } from './city.rules';
 import { readValues } from './data-context';
+import { readTraceStorySave } from '../features/events/trace-path/trace-story.rules';
+import { decodePlatformerReplay } from '../features/events/platformer/dynamic-replay';
 
 const MAX_BYTES = 262144;
 const MAX_STRATEGY_BYTES = 220000;
@@ -108,6 +111,7 @@ function readClimb(value: unknown): DataObject {
     'buttons',
     'treasures',
     'boxes',
+    'platformerPhysics',
   ]);
   // Seit dem Lernprotokoll hält der Lauf die Fehlversuche je Tor. Alte Stände
   // kennen die Liste noch nicht; ihre Gesamtzahl der Fehler bleibt erhalten.
@@ -124,6 +128,7 @@ function readClimb(value: unknown): DataObject {
     buttons: ids(climb['buttons']),
     treasures: ids(climb['treasures']),
     boxes: ids(climb['boxes']),
+    ...(climb['platformerPhysics']===undefined?{}:{platformerPhysics:JSON.stringify(decodePlatformerReplay(climb['platformerPhysics']))}),
   };
 }
 
@@ -191,6 +196,9 @@ function readInteraction(value: unknown) {
       case 'hillState':
         check(typeof field === 'string' && (field === '' || readHillReplay(field) !== null));
         return [key, field] as const;
+      case 'physicsReplay':
+        check(typeof field==='string' && decodePhysicsReplay(field)!==null);
+        return [key,field] as const;
       case 'semanticChain':
         return [key, readSemanticChain(field)] as const;
       case 'phonemeAssisted':
@@ -286,6 +294,8 @@ function readInteraction(value: unknown) {
         check(index <= 20);
         return [key, index] as const;
       }
+      case 'traceStory':
+        return [key,JSON.stringify(readTraceStorySave(field))] as const;
       case 'climb':
         return [key, readClimb(field)] as const;
       case 'placements':

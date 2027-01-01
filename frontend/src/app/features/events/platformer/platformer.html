@@ -57,7 +57,7 @@
 </div>
 
 @if (isLoading()) {
-  <p class="platformer__loading" role="status">Gleich geht es los …</p>
+  @if(loadError()){ <div class="platformer__loading"><button (click)="start()">Erneut versuchen</button> @if(hasPhysicsCheckpoint()){<button (click)="resetPhysicsCheckpoint()">Spielobjekte zum Start zurücksetzen</button>}</div> } @else { <p class="platformer__loading" role="status">Gleich geht es los …</p> }
 }
 
 <div

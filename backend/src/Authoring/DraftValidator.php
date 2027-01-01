@@ -122,6 +122,30 @@ final readonly class DraftValidator
                     }
                 }
             }
+            if ($full) {
+                $checkedMasks = [];
+                foreach ($objects as $key => $object) {
+                    foreach (InteractionRules::sparseMasks($object['definition'], "/$key") as [$path, $id, $cells]) {
+                        if (!isset($media[$id]['sprite'])) {
+                            continue; // missing/wrong role already reported above
+                        }
+                        $sorted = $cells;
+                        sort($sorted);
+                        $signature = $id . ':' . implode(',', $sorted);
+                        if (isset($checkedMasks[$signature])) {
+                            continue;
+                        }
+                        try {
+                            InteractionRules::validateMaskCells(Assets::bytes($media[$id]['sprite']), $sorted, $path);
+                            $checkedMasks[$signature] = true;
+                        } catch (DraftError $error) {
+                            $blockers[] = self::issue($error->getMessage(), $error->path, $error->hint);
+                        } catch (DomainException) {
+                            $blockers[] = self::issue('invalid_asset', $path);
+                        }
+                    }
+                }
+            }
             $steps['media'] = count($blockers) > $count ? 'failed' : 'passed';
         }
         $this->access->draft($world, $draft);
@@ -204,6 +228,11 @@ final readonly class DraftValidator
     }
 
     public static function media(array $data, string $path, string $kind): iterable
+    {
+        yield from self::mediaInContext($data, $path, $kind, $kind === 'light_sequence');
+    }
+
+    private static function mediaInContext(array $data, string $path, string $kind, bool $lightSequence): iterable
     {
         if ($kind === DataPools::KIND) {
             yield from DataPools::media($data, $path);
@@ -292,7 +321,15 @@ final readonly class DraftValidator
                 // Ein Suchbild in der Mission braucht dieselbe Bildrolle wie ein ausgelagertes.
                 $isInlineSearch = $kind === 'mission' && ($value['type'] ?? null) === 'image_search';
                 $isDirectRally = $kind === 'world' && $key === 'single_game' && ($value['kind'] ?? null) === 'micro_rally';
-                yield from self::media($value, $pointer, $isInlineSearch ? 'image_search' : ($isDirectRally ? 'micro_rally' : $kind));
+                $isInlineLight = $kind === 'mission' && ($value['type'] ?? null) === 'light_sequence'
+                    && preg_match('~/events/[0-9]+$~D', $pointer);
+                yield from self::mediaInContext($value, $pointer, $isInlineSearch ? 'image_search' : ($isDirectRally ? 'micro_rally' : $kind), $lightSequence || $isInlineLight);
+                continue;
+            }
+            if (is_string($value) && str_ends_with($path, '/painting_art')
+                && in_array($key, ['palette', 'dab', 'brush', 'erase', 'undo'], true)) {
+                yield [$pointer, $value, 'sprite'];
+
                 continue;
             }
             // The logic-path art set is role-checked independently of symbolic board data.
@@ -302,10 +339,23 @@ final readonly class DraftValidator
 
                 continue;
             }
+            // The authored light-sequence swing is an enum, not a media ID.
+            // Other reaction fields (including phoneme artwork) remain protected sprite references.
+            if ($lightSequence && $key === 'reaction' && $value === 'swing'
+                && preg_match('~/(?:config/)?(?:pool/[0-9]+/)?signals/[0-9]+$~D', $path)) {
+                continue;
+            }
+            if (is_string($value) && str_ends_with($path, '/rigid_vehicle_art')
+                && in_array($key, ['body_asset_id', 'rear_tire_asset_id', 'front_tire_asset_id', 'suspension_asset_id'], true)) {
+                yield [$pointer, $value, 'sprite'];
+
+                continue;
+            }
             $role = AssetValidator::ECONOMY_ROLES[$key] ?? match ($key) {
                 'background' => in_array($kind, ['mission', 'dialog', ClimbRules::TYPE, 'micro_rally'], true) ? 'background' : 'map',
                 'illustration', 'cover', 'sprite' => $key,
-                'race_sprite', 'result_sprite', 'reaction' => 'sprite',
+                'race_sprite', 'rally_body_sprite', 'rally_tire_sprite', 'rally_suspension_sprite', 'result_sprite', 'reaction' => 'sprite',
+                'paper' => str_ends_with($path, '/story') && isset($data['pages']) ? 'sprite' : null,
                 'logo' => 'cover',
                 'atelier_asset_id', 'background_asset_id', 'wardrobe_background' => 'background',
                 'node_icon_asset_id', 'question_image' => 'illustration',
@@ -313,7 +363,7 @@ final readonly class DraftValidator
                 'texture_asset_id' => preg_match('~/(?:ground_texture|road_texture|edge_texture|ramp_texture|side_texture|terrain_texture)$~D', $path) && ($data['role'] ?? null) === 'background' ? 'background' : 'texture',
                 'music_asset_id' => 'music',
                 'coin_sprite_asset_id', 'goal_sprite_asset_id', 'container_image', 'container_front', 'frame_asset_id', 'ruin_sprite_asset_id', 'still_asset_id', 'detail_asset_id', 'player_sprite', 'projectile_sprite_asset_id', 'impact_sprite_asset_id', 'vehicle_asset_id', 'carrier_sprite_asset_id' => 'sprite',
-                'sound_asset_id', 'prompt_sound_asset_id', 'turn_sound_asset_id', 'stimulus_sound_asset_id', 'first_sound_asset_id', 'second_sound_asset_id', 'loop_asset_id', 'step_asset_id', 'brake_asset_id', 'landing_asset_id', 'crash_asset_id', 'impact_sound_asset_id' => 'sfx',
+                'sound_asset_id', 'prompt_sound_asset_id', 'turn_sound_asset_id', 'stimulus_sound_asset_id', 'first_sound_asset_id', 'second_sound_asset_id', 'loop_asset_id', 'step_asset_id', 'brake_asset_id', 'landing_asset_id', 'crash_asset_id', 'impact_sound_asset_id', 'slide_sound_asset_id', 'joint_sound_asset_id' => 'sfx',
                 'instrument_background' => 'background',
                 'audio_path', 'intro_audio_path', 'question_audio_path', 'description_audio_path', 'feedback_correct_audio_path', 'feedback_wrong_audio_path' => 'voice',
                 'ball', 'ball_blink', 'prop' => 'prop',

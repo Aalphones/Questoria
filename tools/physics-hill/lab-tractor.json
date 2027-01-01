@@ -1,0 +1,149 @@
+{
+  "question": "Bergfahrt mit dem Traktor",
+  "garage_id": "labor_traktor",
+  "track": [
+    {
+      "x": 0,
+      "y": 0
+    },
+    {
+      "x": 20,
+      "y": 0
+    },
+    {
+      "x": 38,
+      "y": 6
+    },
+    {
+      "x": 44,
+      "y": 7
+    },
+    {
+      "x": 49,
+      "y": 3
+    },
+    {
+      "x": 68,
+      "y": 2
+    },
+    {
+      "x": 92,
+      "y": 12
+    },
+    {
+      "x": 100,
+      "y": 12
+    },
+    {
+      "x": 106,
+      "y": 7
+    },
+    {
+      "x": 127,
+      "y": 4
+    },
+    {
+      "x": 148,
+      "y": 10
+    },
+    {
+      "x": 172,
+      "y": 3
+    },
+    {
+      "x": 205,
+      "y": 12
+    },
+    {
+      "x": 220,
+      "y": 9
+    }
+  ],
+  "goal": 220,
+  "max_ticks": 3600,
+  "vehicle_label": "Blauer Traktor",
+  "vehicle_kind": "wheeled",
+  "coins": [
+    {
+      "x": 12,
+      "y": 1.2,
+      "value": 5
+    },
+    {
+      "x": 23,
+      "y": 1.2,
+      "value": 5
+    },
+    {
+      "x": 36,
+      "y": 1.2,
+      "value": 5
+    },
+    {
+      "x": 47,
+      "y": 1.2,
+      "value": 5
+    },
+    {
+      "x": 63,
+      "y": 1.2,
+      "value": 5
+    },
+    {
+      "x": 82,
+      "y": 1.2,
+      "value": 5
+    },
+    {
+      "x": 103,
+      "y": 1.2,
+      "value": 5
+    },
+    {
+      "x": 127,
+      "y": 1.2,
+      "value": 5
+    },
+    {
+      "x": 148,
+      "y": 1.2,
+      "value": 5
+    },
+    {
+      "x": 169,
+      "y": 1.2,
+      "value": 5
+    },
+    {
+      "x": 195,
+      "y": 1.2,
+      "value": 5
+    },
+    {
+      "x": 211,
+      "y": 1.2,
+      "value": 5
+    }
+  ],
+  "initial_coins": 0,
+  "allow_upgrades": false,
+  "initial_upgrades": {
+    "engine": 1,
+    "tires": 1,
+    "nitro": 1
+  },
+  "mode": "distance",
+  "stability": "forgiving",
+  "sound_profile": {
+    "mode": "engine",
+    "loop_asset_id": "deca20261230a0d11000000000000002.wav",
+    "brake_asset_id": "deca20261230a0d11000000000000004.wav",
+    "landing_asset_id": "deca20261230a0d11000000000000005.wav",
+    "crash_asset_id": "deca20261230a0d11000000000000006.wav"
+  },
+  "background_asset_id": "5f7d0ab91b00fc097bbf5a5c516e73fb.png",
+  "control_art": {
+    "gas": "97dd7a0426b04d9b858edd525ad8b722.png",
+    "brake": "e1dedb2237054ccf88159f7172822e82.png"
+  }
+}

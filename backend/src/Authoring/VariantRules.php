@@ -149,7 +149,7 @@ final class VariantRules
         if ($kind === 'creative') {
             CreativeRules::creative($c, $path);
         }
-        if ($kind === 'trace_path' && !self::dynamic($c['strokes'])) {
+        if ($kind === 'trace_path' && (isset($c['story']) || !self::dynamic($c['strokes']))) {
             CreativeRules::trace($c, $path);
         }
         if ($kind === 'image_search' && !isset($c['targets']['$bind'])) {

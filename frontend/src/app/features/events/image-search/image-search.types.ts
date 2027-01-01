@@ -65,8 +65,8 @@ export function hitTarget(
   heightToWidthRatio: number,
   minimumRadius = 0,
 ): SearchTarget | null {
-  return (
-    targets.filter((target: SearchTarget) => {
+  const distance=(target:SearchTarget)=>Math.hypot(target.x-xPercent,(target.y-yPercent)*heightToWidthRatio);
+  const exact=targets.filter((target: SearchTarget) => {
       const deltaX = xPercent - target.x;
       const deltaY = (yPercent - target.y) * heightToWidthRatio;
 
@@ -81,10 +81,12 @@ export function hitTarget(
         }
         return inside;
       }
-      return Math.hypot(deltaX, deltaY) <= Math.max(target.radius, minimumRadius);
-    }).sort((a,b) => Math.hypot(a.x-xPercent,(a.y-yPercent)*heightToWidthRatio) -
-      Math.hypot(b.x-xPercent,(b.y-yPercent)*heightToWidthRatio))[0] ?? null
-  );
+      return Math.hypot(deltaX, deltaY) <= target.radius;
+    }).sort((a,b)=>distance(a)-distance(b));
+  if(exact.length)return exact[0];
+  // Small rectangles and polygons also receive a centered finger-sized fallback.
+  // Never steal a genuine authored hit in favour of a neighbouring soft radius.
+  return minimumRadius>0?targets.filter(t=>distance(t)<=minimumRadius).sort((a,b)=>distance(a)-distance(b))[0]??null:null;
 }
 
 /** Bewegung und Treffermitte teilen sich dieselben Bildprozent-Koordinaten. */

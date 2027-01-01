@@ -602,6 +602,979 @@
     }
   ],
   "$defs": {
+    "physics_action2d": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "impulse"
+            },
+            "body": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+            },
+            "vector": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": -100,
+                  "maximum": 100
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              },
+              "required": [
+                "x",
+                "y"
+              ]
+            },
+            "point": {
+              "$ref": "#/$defs/physics_vec2"
+            }
+          },
+          "required": [
+            "kind",
+            "body",
+            "vector"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "force"
+            },
+            "body": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+            },
+            "vector": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": -1000,
+                  "maximum": 1000
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": -1000,
+                  "maximum": 1000
+                }
+              },
+              "required": [
+                "x",
+                "y"
+              ]
+            },
+            "point": {
+              "$ref": "#/$defs/physics_vec2"
+            }
+          },
+          "required": [
+            "kind",
+            "body",
+            "vector"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "angularImpulse"
+            },
+            "body": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "kind",
+            "body",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "kinematicTarget"
+            },
+            "body": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+            },
+            "position": {
+              "$ref": "#/$defs/physics_vec2"
+            },
+            "rotation": {
+              "type": "number",
+              "minimum": -3.141592653589793,
+              "maximum": 3.141592653589793
+            }
+          },
+          "required": [
+            "kind",
+            "body",
+            "position",
+            "rotation"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "motor"
+            },
+            "joint": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+            },
+            "speed": {
+              "type": "number",
+              "minimum": -40,
+              "maximum": 40
+            },
+            "factor": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "maxForce": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000
+            }
+          },
+          "required": [
+            "kind",
+            "joint",
+            "speed",
+            "factor",
+            "maxForce"
+          ]
+        }
+      ]
+    },
+    "physics_replay2d": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "identity": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "dimension": {
+              "const": 2
+            },
+            "backend": {
+              "const": "rapier2d-deterministic-compat"
+            },
+            "solverVersion": {
+              "const": "0.21.0"
+            },
+            "configHash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "version",
+            "dimension",
+            "backend",
+            "solverVersion",
+            "configHash"
+          ]
+        },
+        "ticks": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 54000
+        },
+        "batches": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "tick": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 54000
+              },
+              "actions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/physics_action2d"
+                },
+                "minItems": 1,
+                "maxItems": 64
+              }
+            },
+            "required": [
+              "tick",
+              "actions"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 8192
+        }
+      },
+      "required": [
+        "identity",
+        "ticks",
+        "batches"
+      ]
+    },
+    "physics_vec2": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": -512,
+          "maximum": 512
+        },
+        "y": {
+          "type": "number",
+          "minimum": -512,
+          "maximum": 512
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ]
+    },
+    "physics_material": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+        },
+        "density": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 100
+        },
+        "friction": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "restitution": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "id",
+        "density",
+        "friction",
+        "restitution"
+      ]
+    },
+    "physics_shape2d": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "circle"
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0.025,
+              "maximum": 20
+            }
+          },
+          "required": [
+            "kind",
+            "radius"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "box"
+            },
+            "half": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": 0.025,
+                  "maximum": 50
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0.025,
+                  "maximum": 50
+                }
+              },
+              "required": [
+                "x",
+                "y"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "half"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "capsule"
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0.025,
+              "maximum": 20
+            },
+            "halfHeight": {
+              "type": "number",
+              "minimum": 0.025,
+              "maximum": 20
+            }
+          },
+          "required": [
+            "kind",
+            "radius",
+            "halfHeight"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {"const": "polyline"},
+            "vertices": {"type": "array", "minItems": 2, "maxItems": 256, "items": {"$ref": "#/$defs/physics_vec2"}},
+            "oneSided": {"type": "boolean"}
+          },
+          "required": ["kind", "vertices"]
+        }
+      ]
+    },
+    "physics_body2d": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+        },
+        "kind": {
+          "enum": [
+            "static",
+            "dynamic",
+            "kinematic"
+          ]
+        },
+        "position": {
+          "$ref": "#/$defs/physics_vec2"
+        },
+        "rotation": {
+          "type": "number",
+          "minimum": -3.141592653589793,
+          "maximum": 3.141592653589793
+        },
+        "shape": {
+          "$ref": "#/$defs/physics_shape2d"
+        },
+        "material": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+        },
+        "velocity": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "number",
+              "minimum": -80,
+              "maximum": 80
+            },
+            "y": {
+              "type": "number",
+              "minimum": -80,
+              "maximum": 80
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ]
+        },
+        "angularVelocity": {
+          "type": "number",
+          "minimum": -40,
+          "maximum": 40
+        },
+        "sensor": {
+          "type": "boolean"
+        },
+        "ccd": {
+          "type": "boolean"
+        },
+        "collision": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "membership": { "type": "integer", "minimum": 1, "maximum": 65535 },
+            "mask": { "type": "integer", "minimum": 0, "maximum": 65535 }
+          },
+          "required": ["membership", "mask"]
+        },
+        "gravityScale": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "linearDamping": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "angularDamping": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "mass": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 0.05,
+              "maximum": 2000
+            },
+            "center": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": -20,
+                  "maximum": 20
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": -20,
+                  "maximum": 20
+                }
+              },
+              "required": [
+                "x",
+                "y"
+              ]
+            },
+            "inertia": {
+              "type": "number",
+              "minimum": 0.001,
+              "maximum": 20000
+            }
+          },
+          "required": [
+            "value",
+            "center",
+            "inertia"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "position",
+        "rotation",
+        "shape",
+        "material"
+      ]
+    },
+    "physics_motor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "speed": {
+          "type": "number",
+          "minimum": -40,
+          "maximum": 40
+        },
+        "factor": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "maxForce": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        }
+      },
+      "required": [
+        "speed",
+        "factor",
+        "maxForce"
+      ]
+    },
+    "physics_joint2d": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+            },
+            "a": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+            },
+            "b": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+            },
+            "kind": {
+              "const": "hinge"
+            },
+            "anchorA": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": -50,
+                  "maximum": 50
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": -50,
+                  "maximum": 50
+                }
+              },
+              "required": [
+                "x",
+                "y"
+              ]
+            },
+            "anchorB": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": -50,
+                  "maximum": 50
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": -50,
+                  "maximum": 50
+                }
+              },
+              "required": [
+                "x",
+                "y"
+              ]
+            },
+            "collide": {
+              "type": "boolean"
+            },
+            "limits": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": -3.141592653589793,
+                "maximum": 3.141592653589793
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "motor": {
+              "$ref": "#/$defs/physics_motor"
+            }
+          },
+          "required": [
+            "id",
+            "a",
+            "b",
+            "kind",
+            "anchorA",
+            "anchorB"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+            },
+            "a": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+            },
+            "b": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+            },
+            "kind": {
+              "const": "slider"
+            },
+            "anchorA": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": -50,
+                  "maximum": 50
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": -50,
+                  "maximum": 50
+                }
+              },
+              "required": [
+                "x",
+                "y"
+              ]
+            },
+            "anchorB": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": -50,
+                  "maximum": 50
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": -50,
+                  "maximum": 50
+                }
+              },
+              "required": [
+                "x",
+                "y"
+              ]
+            },
+            "collide": {
+              "type": "boolean"
+            },
+            "axis": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "x",
+                "y"
+              ]
+            },
+            "limits": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": -50,
+                "maximum": 50
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "motor": {
+              "$ref": "#/$defs/physics_motor"
+            }
+          },
+          "required": [
+            "id",
+            "a",
+            "b",
+            "kind",
+            "anchorA",
+            "anchorB",
+            "axis"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+            },
+            "a": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+            },
+            "b": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+            },
+            "kind": {
+              "const": "rope"
+            },
+            "anchorA": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": -50,
+                  "maximum": 50
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": -50,
+                  "maximum": 50
+                }
+              },
+              "required": [
+                "x",
+                "y"
+              ]
+            },
+            "anchorB": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": -50,
+                  "maximum": 50
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": -50,
+                  "maximum": 50
+                }
+              },
+              "required": [
+                "x",
+                "y"
+              ]
+            },
+            "collide": {
+              "type": "boolean"
+            },
+            "length": {
+              "type": "number",
+              "minimum": 0.025,
+              "maximum": 50
+            }
+          },
+          "required": [
+            "id",
+            "a",
+            "b",
+            "kind",
+            "anchorA",
+            "anchorB",
+            "length"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+            },
+            "a": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+            },
+            "b": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+            },
+            "kind": {
+              "const": "spring"
+            },
+            "anchorA": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": -50,
+                  "maximum": 50
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": -50,
+                  "maximum": 50
+                }
+              },
+              "required": [
+                "x",
+                "y"
+              ]
+            },
+            "anchorB": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": -50,
+                  "maximum": 50
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": -50,
+                  "maximum": 50
+                }
+              },
+              "required": [
+                "x",
+                "y"
+              ]
+            },
+            "collide": {
+              "type": "boolean"
+            },
+            "length": {
+              "type": "number",
+              "minimum": 0.025,
+              "maximum": 50
+            },
+            "stiffness": {
+              "type": "number",
+              "minimum": 0.01,
+              "maximum": 500
+            },
+            "damping": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "id",
+            "a",
+            "b",
+            "kind",
+            "anchorA",
+            "anchorB",
+            "length",
+            "stiffness",
+            "damping"
+          ]
+        }
+      ]
+    },
+    "physics_world2d": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "dimension": {
+          "const": 2
+        },
+        "gravity": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "number",
+              "minimum": -30,
+              "maximum": 30
+            },
+            "y": {
+              "type": "number",
+              "minimum": -30,
+              "maximum": 30
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ]
+        },
+        "materials": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/physics_material"
+          },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "bodies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/physics_body2d"
+          },
+          "minItems": 1,
+          "maxItems": 96
+        },
+        "joints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/physics_joint2d"
+          },
+          "minItems": 0,
+          "maxItems": 32
+        }
+      },
+      "required": [
+        "version",
+        "dimension",
+        "gravity",
+        "materials",
+        "bodies",
+        "joints"
+      ]
+    },
     "learning_raster": {"type":"string","pattern":"^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g)$"},
     "learning_frame_skin": {"type":"object","properties":{"preset":{"enum":["wood"]},"frame_asset_id":{"$ref":"#/$defs/learning_raster"},"ink":{"enum":["dark","light"]}},"additionalProperties":false},
     "learning_input_skin": {"type":"object","properties":{"preset":{"enum":["wood"]},"frame_asset_id":{"$ref":"#/$defs/learning_raster"},"ink":{"enum":["dark","light"]},"keycaps":{"type":"array","minItems":1,"maxItems":16,"items":{"type":"object","properties":{"sprite_asset_id":{"$ref":"#/$defs/learning_raster"},"key":{"type":"string","pattern":"^(?:[0-9.,-]|erase|submit)$"}},"required":["sprite_asset_id"],"additionalProperties":false}}},"additionalProperties":false},
@@ -6004,6 +6977,18 @@
                 "sprite"
               ],
               "additionalProperties": false
+            },
+            "landing": {
+              "type": "object",
+              "properties": {
+                "sprite": {
+                  "$ref": "#/$defs/relativeMedia"
+                }
+              },
+              "required": [
+                "sprite"
+              ],
+              "additionalProperties": false
             }
           },
           "additionalProperties": false
@@ -7797,10 +8782,37 @@
         }
       }
     },
+    "platformer_physics_profile": {
+      "type": "object",
+      "properties": {
+        "version": {"const": 1},
+        "world": {"$ref": "#/$defs/physics_world2d"},
+        "art": {"type": "array", "maxItems": 96, "items": {
+          "type": "object", "properties": {
+            "body": {"type": "string", "pattern": "^[a-zA-Z0-9_-]{1,48}$"},
+            "sprite": {"$ref": "#/$defs/relativeMedia"},
+            "reaction": {"$ref": "#/$defs/relativeMedia"}
+          }, "required": ["body", "sprite"], "additionalProperties": false
+        }},
+        "contact_sounds": {"type": "array", "maxItems": 16, "items": {
+          "type": "object", "properties": {
+            "material": {"type": "string", "pattern": "^[a-zA-Z0-9_-]{1,48}$"},
+            "impact_sound_asset_id": {"type": "string", "maxLength": 200, "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:mp3|wav|ogg|m4a)$"},
+            "slide_sound_asset_id": {"type": "string", "maxLength": 200, "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:mp3|wav|ogg|m4a)$"},
+            "joint_sound_asset_id": {"type": "string", "maxLength": 200, "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:mp3|wav|ogg|m4a)$"}
+          }, "required": ["material"], "additionalProperties": false, "anyOf": [{"required": ["impact_sound_asset_id"]}, {"required": ["slide_sound_asset_id"]}, {"required": ["joint_sound_asset_id"]}]
+        }},
+        "exit_sensors": {"type": "array", "minItems": 1, "maxItems": 8, "uniqueItems": true,
+          "items": {"type": "string", "pattern": "^[a-zA-Z0-9_-]{1,48}$"}}
+      },
+      "required": ["version", "world", "art", "exit_sensors"],
+      "additionalProperties": false
+    },
     "platformer_config": {
       "type": "object",
       "properties": {
         "control_art": {"$ref": "#/$defs/control_art"},
+        "physics_profile": {"$ref": "#/$defs/platformer_physics_profile"},
         "level": {
           "type": "array",
           "items": {
@@ -7948,6 +8960,7 @@
                 "id": {
                   "$ref": "#/$defs/id"
                 },
+                "physics_profile": {"$ref": "#/$defs/platformer_physics_profile"},
                 "level": {
                   "type": "array",
                   "items": {
@@ -16237,6 +17250,7 @@
     "micro_rally_config": {
       "type": "object",
       "properties": {
+        "physics_profile": {"const": "rc-rigid-v1"},
         "control_art": {"$ref": "#/$defs/control_art"},
         "music_asset_id": {"$ref": "#/$defs/vehicle_audio_asset"},
         "id": {
@@ -16382,7 +17396,10 @@
               "sprite": {
                 "$ref": "#/$defs/relativeMedia"
               },
-              "race_sprite": {"$ref": "#/$defs/relativeMedia"}
+              "race_sprite": {"$ref": "#/$defs/relativeMedia"},
+              "rally_body_sprite": {"$ref": "#/$defs/relativeMedia"},
+              "rally_tire_sprite": {"$ref": "#/$defs/relativeMedia"},
+              "rally_suspension_sprite": {"$ref": "#/$defs/relativeMedia"}
             },
             "required": [
               "id",
@@ -17411,6 +18428,7 @@
               "background": {
                 "$ref": "#/$defs/relativeMedia"
               },
+              "aspect": {"type":"number","minimum":0.5,"maximum":3},
               "layers": {
                 "type": "array",
                 "items": {
@@ -17647,6 +18665,18 @@
               },
               "sprite": {
                 "$ref": "#/$defs/relativeMedia"
+              },
+              "home": {
+                "type":"object",
+                "properties":{
+                  "scene":{"type":"string","pattern":"^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$"},
+                  "x":{"type":"number","minimum":0,"maximum":1},
+                  "y":{"type":"number","minimum":0,"maximum":1},
+                  "width":{"type":"number","minimum":0.04,"maximum":1},
+                  "height":{"type":"number","minimum":0.04,"maximum":1}
+                },
+                "required":["scene","x","y","width","height"],
+                "additionalProperties":false
               }
             },
             "required": [
@@ -17994,7 +19024,8 @@
                 "properties": {
                   "sprite": {
                     "$ref": "#/$defs/relativeMedia"
-                  }
+                  },
+                  "cells":{"type":"array","items":{"type":"integer","minimum":0,"maximum":35},"minItems":1,"maxItems":36,"uniqueItems":true}
                 },
                 "required": [
                   "sprite"
@@ -20512,6 +21543,21 @@
             "gallery"
           ]
         },
+        "painting_art": {
+          "type":"object",
+          "properties":{
+            "palette":{"$ref":"#/$defs/learning_raster"},
+            "dab":{"$ref":"#/$defs/learning_raster"},
+            "brush":{"$ref":"#/$defs/learning_raster"},
+            "erase":{"$ref":"#/$defs/learning_raster"},
+            "undo":{"$ref":"#/$defs/learning_raster"},
+            "aspect":{"type":"number","minimum":0.5,"maximum":2},
+            "positions":{"type":"array","minItems":1,"maxItems":12,"uniqueItems":true,
+              "items":{"type":"array","items":{"type":"number","minimum":0.08,"maximum":0.92},"minItems":2,"maxItems":2}}
+          },
+          "required":["palette","dab","brush","erase","undo","aspect","positions"],
+          "additionalProperties":false
+        },
         "palette": {
           "type": "array",
           "items": {
@@ -20743,6 +21789,39 @@
       ],
       "additionalProperties": false
     },
+    "trace_story_stroke": {
+      "type": "array", "minItems": 2, "maxItems": 64,
+      "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number", "minimum": 0, "maximum": 1}}
+    },
+    "trace_story_letter": {
+      "type": "object", "additionalProperties": false,
+      "properties": {"char": {"type": "string", "pattern": "^[A-Za-zÄÖÜäöüß]$"}, "strokes": {"type": "array", "minItems": 1, "maxItems": 5, "items": {"$ref": "#/$defs/trace_story_stroke"}}},
+      "required": ["char", "strokes"]
+    },
+    "trace_story_word": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "text": {"type": "string", "minLength": 1, "maxLength": 12},
+        "audio_path": {"$ref": "#/$defs/relativeMedia"},
+        "letters": {"type": "array", "minItems": 1, "maxItems": 6, "items": {"$ref": "#/$defs/trace_story_letter"}},
+        "punctuation": {"enum": [".", "!", "?", ","]}
+      },
+      "required": ["text", "audio_path", "letters"]
+    },
+    "trace_story_page": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "rows": {"type":"array","minItems":1,"maxItems":4,"items":{"type":"object","additionalProperties":false,"properties":{"words":{"type":"array","minItems":1,"maxItems":4,"items":{"$ref":"#/$defs/trace_story_word"}}},"required":["words"]}},
+        "sentence": {"type":"object","additionalProperties":false,"properties":{"text":{"type":"string","minLength":1,"maxLength":160},"audio_path":{"$ref":"#/$defs/relativeMedia"}},"required":["text","audio_path"]},
+        "result_sprite": {"$ref":"#/$defs/relativeMedia"}
+      },
+      "required":["rows"]
+    },
+    "trace_story": {
+      "type":"object","additionalProperties":false,
+      "properties":{"version":{"const":1},"paper":{"$ref":"#/$defs/relativeMedia"},"pages":{"type":"array","minItems":1,"maxItems":3,"items":{"$ref":"#/$defs/trace_story_page"}}},
+      "required":["version","paper","pages"]
+    },
     "trace_path_config": {
       "type": "object",
       "properties": {
@@ -20799,6 +21878,7 @@
             }
           ]
         },
+        "story": {"$ref":"#/$defs/trace_story"},
         "mode": {
           "enum": [
             "trace",
@@ -28314,6 +29394,115 @@
     "hill_climb_config": {
       "type": "object",
       "properties": {
+        "physics_profile": {
+          "const": "hill-rigid-v1"
+        },
+        "rigid_vehicle_art": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "body_asset_id": {
+              "type": "string",
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp)$"
+            },
+            "rear_tire_asset_id": {
+              "type": "string",
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp)$"
+            },
+            "front_tire_asset_id": {
+              "type": "string",
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp)$"
+            },
+            "suspension_asset_id": {
+              "type": "string",
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp)$"
+            },
+            "body_width": {
+              "type": "number",
+              "minimum": 2.4,
+              "maximum": 4
+            },
+            "body_pivot": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "x",
+                "y"
+              ]
+            }
+          },
+          "required": [
+            "body_asset_id",
+            "rear_tire_asset_id",
+            "front_tire_asset_id",
+            "suspension_asset_id",
+            "body_width",
+            "body_pivot"
+          ]
+        },
+        "rigid_tuning": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mass": {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 25
+            },
+            "center_x": {
+              "type": "number",
+              "minimum": -0.35,
+              "maximum": 0.35
+            },
+            "center_y": {
+              "type": "number",
+              "minimum": -0.2,
+              "maximum": 0.15
+            },
+            "inertia": {
+              "type": "number",
+              "minimum": 5,
+              "maximum": 35
+            },
+            "spring": {
+              "type": "number",
+              "minimum": 150,
+              "maximum": 450
+            },
+            "damping": {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 40
+            },
+            "traction": {
+              "type": "number",
+              "minimum": 0.35,
+              "maximum": 1.3
+            },
+            "motor_torque": {
+              "type": "number",
+              "minimum": 100,
+              "maximum": 500
+            }
+          },
+          "required": []
+        },
         "terrain_texture": {"$ref":"#/$defs/runner_material"},
         "coin_sprite_asset_id": {"$ref":"#/$defs/learning_raster"},
         "goal_sprite_asset_id": {"$ref":"#/$defs/learning_raster"},
@@ -28547,6 +29736,11 @@
         "track",
         "goal"
       ],
+      "dependentRequired": {
+        "physics_profile": ["rigid_vehicle_art", "brake_control"],
+        "rigid_vehicle_art": ["physics_profile"],
+        "rigid_tuning": ["physics_profile"]
+      },
       "additionalProperties": false
     },
     "strategy_terrain_config": {

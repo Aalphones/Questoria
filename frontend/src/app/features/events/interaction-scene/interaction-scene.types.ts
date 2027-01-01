@@ -39,12 +39,14 @@ export interface Scene {
   readonly id: string;
   readonly label: string;
   readonly background: string;
+  readonly aspect?: number;
   readonly layers: readonly SceneLayer[];
 }
 export interface Tool {
   readonly id: string;
   readonly label: string;
   readonly sprite?: string;
+  readonly home?: Region & {readonly scene:string};
 }
 export interface Mutation {
   readonly key: string;
@@ -71,7 +73,7 @@ export interface Action {
   readonly next_scene?: string;
   readonly reaction?: Clip & { readonly layer: string };
   readonly mask_remove?: readonly string[];
-  readonly mask?: { readonly sprite: string };
+  readonly mask?: { readonly sprite: string; readonly cells?: readonly number[] };
   readonly effect?: 'clean' | 'foam' | 'water' | 'sparkle' | 'dust' | 'feed';
   readonly motion_id?: string;
   readonly success?: string;
@@ -126,6 +128,11 @@ function clip(value: unknown): boolean {
     (value['frame_ms'] === undefined || integer(value['frame_ms'], 50, 2000)) &&
     (value['loop'] === undefined || typeof value['loop'] === 'boolean');
 }
+function sameMaskCells(a:unknown,b:unknown):boolean{
+  const left=record(a)&&Array.isArray(a['cells'])?a['cells']:undefined;
+  const right=record(b)&&Array.isArray(b['cells'])?b['cells']:undefined;
+  return !left&&!right||!!left&&!!right&&left.length===right.length&&left.every(c=>right.includes(c));
+}
 export function isInteractionConfig(value: unknown): value is InteractionConfig {
   if (!record(value) || !['guided', 'free', 'process'].includes(String(value['mode'])) ||
       !unique(value['scenes'], 8, 1) || !unique(value['tools'], 12, 1) ||
@@ -136,8 +143,10 @@ export function isInteractionConfig(value: unknown): value is InteractionConfig 
     variable.id === v['key'] && integer(v['min'], 0, Number(variable['max'])));
   if (!scenes.some(scene => scene.id === value['start_scene']) ||
       !variables.every(v => string(v['label']) && integer(v['max'], 1, 1000) && integer(v['initial'], 0, v['max'])&&(v['value']===undefined||integer(v['value'],0,1000000))) ||
-      !tools.every(tool => string(tool['label']) && (tool['sprite'] === undefined || string(tool['sprite']))) ||
+      !tools.every(tool => string(tool['label']) && (tool['sprite'] === undefined || string(tool['sprite'])) &&
+      (tool['home'] === undefined || (string(tool['sprite']) && region(tool['home']) && scenes.some(s=>s.id===(tool['home'] as Record<string,unknown>)['scene'])))) ||
       !scenes.every(scene => string(scene['label']) && string(scene['background']) &&
+        (scene['aspect']===undefined || bounded(scene['aspect'],.5,3)) &&
         unique(scene['layers'], 16) && scene['layers'].every(layer => region(layer) && string(layer['sprite']) &&
           (layer['motion_id'] === undefined || motionId(layer['motion_id'])) && (layer['when'] === undefined || condition(layer['when'])) && (layer['idle'] === undefined || clip(layer['idle']))))) return false;
   for (const scene of scenes) {
@@ -166,6 +175,13 @@ export function isInteractionConfig(value: unknown): value is InteractionConfig 
       if([recipe.outputs,...(recipe.alternatives??[])].flat().some(a=>
         a.value!==variables.find(v=>v.id===a.kind)?.['value']))return false;
     }else if(action['recipe_alternative']!==undefined)return false;
+    const mask=action['mask'];
+    if(record(mask) && mask['cells']!==undefined){
+      const cells=mask['cells'];
+      if(action['gesture']!=='stroke'||!Array.isArray(cells)||!cells.length||cells.length>36||
+        !cells.every(c=>integer(c,0,35))||new Set(cells).size!==cells.length||
+        (action['goal']!==undefined&&action['goal']!==cells.length))return false;
+    }
     if (!scene || (action['motion_id'] !== undefined && !motionId(action['motion_id'])) || (action['mask'] !== undefined && (!record(action['mask']) || !string(action['mask']['sprite']))) || !string(action['label']) || !string(action['prompt']) || !tools.some(t => t.id === action['tool']) ||
         !region(action['zone']) || !['tap', 'drop', 'stroke', 'hold'].includes(String(action['gesture'])) ||
         (action['goal'] !== undefined && !integer(action['goal'], 1, action['gesture'] === 'stroke' ? 36 : 20)) ||
@@ -197,7 +213,8 @@ export function isInteractionConfig(value: unknown): value is InteractionConfig 
           actions.some(other => other.id === id && other['scene'] === action['scene'] &&
             other['gesture'] === 'stroke' && region(other['zone']) && region(action['zone']) &&
             other['zone'].x === action['zone'].x && other['zone'].y === action['zone'].y &&
-            other['zone'].width === action['zone'].width && other['zone'].height === action['zone'].height && id !== action.id)))) return false;
+            other['zone'].width === action['zone'].width && other['zone'].height === action['zone'].height && id !== action.id &&
+            sameMaskCells(action['mask'],other['mask']))))) return false;
   }
   const reached = new Set<string>();
   let previousSize = -1;

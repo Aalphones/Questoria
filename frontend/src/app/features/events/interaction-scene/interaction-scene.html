@@ -1,7 +1,7 @@
-<section class="panel" [class.panel--paused]="presentationPaused()" [class.panel--direct-tap]="directTap()" [style.--scene-bg]="'url(' + url(scene().background) + ')'">
+<section class="panel" [class.panel--paused]="presentationPaused()" [class.panel--direct-tap]="directTap()" [class.panel--physical]="physicalScene()" [style.--scene-bg]="'url(' + url(scene().background) + ')'">
   @if(action();as active) {
     <header class="task-hud" [class.sr-only]="directTap()">
-      <strong class="task-label">{{active.prompt}}</strong>
+      <qst-question-strip [question]="active.prompt" [audioUrl]="audio(active.audio_path)" [showInstructionReplay]="false" />
     </header>
   }
   <span class="sr-only" role="status" [attr.aria-label]="completedCount()+' von '+requiredCount()+' erledigt'"></span>
@@ -26,7 +26,7 @@
           [style.top.%]="box.y * 100" [style.width.%]="box.width * 100"
           [style.height.%]="box.height * 100">
           @for (cell of cells; track cell) {
-            <i [class.covered]="hasCell(a, cell)" [class.asset-mask]="!!a.mask"
+            <i [class.covered]="hasCell(a, cell)" [class.asset-mask]="!!a.mask" [class.mask-cell--real]="!!a.mask?.cells"
               [style.background-image]="a.mask ? 'url(' + url(a.mask.sprite) + ')' : null"
               [style.background-position]="maskPosition(cell)"></i>
           }
@@ -50,6 +50,16 @@
     <span id="scene-key-target-help" class="sr-only">Mit Enter oder A das gewählte Werkzeug schrittweise anwenden.</span>
     @for (particle of particles(); track particle.id) {
       <i class="particle" [attr.data-effect]="particle.effect" [style.left.%]="particle.x*100" [style.top.%]="particle.y*100"></i>
+    }
+    @for(tool of homeTools();track tool.id){
+      @if(tool.home;as home){
+        <button class="scene-home-tool" type="button" [class.scene-home-tool--held]="cursor()!==null&&currentTool().id===tool.id"
+          [style.left.%]="home.x*100" [style.top.%]="home.y*100" [style.width.%]="home.width*100" [style.height.%]="home.height*100"
+          [attr.aria-label]="tool.label+' greifen'" [attr.aria-pressed]="currentTool().id===tool.id" [disabled]="complete()"
+          (pointerdown)="homeToolStart(tool.id)" (click)="$event.detail===0&&select(tool.id)">
+          @if(tool.sprite;as sprite){<img [src]="url(sprite)" alt="" draggable="false">}
+        </button>
+      }
     }
     @if (cursor(); as pos) {
       <div class="tool-cursor" [class.tool-cursor--active]="currentTarget() !== undefined && currentTarget() !== null" [attr.data-effect]="currentTarget()?.effect" [class.tool-cursor--stroke]="touching()?.gesture==='stroke'"
@@ -76,11 +86,11 @@
     @if (notice()) { <p class="scene-notice" role="status">{{ notice() }}</p> }
   </div>
   <div class="dock">
-  @if (tools().length > 1 || config().mode === 'free') {
+  @if (dockTools().length && (tools().length > 1 || config().mode === 'free')) {
   <div class="tool-rail">
-    @if (tools().length>4) { <button type="button" class="rail-scroll" (click)="scrollTools(toolsRail,-1)" aria-label="Weitere Werkzeuge zurück">‹</button> }
+    @if (dockTools().length>4) { <button type="button" class="rail-scroll" (click)="scrollTools(toolsRail,-1)" aria-label="Weitere Werkzeuge zurück">‹</button> }
     <nav #toolsRail class="tool-list" aria-label="Werkzeuge">
-    @for (tool of tools(); track tool.id) {
+    @for (tool of dockTools(); track tool.id) {
       <button type="button" [class.suggested]="action()?.tool===tool.id" [attr.aria-label]="tool.label" [attr.title]="tool.label" [attr.aria-pressed]="currentTool().id === tool.id" (click)="select(tool.id,$event)"
         (pointerdown)="toolStart($event, tool.id)" (pointermove)="pointerMove($event)"
         (pointerup)="pointerEnd($event)" (pointercancel)="pointerCancel($event)" (lostpointercapture)="pointerCancel($event)">
@@ -89,7 +99,7 @@
       </button>
     }
   </nav>
-    @if (tools().length>4) { <button type="button" class="rail-scroll" (click)="scrollTools(toolsRail,1)" aria-label="Weitere Werkzeuge vor">›</button> }
+    @if (dockTools().length>4) { <button type="button" class="rail-scroll" (click)="scrollTools(toolsRail,1)" aria-label="Weitere Werkzeuge vor">›</button> }
   </div>
   }
   <div class="scene-controls">
@@ -115,7 +125,7 @@
     </div>
   }
   <footer>
-    @if(action();as active){@if(active.gesture!=='tap'){<progress [value]="progress(active)" max="100" [attr.aria-label]="active.label"></progress>}}
+    @if(action();as active){@if(active.gesture!=='tap'&&!physicalScene()){<progress [value]="progress(active)" max="100" [attr.aria-label]="active.label"></progress>}}
     @if(config().mode==='free'){<button type="button" (click)="end()">Fertig</button>}
   </footer>
   </div>

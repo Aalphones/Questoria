@@ -22,6 +22,7 @@ use App\Controllers\SavegameController;
 use App\Controllers\SetupController;
 use App\Controllers\StatisticsController;
 use App\Controllers\UserAdminController;
+use App\Controllers\WorldGuideController;
 use App\Database\Connection;
 use App\Exceptions\ApiException;
 use App\Http\JsonResponse;
@@ -140,6 +141,10 @@ $dispatcher = FastRoute\simpleDispatcher(static function (RouteCollector $routes
     $routes->addRoute('GET', '/api/concepts/{id}/files/{fileId}', [ConceptController::class, 'file']);
     $routes->addRoute('DELETE', '/api/concepts/{id}/files/{fileId}', [ConceptController::class, 'deleteFile']);
     $routes->addRoute('GET', '/api/guides', [GuideController::class, 'index']);
+    $routes->addRoute('GET', '/api/authoring/world-guides', [WorldGuideController::class, 'index']);
+    $routes->addRoute('GET', '/api/authoring/world-guides/{world}', [WorldGuideController::class, 'show']);
+    $routes->addRoute('GET', '/api/authoring/world-guides/{world}/versions/{revision:[0-9]{1,9}}', [WorldGuideController::class, 'version']);
+    $routes->addRoute('PUT', '/api/authoring/world-guides/{world}', [WorldGuideController::class, 'save']);
     $routes->addRoute('GET', '/api/guides/{slug}', [GuideController::class, 'show']);
     $routes->addRoute('PUT', '/api/admin/guides/{slug}', [GuideController::class, 'save']);
     $routes->addRoute('DELETE', '/api/admin/guides/{slug}', [GuideController::class, 'archive']);
@@ -301,7 +306,7 @@ if (!in_array($requestMethod . ' ' . $requestPath, OPEN_ROUTES, true)) {
     } else {
         $authenticatedUser = (new AuthService())->userFromToken($sessionToken);
         if ($authenticatedUser['role'] === Scopes::PLAYER
-            && in_array($route[1][0], [ConceptController::class, DevelopmentController::class, GuideController::class], true)) {
+            && in_array($route[1][0], [ConceptController::class, DevelopmentController::class, GuideController::class, WorldGuideController::class], true)) {
             JsonResponse::error(403, 'Dieses Konto darf nur spielen');
         }
     }

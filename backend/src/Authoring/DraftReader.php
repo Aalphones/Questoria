@@ -182,6 +182,7 @@ final readonly class DraftReader
         $owner = $this->owns($world);
         if ($owner || $this->contributes($world, $context)) {
             $info['story'] = StoryCanon::section($objects);
+            $info['world_guide'] = (new WorldGuides($this->access))->read($world, $context);
         }
         if (!$owner) {
             unset($info['policy_revision']);
@@ -272,6 +273,7 @@ final readonly class DraftReader
         $page['items'] = array_map(fn (array $item): array => $detailed
             ? $item + ['references' => $this->links($world, $context, $item, $objects)]
             : ['id' => $item['id'], 'kind' => $item['kind'], 'title' => self::title($item, $objects, $world)], $page['items']);
+        $page['world_guide_revision'] = (new WorldGuides($this->access))->revisionForRead($world, $context);
         return $page;
     }
 
@@ -315,7 +317,8 @@ final readonly class DraftReader
         $objects = $this->objects($world, $context);
         self::requireKind($kind, $objects, $world);
         $item = $objects["$kind/$id"] ?? throw new DomainException('not_found');
-        return $item + ['references' => $this->links($world, $context, $item, $objects)];
+        return $item + ['references' => $this->links($world, $context, $item, $objects),
+            'world_guide_revision' => (new WorldGuides($this->access))->revisionForRead($world, $context)];
     }
 
     private static function requireKind(string $kind, array $objects, string $world): void
@@ -429,7 +432,8 @@ final readonly class DraftReader
         if ($current !== $revision || (int) $row['revision'] !== $revision) {
             throw new DraftError('revision_conflict', '/revision', $current);
         }
-        return $this->compare($world, $row['base_release_id'], $after, $context);
+        return $this->compare($world, $row['base_release_id'], $after, $context) +
+            ['world_guide' => (new WorldGuides($this->access))->read($world, $context)];
     }
 
     /**

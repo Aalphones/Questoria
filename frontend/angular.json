@@ -53,6 +53,16 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "rapier.mjs",
+                "input": "node_modules/@dimforge/rapier2d-deterministic-compat/dist",
+                "output": "physics/rapier2d-0.21.0"
+              },
+              {
+                "glob": "LICENSE",
+                "input": "node_modules/@dimforge/rapier2d-deterministic-compat",
+                "output": "physics/rapier2d-0.21.0"
               }
             ],
             "styles": ["src/styles.scss"]

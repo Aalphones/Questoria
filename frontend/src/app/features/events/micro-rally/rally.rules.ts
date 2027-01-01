@@ -1,3 +1,4 @@
+import {RIGID_PROFILE,MAX_RIGID_TICKS,RIGID_SAVE_BYTES,startRigidRace,stepRigidRace,restoreRigidRace,restoreRigidRaceAsync,readRigidRallyReplay,type RigidRallyReplay} from './rally-physics';
 import {isControlArt,type ControlArt} from '../../../services/control-art';
 import {isVehicleSoundProfile,type VehicleSoundProfile} from '../../../services/vehicle-audio.rules';
 /** Authored closed courses and the shared fixed-step, two-dimensional RC simulation. */
@@ -21,6 +22,7 @@ export interface Point { readonly x: number; readonly y: number }
 export interface Vehicle {
   readonly id: string; readonly name: string; readonly speed: number; readonly acceleration: number;
   readonly brake: number; readonly steering: number; readonly grip: number; readonly mass: number;
+  readonly rally_body_sprite?:string; readonly rally_tire_sprite?:string; readonly rally_suspension_sprite?:string;
   readonly color: string; readonly sprite?: string; readonly race_sprite?: string; readonly sound_profile?:VehicleSoundProfile;
 }
 export interface Obstacle extends Point {
@@ -42,6 +44,7 @@ export interface Scenery extends Point { readonly sprite: string; readonly size:
 export interface RallyMaterial {readonly texture_asset_id:string;readonly meters:number;readonly role?:'texture'|'background'}
 export interface RallyDetailTile {readonly asset_id:string;readonly rect:readonly [number,number,number,number]}
 export interface RallyConfig {
+  readonly physics_profile?:typeof RIGID_PROFILE;
   readonly control_art?:ControlArt;
   readonly id: string; readonly title: string; readonly mode: Mode; readonly width: number; readonly height: number;
   readonly road_width: number; readonly waypoints: readonly Point[]; readonly laps: number;
@@ -76,6 +79,7 @@ export interface RaceState {
   readonly assistLane?: RallyLane;
   readonly arcade?:ArcadeState;
   readonly knocked?:readonly KnockedObstacle[];
+  readonly rigid?:RigidRallyReplay;
 }
 export interface Gate { readonly center: Point; readonly direction: Point }
 export interface Track {
@@ -148,11 +152,11 @@ function inCourse(raw:unknown,width:number,height:number,margin=0):raw is Point 
 }
 /** Reject degenerate, self-crossing and overlapping lanes; hazards cannot obstruct the gates. */
 export function isRallyConfig(raw:unknown):raw is RallyConfig {
-  if(!object(raw)||!isControlArt(raw['control_art']))return false;
+  if(!object(raw)||!isControlArt(raw['control_art'])||(raw['physics_profile']!==undefined&&raw['physics_profile']!==RIGID_PROFILE))return false;
   const {id,title,mode,width,height,road_width:road,waypoints,laps,opponents,time_limit:limit,vehicles,obstacles,ramps,scenery,theme,target_ms,ai_skill,background,surface_zones,music_asset_id}=raw;
   if(!identifier(id)||!text(title)||!['training','time_trial','race'].some(m=>m===mode)||!integer(width,30,240)||!integer(height,30,240)||
      !finite(road,6,14)||!integer(laps,1,9)||!integer(opponents,0,3)||((mode==='race')!==(opponents>0))||
-     !integer(limit,30,900)||!Array.isArray(waypoints)||waypoints.length<4||waypoints.length>24||
+     !integer(limit,30,raw['physics_profile']===RIGID_PROFILE?MAX_RIGID_TICKS/60:900)||!Array.isArray(waypoints)||waypoints.length<4||waypoints.length>24||
      !waypoints.every(p=>inCourse(p,width,height,road/2+3))||!Array.isArray(vehicles)||vehicles.length<1||vehicles.length>4||
      (music_asset_id!==undefined&&!text(music_asset_id,200))||
      (theme!==undefined&&!['garden','workbench','courtyard'].some(t=>t===theme))||
@@ -184,6 +188,8 @@ export function isRallyConfig(raw:unknown):raw is RallyConfig {
       !finite(v['speed'],7,18)||!finite(v['acceleration'],3,12)||!finite(v['brake'],6,18)||
       !finite(v['steering'],1.4,3.8)||!finite(v['grip'],2,12)||!finite(v['mass'],.65,2)||
       typeof v['color']!=='string'||!/^#[0-9a-fA-F]{6}$/.test(v['color'])||
+      (['rally_body_sprite','rally_tire_sprite','rally_suspension_sprite'].some(k=>v[k]!==undefined&&!text(v[k],255)))||
+      ((v['rally_body_sprite']!==undefined)!==(v['rally_tire_sprite']!==undefined))||
       (v['sprite']!==undefined&&!text(v['sprite'],255))||(v['race_sprite']!==undefined&&!text(v['race_sprite'],255))||(v['sound_profile']!==undefined&&!isVehicleSoundProfile(v['sound_profile'])))return false;
     ids.add(v['id']);
   }
@@ -243,6 +249,9 @@ export function hazardActive(o:Obstacle,tick:number):boolean {
   return o.period===undefined||(tick+(o.phase??0))%o.period<(o.active??o.period);
 }
 export function startRace(track:Track,vehicle:number,assisted=false):RaceState {
+  return track.config.physics_profile===RIGID_PROFILE?startRigidRace(track,vehicle,assisted):startRaceLegacy(track,vehicle,assisted);
+}
+export function startRaceLegacy(track:Track,vehicle:number,assisted=false):RaceState {
   const gate=track.gates[0], direction=gate.direction, side={x:-direction.y,y:direction.x};
   const cars=Array.from({length:track.config.opponents+1},(_,i):Car=>{
     const spawn=plus(plus(gate.center,direction,-3.3-Math.floor(i/2)*2.65),side,i===0?0:(i%2===0?-1.65:1.65));
@@ -406,7 +415,7 @@ export function drive(track:Track,car:Car,v:Vehicle,input:DriverInput,tick:numbe
   return deferProgress?moved:raceProgress(track,car,moved,tick);
 }
 /** Evaluate checkpoint and lap progress once, after accepted world and car contact motion. */
-function raceProgress(track:Track,before:Car,after:Car,tick:number):Car {
+export function raceProgress(track:Track,before:Car,after:Car,tick:number):Car {
   if(before.finish)return after;
   let {crossed,lapStart,bestLap,finish}=before;
   const gate=track.gates[crossed%track.gates.length];
@@ -560,14 +569,14 @@ export function pickupReady(state:RaceState,index:number):boolean{return (state.
 export function arcadeActive(state:RaceState,index:number,kind:ArcadeKind,tick=state.ticks):boolean{
   const e=state.arcade?.effects[index];return !!e&&e[kind==='boost'?'boostUntil':kind==='shield'?'shieldUntil':'slowUntil']>tick;
 }
-function arcadeVehicle(state:RaceState,vehicle:Vehicle,index:number,tick:number):Vehicle{
+export function arcadeVehicle(state:RaceState,vehicle:Vehicle,index:number,tick:number):Vehicle{
   if(arcadeActive(state,index,'slow',tick))return {...vehicle,speed:Math.max(3,vehicle.speed*.65),acceleration:vehicle.acceleration*.76};
   if(arcadeActive(state,index,'boost',tick))return {...vehicle,speed:Math.min(18,vehicle.speed*1.22),acceleration:vehicle.acceleration*1.33};
   return vehicle;
 }
 /** Collect after accepted movement; ties resolve by closest swept distance then car index.
  * A slow pickup temporarily slows nearby rivals, unless their shield is active. */
-function collectArcade(track:Track,state:RaceState,cars:readonly Car[],tick:number):ArcadeState | undefined{
+export function collectArcade(track:Track,state:RaceState,cars:readonly Car[],tick:number):ArcadeState | undefined{
   const pickups=track.config.pickups;if(!pickups?.length)return undefined;
   const before=state.arcade??initialArcade(track,cars.length),readyAt=[...before.readyAt],effects=before.effects.map(e=>({...e}));
   pickups.forEach((p,index)=>{
@@ -618,7 +627,7 @@ function knockSoftObstacles(track:Track,state:RaceState,cars:Car[],tick:number):
 }
 /** Finished opponents drive clear of the finish line and slow to a safe stop.
  * They retain their true finish tick/rank, and stay solid even after parking. */
-function finishInput(track:Track,c:Car,index:number):DriverInput{
+export function finishInput(track:Track,c:Car,index:number):DriverInput{
   const gate=track.gates[0],d=gate.direction,n={x:-d.y,y:d.x};
   const park=plus(plus(gate.center,d,5.5+Math.floor(index/2)*2),n,(index%2===0?-1:1)*(track.config.road_width/2-1.25));
   const dist=distance(c,park),speed=Math.hypot(c.vx,c.vy),error=angleDiff(Math.atan2(park.y-c.y,park.x-c.x),c.angle);
@@ -628,6 +637,7 @@ function finishInput(track:Track,c:Car,index:number):DriverInput{
 }
 export function stepRace(track:Track,state:RaceState,input:DriverInput):RaceState {
   if(state.result!=='running')return state;
+  if(track.config.physics_profile===RIGID_PROFILE)return stepRigidRace(track,state,input);
   const tick=state.ticks+1;
   const lane=state.assistLane!==undefined?(isRallyLane(input.assistLane)?input.assistLane:state.assistLane):undefined;
   const predicted=state.cars.map((c,i)=>{
@@ -641,16 +651,19 @@ export function stepRace(track:Track,state:RaceState,input:DriverInput):RaceStat
 }
 /** Strict, bounded shared resume codec; never interpret arbitrary save fields. */
 export function readRallySave(raw:string):RaceState|null {
-  if(raw.length<2||raw.length>5000)return null;
+  if(raw.length<2||raw.length>RIGID_SAVE_BYTES)return null;
   try{
     const s:unknown=JSON.parse(raw);
     if(!object(s)||!integer(s['ticks'],0,MAX_TICKS)||!integer(s['vehicle'],0,3)||
       !['running','finished','timeout'].some(r=>r===s['result'])||!Array.isArray(s['cars'])||s['cars'].length<1||s['cars'].length>4)return null;
+    const rigid=Object.hasOwn(s,'rigid');
+    if(rigid?!readRigidRallyReplay(s['rigid'],Number(s['ticks']),Object.hasOwn(s,'assistLane'))||Object.hasOwn(s,'knocked'):raw.length>5000)return null;
+    const vmax=rigid?35:18;
     const keys=['x','y','angle','vx','vy','z','vz','crossed','lapStart','bestLap','finish','collisions','hit','ramp'];
     for(const c of s['cars']){
       if(!object(c)||Object.keys(c).length!==keys.length||keys.some(k=>!Object.hasOwn(c,k))||
         !finite(c['x'],0,240)||!finite(c['y'],0,240)||!finite(c['angle'],-Math.PI,TAU)||
-        !finite(c['vx'],-18,18)||!finite(c['vy'],-18,18)||!finite(c['z'],0,7)||!finite(c['vz'],-15,10)||
+        !finite(c['vx'],-vmax,vmax)||!finite(c['vy'],-vmax,vmax)||!finite(c['z'],0,7)||!finite(c['vz'],-15,10)||
         !integer(c['crossed'],0,217)||!integer(c['lapStart'],0,s['ticks'])||!integer(c['bestLap'],0,s['ticks'])||
         !integer(c['finish'],0,s['ticks'])||!integer(c['collisions'],0,s['ticks'])||!integer(c['hit'],0,30)||!integer(c['ramp'],-1,15))return null;
     }
@@ -667,18 +680,30 @@ export function readRallySave(raw:string):RaceState|null {
         seen.add(o['index']);return true;
       }))return null;
     }
-    if(Object.keys(s).some(k=>!['ticks','vehicle','cars','result','assistLane','arcade','knocked'].includes(k))||
+    if(Object.keys(s).some(k=>!['ticks','vehicle','cars','result','assistLane','arcade','knocked','rigid'].includes(k))||
       (Object.hasOwn(s,'assistLane')&&!isRallyLane(s['assistLane'])))return null;
     const state=s as unknown as RaceState;
     if((state.result==='finished')!==!!state.cars[0].finish)return null;
     return state;
   }catch{return null;}
 }
-export function restoreRace(track:Track,raw:string):RaceState|null {
+function raceEnvelope(track:Track,raw:string):RaceState|null {
   const s=readRallySave(raw),c=track.config;
   if(!s||s.vehicle>=c.vehicles.length||s.cars.length!==c.opponents+1||s.ticks>c.time_limit*60||
     (s.result==='timeout')!==(s.ticks===c.time_limit*60&&!s.cars[0].finish)||
     (s.arcade!==undefined&&s.arcade.readyAt.length!==(c.pickups?.length??0)))return null;
+  return s;
+}
+export async function restoreRaceAsync(track:Track,raw:string,signal?:AbortSignal):Promise<RaceState|null>{
+  if(track.config.physics_profile!==RIGID_PROFILE)return restoreRace(track,raw);
+  const state=raceEnvelope(track,raw);
+  return state?restoreRigidRaceAsync(track,state,signal):null;
+}
+export function restoreRace(track:Track,raw:string):RaceState|null {
+  const s=raceEnvelope(track,raw),c=track.config;
+  if(!s)return null;
+  if(c.physics_profile===RIGID_PROFILE)return restoreRigidRace(track,s);
+  if(s.rigid)return null;
   for(const hit of s.knocked??[]){
     const o=c.obstacles?.[hit.index];
     if(!o?.soft||hit.x>c.width||hit.y>c.height||distance(o,hit)>2.5)return null;

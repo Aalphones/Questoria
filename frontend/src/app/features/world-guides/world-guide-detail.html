@@ -1,0 +1,64 @@
+<qst-page-frame [backLink]="['/world-guides']">
+  <section class="world-guide" aria-labelledby="world-guide-title">
+    <h1 id="world-guide-title">Leitbild &amp; Agentenregeln</h1>
+    @if (loading()) { <p role="status">Weltregeln werden geladen …</p> }
+    @if (error()) { <p role="alert" class="world-guide__alert">{{ error() }}</p> }
+    @if (notice()) { <p role="status">{{ notice() }}</p> }
+    @if (data(); as viewed) {
+      <h2><bdi>{{ viewed.world.title }}</bdi></h2>
+      <section class="world-guide__style" aria-labelledby="style-title">
+        <h3 id="style-title">Art Style <small>Nur Ansicht</small></h3>
+        <p>{{ viewed.world.art_style ?? 'Noch kein Bildstil hinterlegt.' }}</p>
+        @if (viewed.world.style_source !== 'none') { <small>Quelle: {{ viewed.world.style_source === 'draft' ? 'Offener Entwurf (höchste Revision)' : 'Aktiver Release' }}</small> }
+      </section>
+      <p>Globale Questoria-Designregeln gelten weiterhin. Dieses private Dokument ergänzt sie für genau diese Welt.</p>
+      <p class="world-guide__meta">Fassung {{ viewed.guide.current_revision }}
+        @if (viewed.guide.author_name) { · {{ viewed.guide.author_name }} }
+        @if (viewed.guide.created_at) { · <time [attr.datetime]="viewed.guide.created_at">{{ viewed.guide.created_at | date:'dd.MM.yyyy HH:mm' }}</time> }
+      </p>
+      @if (viewed.guide.can_edit) {
+        <form (submit)="$event.preventDefault();save()">
+          <label for="world-purpose">Leitbild · Zweck, Zielgruppe, Spielgefühl</label>
+          <textarea id="world-purpose" rows="6" [value]="purpose()" (input)="purpose.set($any($event.target).value)" [disabled]="busy()" [attr.aria-describedby]="'purpose-size'"></textarea>
+          <small id="purpose-size" [class.world-guide__alert]="purposeBytes()>maxPurpose">{{ purposeBytes() }} / {{ maxPurpose }} Bytes</small>
+          <label for="world-rules">Verbindliche Weltregeln und Qualitätskriterien</label>
+          <textarea id="world-rules" rows="10" [value]="rules()" (input)="rules.set($any($event.target).value)" [disabled]="busy()" [attr.aria-describedby]="'rules-size'"></textarea>
+          <small id="rules-size" [class.world-guide__alert]="rulesBytes()>maxRules">{{ rulesBytes() }} / {{ maxRules }} Bytes</small>
+          <button type="submit" [disabled]="busy()||!dirty()||!valid()||!!remote()">{{ busy() ? 'Bitte warten …' : 'Weltregeln speichern' }}</button>
+        </form>
+      } @else {
+        <h3>Leitbild</h3><p class="world-guide__text">{{ viewed.guide.purpose || 'Noch nicht hinterlegt.' }}</p>
+        <h3>Verbindliche Weltregeln</h3><p class="world-guide__text">{{ viewed.guide.rules || 'Noch nicht hinterlegt.' }}</p>
+        <p>Du kannst die Weltregeln lesen, aber nicht ändern.</p>
+      }
+      @if (remote(); as newer) {
+        <section class="world-guide__compare" aria-labelledby="world-compare-title">
+          <h3 id="world-compare-title">Neuere gespeicherte Fassung {{ newer.guide.current_revision }}</h3>
+          <h4>Leitbild</h4><p class="world-guide__text">{{ newer.guide.purpose || 'Leer' }}</p>
+          <h4>Regeln</h4><p class="world-guide__text">{{ newer.guide.rules || 'Leer' }}</p>
+          <div class="world-guide__actions">
+            <button type="button" (click)="useRemote(true)">Meinen Text behalten und abgleichen</button>
+            <button type="button" (click)="useRemote(false)">Neuere Fassung übernehmen</button>
+          </div>
+        </section>
+      }
+      @if (viewed.guide.versions.length) {
+        <h3>Versionsverlauf</h3>
+        <ul class="world-guide__versions">
+          @for(v of viewed.guide.versions;track v.revision){
+            <li><button type="button" [disabled]="busy()" (click)="showVersion(v.revision)">Fassung {{ v.revision }} · {{ v.author_name ?? v.author_account_id ?? 'Unbekannt' }} · {{ v.created_at | date:'dd.MM.yyyy' }}</button></li>
+          }
+        </ul>
+      }
+      @if (history(); as old) {
+        <section class="world-guide__compare" aria-labelledby="history-title">
+          <h3 id="history-title">Fassung {{ old.revision }} · Nur Ansicht</h3>
+          <h4>Leitbild</h4><p class="world-guide__text">{{ old.purpose || 'Leer' }}</p>
+          <h4>Regeln</h4><p class="world-guide__text">{{ old.rules || 'Leer' }}</p>
+          <button type="button" (click)="history.set(null)">Schließen</button>
+        </section>
+      }
+    } @else if (!loading()) { <button type="button" (click)="load()">Erneut laden</button> }
+  </section>
+</qst-page-frame>
+<qst-confirm-dialog />

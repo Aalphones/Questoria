@@ -1,0 +1,20 @@
+@use '../../../styles/page';
+
+@include page.screen;
+
+.world-guide { @include page.controls; max-width: 52rem; margin: 0 auto; padding: 1rem; overflow-wrap: anywhere; }
+.world-guide h1,.world-guide h2 { margin: 0 0 .5rem; }
+.world-guide__style,.world-guide__compare { border: 1px solid currentColor; border-radius: .7rem; padding: .75rem 1rem; margin: 1rem 0; }
+.world-guide__style h3,.world-guide__compare h3 { margin-top: 0; }
+.world-guide__style small,.world-guide__meta { opacity: .8; }
+.world-guide form { display: grid; gap: .4rem; }
+.world-guide label { font-weight: 600; margin-top: .75rem; }
+.world-guide textarea { width: 100%; max-width: 100%; box-sizing: border-box; min-height: 8rem; padding: .75rem; font: inherit; resize: vertical; border-radius: .5rem; }
+.world-guide button { min-height: 48px; padding: .5rem 1rem; max-width: 100%; white-space: normal; }
+.world-guide button:focus-visible,.world-guide textarea:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.world-guide button[type='submit'] { justify-self: start; margin-top: .75rem; }
+.world-guide__text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.world-guide__alert { font-weight: 600; }
+.world-guide__actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+.world-guide__versions { list-style: none; padding: 0; display: grid; gap: .4rem; }
+@media (max-width: 480px) { .world-guide__actions { display: grid; } .world-guide button[type='submit'] { justify-self: stretch; } }

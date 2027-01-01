@@ -23,3 +23,8 @@ Options -Indexes
         Header set Cache-Control "no-cache"
     </Files>
 </IfModule>
+
+# Versioniertes, nur bei Physikprofilen geladenes ES-Modul.
+<IfModule mod_mime.c>
+    AddType text/javascript .mjs
+</IfModule>

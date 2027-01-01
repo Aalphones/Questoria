@@ -1,3 +1,4 @@
+import { TILE_METERS } from './dynamic-profile';
 import { AnswerSigns, SignState } from './answer-sign';
 import { Backdrop } from './backdrop';
 import { BODY_HEIGHT } from './body';
@@ -199,7 +200,13 @@ export class PlatformerRenderer {
     this.updrafts
       .filter((cell: Cell) => isInView(cell, view))
       .forEach((cell: Cell) => this.drawUpdraft(cell, state.steps, seconds));
-    this.level.doors.forEach((door: Cell) => this.drawDoor(door));
+    this.level.doors.forEach((door: Cell) => {
+      this.context.save();
+      if(frame.dynamic&&!frame.dynamic.canExit)this.context.globalAlpha=.5;
+      this.drawDoor(door);
+      this.context.restore();
+    });
+    if(frame.dynamic)this.drawDynamic(frame.dynamic);
     this.drawCheckpoints(state.respawn, view);
     this.level.gates.forEach((gate: Gate) => this.drawGate(gate, state, frame.shake, view));
     this.level.glows.forEach((glow: Glow) => this.drawGlow(glow, state.firmGlows.includes(glow)));
@@ -232,7 +239,7 @@ export class PlatformerRenderer {
       this.figures.paintCompanion(companion, state.facing, seconds);
     }
 
-    this.figures.paintHero(state, figure, effects, seconds);
+    this.figures.paintHero(state, figure, effects, seconds, frame.landing);
 
     if (state.fallSteps === 0 && isShown(state.powers, 'magnet')) {
       this.drawMagnetField(figure);
@@ -293,6 +300,29 @@ export class PlatformerRenderer {
       context.fillRect(glow.column, glow.row, 1, height);
     }
     context.globalAlpha = 1;
+  }
+
+  private drawDynamic(frame: NonNullable<PlatformerFrame['dynamic']>):void {
+    const {context,colors}=this;
+    const m=TILE_METERS;
+    for(const joint of frame.joints){
+      context.save();context.strokeStyle=colors.edge;context.lineWidth=.07;
+      context.beginPath();context.moveTo(joint.anchorA.x/m,joint.anchorA.y/m);context.lineTo(joint.anchorB.x/m,joint.anchorB.y/m);context.stroke();context.restore();
+    }
+    for(const {spec,pose,sprite,active,highlighted} of frame.props){
+      if(spec.shape.kind==='capsule'||spec.shape.kind==='polyline')continue;
+      const w=(spec.shape.kind==='circle'?spec.shape.radius:spec.shape.half.x)/m;
+      const h=(spec.shape.kind==='circle'?spec.shape.radius:spec.shape.half.y)/m;
+      context.save();context.translate(pose.position.x/m,pose.position.y/m);context.rotate(pose.rotation);
+      if(active||highlighted){context.shadowColor=active?colors.treasure:colors.onPrimary;context.shadowBlur=14;}
+      if(!this.setup.images.drawTile(context,sprite,-w,-h,2*w,2*h)){
+        context.fillStyle=active?colors.treasure:colors.primary;
+        context.beginPath();
+        if(spec.shape.kind==='circle')context.arc(0,0,w,0,Math.PI*2);else context.roundRect(-w,-h,w*2,h*2,.05);
+        context.fill();
+      }
+      context.restore();
+    }
   }
 
   // ── Tür, Haltepunkte, Tore ─────────────────────────────────────────────────

@@ -1,0 +1,187 @@
+import type {PhysicsAction,PhysicsBackend,PhysicsFrame,PhysicsSpec,PhysicsWorld,Vec2} from '../../../services/physics/physics-types';
+import {physicsBackend2d} from '../../../services/physics/rapier-backend';
+import {canonical} from '../../../services/physics/physics-validation';
+import {registerPhysicsProfilePreloader} from '../../../services/physics/profile-preload';
+import type {HillRigidFrame,HillRigidWheel} from './hill-rigid.types';
+import {HILL_RIGID_PROFILE} from './hill-rigid.types';
+import {
+  type HillAction,type HillConfig,type HillGarage,type HillInput,type HillReplay,type HillState,
+  HILL_DEFAULT_TICKS,HILL_MAX_CLAIMED,HILL_MAX_COINS,hillCoinsNear,hillGarage,hillGround,
+  hillUpgradesAllowed,isHillConfig,isHillGarage,readHillReplay,upgradeCost,
+} from './hill.rules';
+
+const clamp=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v));
+const rear={x:-1.05,attachY:-.24,radius:.62};
+const front={x:1.05,attachY:-.42,radius:.44};
+const restLength=.42,startX=1.5;
+type Wheel='rear'|'front';
+type Factory=()=>PhysicsWorld<2>;
+const cache=new Map<string,Promise<readonly Factory[]>>();
+const prepared=new Map<string,readonly Factory[]>();
+const statesCache=new Map<string,HillReplay>();
+const copy=<T>(value:T):T=>JSON.parse(JSON.stringify(value)) as T;
+const wrap=(angle:number)=>((angle+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
+const profileKey=(c:HillConfig)=>canonical({v:HILL_RIGID_PROFILE,track:c.track,stability:c.stability??'balanced',tuning:c.rigid_tuning??{}});
+
+/** Piecewise-linear chain sampled from the existing monotone Hermite track. Author knots retained; same vertices render and collide. */
+const terrainCache=new WeakMap<HillConfig,readonly Vec2[]>();
+export function hillRigidTerrain(config:HillConfig):readonly Vec2[]{
+  const existing=terrainCache.get(config);if(existing)return existing;
+  const track=config.track,first=track[0],last=track[track.length-1],spacing=last.x/124;
+  const vertices:Vec2[]=[{x:-5,y:first.y},{x:0,y:first.y}];
+  for(let i=1;i<track.length;i++){
+    const a=track[i-1],b=track[i],n=Math.max(1,Math.ceil((b.x-a.x)/spacing));
+    for(let k=1;k<=n;k++){const x=k===n?b.x:a.x+(b.x-a.x)*k/n;vertices.push({x,y:k===n?b.y:hillGround(config,x)});}
+  }
+  vertices.push({x:last.x+5,y:last.y});
+  if(vertices.length>256)throw new Error('Physics: terrain point budget');terrainCache.set(config,vertices);return vertices;
+}
+export function hillRigidGround(config:HillConfig,x:number):number{
+  let vertices=terrainCache.get(config);if(!vertices){vertices=hillRigidTerrain(config);terrainCache.set(config,vertices);}
+  if(x<=vertices[0].x)return vertices[0].y;
+  const last=vertices[vertices.length-1];if(x>=last.x)return last.y;
+  let a=0,b=vertices.length-1;while(b-a>1){const mid=(a+b)>>1;if(vertices[mid].x<=x)a=mid;else b=mid;}
+  const p=vertices[a],q=vertices[b];return p.y+(q.y-p.y)*(x-p.x)/(q.x-p.x);
+}
+export function hillRigidSpec(config:HillConfig,tires:number):PhysicsSpec<2>{
+  const tune=config.rigid_tuning??{},forgiving=config.stability==='forgiving',hard=config.stability==='challenging';
+  const baseY=hillRigidGround(config,startX)+1.28;
+  const chassis={id:'chassis',kind:'dynamic' as const,position:{x:startX,y:baseY},rotation:0,shape:{kind:'box' as const,half:{x:1.29,y:.32}},material:'chassis',mass:{value:tune.mass??14,center:{x:tune.center_x??.12,y:tune.center_y??-.20},inertia:tune.inertia??10.5},angularDamping:forgiving?1.4:hard?.18:.45,linearDamping:.12,collision:{membership:1,mask:8}};
+  const terrain={id:'terrain',kind:'static' as const,position:{x:0,y:0},rotation:0,shape:{kind:'polyline' as const,vertices:[...hillRigidTerrain(config)].reverse(),oneSided:true},material:'ground',collision:{membership:8,mask:3}};
+  const bodies:PhysicsSpec<2>['bodies'][number][]=[chassis,terrain],joints:PhysicsSpec<2>['joints'][number][]=[];
+  for(const [which,g] of Object.entries({rear,front}) as [Wheel,typeof rear][]){
+    const axleId=which+'_axle',wheelId=which+'_wheel',p={x:startX+g.x,y:baseY+g.attachY-restLength};
+    bodies.push({id:axleId,kind:'dynamic',position:p,rotation:0,shape:{kind:'circle',radius:.07},material:'axle',sensor:true,mass:{value:.4,center:{x:0,y:0},inertia:.025},collision:{membership:4,mask:0}});
+    bodies.push({id:wheelId,kind:'dynamic',position:p,rotation:0,shape:{kind:'circle',radius:g.radius},material:'tire',mass:{value:which==='rear'?1.5:1.05,center:{x:0,y:0},inertia:which==='rear'?.28:.12},ccd:true,angularDamping:.055,collision:{membership:2,mask:8}});
+    const anchorA={x:g.x,y:g.attachY},anchorB={x:0,y:0};
+    joints.push({id:which+'_slider',kind:'slider',a:'chassis',b:axleId,anchorA,anchorB,axis:{x:0,y:-1},limits:[.10,.66]});
+    joints.push({id:which+'_spring',kind:'spring',a:'chassis',b:axleId,anchorA,anchorB,length:restLength,stiffness:tune.spring??(forgiving?340:hard?250:300),damping:tune.damping??(forgiving?24:hard?12:18)});
+    joints.push({id:which+'_motor',kind:'hinge',a:axleId,b:wheelId,anchorA:{x:0,y:0},anchorB:{x:0,y:0},motor:{speed:0,factor:4,maxForce:0}});
+  }
+  return {version:1,dimension:2,gravity:{x:0,y:-9.81},materials:[
+    {id:'ground',density:1,friction:.95,restitution:0},{id:'tire',density:1,friction:clamp((tune.traction??1.05)+tires*.13,.35,1.95),restitution:0},
+    {id:'chassis',density:1,friction:.30,restitution:0},{id:'axle',density:1,friction:0,restitution:0},
+  ],bodies,joints};
+}
+export function prepareHillPhysics(config:HillConfig,backend:PhysicsBackend<2>=physicsBackend2d):Promise<void>{
+  if(config.physics_profile!==HILL_RIGID_PROFILE)return Promise.resolve();
+  if(!isHillConfig(config))return Promise.reject(new Error('Ungültiges Hill-Physikprofil'));
+  const key=profileKey(config);
+  let pending=cache.get(key);
+  if(!pending){
+    // No eviction of a release-bound prepared factory while journal rules may still refer to it.
+    if(cache.size>=256)return Promise.reject(new Error('Zu viele gleichzeitig vorbereitete Hill-Profile.'));
+    pending=Promise.all(Array.from({length:6},(_,n)=>backend.prepare(hillRigidSpec(config,n),'profile'))).then(factories=>{prepared.set(key,factories);return factories;}).catch(e=>{cache.delete(key);prepared.delete(key);throw e;});
+    cache.set(key,pending);
+  }
+  return pending.then(()=>undefined);
+}
+function getFactory(config:HillConfig,garage:HillGarage):Factory|null{return prepared.get(profileKey(config))?.[garage.tires]??null;}
+registerPhysicsProfilePreloader(HILL_RIGID_PROFILE,async raw=>{
+  if(!isHillConfig(raw))throw new Error('Ungültiges Hill-Physikprofil');
+  await prepareHillPhysics(raw);
+});
+
+function wheelFrame(which:Wheel,frame:PhysicsFrame<2>,previous:HillRigidWheel|undefined):HillRigidWheel{
+  const wheelId=which+'_wheel',wheel=frame.poses.find(p=>p.id===wheelId)!,spring=frame.joints.find(j=>j.id===which+'_spring')!;
+  const contacts=frame.contacts.filter(e=>e.phase==='contact'&&e.pair.includes(wheelId)&&e.pair.includes('terrain'));
+  const ended=frame.contacts.some(e=>e.phase==='end'&&e.pair.includes(wheelId)&&e.pair.includes('terrain'));
+  const measured=contacts.reduce((n,e)=>n+e.load,0);
+  // Sleeping resting bodies no longer emit force-events. Retain the last actual contact, unless the solver ended it.
+  const resting=wheel.sleeping&&previous?.grounded&&!ended,load=measured>0?measured:resting?(previous?.load??0):0,grounded=load>.02;
+  return {x:wheel.position.x,y:wheel.position.y,angle:wheel.rotation,radius:which==='rear'?rear.radius:front.radius,grounded,load,
+    slip:contacts.reduce((n,e)=>Math.max(n,e.slip),0),omega:wheel.angularVelocity,anchor:spring.anchorA,axle:spring.anchorB,suspensionLength:spring.distance,
+    landingImpulse:grounded&&!previous?.grounded?contacts.reduce((n,e)=>n+e.normalImpulse,0):0};
+}
+function rigidFrame(frame:PhysicsFrame<2>,prior?:HillRigidFrame):HillRigidFrame{
+  return {rear:wheelFrame('rear',frame,prior?.rear),front:wheelFrame('front',frame,prior?.front)};
+}
+function availableBoost(garage:HillGarage){return garage.nitro?60+garage.nitro*66:0;}
+function motors(config:HillConfig,garage:HillGarage,input:HillInput,boost:boolean,rigid?:HillRigidFrame):PhysicsAction<2>[]{
+  const gas=(input.gas||boost)&&!input.brake, maxSpeed=10.5+garage.engine*1.35+(boost?4.5:0);
+  const torque=(config.rigid_tuning?.motor_torque??240)*(1+garage.engine*.18)*(boost?1.25:1);
+  return (['rear','front'] as const).map(which=>{
+    const wheel=which==='rear'?rear:front,prev=rigid?.[which];
+    const traction=prev?.grounded?clamp(1-prev.slip*.035,.65,1):.55;
+    const maxForce=input.brake?140+garage.tires*12:gas?torque*(which==='rear'?.72:.48)*traction:0;
+    return {kind:'motor',joint:which+'_motor',speed:gas?-Math.min(40,maxSpeed/wheel.radius):0,factor:input.brake?70:55,maxForce};
+  });
+}
+export class HillRigidSession {
+  private world:PhysicsWorld<2>;
+  private frame:PhysicsFrame<2>;
+  state:HillState;garage:HillGarage;private previous:HillState;
+  constructor(readonly config:HillConfig,initial:HillGarage,factory:Factory){
+    this.garage={...initial};this.world=factory();
+    try{this.frame=this.settle();this.state=this.ready();this.previous=this.state;}catch(e){this.world.dispose();throw e;}
+  }
+  private settle():PhysicsFrame<2>{
+    let f:PhysicsFrame<2>|undefined;
+    const brake={gas:false,brake:true,nitro:false};
+    for(let i=0;i<90;i++)f=this.world.step(motors(this.config,this.garage,brake,false));
+    return f!;
+  }
+  private ready(previous?:HillState):HillState {
+    const p=this.frame.poses.find(p=>p.id==='chassis')!,r=rigidFrame(this.frame);
+    return {phase:'ready',distance:0,x:p.position.x,y:p.position.y,vx:p.velocity.x,vy:p.velocity.y,angle:p.rotation,omega:p.angularVelocity,wheel:r.rear.angle,grounded:r.rear.grounded||r.front.grounded,
+      nitroLeft:availableBoost(this.garage),boost:false,ticks:0,attempt:previous?.attempt??0,claimed:previous?.claimed??[],earned:previous?.earned??0,tipping:0,rigid:r};
+  }
+  private restartWorld():void{
+    const factory=getFactory(this.config,this.garage);if(!factory)throw new Error('Physics profile not prepared');
+    const previous=this.state;this.world.dispose();this.world=factory();this.frame=this.settle();this.state=this.ready(previous);this.previous=this.state;
+  }
+  apply(action:HillAction):boolean{
+    if(action.type==='upgrade'){
+      if(this.state.phase==='driving'||!hillUpgradesAllowed(this.config))return false;
+      const cost=upgradeCost(this.garage,action.part);if(cost===null||this.garage.coins<cost)return false;
+      this.garage={...this.garage,coins:this.garage.coins-cost,[action.part]:this.garage[action.part]+1};
+      if(this.state.phase==='ready')this.restartWorld();return true;
+    }
+    if(action.type==='start'||action.type==='retry'){
+      if(action.type==='start'&&this.state.phase!=='ready'||action.type==='retry'&&(this.state.phase!=='crashed'&&this.state.phase!=='driving'))return false;
+      if(action.type==='retry')this.restartWorld();this.state={...this.state,phase:'driving',attempt:this.state.attempt+1};this.previous=this.state;return true;
+    }
+    if(action.type!=='drive'||this.state.phase!=='driving')return false;
+    for(let i=0;i<action.ticks;i++){if(this.state.phase!=='driving')return false;this.step(action);}return true;
+  }
+  step(input:HillInput):void{
+    if(this.state.phase!=='driving')return;const old=this.state;this.previous=old;const boost=input.nitro&&old.nitroLeft>0;
+    this.frame=this.world.step(motors(this.config,this.garage,input,boost,old.rigid));
+    const r=rigidFrame(this.frame,old.rigid),p=this.frame.poses.find(p=>p.id==='chassis')!,x=p.position.x,y=p.position.y,angle=wrap(p.rotation);
+    const ground=r.rear.grounded||r.front.grounded;
+    const bodyImpact=this.frame.contacts.some(e=>e.phase==='contact'&&e.pair.includes('chassis')&&e.pair.includes('terrain')&&e.normalImpulse>2);
+    const danger=(ground&&Math.abs(angle)>1.38)||Math.abs(angle)>2.0||bodyImpact;
+    const tipping=danger?old.tipping+1:Math.max(0,old.tipping-2);
+    let claimed=old.claimed,earned=old.earned,wallet=this.garage.coins;
+    for(const coin of hillCoinsNear(this.config,Math.min(old.x,x)-1.2,Math.max(old.x,x)+1.2)){
+      if(claimed.length>=HILL_MAX_CLAIMED||claimed.includes(coin.id)||Math.abs(y-(hillRigidGround(this.config,coin.x)+coin.y))>1.3)continue;
+      claimed=[...claimed,coin.id];earned+=coin.value;wallet=Math.min(HILL_MAX_COINS,wallet+coin.value);
+    }
+    const ticks=old.ticks+1,phase=tipping>=(this.config.stability==='forgiving'?24:16)||x<-3||y<Math.min(...this.config.track.map(v=>v.y))-5?'crashed':x>=this.config.goal?'won':ticks>=(this.config.max_ticks??HILL_DEFAULT_TICKS)?'crashed':'driving';
+    if(wallet!==this.garage.coins)this.garage={...this.garage,coins:wallet};
+    this.state={phase,distance:Math.max(old.distance,x),x,y,vx:p.velocity.x,vy:p.velocity.y,angle,omega:p.angularVelocity,wheel:r.rear.angle,grounded:ground,nitroLeft:Math.max(0,old.nitroLeft-Number(boost)),boost,ticks,attempt:old.attempt,claimed,earned,tipping,rigid:r};
+  }
+  /** Interpolate actual previous/current simulation poses, no physics interpolation fed back into replay. */
+  renderState(alpha:number):HillState{
+    const t=clamp(alpha,0,1),a=this.previous,b=this.state;if(t===1||!a.rigid||!b.rigid)return b;
+    const lerp=(x:number,y:number)=>x+(y-x)*t,angle=(x:number,y:number)=>x+wrap(y-x)*t;
+    const vec=(x:Vec2,y:Vec2)=>({x:lerp(x.x,y.x),y:lerp(x.y,y.y)});
+    const wheel=(x:HillRigidWheel,y:HillRigidWheel):HillRigidWheel=>({...y,x:lerp(x.x,y.x),y:lerp(x.y,y.y),angle:angle(x.angle,y.angle),anchor:vec(x.anchor,y.anchor),axle:vec(x.axle,y.axle)});
+    return {...b,x:lerp(a.x,b.x),y:lerp(a.y,b.y),angle:angle(a.angle,b.angle),rigid:{rear:wheel(a.rigid.rear,b.rigid.rear),front:wheel(a.rigid.front,b.rigid.front)}};
+  }
+  dispose():void{this.world.dispose();}
+}
+export function restoreHillRigidSession(config:HillConfig,initial:HillGarage|undefined,raw:string):{session:HillRigidSession;actions:HillAction[]}|null{
+  if(config.physics_profile!==HILL_RIGID_PROFILE||!isHillConfig(config)||initial!==undefined&&!isHillGarage(initial))return null;
+  const actions=readHillReplay(raw,'rigid'),garage=hillGarage(config,initial),factory=getFactory(config,garage);if(!actions||!factory)return null;
+  let session:HillRigidSession|undefined;
+  try{session=new HillRigidSession(config,garage,factory);for(const action of actions)if(!session.apply(action)){session.dispose();return null;}return {session,actions};}catch{session?.dispose();return null;}
+}
+export function replayHillRigid(config:HillConfig,initial:HillGarage|undefined,raw:string):HillReplay|null{
+  if(typeof raw!=='string'||raw.length>100000)return null;
+  const key=JSON.stringify([config,initial??null,raw]),prior=statesCache.get(key);if(prior)return copy(prior);
+  const restored=restoreHillRigidSession(config,initial,raw);if(!restored)return null;const {session,actions}=restored;
+  const result={state:session.state,garage:session.garage,won:session.state.phase==='won',actions};session.dispose();
+  if(statesCache.size>=8){const oldest=statesCache.keys().next().value;if(oldest)statesCache.delete(oldest);}
+  statesCache.set(key,copy(result));return result;
+}

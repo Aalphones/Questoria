@@ -15,10 +15,11 @@ export interface HeroFrames {
   /** Kacheln je Durchgang aller Laufbilder: passt der Wert zum Bild, rutschen die Füße nicht. */
   readonly stride: number;
   readonly hasJump: boolean;
+  readonly hasLanding?: boolean;
 }
 
 export interface HeroPose {
-  readonly frame: 'idle' | 'jump' | 'run';
+  readonly frame: 'idle' | 'jump' | 'run' | 'landing';
   /** Nummer des Laufbilds, sonst 0. */
   readonly runIndex: number;
   /** Höhe im Verhältnis zur normalen, die Breite gleicht es aus. */
@@ -34,14 +35,18 @@ const STILL: HeroPose = { frame: 'idle', runIndex: 0, stretch: 1, lift: 0, tilt:
 /** @param x Gelaufene Lage, sie taktet die Schritte. */
 export function heroPose(
   state: PlatformerState,
-  { runCount, stride, hasJump }: HeroFrames,
+  { runCount, stride, hasJump, hasLanding }: HeroFrames,
   x: number,
   seconds: number,
   isMotionReduced: boolean,
+  landing = false,
 ): HeroPose {
   if (!state.isGrounded) {
     return airPose(state, hasJump, seconds, isMotionReduced);
   }
+
+  // A registered landing sprite already contains the crouch; never stretch or tilt it.
+  if (landing && hasLanding) return { ...STILL, frame: 'landing' };
 
   if (Math.abs(state.velocityX) > RUNNING_SPEED) {
     return runPose((state.facing * x) / stride, runCount, isMotionReduced);
