@@ -195,7 +195,8 @@ final readonly class Drafts
                     throw new DraftError('world_exists', $path);
                 }
                 if (!$exists && !$create) {
-                    throw new DraftError('not_found', $path);
+                    $idField = DraftBatch::idField($kind) ?? 'object_id';
+                    throw new DraftError('not_found', "$path/definition/$idField", hint: 'Neue Objekte ohne eigene ID anlegen oder mit local_id versehen; eine angegebene ID ersetzt nur Bestehendes.');
                 }
                 if ($kind === 'world' && !$upgrade) {
                     try {

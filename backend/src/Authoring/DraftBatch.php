@@ -92,6 +92,19 @@ final readonly class DraftBatch
         return array_replace($root, $patch, ['theme_id' => $this->world]);
     }
 
+    /** Feldname, in dem die Definition die Objekt-ID trägt; null bei Objekten mit object_id. */
+    public static function idField(string $kind): ?string
+    {
+        return match ($kind) {
+            'world' => 'theme_id',
+            'area', 'galaxy_entry', 'story_arc', 'story_fact', 'generator_preset' => 'id',
+            'base', 'progression', 'resource', 'item', 'medal', 'blueprint', 'building', 'animation', 'motion', DataPools::KIND => 'id',
+            'mission' => 'episode_id',
+            'cards', 'arc_overview', 'world_bible', 'dialog', 'reward', 'pokemon_catch' => null,
+            default => 'event_id',
+        };
+    }
+
     public function entries(): Generator
     {
         foreach ($this->operations as $i => $operation) {
@@ -118,14 +131,7 @@ final readonly class DraftBatch
                 ? in_array($kind, ['world', 'area', 'mission'], true) : array_key_exists('kind', $operation))) {
                 throw new DraftError('invalid_operation', $path);
             }
-            $field = match ($kind) {
-                'world' => 'theme_id',
-                'area', 'galaxy_entry', 'story_arc', 'story_fact', 'generator_preset' => 'id',
-                'base', 'progression', 'resource', 'item', 'medal', 'blueprint', 'building', 'animation', 'motion', DataPools::KIND => 'id',
-                'mission' => 'episode_id',
-                'cards', 'arc_overview', 'world_bible', 'dialog', 'reward', 'pokemon_catch' => null,
-                default => 'event_id',
-            };
+            $field = self::idField($kind);
             $definition = $operation['definition'];
             $fixed = $kind === 'world' || in_array($kind, self::SINGLETONS, true);
             $alias = $operation['local_id'] ?? null;
