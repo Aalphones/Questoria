@@ -15,9 +15,10 @@ assert.equal(f.feedbackTarget(disabled),null);assert.equal(f.feedbackTarget(canv
 const down=(target=button,pointerType='touch')=>root.emit('pointerdown',{target,pointerType,button:0,isPrimary:true,pointerId:1,clientX:0,clientY:0});
 const up=(target=button)=>window.emit('pointerup',{target,pointerId:1});const click=(target=button,detail=1)=>root.emit('click',{target,detail,defaultPrevented:false});
 h.pulseHaptic();assert.deepEqual(values,[]);h.setHapticTouch(true);
-down();assert(button.hasAttribute('data-qst-pressed'));up();assert(!button.hasAttribute('data-qst-pressed'));click();assert.deepEqual(values,[12]);
+down();assert(button.hasAttribute('data-qst-pressed'));root.emit('pointerdown',{target:button,pointerType:'touch',button:0,isPrimary:false,pointerId:2,clientX:0,clientY:0});assert(button.hasAttribute('data-qst-pressed'));window.emit('pointercancel',{pointerId:2});assert(button.hasAttribute('data-qst-pressed'));up();assert(!button.hasAttribute('data-qst-pressed'));click();assert.deepEqual(values,[12]);
 now+=200;down();h.pulseHaptic(18);now+=200;up();click();assert.deepEqual(values,[12,18]); // no double explicit + generic
 now+=200;down();window.emit('pointermove',{pointerId:1,clientX:30,clientY:0});up();click();assert.deepEqual(values,[12,18]);assert(!button.hasAttribute('data-qst-pressed'));
+now+=200;down();window.emit('pointercancel',{pointerId:1});assert(!button.hasAttribute('data-qst-pressed'));
 now+=200;down(disabled);up(disabled);click(disabled);assert.deepEqual(values,[12,18]);
 now+=200;h.setHapticTouch(false);down(button,'mouse');up();click();h.pulseHaptic();assert.deepEqual(values,[12,18]);
 root.emit('keydown',{target:button,key:'Enter',repeat:false});assert(button.hasAttribute('data-qst-pressed'));window.emit('keyup');assert(!button.hasAttribute('data-qst-pressed'));

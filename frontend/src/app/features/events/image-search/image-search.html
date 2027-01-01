@@ -2,7 +2,7 @@
   <img class="image-search__blur" [src]="imageUrl()" alt="" aria-hidden="true" draggable="false" />
 }
 <header class="image-search__hud">
-  <qst-question-strip [question]="questionText()" [audioUrl]="questionAudioUrl()" [showInstructionReplay]="!sharedMenu" [missed]="missCount() > 0" />
+  <qst-question-strip [question]="questionText()" [audioUrl]="questionAudioUrl()" [missed]="missCount() > 0" />
   <div class="image-search__counter" role="status" aria-live="polite">
     <strong>{{ explore() ? activated().length + " entdeckt" : foundLabel() }}</strong>
     @if (!explore()) {

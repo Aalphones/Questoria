@@ -1,0 +1,10 @@
+{
+  "question":"Finde Karten mit der gleichen Zahl.",
+  "number_groups":{
+    "version":1,"values":[2,5,8,10],"forms":["digit","quantity","fingers"],
+    "quantity_asset_id":"de2ec0f21eb2a4e097d1fcb05bb550cb.png",
+    "finger_assets":["fixture-hand-1.png","fixture-hand-2.png","fixture-hand-3.png","fixture-hand-4.png","fixture-hand-5.png"],
+    "card_back_asset_id":"fixture-cardback.png",
+    "card_face_asset_id":"7fdc4ab6b71c06ba9c2577891a78bfe5.png"
+  }
+}

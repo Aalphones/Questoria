@@ -47,6 +47,7 @@ export class InputModeService {
   private activities=new Map<string,string>();
   private focused=true;
   private frame = 0;
+  private idlePoll?: ReturnType<typeof setTimeout>;
   constructor() {
     const destroy = inject(DestroyRef);
     const zone = inject(NgZone);
@@ -61,21 +62,43 @@ export class InputModeService {
         if (!event.isComposing && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey && !isEditing(event.target) &&
           !['Shift','Control','Alt','Meta'].includes(event.key)) this.select('keyboard');
       }, options);
-      window.addEventListener('gamepadconnected', () => this.poll(), options);
-      window.addEventListener('gamepaddisconnected', () => this.poll(), options);
-      window.addEventListener('blur',()=>{this.focused=false;this.poll(true);},options);
-      window.addEventListener('focus',()=>{this.focused=true;this.poll(true);},options);
-      document.addEventListener('visibilitychange',()=>this.poll(true),options);
-      const tick = (): void => {
-        if (!document.hidden && this.focused) this.poll();
-        this.frame = requestAnimationFrame(tick);
+      // Touch and mouse games do not need a standing animation-frame gamepad
+      // scan when no standard controller exists. Native connection events wake
+      // immediately; a slow fallback also discovers pads on older browsers.
+      const cancelPoll = (): void => {
+        if (this.frame) cancelAnimationFrame(this.frame);
+        this.frame = 0;
+        clearTimeout(this.idlePoll);
+        this.idlePoll = undefined;
       };
-      this.poll();
-      this.frame = requestAnimationFrame(tick);
+      const schedule = (): void => {
+        if (document.hidden || !this.focused || typeof navigator.getGamepads !== 'function') return;
+        if (this.controllerConnected()) this.frame = requestAnimationFrame(tick);
+        else this.idlePoll = setTimeout(tick, 250);
+      };
+      const tick = (): void => {
+        this.frame = 0;
+        this.idlePoll = undefined;
+        if (document.hidden || !this.focused) return;
+        this.poll();
+        schedule();
+      };
+      const wake = (capture = false): void => {
+        cancelPoll();
+        this.poll(capture);
+        schedule();
+      };
+      window.addEventListener('gamepadconnected', () => wake(), options);
+      window.addEventListener('gamepaddisconnected', () => wake(), options);
+      window.addEventListener('blur',()=>{this.focused=false;wake(true);},options);
+      window.addEventListener('focus',()=>{this.focused=true;wake(true);},options);
+      document.addEventListener('visibilitychange',()=>wake(true),options);
+      wake();
     });
     destroy.onDestroy(() => {
       listeners.abort();
       cancelAnimationFrame(this.frame);
+      clearTimeout(this.idlePoll);
     });
   }
   showTouchControls(gamepadSupported = true): boolean {

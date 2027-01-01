@@ -5,7 +5,7 @@ import {
   isDevMode,
 } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideRouter, withComponentInputBinding, withRouterConfig } from '@angular/router';
 
 import { routes } from './app.routes';
 import { draftPreviewInterceptor } from './routing/draft-preview.interceptor';
@@ -17,7 +17,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     { provide: ErrorHandler, useClass: DraftPreviewErrorHandler },
-    provideRouter(routes, withComponentInputBinding()),
+    provideRouter(routes, withComponentInputBinding(), withRouterConfig({canceledNavigationResolution:'computed'})),
     provideHttpClient(withInterceptors([sessionExpiredInterceptor, draftPreviewInterceptor])),
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),

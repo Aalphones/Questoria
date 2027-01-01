@@ -3,20 +3,22 @@ import {PhysicsAudio} from '../../../services/physics/physics-audio';
 import {readHillControls} from './hill-input';
 import type {ControlArtKey} from '../../../services/control-art';
 import {ActionPad,padButton} from '../action-pad';
-import { afterNextRender,ChangeDetectionStrategy,Component,computed,DestroyRef,effect,ElementRef,inject,input,output,signal,untracked,viewChild } from '@angular/core';
+import { afterNextRender,ChangeDetectionStrategy,Component,computed,DestroyRef,effect,ElementRef,inject,input,NgZone,output,signal,untracked,viewChild } from '@angular/core';
 import type { EventContext,EventOutcome } from '../../../models/event-runtime.types';
 import type { WorldRelease } from '../../../models/content.types';
 import { ContentService } from '../../../services/content.service';
 import { InputModeService } from '../../../services/input-mode.service';
 import { pulseHaptic } from '../../../services/haptics';
 import {VehicleAudio} from '../../../services/vehicle-audio';
+import type {DrivingSoundFrame} from '../../../services/vehicle-audio.rules';
+import {HillPresentation,hillFrameDebt,hillTickAllowed} from './hill-presentation';
 import { GameSound } from '../../../services/game-sound.service';
 import { EpisodeRun } from '../../episode/episode-run';
 import { VisibleDelay } from '../../../ui/reward-stage/visible-delay';
 import { StagePause } from '../../episode/stage-pause';
 import { appendHillTick,applyHillAction,encodeHillSession,HillAction,HillConfig,HillGarage,HillInput,HillPart,HillState,HILL_MAX_ACTIONS,HILL_MAX_DRIVE_TICKS,HILL_MAX_RAW,HILL_TICK_MS,hillUpgradesAllowed,replayHill,stepHill,upgradeCost } from './hill.rules';
 import { HillRenderer } from './hill-render';
-import {prepareHillPhysics,restoreHillRigidSession,type HillRigidSession} from './hill-rigid';
+import {prepareHillPhysics,restoreHillRigidSessionAsync,replayHillRigidAsync,hillRigidMaxSpeed,type HillRigidSession} from './hill-rigid';
 
 type Pedal=keyof HillInput;
 const PARTS:readonly {id:HillPart;label:string;icon:string}[]=[{id:'engine',label:'Motor',icon:'⚙'},{id:'tires',label:'Reifen',icon:'◉'},{id:'nitro',label:'Nitro',icon:'⚡'}];
@@ -37,6 +39,7 @@ export class HillClimb {
   readonly sessionCheckpoint=output<{session:string}>();
   readonly sessionFinished=output<{session:string;distance:number}>();
   private readonly sound=inject(GameSound);
+  private readonly zone=inject(NgZone);
   private readonly content=inject(ContentService);
   private readonly contactFeedback=new PhysicsFeedback();
   private readonly physicsAudio=new PhysicsAudio();
@@ -68,6 +71,7 @@ export class HillClimb {
   protected readonly vehicleLabel=computed(()=>this.config().vehicle_label??(this.config().vehicle_kind==='mount'?'Pferd':'Traktor'));
   protected readonly gasLabel=computed(()=>this.config().gas_label??(this.config().vehicle_kind==='mount'?'Reiten':'Gas'));
   protected readonly boostLabel=computed(()=>this.config().boost_label??(this.config().vehicle_kind==='mount'?'Galopp':'Nitro'));
+  protected readonly sceneBackground=computed(()=>{const id=this.config().background_asset_id;return id?'url('+JSON.stringify(this.content.assetUrl(this.context(),id))+')':null;});
   protected readonly speed=computed(()=>Math.round(Math.abs(this.state()?.vx??0)*3.6));
   protected readonly distance=computed(()=>Math.floor(this.state()?.distance??0));
   protected readonly percent=computed(()=>Math.min(100,100*this.distance()/this.config().goal));
@@ -76,7 +80,7 @@ export class HillClimb {
   private driveTicks=0;
   private core:HillState|null=null;
   private rigid:HillRigidSession|null=null;
-  private loadEpoch=0;
+  private loadEpoch=0;private restoreAbort?:AbortController;
   private preparing=false;
   private destroyed=false;
   private loadRaw='';
@@ -86,6 +90,7 @@ export class HillClimb {
   private renderer:HillRenderer|null=null;
   private frame=0;private last=0;private accumulator=0;
   private lastHud=0;private lastSave='';
+  private presentation=new HillPresentation();private lastDrawn:HillState|null=null;
   private canonical:string|null=null;
   private mounted=false;private submitted=false;
   private readonly keys=new Set<string>();
@@ -129,20 +134,25 @@ export class HillClimb {
       // The integrated WorldProgress type exports this field; structural view
       // also lets the rule/component package build independently.
       const prior=this.externalSession()!==null?this.externalGarage():(this.run?.rosterProgress() as {hillGarages?:Readonly<Record<string,HillGarage>>}|undefined)?.hillGarages?.[this.config().garage_id];
-      this.renderer=new HillRenderer(this.canvas().nativeElement,this.config(),id=>this.content.assetUrl(this.context(),id));
-      this.resetFrom(raw,prior);this.loop(0);
+      this.renderer=new HillRenderer(this.canvas().nativeElement,this.config(),id=>this.content.assetUrl(this.context(),id),!!this.config().background_asset_id);
+      const device=navigator as Navigator&{deviceMemory?:number};
+      this.presentation=new HillPresentation((device.deviceMemory??8)<=4||device.hardwareConcurrency>0&&device.hardwareConcurrency<=4);
+      this.renderer.setEconomy(this.presentation.economy);
+      this.resetFrom(raw,prior);this.zone.runOutsideAngular(()=>{this.frame=requestAnimationFrame(this.loop);});
     });
-    destroy.onDestroy(()=>{this.destroyed=true;this.loadEpoch++;this.rigid?.dispose();this.rigid=null;this.stage?.ways.set([]);this.stage?.resumeAction.set(null);cancelAnimationFrame(this.frame);this.resultDelay.destroy();this.clearControls();this.renderer=null;if(!this.submitted&&this.externalSession()===null)this.checkpoint();});
+    destroy.onDestroy(()=>{this.destroyed=true;this.loadEpoch++;this.restoreAbort?.abort();this.rigid?.dispose();this.rigid=null;this.stage?.ways.set([]);this.stage?.resumeAction.set(null);cancelAnimationFrame(this.frame);this.resultDelay.destroy();this.clearControls();this.renderer?.dispose();this.renderer=null;if(!this.submitted&&this.externalSession()===null)this.checkpoint();});
   }
   private resetFrom(raw:string,prior?:HillGarage):void {
     this.baseline=prior;this.loadRaw=raw;this.loadPrior=prior;
-    const epoch=++this.loadEpoch;
+    const epoch=++this.loadEpoch;this.restoreAbort?.abort();this.restoreAbort=new AbortController();
+    const signal=this.restoreAbort.signal;
     if(this.config().physics_profile){
       this.preparing=true;this.loading.set(true);this.loadFailure.set(false);this.fault.set(false);this.paused.set(true);this.clearControls();
-      void prepareHillPhysics(this.config()).then(()=>{
+      void prepareHillPhysics(this.config()).then(async()=>{
         if(this.destroyed||epoch!==this.loadEpoch)return;
+        const restored=await restoreHillRigidSessionAsync(this.config(),prior,raw,signal);
+        if(this.destroyed||epoch!==this.loadEpoch){restored?.session.dispose();return;}
         this.preparing=false;
-        const restored=restoreHillRigidSession(this.config(),prior,raw);
         if(!restored){this.loading.set(false);this.fault.set(true);return;}
         this.rigid?.dispose();this.rigid=restored.session;
         this.installRestore(restored.actions,restored.session.state,restored.session.garage);
@@ -157,14 +167,15 @@ export class HillClimb {
   }
   protected retryLoad():void{
     if(!this.config().physics_profile||!this.mounted)return;
-    this.renderer=new HillRenderer(this.canvas().nativeElement,this.config(),id=>this.content.assetUrl(this.context(),id));
+    this.renderer?.dispose();this.renderer=new HillRenderer(this.canvas().nativeElement,this.config(),id=>this.content.assetUrl(this.context(),id),!!this.config().background_asset_id);
+    this.renderer.setEconomy(this.presentation.economy);this.lastDrawn=null;
     this.resetFrom(this.loadRaw,this.loadPrior);
   }
   private installRestore(actions:readonly HillAction[],state:HillState,garage:HillGarage):void{
     this.actions=[...actions];this.driveTicks=this.actions.reduce((n,a)=>n+(a.type==='drive'?a.ticks:0),0);
     this.core=state;this.wallet=garage;this.lastSave=encodeHillSession(this.config(),this.actions);
     this.resultDelay.reset(1500);this.resultArmed=false;this.submitted=false;this.busy.set(false);this.fault.set(false);this.paused.set(this.core.phase==='driving');
-    this.clearControls();this.publish();this.renderer?.reset();this.last=0;this.accumulator=0;
+    this.clearControls();this.publish();this.renderer?.reset();this.lastDrawn=null;this.last=0;this.accumulator=0;
   }
   private publish():void {if(this.core&&this.wallet){this.state.set(this.core);this.garage.set(this.wallet);}}
   private readonly failedControlArt=signal<ReadonlySet<string>>(new Set());
@@ -272,10 +283,14 @@ export class HillClimb {
       this.gamepadAction=action;this.gamepadPause=start;
     }
     this.audio.music(this.config().music_asset_id,this.core?.phase==='driving',this.paused()||!!this.stage?.isOpen()||document.hidden||this.busy());
-    const elapsed=this.last?Math.min(120,time-this.last):0;this.last=time;
+    const elapsed=this.last?Math.max(0,time-this.last):0;this.last=time;
+    const frameStart=performance.now();let ticks=0,soundFrame:DrivingSoundFrame|undefined,landingStrength=0;
     if(this.core?.phase==='driving'&&this.wallet&&!this.paused()&&!this.externalPaused()&&!this.stage?.isOpen()&&!document.hidden&&!this.busy()&&!this.loading()){
-      this.accumulator+=elapsed;
-      while(this.accumulator>=HILL_TICK_MS&&this.core.phase==='driving'){
+      // A stalled display must not monopolize the event loop by replaying
+      // seconds of old input at once. Keep bounded debt; every consumed tick
+      // is still exact and journaled; overload deliberately slows wall time.
+      this.accumulator=hillFrameDebt(this.accumulator,elapsed);
+      while(this.accumulator>=HILL_TICK_MS&&this.core.phase==='driving'&&hillTickAllowed(ticks,performance.now()-frameStart,this.presentation.economy)){
         if(this.driveTicks>=HILL_MAX_DRIVE_TICKS||this.actions.length>=1250){this.fault.set(true);this.pause();break;}
         const input=this.inputFor();
         const length=this.actions.length,tail=this.actions.at(-1);
@@ -289,11 +304,11 @@ export class HillClimb {
           this.actions.length=length;if(tail&&length)this.actions[length-1]=tail;
           this.fault.set(true);this.pause();break;
         }
-        this.driveTicks++;
+        this.driveTicks++;ticks++;
         const rigid=this.core.rigid,mount=this.core.mount;
         const speed=rigid?Math.max(Math.abs(this.core.vx),Math.abs(rigid.front.omega*rigid.front.radius),Math.abs(rigid.rear.omega*rigid.rear.radius)):this.core.vx;
         const load=rigid?Math.min(1,(rigid.front.load+rigid.rear.load)/((this.config().rigid_tuning?.mass??14)+3.35)/9.81):mount?Math.min(1,mount.legs.reduce((n,l)=>n+l.load,0)/180):Math.max(0,Math.sin(this.core.angle))*Number(input.gas);
-        this.audio.update(this.config().sound_profile,{active:true,speed,maxSpeed:rigid?10.5+this.wallet.engine*1.35:mount?5:14+this.wallet.engine*1.5,throttle:Number(input.gas),brake:Number(input.brake),grounded:this.core.grounded,boost:this.core.boost,load,...(rigid?{contactDriven:true,slip:Math.min(1,Math.max(rigid.rear.slip,rigid.front.slip)/6)}:mount?{contactDriven:true}:{})},HILL_TICK_MS/1000);
+        soundFrame={active:true,speed,maxSpeed:rigid?hillRigidMaxSpeed(this.config(),this.wallet):mount?5:14+this.wallet.engine*1.5,throttle:Number(input.gas),brake:Number(input.brake),grounded:this.core.grounded,boost:this.core.boost,load,...(rigid?{contactDriven:true,slip:Math.min(1,Math.max(rigid.rear.slip,rigid.front.slip)/6)}:mount?{contactDriven:true}:{})};
         if(this.wallet.coins>coins){this.sound.play('collect');this.feedback(18);this.publish();}
         if(rigid){
           const wheels=[rigid.rear,rigid.front,...(rigid.trailer?[rigid.trailer.wheel]:[])];
@@ -303,23 +318,24 @@ export class HillClimb {
               {key:'wheel'+i,kind:'slide' as const,material:'soil',speed:Math.abs(this.core!.vx),slip:wheel.slip,load:wheel.grounded?wheel.load:0,point}];
           }));
           const profile=this.config().sound_profile;
-          this.physicsAudio.play(cues,c=>{const id=c.kind==='landing'?profile?.landing_asset_id:profile?.brake_asset_id;return id?this.content.assetUrl(this.context(),id):undefined;});
+          if(cues.length)this.physicsAudio.play(cues,c=>{const id=c.kind==='landing'?profile?.landing_asset_id:profile?.brake_asset_id;return id?this.content.assetUrl(this.context(),id):undefined;});
           if(cues.some(c=>c.kind==='landing'&&c.gain>.16))this.feedback(9);
-          this.renderer?.physicsFeedback(cues,this.core.ticks);
+          if(cues.length)this.renderer?.physicsFeedback(cues,this.core.ticks);
         }
         else if(mount){
           const profile=this.config().sound_profile;
           const cues=this.contactFeedback.consume(this.core.ticks,mount.legs.map(l=>({key:l.id,kind:'impact' as const,material:'soil',speed:Math.max(Math.abs(this.core!.vx),Math.abs(before.vy),l.impulse/2),impulse:l.impulse,point:{x:l.hoof.x,y:l.hoof.y}})));
-          this.physicsAudio.play(cues,()=>profile?.step_asset_id?this.content.assetUrl(this.context(),profile.step_asset_id):undefined);
-          this.renderer?.physicsFeedback(cues,this.core.ticks);
-          if(!before.grounded&&mount.grounded&&Math.abs(before.vy)>2){this.feedback(9);this.audio.event('landing',Math.min(1,Math.abs(before.vy)/8));}
+          if(cues.length)this.physicsAudio.play(cues,()=>profile?.step_asset_id?this.content.assetUrl(this.context(),profile.step_asset_id):undefined);
+          if(cues.length)this.renderer?.physicsFeedback(cues,this.core.ticks);
+          if(!before.grounded&&mount.grounded&&Math.abs(before.vy)>2){this.feedback(9);landingStrength=Math.max(landingStrength,Math.min(1,Math.abs(before.vy)/8));}
         }
-        else if(!before.grounded&&this.core.grounded&&Math.abs(before.vy)>3){this.feedback(9);this.audio.event('landing',Math.min(1,Math.abs(before.vy)/10));}
+        else if(!before.grounded&&this.core.grounded&&Math.abs(before.vy)>3){this.feedback(9);landingStrength=Math.max(landingStrength,Math.min(1,Math.abs(before.vy)/10));}
         if(this.core.ticks%120===0)this.checkpoint();
         if(this.core.phase!=='driving'){
           this.physicsAudio.stop();this.audio.finish(this.core.phase==='crashed');this.publish();this.checkpoint();this.clearControls();this.sound.play(this.core.phase==='won'?'gate_right':'gate_wrong');this.feedback(32);break;
         }
       }
+      if(soundFrame&&this.core.phase==='driving'){this.audio.update(this.config().sound_profile,soundFrame,ticks*HILL_TICK_MS/1000);if(landingStrength>0)this.audio.event('landing',landingStrength);}
       if(time-this.lastHud>=85){this.lastHud=time;this.publish();}
     }else{this.accumulator=0;this.audio.update(this.config().sound_profile,{active:false,speed:0,maxSpeed:1,throttle:0,brake:0,grounded:false},0);}
     const terminal=this.core?.phase==='won'||(this.core?.phase==='crashed'&&this.externalSession()!==null);
@@ -327,7 +343,15 @@ export class HillClimb {
       if(!this.resultArmed){this.resultDelay.reset(1500);this.resultArmed=true;}
       if(document.hidden||this.stage?.isOpen()||this.optionsOpen())this.resultDelay.pause();else this.resultDelay.resume();
     }else if(!terminal&&this.resultArmed){this.resultDelay.pause();this.resultArmed=false;}
-    if(this.core)this.renderer?.draw(this.rigid?this.rigid.renderState(this.paused()||this.core.phase!=='driving'?1:this.accumulator/HILL_TICK_MS):this.core);
+    const driving=this.core?.phase==='driving'&&!this.paused()&&!blocked;
+    if(this.renderer&&this.core){
+      this.renderer.setEconomy(this.presentation.economy);
+      if(this.presentation.shouldPaint(time,driving,this.lastDrawn!==this.core,this.renderer.needsRedraw())){
+        this.renderer.draw(this.rigid?this.rigid.renderState(driving?this.accumulator/HILL_TICK_MS:1):this.core);
+        this.lastDrawn=this.core;this.presentation.painted(time);
+      }
+    }
+    this.presentation.observe(elapsed,performance.now()-frameStart,driving);
     this.frame=requestAnimationFrame(this.loop);
   };
   private checkpoint():void{
@@ -340,9 +364,12 @@ export class HillClimb {
     if(this.busy()||this.submitted||!this.core||!this.wallet)return;
     const direct=this.externalSession()!==null;
     if(this.core.phase!=='won'&&!(direct&&this.core.phase==='crashed'))return;
-    const raw=encodeHillSession(this.config(),this.actions),verified=replayHill(this.config(),this.baseline,raw);
-    if(!verified||verified.state.phase!==this.core.phase){this.fault.set(true);return;}
-    this.checkpoint();this.busy.set(true);
+    const raw=encodeHillSession(this.config(),this.actions),epoch=this.loadEpoch;
+    this.busy.set(true);
+    const verified=this.config().physics_profile?await replayHillRigidAsync(this.config(),this.baseline,raw,this.restoreAbort?.signal):replayHill(this.config(),this.baseline,raw);
+    if(this.destroyed||epoch!==this.loadEpoch)return;
+    if(!verified||verified.state.phase!==this.core.phase){this.busy.set(false);this.fault.set(true);return;}
+    this.checkpoint();
     if(direct){this.submitted=true;this.sessionFinished.emit({session:raw,distance:verified.state.distance});return;}
     const run=this.run;if(!run){this.busy.set(false);return;}
     // Ensure the exact terminal replay is journaled before advancing the cursor.

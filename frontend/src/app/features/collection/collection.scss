@@ -41,3 +41,8 @@
 @media (orientation: landscape) and (max-height: 480px) {
   .detail-art--card qst-card-foil { --card-foil-max-height: 66dvh; }
 }
+
+.album-tabs{display:flex;gap:.55rem;justify-content:center;flex:none;padding:.45rem .75rem;background:#142b31;border-bottom:1px solid #b9945850;}
+.album-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:48px;padding:.5rem 1.15rem;border:1px solid #b99458;border-radius:.55rem;background:#253e3f;color:#fff4dc;font:inherit;cursor:pointer;}
+.album-tabs button[aria-pressed=true]{background:#e8bc73;color:#1b3032;font-weight:800;}
+.album-tabs qst-icon{width:1.25rem;height:1.25rem;}

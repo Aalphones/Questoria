@@ -23,21 +23,24 @@ const esbuild=require('../../frontend/node_modules/esbuild');
   global.window=new EventTarget();
   global.document=new EventTarget();document.hidden=false;
   global.Element=class Element{closest(){return false;}};
-  global.matchMedia=query=>({matches:query==='(pointer: coarse)'});
-  let frames=new Map(),seq=0,pads=[],buzz=0;
+  global.matchMedia=query=>({matches:query==='(pointer: coarse)'||query==='(any-pointer: coarse)'});
+  let frames=new Map(),timers=new Map(),seq=0,pads=[],buzz=0;
+  const realSetTimeout=global.setTimeout,realClearTimeout=global.clearTimeout;
+  global.setTimeout=(fn,ms)=>{assert.equal(ms,250);timers.set(++seq,fn);return seq;};
+  global.clearTimeout=id=>timers.delete(id);
   Object.defineProperty(global,'navigator',{configurable:true,value:{getGamepads:()=>pads,vibrate:()=>{buzz++;return true;}}});
   global.requestAnimationFrame=fn=>{frames.set(++seq,fn);return seq;};
   global.cancelAnimationFrame=id=>frames.delete(id);
-  const tick=()=>{const work=[...frames];frames.clear();work.forEach(([,fn])=>fn());};
+  const tick=()=>{const work=[...frames,...timers];frames.clear();timers.clear();work.forEach(([,fn])=>fn());};
   const touch=()=>{const event=new Event('pointerdown');Object.assign(event,{pointerType:'touch'});window.dispatchEvent(event);};
   const pad=(axes=[0,0],pressed=[],mapping='standard')=>({index:0,connected:true,mapping,axes,buttons:Array.from({length:17},(_,i)=>({pressed:pressed.includes(i),value:pressed.includes(i)?1:0}))});
   const mode=new InputModeService();
-  assert.equal(mode.mode(),'touch');assert(mode.showTouchControls());
+  assert.equal(mode.mode(),'touch');assert(mode.showTouchControls());assert.equal(frames.size,0);assert.equal(timers.size,1);
   window.dispatchEvent(Object.assign(new Event('keydown'),{key:'ArrowRight'}));
   assert.equal(mode.mode(),'keyboard');assert(!mode.showTouchControls());
   touch();assert.equal(mode.mode(),'touch');
   pads=[pad([],[],'')];tick();assert.equal(mode.mode(),'touch');assert.equal(standardGamepad(pads),null);
-  pads=[pad()];tick();assert.equal(mode.mode(),'gamepad');assert(!mode.showTouchControls());assert(mode.showTouchControls(false));
+  pads=[pad()];window.dispatchEvent(new Event('gamepadconnected'));assert.equal(frames.size,1);assert.equal(timers.size,0);assert.equal(mode.mode(),'gamepad');assert(!mode.showTouchControls());assert(mode.showTouchControls(false));
   mode.toggleTouchControls();assert(mode.showTouchControls());mode.toggleTouchControls();assert(!mode.showTouchControls());
   touch();tick();assert.equal(mode.mode(),'touch');
   pads=[pad([0.3,0])];tick();assert.equal(mode.mode(),'touch'); // stick drift
@@ -45,7 +48,7 @@ const esbuild=require('../../frontend/node_modules/esbuild');
   touch();tick();assert.equal(mode.mode(),'touch'); // held stick no modality stealing
   pads=[pad()];tick();assert.equal(mode.mode(),'touch'); // release alone does not steal
   pads=[pad([0,0],[0])];tick();assert.equal(mode.mode(),'gamepad');
-  pads=[];tick();assert.equal(mode.mode(),'touch');assert(mode.showTouchControls());
+  pads=[];window.dispatchEvent(new Event('gamepaddisconnected'));assert.equal(frames.size,0);assert.equal(timers.size,1);assert.equal(mode.mode(),'touch');assert(mode.showTouchControls());
   window.dispatchEvent(Object.assign(new Event('pointerdown'),{pointerType:'mouse'}));assert.equal(mode.device(),'mouse');assert.equal(mode.mode(),'keyboard');
   window.dispatchEvent(Object.assign(new Event('keydown'),{key:'Tab'}));assert.equal(mode.device(),'keyboard');
   pads=[pad(),{...pad(),index:1,id:'second'}];tick();assert(mode.controllerConnected());
@@ -54,7 +57,8 @@ const esbuild=require('../../frontend/node_modules/esbuild');
   window.dispatchEvent(new Event('focus'));assert.equal(mode.gamepad().index,1);
   document.hidden=true;document.dispatchEvent(new Event('visibilitychange'));assert.equal(mode.gamepad(),null);
   document.hidden=false;document.dispatchEvent(new Event('visibilitychange'));assert.equal(mode.gamepad().index,1);
-  cleanup();assert.equal(frames.size,0);
+  touch();pulseHaptic();assert(buzz>=1);
+  cleanup();assert.equal(frames.size,0);assert.equal(timers.size,0);global.setTimeout=realSetTimeout;global.clearTimeout=realClearTimeout;
 
   const controls=new PlatformerControls({isPlaying:()=>true,pauseRequested:()=>{paused++},touchDetected:()=>{},keyboardDetected:()=>{},gestureMade:()=>{}});
   let paused=0;

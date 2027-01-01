@@ -1,0 +1,27 @@
+{
+  "mission": "a66b3ce75b67961a1bc14cae9170e96f",
+  "release": "02f03edaf8bea2574ff504d6f81cda58",
+  "config": {
+    "question": "Öffne die Karten des Bot-Archivs und finde die drei passenden Paare.",
+    "pairs": [
+      {
+        "first": "Lichtwesen",
+        "first_image": "eb3da731d4d8435a88cf661a8576ea05.webp",
+        "second": "Lichtwesen",
+        "second_image": "eb3da731d4d8435a88cf661a8576ea05.webp"
+      },
+      {
+        "first": "Kristall",
+        "first_image": "a67ed25c81814d84b1719c9ad0eab7b4.webp",
+        "second": "Kristall",
+        "second_image": "a67ed25c81814d84b1719c9ad0eab7b4.webp"
+      },
+      {
+        "first": "Wirbelbot",
+        "first_image": "6f056b35d03963d034e53fa50eabfcc8.svg",
+        "second": "Wirbelbot",
+        "second_image": "6f056b35d03963d034e53fa50eabfcc8.svg"
+      }
+    ]
+  }
+}

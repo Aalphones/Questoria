@@ -1,3 +1,4 @@
+import { settleGameCheckpoint } from '../../services/game-checkpoint';
 import {InputModeService} from '../../services/input-mode.service';
 import {ActionPad,padButton} from '../events/action-pad';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, NgZone, effect, inject, input, signal } from '@angular/core';
@@ -86,6 +87,13 @@ export class HillSingle {
     if(!this.activeTrack()||closeLocalOptions(this.host.nativeElement))return;
     this.localOptions.set(!!localOptionsTrigger(this.host.nativeElement));
     this.stage.isOpen.set(true);
+  }
+  pauseAfterFullscreen():void{if(this.activeTrack()&&!this.stage.isOpen())this.openMenu();}
+  prepareGameNavigation(back:boolean):boolean|Promise<boolean>{
+    if(!this.activeTrack())return true;
+    if(back&&!this.stage.allowBack(()=>this.openMenu()))return false;
+    this.stage.isOpen.set(true);
+    return settleGameCheckpoint(()=>this.sending||!!this.pending&&!this.retryable(),()=>this.actions.notifyPending(this.context().world_id));
   }
   protected launchOptions():void{openLocalOptions(this.host.nativeElement)}
   protected escapeMenu(event:Event):void{

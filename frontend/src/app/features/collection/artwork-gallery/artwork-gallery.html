@@ -1,0 +1,38 @@
+@if(state().status==='loading'){
+  <p class="gallery-state" role="status">Deine Kunstwerke werden aufgehängt …</p>
+} @else if(state().status==='error'){
+  <div class="gallery-state" role="alert"><p>Deine Kunstwerke konnten nicht geladen werden.</p><button (click)="refresh()">Neu laden</button></div>
+} @else {
+  <div class="gallery-count"><span>Meine Kunstwerke</span><strong>{{state().artworks.length}} / {{state().limit}}</strong></div>
+  <main #artRail class="art-gallery" tabindex="0" aria-label="Meine Kunstwerke" (keydown.arrowleft)="move(-1,artRail)" (keydown.arrowright)="move(1,artRail)">
+    @if(items().length){
+      <div class="gallery-wall">
+        @for(item of items();track item.id){
+          <button type="button" class="gallery-picture" (click)="open(item,artDetail)" [attr.aria-label]="label(item)" aria-haspopup="dialog">
+            <span class="picture-frame"><img [src]="image(item)" [alt]="label(item)" loading="lazy" decoding="async" draggable="false"></span>
+            <span class="picture-caption"><strong>{{name(item)}}</strong><span>{{label(item)}}</span><small>{{date(item)}}</small></span>
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="gallery-state"><qst-icon name="brush"/><p>Hier ist Platz für deine Bilder.</p><small>Male in einer Werkstatt und tippe am Ende auf Weiter.</small></div>
+    }
+  </main>
+  @if(pages()>1){
+    <footer class="gallery-paging"><button (click)="move(-1,artRail)" [disabled]="currentPage()===0" aria-label="Vorige Kunstwerke">❮</button><span>Seite {{currentPage()+1}} / {{pages()}}</span><button (click)="move(1,artRail)" [disabled]="currentPage()+1>=pages()" aria-label="Weitere Kunstwerke">❯</button></footer>
+  }
+}
+<dialog #artDetail class="art-detail" [attr.aria-label]="selected()?.title??'Kunstwerk'" (close)="close()">
+  @if(selected();as item){
+    <header><span>{{name(item)}} · {{date(item)}}</span><qst-round-button icon="close" label="Schließen" (pressed)="artDetail.close()"/></header>
+    <h2>{{label(item)}}</h2>
+    <div class="detail-picture"><img [src]="image(item)" [alt]="label(item)" draggable="false"></div>
+    @if(confirmingDelete()){
+      <p>Dieses Kunstwerk aus deinem Album löschen?</p>
+      <div class="delete-actions"><button type="button" (click)="confirmingDelete.set(false)" [disabled]="deleting()">Behalten</button><button type="button" class="delete" (click)="remove(artDetail)" [disabled]="deleting()">Löschen</button></div>
+    }@else{
+      <button type="button" class="delete" (click)="confirmingDelete.set(true)">Kunstwerk löschen</button>
+    }
+    @if(error()){<p role="alert">{{error()}}</p>}
+  }
+</dialog>

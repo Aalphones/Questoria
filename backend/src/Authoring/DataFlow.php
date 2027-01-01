@@ -36,6 +36,7 @@ final class DataFlow
         'memory' => self::QUESTION + [
             '/pairs' => 'list', '/pairs/*/first' => 'text|number', '/pairs/*/second' => 'text|number',
             '/pairs/*/first_image' => 'answer', '/pairs/*/second_image' => 'answer',
+            '/number_groups/values' => 'list',
         ],
         'logic_path' => self::QUESTION + ['/board' => 'list', '/solution' => 'list'],
         'attention' => self::QUESTION,
@@ -332,7 +333,7 @@ final class DataFlow
             return $item['type'] === 'text';
         }
         if ($event === 'memory') {
-            return self::validMemoryPairType($item);
+            return $field === '/number_groups/values' ? $item['type'] === 'number' : self::validMemoryPairType($item);
         }
         if ($field === '/targets') {
             return self::validTargetType($item);

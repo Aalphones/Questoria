@@ -122,3 +122,8 @@ nav {display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.
 .book .page,.cinema-screen {position:absolute;inset:0;width:100%;height:100%;max-height:none;min-height:0;border:0;outline:0;box-shadow:none;}
 .book .overlay,.cinema-caption {z-index:3;max-height:min(54cqh,calc(100cqh - 64px));align-self:end;}
 .book-controls,.cinema-bottom {position:relative;z-index:4;}
+
+.story-caption-copy {margin:0;min-width:0;overflow-wrap:anywhere;}
+.cinema-caption:has(qst-read-aloud-button button),.overlay:has(qst-read-aloud-button button) {display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:.3rem;align-items:start;}
+.cinema-caption:has(qst-read-aloud-button button)::before,.overlay:has(qst-read-aloud-button button)::before {content:'';}
+.cinema-caption qst-read-aloud-button,.overlay qst-read-aloud-button {--size-frame-touch:44px;--size-spoken-touch:44px;justify-self:end;}

@@ -262,6 +262,19 @@ final readonly class DraftValidator
                 }
                 continue;
             }
+            // Exact number-memory hand poses are reusable protected sprite media.
+            if ($key === 'finger_assets' && is_array($value) && str_ends_with($path, '/number_groups')) {
+                foreach ($value as $index => $assetId) {
+                    if (is_string($assetId)) {
+                        yield ["$pointer/$index", $assetId, 'sprite'];
+                    }
+                }
+                continue;
+            }
+            if (in_array($key, ['quantity_asset_id', 'card_back_asset_id', 'card_face_asset_id'], true) && is_string($value) && str_ends_with($path, '/number_groups')) {
+                yield [$pointer, $value, 'sprite'];
+                continue;
+            }
             // Registered high-resolution course tiles are protected background assets.
             if (in_array($key, ['background_base_tiles', 'background_detail_tiles'], true) && is_array($value)) {
                 foreach ($value as $index => $tile) {

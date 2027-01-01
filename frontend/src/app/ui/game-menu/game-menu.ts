@@ -23,6 +23,7 @@ import { AuthService } from '../../services/auth.service';
 import { DraftPreviewService } from '../../services/draft-preview.service';
 import { ContentService } from '../../services/content.service';
 import { DevelopmentService } from '../../services/development.service';
+import { FullscreenService } from '../../services/fullscreen.service';
 import { GameStateService } from '../../services/game-state.service';
 import { MusicService } from '../../services/music.service';
 import { NarrationService } from '../../services/narration.service';
@@ -68,6 +69,7 @@ export class GameMenu {
   private readonly preview = inject(DraftPreviewService);
   private readonly development = inject(DevelopmentService);
   private readonly gameState = inject(GameStateService);
+  protected readonly fullscreen=inject(FullscreenService);
   private readonly music = inject(MusicService);
   private readonly narration = inject(NarrationService);
   private readonly progress = inject(ProgressService);

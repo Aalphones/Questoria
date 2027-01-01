@@ -8,8 +8,8 @@ const r=await esbuild.build({stdin:{contents:`export * from './features/episode/
 const exp={exports:{}};new Function('module','exports',r.outputFiles[0].text)(exp,exp.exports);const m=exp.exports;
 const tick=async()=>{await Promise.resolve();await Promise.resolve();await Promise.resolve();};
 const base={themeId:'w',episodeId:'puzzle',runId:'run',releaseId:'r',eventIndex:0,eventCount:1,step:0,stepRevision:0,scoredCount:0,correctFirstTryCount:0,results:[],cursor:{phase:'playing',round:0},seed:3};
-const pending=[],called=[];let owner={destroyed:false};
-const store={save(next){called.push(next);return new Promise((resolve,reject)=>pending.push({resolve,reject,next}));},worldProgress:()=>null};
+const pending=[],called=[];let owner={destroyed:false,onDestroy(){}};
+const store={save(next){called.push(next);return new Promise((resolve,reject)=>pending.push({resolve,reject,next}));},worldProgress:()=>null,notifyPending:()=>{}};
 globalThis.qstInject=new Map([[m.DestroyRef,owner],[m.RunStoreService,store],[m.NarrationService,{startTask(){},taskHearing:()=>({mode:'read',audioFailed:false})}]]);
 const setup=()=>{pending.length=called.length=0;owner.destroyed=false;const run=new m.EpisodeRun();run.current.set(base);return run;};
 const settle=async(ok=true)=>{await tick();const p=pending.shift();assert(p,'expected actual journal write');p.resolve(ok?{ok:true,save:{state:{run:{...p.next,step:p.next.step+1,stepRevision:p.next.stepRevision+1}}}}:{ok:false,error:'storage'});await tick();};
@@ -28,5 +28,14 @@ run=setup();const atomic=run.commitInteraction({pieces:[1,2,3,4]});await tick();
 run=setup();run.bindFinish()({kind:'story'});await settle(false);assert(run.saveFailed());run.retrySave('w');await settle();assert.equal(run.eventIndex(),1);assert.equal(called.length,2);
 // A stale component/slot must not finish the newly configured run.
 run=setup();const stale=run.bindFinish();run.configure();run.current.set({...base,runId:'new'});stale({kind:'story'});await tick();assert.equal(called.length,0);assert.equal(run.eventIndex(),0);
+// The immediately preceding input is not lost when the view effect has not run yet.
+run=setup();let live=[1];const reader=Object.assign(()=>live,{set:x=>{live=x}});
+run.trackInteraction({pieces:reader});live=[1,2,3];run.checkpointActiveInteraction();await settle();
+assert.deepEqual(run.cursor().interaction,{pieces:[1,2,3]});assert.equal(run.runId,'run');assert.equal(run.eventIndex(),0);
+live=[1,2,3,4];run.checkpointActiveInteraction();await tick();run.bindFinish()({kind:'story'});
+live=[];run.checkpointActiveInteraction();await settle();await settle();
+assert.equal(run.eventIndex(),1);assert.deepEqual(called[1].cursor.interaction,{pieces:[1,2,3,4]});
+run.configure();run.current.set({...base,runId:'new'});run.checkpointActiveInteraction();await tick();assert.equal(called.length,3);
+console.log('PASS latest tracked input checkpoint before component teardown, same run identity and final precedence.');
 console.log('PASS actual EpisodeRun delayed autosave + final solve, pending checkpoint priority, exactly-once completion, partial retry and rejected storage recovery, stale callback guard.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

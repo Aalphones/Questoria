@@ -102,3 +102,43 @@ assert.equal(full.ink.length,16);
 for(const word of ['Mama','malt','Oma']){assert.equal(nextStoryAudio(real,full)?.text,word);full=acknowledgeStoryAudio(real,full,full.spoken);}
 assert.equal(nextStoryAudio(real,full),null);
 console.log('PASS actual released handwritten M natural reverse/split, tolerant offset, partial save and no wrong scribble erasure, all 3 compact lines, genuine words.');
+
+import {resolveEventConfig} from '../../frontend/src/app/features/episode/resolve-event-config';
+import {deriveRunSeed,deriveEventSeed,seededRandom} from '../../frontend/src/app/services/variation';
+const variants=JSON.parse(readFileSync(new URL('./variant-pool-test-fixture.json',import.meta.url),'utf8'));
+const sheets=variants.variants.maerchen.pool as TraceConfig[];
+const expected=['Mama malt Oma','Mama malt Sterne','Oma trinkt Tee','Papa malt Autos'];
+for(const [i,sheet] of sheets.entries()){
+  assert(isTraceConfig(sheet));
+  const compiled=compileStory(sheet.story!);
+  assert.equal(compiled.audio.map(a=>a.text).join(' '),expected[i]);
+  assert.equal(compiled.audio.length,3);
+  assert.equal(compiled.pages[0].lines.length,3);
+  for(const [w,h] of [[298,590],[330,690],[688,248],[800,900],[1200,680]]){
+    const layout=storySheetLayout(drawRows(compiled.pages[0],false),w,h);
+    assert.equal(layout.perSheet,3);assert(layout.glyphSize>=44);
+    assert(layout.glyphSize*3+layout.gap*2<=h+.01);
+  }
+  let saved:TraceStorySave={version:1,id:sheet.id,page:0,ink:[],spoken:0,retries:0};
+  assert.equal(nextStoryAudio(compiled,saved),null);
+  for(const stroke of compiled.strokes){
+    saved=addStoryPiece(sheet,compiled,saved,stroke.points);
+    assert(validateStorySave(saved,sheet,compiled));
+    assert(!validateStorySave(saved,sheets[(i+1)%sheets.length],compileStory(sheets[(i+1)%sheets.length].story!)));
+    const resumed=readTraceStorySave(JSON.stringify(saved));
+    assert(validateStorySave(resumed,sheet,compiled));
+    const audio=nextStoryAudio(compiled,saved);
+    if(audio){assert.equal(audio.end,saved.ink.length);saved=acknowledgeStoryAudio(compiled,saved,saved.spoken);}
+  }
+  assert.equal(saved.spoken,3);assert.equal(nextStoryAudio(compiled,saved),null);
+}
+for(const profile of [1,2,7,23]){
+ let recent:string[]=[];let seen=new Set<string>();
+ for(let attempt=1;attempt<=100;attempt++){
+   const seed=deriveEventSeed(deriveRunSeed(profile,'677cedb20f40ae5d62e541b3f5f4c68d',attempt),0);
+   const resolve=()=>resolveEventConfig({ref:variants.event_id},variants,'trace_path','maerchen',seededRandom(seed),recent);
+   const r=resolve();assert.deepEqual(resolve(),r);assert(isTraceConfig(r.config));assert.equal(r.config.id,r.usedPoolItemId);assert(!recent.includes(r.usedPoolItemId!));seen.add(r.usedPoolItemId!);recent=[...recent,r.usedPoolItemId!].slice(-3);
+ }
+ assert.equal(seen.size,4)
+}
+console.log('PASS handwriting story pool: 400 deterministic picks without last-three repeats, exact sheet ID and same-run resume, all four 3-line layouts, per-word audio gate and invalid cross-sheet ink rejection.');

@@ -4937,13 +4937,32 @@
             }
           ]
         },
+        "number_groups": {
+          "type": "object",
+          "description": "Optional Zahlendarstellungen als nicht bewertetes Paar- oder Dreier-Memory. Dieselbe Zahl, verschiedene Darstellungen, mathematisch aus echten Mengen.",
+          "properties": {
+            "version": {"const": 1},
+            "values": {"anyOf": [
+              {"type":"array","minItems":3,"maxItems":6,"uniqueItems":true,"items":{"type":"integer","minimum":1,"maximum":20}},
+              {"$ref":"#/$defs/text_binding"}
+            ]},
+            "forms": {"type":"array","minItems":2,"maxItems":3,"uniqueItems":true,"items":{"enum":["digit","quantity","fingers"]}},
+            "quantity_asset_id":{"$ref":"#/$defs/relativeMedia"},
+            "card_back_asset_id":{"$ref":"#/$defs/relativeMedia"},
+            "card_face_asset_id":{"$ref":"#/$defs/relativeMedia"},
+            "finger_assets":{"type":"array","minItems":5,"maxItems":5,"uniqueItems":true,"items":{"$ref":"#/$defs/relativeMedia"}}
+          },
+          "required":["version","values","forms"],
+          "additionalProperties": false
+        },
         "speak_cards": {
           "type": "boolean"
         }
       },
-      "required": [
-        "question",
-        "pairs"
+      "required": ["question"],
+      "oneOf": [
+        {"required":["pairs"],"not":{"required":["number_groups"]}},
+        {"required":["number_groups"],"not":{"required":["pairs"]}}
       ],
       "additionalProperties": false
     },
@@ -5097,7 +5116,7 @@
         "additionalProperties": false
       },
       "else": {
-        "$ref": "#/$defs/memory_config"
+        "allOf": [{"$ref": "#/$defs/memory_config"}, {"not":{"required":["number_groups"]}}]
       }
     },
     "memory": {
@@ -10404,7 +10423,21 @@
           "then": {
             "properties": {
               "config": {
-                "$ref": "#/$defs/trace_path_config"
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "ref": {
+                        "$ref": "#/$defs/id"
+                      }
+                    },
+                    "required": ["ref"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "$ref": "#/$defs/trace_path_config"
+                  }
+                ]
               }
             }
           }
@@ -16554,7 +16587,7 @@
     "vehicle_sound_profile": {
       "type": "object",
       "properties": {
-        "mode": {"enum": ["engine", "hooves"]},
+        "mode": {"enum": ["engine", "hooves", "rolling"]},
         "loop_asset_id": {"$ref": "#/$defs/vehicle_audio_asset"},
         "step_asset_id": {"$ref": "#/$defs/vehicle_audio_asset"},
         "brake_asset_id": {"$ref": "#/$defs/vehicle_audio_asset"},
@@ -16565,7 +16598,11 @@
       "additionalProperties": false,
       "if": {"properties": {"mode": {"const": "engine"}}},
       "then": {"required": ["loop_asset_id"], "not": {"required": ["step_asset_id"]}},
-      "else": {"required": ["step_asset_id"], "not": {"required": ["loop_asset_id"]}}
+      "else": {
+        "if": {"properties":{"mode":{"const":"hooves"}}},
+        "then": {"required":["step_asset_id"],"not":{"required":["loop_asset_id"]}},
+        "else": {"not":{"required":["step_asset_id"]}}
+      }
     },
     "grid_puzzle_config": {
       "type": "object",
@@ -21843,6 +21880,60 @@
       "type":"object","additionalProperties":false,
       "properties":{"version":{"const":1},"paper":{"$ref":"#/$defs/relativeMedia"},"pages":{"type":"array","minItems":1,"maxItems":3,"items":{"$ref":"#/$defs/trace_story_page"}}},
       "required":["version","paper","pages"]
+    },
+    "trace_story_variant": {
+      "type": "object",
+      "properties": {
+        "pool": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 100,
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/trace_path_config"
+              },
+              {
+                "required": [
+                  "story"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "pool"
+      ],
+      "additionalProperties": false
+    },
+    "trace_path": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "trace_path"
+        },
+        "variants": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/trace_story_variant"
+          }
+        }
+      },
+      "required": [
+        "event_id",
+        "type",
+        "variants"
+      ],
+      "additionalProperties": false,
+      "examples": [{"event_id":"schreibblaetter","type":"trace_path","variants":{"maerchen":{"pool":[{"id":"oma","mode":"trace","question":"Spure das Wort nach.","strokes":[],"story":{"version":1,"paper":"papier.png","pages":[{"rows":[{"words":[{"text":"Oma","audio_path":"oma.mp3","letters":[{"char":"O","strokes":[[[0.5,0.13],[0.26,0.19],[0.15,0.38],[0.15,0.56],[0.26,0.73],[0.5,0.79],[0.74,0.73],[0.85,0.56],[0.85,0.38],[0.74,0.19],[0.5,0.13]]]},{"char":"M","strokes":[[[0.16,0.79],[0.16,0.13],[0.5,0.51],[0.84,0.13],[0.84,0.79]]]},{"char":"A","strokes":[[[0.15,0.79],[0.5,0.13],[0.85,0.79]],[[0.29,0.53],[0.71,0.53]]]}]}]}]}]}},{"id":"mama","mode":"trace","question":"Spure das Wort nach.","strokes":[],"story":{"version":1,"paper":"papier.png","pages":[{"rows":[{"words":[{"text":"Mama","audio_path":"mama.mp3","letters":[{"char":"M","strokes":[[[0.16,0.79],[0.16,0.13],[0.5,0.51],[0.84,0.13],[0.84,0.79]]]},{"char":"A","strokes":[[[0.15,0.79],[0.5,0.13],[0.85,0.79]],[[0.29,0.53],[0.71,0.53]]]},{"char":"M","strokes":[[[0.16,0.79],[0.16,0.13],[0.5,0.51],[0.84,0.13],[0.84,0.79]]]},{"char":"A","strokes":[[[0.15,0.79],[0.5,0.13],[0.85,0.79]],[[0.29,0.53],[0.71,0.53]]]}]}]}]}]}}]}}}]
     },
     "trace_path_config": {
       "type": "object",
@@ -30197,7 +30288,12 @@
               "type": "number",
               "minimum": 100,
               "maximum": 500
-            }
+            },
+            "wheel_halfbase": {"type":"number","minimum":0.70,"maximum":1.20},
+            "wheel_radius": {"type":"number","minimum":0.22,"maximum":0.65},
+            "wheel_attach_y": {"type":"number","minimum":-0.75,"maximum":-0.20},
+            "idle_brake": {"type":"number","minimum":0,"maximum":180},
+            "max_speed": {"type":"number","minimum":3,"maximum":16}
           },
           "required": []
         },

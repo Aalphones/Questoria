@@ -82,3 +82,7 @@
 .task-card__question {grid-column:1;min-width:0;max-height:max(44px,34dvh);max-width:100%;overflow:auto;scrollbar-width:thin;}
 .task-card__options {grid-column:2;grid-row:1;justify-self:end;}
 .task-card__options:not(:has(> *)){display:none;}
+
+/* Self-explanatory activities keep their whole scene; a small replay speaker
+   does not introduce another permanent header or shrink the board. */
+.task-card__top.task-card__top--replay-only {position:absolute;inset:max(.25rem,env(safe-area-inset-top)) auto auto max(.3rem,env(safe-area-inset-left));padding:0;margin:0;width:max-content;max-width:100%;z-index:6;}

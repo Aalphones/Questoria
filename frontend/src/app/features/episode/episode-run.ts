@@ -21,6 +21,7 @@ import { recordOutcome } from '../../services/mission-result';
 import { NarrationService } from '../../services/narration.service';
 import { RunStoreService } from '../../services/run-store.service';
 import { deriveEventSeed } from '../../services/variation';
+import { settleGameCheckpoint } from '../../services/game-checkpoint';
 import { tokenOf } from '../../services/world-actions';
 import { interactionData } from './resolve-data';
 import { playing, repeat } from './rounds';
@@ -60,6 +61,7 @@ export class EpisodeRun {
 
   private queued: (() => void) | null = null;
   private queuedFinish: (() => void) | null = null;
+  private readonly interactionReaders=new Map<object,{slot:string;read:()=>DataObject;owner:DestroyRef}>();
   private section?: RoundSection;
   readonly cursor = computed(() => this.current()?.cursor);
   readonly round = computed(() => this.cursor()?.round ?? 0);
@@ -123,6 +125,7 @@ export class EpisodeRun {
     this.section = undefined;
     this.queued = null;
     this.queuedFinish = null;
+    this.interactionReaders.clear();
     this.current.set(null);
     this.dataError.set(false);
     this.lastEventAt = null;
@@ -194,9 +197,13 @@ export class EpisodeRun {
     }
     const owner = inject(DestroyRef);
     const slot = this.slot();
+    const read=()=>Object.fromEntries(Object.entries(fields).map(([key,field])=>[key,field()]));
+    const key={};
+    this.interactionReaders.set(key,{slot,read,owner});
+    owner.onDestroy(()=>this.interactionReaders.delete(key));
     let initial = true;
     effect(() => {
-      const interaction = Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, field()]));
+      const interaction = read();
       if (!initial) untracked(() => {
         if (!owner.destroyed && slot === this.slot()) this.persistInteraction(interaction);
       });
@@ -243,6 +250,29 @@ export class EpisodeRun {
     } finally {
       if (generation === this.generation && !committed) this.saving = false;
     }
+  }
+
+  /** Snapshot live fields before a route/page lifecycle can destroy the event.
+   * A queued deliberate finish remains authoritative over any older cursor. */
+  checkpointActiveInteraction():void {
+    const current=this.current();
+    if(!current||this.isDisplaced()||this.queuedFinish){this.flushInteraction();return;}
+    const stored=current.cursor?.interaction??{};
+    const interaction:DataObject={...stored};
+    let active=false;
+    for(const reader of this.interactionReaders.values()){
+      if(reader.owner.destroyed||reader.slot!==this.slot())continue;
+      Object.assign(interaction,reader.read());active=true;
+    }
+    if(active&&JSON.stringify(interaction)!==JSON.stringify(stored))this.persistInteraction(interaction);
+    this.flushInteraction();
+  }
+
+  async prepareExit(extraPending:()=>boolean=()=>false):Promise<boolean> {
+    this.checkpointActiveInteraction();
+    await new Promise<void>(resolve=>setTimeout(resolve,0));
+    this.checkpointActiveInteraction();
+    return settleGameCheckpoint(()=>this.saving||(!this.retry&&(!!this.queued||!!this.queuedFinish))||extraPending(),()=>this.flushInteraction());
   }
 
   flushInteraction(): void {

@@ -6,6 +6,7 @@ use App\Auth\Scopes;
 use App\Authoring\Access;
 use App\Controllers\AccountController;
 use App\Controllers\AchievementController;
+use App\Controllers\ArtworkController;
 use App\Controllers\AuthController;
 use App\Controllers\BackupController;
 use App\Controllers\ConceptController;
@@ -171,6 +172,10 @@ $dispatcher = FastRoute\simpleDispatcher(static function (RouteCollector $routes
         [SavegameController::class, 'index'],
     );
     $routes->addRoute('GET', '/api/profiles/{profileId}/savegames/{themeId}', [SavegameController::class, 'show']);
+    $routes->addRoute('GET', '/api/profiles/{profileId}/artworks', [ArtworkController::class, 'index']);
+    $routes->addRoute('POST', '/api/profiles/{profileId}/artworks', [ArtworkController::class, 'create']);
+    $routes->addRoute('GET', '/api/profiles/{profileId}/artworks/{id}/image', [ArtworkController::class, 'image']);
+    $routes->addRoute('DELETE', '/api/profiles/{profileId}/artworks/{id}', [ArtworkController::class, 'delete']);
     $routes->addRoute(
         'PUT',
         '/api/profiles/{profileId}/savegames/{themeId}',
@@ -300,7 +305,7 @@ if (!in_array($requestMethod . ' ' . $requestPath, OPEN_ROUTES, true)) {
     }
 
     if (in_array($route[1][0], [
-        ContentController::class, DraftPreviewController::class, ReportController::class, SavegameController::class,
+        ContentController::class, DraftPreviewController::class, ReportController::class, SavegameController::class, ArtworkController::class,
     ], true)) {
         $authenticatedUser = Access::session($sessionToken);
     } else {

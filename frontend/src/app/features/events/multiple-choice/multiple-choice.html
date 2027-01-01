@@ -3,6 +3,7 @@
   [question]="questionText()"
   [questionAudioUrl]="questionAudioUrl()"
   [solved]="solved()"
+  [successBadge]="false"
   [notice]="notice()"
   [noticeAudioUrl]="noticeAudioUrl()"
   (next)="finish()"
@@ -45,12 +46,12 @@
           >
             @if (answer.imageUrl; as image) {
               <span class="multiple-choice__image">
-                <qst-image-slot [src]="image" [label]="answer.label" [fit]="'contain'" />
+                <qst-image-slot class="multiple-choice__visual" [src]="image" [label]="answer.label" [fit]="'contain'" />
               </span>
             }
 
             @if(config().presentation!=='scene'||!answer.imageUrl){
-              <span class="multiple-choice__label">{{ answer.label }}</span>
+              <span class="multiple-choice__label multiple-choice__visual">{{ answer.label }}</span>
             }
             @if (answer.mark; as mark) {
               <span class="multiple-choice__mark" aria-hidden="true">{{ mark }}</span>

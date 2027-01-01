@@ -344,7 +344,7 @@ final class MissionFlow
         $base = "/$type/$ref/variants/$level";
         if (isset($variant['pool'])) {
             foreach ($variant['pool'] as $index => $item) {
-                yield "$base/pool/$index" => array_diff_key($item, ['id' => true]);
+                yield "$base/pool/$index" => $type === 'trace_path' ? $item : array_diff_key($item, ['id' => true]);
             }
         } elseif (isset($variant['generated'])) {
             foreach (['min', 'max'] as $edge) {
@@ -539,7 +539,7 @@ final class MissionFlow
                 'instances' => [], 'metrics' => [], 'valid' => false,
             ], JSON_THROW_ON_ERROR)];
         }
-        if (($type === 'creative' && !CreativeRules::isScored($config)) || ($type === 'trace_path' && ($config['mode'] === 'free' || isset($config['story'])))) {
+        if (($type === 'memory' && isset($config['number_groups'])) || ($type === 'creative' && !CreativeRules::isScored($config)) || ($type === 'trace_path' && ($config['mode'] === 'free' || isset($config['story'])))) {
             return $result;
         }
         if ($type === 'creative') {

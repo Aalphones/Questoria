@@ -90,7 +90,9 @@
 }
 .episode--single-menu .qst-mechanic-options[open] > .qst-mechanic-options__panel {position:relative;inset:auto;max-block-size:calc(100dvh - 5rem - env(safe-area-inset-bottom));}
 .episode--single-menu qst-task-card .task-card__options:not(:has(.qst-mechanic-options[open])) {display:none;}
-.episode--single-menu qst-task-card .task-card__top {grid-template-columns:minmax(0,1fr);padding-inline:var(--game-gear-clearance,78px);}
+.episode--single-menu qst-task-card .task-card__top {grid-template-columns:minmax(0,1fr);padding-inline:max(.35rem,env(safe-area-inset-left)) var(--game-gear-clearance,78px);}
+.episode--single-menu qst-task-card .task-card__top--replay-only {padding:0;}
+@media (min-width:960px) and (min-height:500px) { .episode--single-menu qst-task-card .task-card__top:not(.task-card__top--replay-only) {padding-inline:var(--game-gear-clearance,78px);} }
 
 /* Essential compact game counters keep clear of the corner gear, not a row. */
 .episode--single-menu :is(.race-header,.tower-hud,.platformer__top,.battle-tools,.garage-heading,.dress-stage > header) {padding-inline-end:var(--game-gear-clearance,78px);}

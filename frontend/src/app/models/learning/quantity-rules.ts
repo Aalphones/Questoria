@@ -66,3 +66,11 @@ export function exchangeCounts(state: QuantityExchange, source:number, target:nu
   }
   return validExchange({...state,counts:next})?next:null;
 }
+
+/** Exact structured five/ten decomposition for an observed whole quantity,
+ * independent of art/card layout. No arbitrary values or baked numerals. */
+export function fiveTenParts(value:number):readonly (readonly number[])[]{
+  if(!integer(value)||value<1||value>20)return [];
+  const hands=Array.from({length:Math.ceil(value/5)},(_,i)=>Math.min(5,value-i*5));
+  return Array.from({length:Math.ceil(hands.length/2)},(_,i)=>hands.slice(i*2,i*2+2));
+}

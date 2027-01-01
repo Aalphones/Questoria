@@ -1,3 +1,4 @@
+import { ReadAloudButton } from '../../../ui/read-aloud-button/read-aloud-button';
 import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import type { DataValue } from '../../../models/dynamic-data.types';
@@ -17,7 +18,7 @@ import { BoardNavigation } from '../assembly/board-navigation';
 import { dressFigureFrame,wardrobeIntent,dressSnap, equip, goalMet, orderedGarments, restoreOutfit, type DressSlot, type DressUpConfig, type Garment } from './dress-up.rules';
 
 @Component({
-  selector:'qst-dress-up',imports:[SolvedTransition,MotionPresenter],templateUrl:'./dress-up.html',styleUrl:'./dress-up.scss',
+  selector:'qst-dress-up',imports:[SolvedTransition,MotionPresenter,ReadAloudButton],templateUrl:'./dress-up.html',styleUrl:'./dress-up.scss',
   changeDetection:ChangeDetectionStrategy.OnPush,host:{class:'episode-stage-fill'},
 })
 export class DressUp {

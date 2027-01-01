@@ -50,16 +50,13 @@
   margin:0;
   padding:0;
   list-style:none;
-  overflow:auto;
+  overflow-x:hidden;overflow-y:auto;
   scrollbar-width:thin;
 }
-.multiple-choice__options[data-count="2"],
-.multiple-choice__options[data-count="4"] {--tracks:4;}
-.multiple-choice__options[data-count="4"],
-.multiple-choice__options[data-count="5"],
-.multiple-choice__options[data-count="6"] {--rows:2;}
-.multiple-choice__options[data-count="7"],.multiple-choice__options[data-count="8"],.multiple-choice__options[data-count="9"] {--rows:3;}
-.multiple-choice__options[data-count="10"],.multiple-choice__options[data-count="11"],.multiple-choice__options[data-count="12"] {--rows:4;}
+.multiple-choice__options:is([data-count="2"],[data-count="4"]) {--tracks:4;}
+.multiple-choice__options:is([data-count="4"],[data-count="5"],[data-count="6"]) {--rows:2;}
+.multiple-choice__options:is([data-count="7"],[data-count="8"],[data-count="9"]) {--rows:3;}
+.multiple-choice__options:is([data-count="10"],[data-count="11"],[data-count="12"]) {--rows:4;}
 .multiple-choice__option {
   position:relative;
   grid-column:span 2;
@@ -74,11 +71,10 @@
 .multiple-choice__options:is([data-count="7"],[data-count="10"]) .multiple-choice__option:last-child{grid-column:3/span 2;}
 .multiple-choice__options:is([data-count="8"],[data-count="11"]) .multiple-choice__option:nth-last-child(2){grid-column:2/span 2;}
 .multiple-choice__options:is([data-count="8"],[data-count="11"]) .multiple-choice__option:last-child{grid-column:4/span 2;}
-.multiple-choice__option:has(.hear-option) {grid-template-columns:minmax(0,1fr) auto;}
-.multiple-choice__option:has(.multiple-choice__speaker-actions) {grid-template-columns:minmax(0,1fr) auto;}
+.multiple-choice__option:has(.hear-option,.multiple-choice__speaker-actions) {grid-template-columns:minmax(0,1fr) auto;}
 .multiple-choice__speaker-actions {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-1);margin-inline-start:var(--space-1);}
-.multiple-choice__options--things .multiple-choice__option:has(.multiple-choice__speaker-actions){grid-template-columns:minmax(0,1fr);}
-.multiple-choice__options--things .multiple-choice__option>.multiple-choice__speaker-actions{position:absolute;inset:var(--space-1) var(--space-1) auto auto;z-index:1;margin:0;}
+.multiple-choice__options--things .multiple-choice__option:has(.multiple-choice__speaker-actions,.hear-option){grid-template-columns:minmax(0,1fr);}
+.multiple-choice__options--things .multiple-choice__option>:is(.multiple-choice__speaker-actions,.hear-option){position:absolute;inset:var(--space-1) var(--space-1) auto auto;z-index:1;margin:0;}
 .multiple-choice__answer {
   appearance:none;border:0;border-radius:1.1rem;
   background:color-mix(in srgb,var(--look-surface) 94%,transparent);
@@ -95,7 +91,6 @@
   touch-action:manipulation;
   font-size:clamp(1rem,2cqw,1.4rem);
   line-height:1.15;
-  transition:transform .18s ease-out;
   &:focus-visible{outline:2px solid var(--look-focus-inner);outline-offset:3px;}
   &--correct{filter:drop-shadow(0 0 .45rem #73dca7);}
   &--wrong{filter:drop-shadow(0 0 .35rem #ff8977);}
@@ -117,8 +112,6 @@
   border:0;
   padding:0;
   color:#fff9e9;box-shadow:none;
-}
-.multiple-choice__answer--image {
   grid-template-rows:minmax(0,1fr) auto;
   min-height:0;
 }
@@ -127,6 +120,7 @@
   width:100%;
   height:100%;
   min-height:0;
+  box-sizing:border-box;padding:clamp(.4rem,2.4cqw,1rem);overflow:clip;
   filter:var(--filter-answer-thing);
 }
 .multiple-choice__answer--image .multiple-choice__label{
@@ -137,18 +131,16 @@
 .multiple-choice__options--scene .multiple-choice__answer--image{grid-template-rows:minmax(0,1fr);}
 .multiple-choice__options[data-ink="dark"] .multiple-choice__answer:not(.multiple-choice__answer--image){color:#14202c;}
 .multiple-choice__options[data-ink="light"] .multiple-choice__answer:not(.multiple-choice__answer--image){color:#fbf4e6;}
+/* Anchor feedback inside the chosen answer, never the task viewport. */
 .multiple-choice__mark{
-  position:absolute;top:.2rem;right:.3rem;z-index:1;display:grid;place-items:center;
-  min-width:1.45rem;min-height:1.45rem;border-radius:50%;background:#223b34;color:#fff4b1;font-size:1rem;
+  position:absolute;top:.3rem;right:.3rem;z-index:2;display:grid;place-items:center;pointer-events:none;
+  width:clamp(1.5rem,24%,2rem);aspect-ratio:1;border-radius:50%;background:#223b34;color:#fff4b1;font-size:1rem;
   box-shadow:0 .1rem .3rem #0005;
 }
-.multiple-choice__answer--correct .multiple-choice__mark{background:#276548;color:white;}
+.multiple-choice__answer--image .multiple-choice__mark{left:50%;right:auto;translate:-50% 0;width:clamp(1.65rem,24%,3rem);font-size:clamp(1rem,4cqw,2rem);}
+.multiple-choice__answer--correct .multiple-choice__mark{background:#276548;color:white;animation:answer-reward .45s ease-out;}
 .multiple-choice__answer--wrong .multiple-choice__mark{background:#8c302c;color:white;}
 .multiple-choice__options--solved .multiple-choice__answer:not(.multiple-choice__answer--correct) {opacity:.45;}
-.multiple-choice__options--things .multiple-choice__option:has(.hear-option){grid-template-columns:minmax(0,1fr);}
-.multiple-choice__options--things .multiple-choice__option>.hear-option{
-  position:absolute;inset:var(--space-1) var(--space-1) auto auto;z-index:1;
-}
 .hear-option,.confirm{
   min-width:44px;min-height:44px;padding:var(--space-1) var(--space-2);
   color:var(--look-on-paper);background:var(--look-paper);
@@ -157,11 +149,11 @@
 }
 .confirm {background:var(--look-primary);color:var(--look-on-primary);}
 .hear-option:disabled,.confirm:disabled {opacity:.55;}
-.multiple-choice__answer:not(:disabled):active {transform:scale(.97);}
-.multiple-choice__answer--correct .multiple-choice__label,.multiple-choice__answer--correct .multiple-choice__image{animation:answer-reward .45s ease-out;}
-.multiple-choice__answer--wrong .multiple-choice__label,.multiple-choice__answer--wrong .multiple-choice__image{animation:answer-reject .32s ease;}
-@keyframes answer-reward {45%{transform:translateY(-.25rem) scale(1.05);}}
-@keyframes answer-reject {30%,70%{translate:-.2rem 0;}50%{translate:.2rem 0;}}
+.multiple-choice__answer--image:not(:disabled):active .multiple-choice__visual{transform:scale(.94);}
+.multiple-choice__answer--correct .multiple-choice__visual{animation:answer-reward .55s ease-out;}
+.multiple-choice__answer--wrong .multiple-choice__visual{animation:answer-reject .35s ease;}
+@keyframes answer-reward {20%{transform:scale(.97,1.03);}45%{transform:translateY(-.25rem) scale(1.04) rotate(-2deg);}75%{transform:rotate(1.5deg);}}
+@keyframes answer-reject {30%,70%{transform:translateX(-.2rem) rotate(-2deg);}50%{transform:translateX(.2rem) rotate(2deg);}}
 
 @container(min-width:42rem) and (min-height:25rem) {
   .multiple-choice__options[data-count="4"] {--tracks:8;--rows:1;}
@@ -192,7 +184,8 @@
   .multiple-choice__options {gap:var(--space-1);}
 }
 @media(prefers-reduced-motion:reduce) {
-  .multiple-choice__answer,.multiple-choice__answer .multiple-choice__label,.multiple-choice__answer .multiple-choice__image {animation:none;transition:none;transform:none;}
+  .multiple-choice__answer,.multiple-choice__answer :is(.multiple-choice__visual,.multiple-choice__mark) {animation:none;transition:none;transform:none;}
+  .multiple-choice__answer--image:active .multiple-choice__visual{transform:none!important;}
 }
 .multiple-choice.multi-select {grid-template-rows:minmax(0,1fr) auto;}
 .multiple-choice.has-prompt.multi-select {grid-template-rows:minmax(0,1fr) auto auto;}
@@ -200,7 +193,7 @@
 .multiple-choice.has-audio-only.multi-select {grid-template-rows:auto minmax(0,1fr) auto;}
 .multiple-choice__submit {grid-column:1/-1;justify-self:center;align-self:end;}
 @container(min-width:32rem) and (max-height:24rem) {
-  .multiple-choice.has-prompt.multi-select,.multiple-choice.has-prompt.has-answer-images.multi-select,.multiple-choice.has-audio-only.multi-select {grid-template-rows:minmax(0,1fr) auto;}
+  .multiple-choice:is(.has-prompt,.has-audio-only).multi-select,.multiple-choice.has-prompt.has-answer-images.multi-select {grid-template-rows:minmax(0,1fr) auto;}
 }
 
 button:not(:disabled):active:not([aria-disabled="true"]){filter:brightness(.92);}

@@ -25,7 +25,7 @@
       }
     </div>
     @if ((textVisible() || !voice.soundOn() || voice.taskHearing().audioFailed || voice.autoplayBlocked() || !voice.spokenLine())) {
-      <p class="cinema-caption" aria-live="polite">{{ segment().text }}</p>
+      <div class="cinema-caption"><p class="story-caption-copy" aria-live="polite">{{ segment().text }}</p><qst-read-aloud-button [text]="segment().text" [audioUrl]="segmentAudioUrl()" [replay]="true" [externalReplay]="true" (replayRequested)="repeatSegment()" /></div>
     }
     <div class="cinema-bottom">
       <nav class="cinema-controls" aria-label="Film fortsetzen">
@@ -51,7 +51,7 @@
     }
   </div>
   @if (textVisible() || !voice.soundOn() || voice.taskHearing().audioFailed || voice.autoplayBlocked() || !voice.spokenLine()) {
-    <p class="overlay" aria-live="polite">{{ segment().text }}</p>
+    <div class="overlay"><p class="story-caption-copy" aria-live="polite">{{ segment().text }}</p><qst-read-aloud-button [text]="segment().text" [audioUrl]="segmentAudioUrl()" [replay]="true" [externalReplay]="true" (replayRequested)="repeatSegment()" /></div>
   }
   <nav class="book-controls" aria-label="Buch fortsetzen">
     @if (voice.autoplayBlocked()) { <button type="button" aria-label="Ton starten" (click)="autoControl()">♪</button> }

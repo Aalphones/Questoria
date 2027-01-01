@@ -1,4 +1,4 @@
-import { NgComponentOutlet } from '@angular/common';
+import { DOCUMENT, NgComponentOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   DestroyRef,
@@ -43,6 +43,7 @@ import { isDirectChest } from '../../services/reward.rules';
 import { celebrationFor } from '../../services/celebration.rules';
 import { ContentService } from '../../services/content.service';
 import { ownedPowers } from '../../services/economy.rules';
+import { FullscreenService } from '../../services/fullscreen.service';
 import { GameSound } from '../../services/game-sound.service';
 import { GameStateService } from '../../services/game-state.service';
 import { MusicService } from '../../services/music.service';
@@ -131,8 +132,27 @@ export class EpisodeScreen {
   protected openEpisodeMenu():void {
     if(closeLocalOptions(this.gameHost))return;
     this.hasLocalOptions.set(!!localOptionsTrigger(this.gameHost));
-    this.run.flushInteraction();
+    this.run.checkpointActiveInteraction();
     this.pause.isOpen.set(true);
+  }
+  /** First hardware/browser Back opens the same explicit pause menu, rather
+   * than destroying a running event. Back again or an explicit menu way may leave. */
+  prepareGameNavigation(back:boolean):boolean|Promise<boolean> {
+    if(!this.isRunning()&&this.completion()!=='saving')return true;
+    if(back&&this.isRunning()&&!this.pause.allowBack(()=>this.openEpisodeMenu()))return false;
+    this.pause.isOpen.set(true);
+    return this.run.prepareExit(()=>this.completion()==='saving');
+  }
+  constructor(){
+    const doc=inject(DOCUMENT),fullscreen=inject(FullscreenService);
+    const checkpoint=()=>{this.run.checkpointActiveInteraction();};
+    const input=()=>this.pause.deliberateInput();
+    for(const name of ['pointerdown','keydown','click'])this.gameHost.addEventListener(name,input,true);
+    const hidden=()=>{if(doc.hidden){checkpoint();queueMicrotask(()=>{if(!this.destroyRef.destroyed)checkpoint();});}};
+    doc.addEventListener('visibilitychange',hidden);doc.defaultView?.addEventListener('pagehide',checkpoint);
+    let wasFullscreen=fullscreen.active();
+    effect(()=>{const active=fullscreen.active();if(wasFullscreen&&!active)untracked(()=>{if(this.isRunning()&&!this.pause.isOpen())this.openEpisodeMenu();});wasFullscreen=active;});
+    this.destroyRef.onDestroy(()=>{doc.removeEventListener('visibilitychange',hidden);doc.defaultView?.removeEventListener('pagehide',checkpoint);for(const name of ['pointerdown','keydown','click'])this.gameHost.removeEventListener(name,input,true);});
   }
   protected launchEpisodeOptions():void { openLocalOptions(this.gameHost); }
   protected closeContextMenu(event:Event):void {

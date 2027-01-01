@@ -1,3 +1,6 @@
+import { DOCUMENT } from '@angular/common';
+import { ArtworkArchiveService } from '../../../services/artwork-archive.service';
+import { hasArtwork, renderArtworkSnapshot } from './artwork-snapshot';
 import { pulseHaptic } from '../../../services/haptics';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, input, OnInit, signal, computed, effect, untracked, viewChild } from '@angular/core';
 import type { GesturePoint } from '../../../models/gesture.types';
@@ -33,6 +36,12 @@ export class Creative implements OnInit {
   readonly config = input.required<CreativeConfig>();
   readonly context = input.required<EventContext>();
   private readonly content = inject(ContentService);
+  private readonly archive=inject(ArtworkArchiveService);
+  private readonly document=inject(DOCUMENT);
+  protected readonly savingArtwork=signal(false);
+  protected readonly archiveError=signal(false);
+  private archiveFinished=false;
+  private destroyed=false;
   private readonly game = inject(GameStateService);
   private readonly sound = inject(GameSound);
   private readonly pause = inject(StagePause);
@@ -88,7 +97,7 @@ export class Creative implements OnInit {
   }
   protected readonly layerNumbers = computed(() => Array.from({ length: this.config().layers ?? 3 }, (_, i) => i));
   protected readonly scored = computed(() => creativeScored(this.config()));
-  protected readonly readOnly = computed(() => this.config().mode === 'gallery' || this.animate() || this.solved());
+  protected readonly readOnly = computed(() => this.config().mode === 'gallery' || this.animate() || this.solved() || this.savingArtwork());
   private readonly placements = signal<Readonly<Record<string, string>>>({});
   private readonly value = signal('');
   private readonly pointer=new PointerInput();
@@ -184,6 +193,7 @@ export class Creative implements OnInit {
     document.addEventListener('visibilitychange',interrupt);
     effect(()=>{if(this.pause.isOpen())untracked(()=>this.interrupt());});
     this.destroy.onDestroy(() => {
+      this.destroyed=true;
       detach();document.removeEventListener('visibilitychange',interrupt);
       this.interrupt();
       if (this.playback !== null) clearInterval(this.playback);
@@ -552,10 +562,38 @@ export class Creative implements OnInit {
       this.notice.set(this.config().regions?.map(r => r.label + ': ' + this.label(r.target ?? '')).join(' · ') ?? '');
     }
   }
-  protected done(): void {
+  protected async done(skipArchive=false): Promise<void> {
+    if(this.savingArtwork()||this.archiveFinished||this.destroyed)return;
     if(this.pointer.active)this.finishGesture(false);
+    this.finishKeyboard();
     if (this.scored() && !this.solved()) return;
     this.save();
+    const profile=this.game.activeProfileId(),context=this.context(),config=this.config();
+    const frames=this.frames();
+    const archive=!!profile&&this.game.playerKey()===profile&&config.mode!=='mix'&&config.mode!=='gallery'&&frames.some(hasArtwork);
+    if(archive&&!skipArchive){
+      this.savingArtwork.set(true);this.archiveError.set(false);
+      this.notice.set('Dein Kunstwerk wird ins Album gelegt …');
+      try{
+        for(let index=0;index<frames.length;index++){
+          if(!hasArtwork(frames[index]))continue;
+          const png=await renderArtworkSnapshot(this.document,config,frames[index],this.canvasAspect(),id=>this.content.assetUrl(context,id));
+          if(this.destroyed||this.game.playerKey()!==profile)return;
+          await this.archive.save(profile,{world_id:context.world_id,release_id:context.release_id,work_id:config.work_id??config.id,
+            title:config.question.trim().slice(0,120)||'Kunstwerk',frame_index:index,frame_count:frames.length,png});
+        }
+      }catch(error:unknown){
+        if(!this.destroyed&&this.game.playerKey()===profile){
+          this.archiveError.set(true);
+          this.notice.set(error&&typeof error==='object'&&'status' in error&&error.status===409?
+            'Dein Kunstwerke-Album ist voll. Dein Bild bleibt auf diesem Gerät.':
+            'Das Kunstwerk konnte nicht gespeichert werden. Versuche es noch einmal.');
+        }
+        return;
+      }finally{this.savingArtwork.set(false);}
+      if(this.destroyed||this.game.playerKey()!==profile)return;
+    }
+    this.archiveFinished=true;
     this.finish(this.scored() ? {
       kind: 'scored', correctFirstTry: this.retries() === 0, retries: Math.min(this.retries(), 999),
       answer: this.config().mode === 'mix' ? [this.mixed()] : this.config().regions?.map(r => this.art().fills[r.id] ?? '') ?? [],

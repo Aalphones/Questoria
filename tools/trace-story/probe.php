@@ -100,3 +100,60 @@ foreach ($invalid as $i => $case) {
     }
 }
 echo 'PASS actual PHP story authoring, media roles (legacy color retained), scoring classification, '.count($cases).' invalid configs, real save and '.count($invalid)." invalid saves.\n";
+
+$poolFile = json_decode(file_get_contents(__DIR__ . '/variant-pool-test-fixture.json'), true, 512, JSON_THROW_ON_ERROR);
+\App\Authoring\DefinitionSchema::check('trace_path', $poolFile, '/trace_path', 2);
+VariantRules::check('trace_path', $poolFile['variants']['maerchen'], '/trace_path/variants/maerchen', 2);
+$mission = ['episode_id' => 'pool-test','active_map_id' => 'map','node_id' => 'node','background' => 'bg.webp','events' => [['type' => 'trace_path','config' => ['ref' => $poolFile['event_id']]]]];
+\App\Authoring\DefinitionSchema::check('mission', $mission, '/mission', 2);
+$objects = ['trace_path' => [$poolFile['event_id'] => $poolFile]];
+if (RoundRules::isScored($mission['events'][0], $objects)) {
+    throw new RuntimeException('referenced story must not be a scored response');
+}
+RoundRules::check($mission, '/mission', $objects);
+$flowClass = new ReflectionClass(\App\Authoring\MissionFlow::class);
+$flow = $flowClass->newInstanceWithoutConstructor();
+foreach (['objects' => $objects,'level' => 'maerchen'] as $name => $value) {
+    $flowClass->getProperty($name)->setValue($flow, $value);
+}
+$configs = iterator_to_array($flowClass->getMethod('configs')->invoke($flow, $mission['events'][0], '/event'), false);
+if ($configs !== $poolFile['variants']['maerchen']['pool']) {
+    throw new RuntimeException('story sheet identities lost inside MissionFlow');
+}
+$media = iterator_to_array(DraftValidator::media($poolFile, '/trace_path', 'trace_path'), false);
+$expectedMedia = ['voice' => 16,'sprite' => 5];
+foreach ($media as [$pointer,$id,$role]) {
+    if (!isset($expectedMedia[$role])) {
+        throw new RuntimeException("unexpected protected role: $role at $pointer");
+    }
+    --$expectedMedia[$role];
+}
+if ($expectedMedia !== ['voice' => 0,'sprite' => 0]) {
+    throw new RuntimeException('wrong story media count ' . json_encode($expectedMedia));
+}
+$badFiles = [];
+$nonStory = $poolFile;
+unset($nonStory['variants']['maerchen']['pool'][0]['story']);
+$nonStory['variants']['maerchen']['pool'][0]['strokes'] = [[[.1,.1],[.8,.8]]];
+$badFiles[] = $nonStory;
+$one = $poolFile;
+$one['variants']['maerchen']['pool'] = [$one['variants']['maerchen']['pool'][0]];
+$badFiles[] = $one;
+$badAudio = $poolFile;
+unset($badAudio['variants']['maerchen']['pool'][0]['story']['pages'][0]['rows'][0]['words'][0]['audio_path']);
+$badFiles[] = $badAudio;
+foreach ($badFiles as $bad) {
+    try {
+        \App\Authoring\DefinitionSchema::check('trace_path', $bad, '/trace_path', 2);
+        throw new RuntimeException('invalid story pool accepted');
+    } catch (DraftError) {
+    }
+}
+$duplicate = $poolFile['variants']['maerchen'];
+$duplicate['pool'][1]['id'] = $duplicate['pool'][0]['id'];
+try {
+    VariantRules::check('trace_path', $duplicate, '/trace_path/variants/maerchen', 2);
+    throw new RuntimeException('duplicate story sheet ID accepted');
+} catch (DraftError) {
+}
+echo "PASS actual PHP story reference/schema, pool variant and MissionFlow identities, protected word/scene roles, non-scoring, rejection of ordinary trace, singleton, missing recording and duplicate IDs.\n";

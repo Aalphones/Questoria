@@ -9,6 +9,10 @@ import {
   DestroyRef,
   ElementRef,
   inject,
+  Injector,
+  OnInit,
+  runInInjectionContext,
+  effect,
   input,
   linkedSignal,
   signal,
@@ -25,7 +29,8 @@ import { ImageSlot } from '../../../ui/image-slot/image-slot';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
-import { isMistake, memoryCards, memoryColumns } from './memory.types';
+import { StagePause } from '../../episode/stage-pause';
+import { isMistake, memoryCards, memoryColumns, numberMemoryCards, initialNumberMemory, chooseNumberCard, closeNumberCards, readNumberMemorySave, validNumberMemory, memoryRepresentation, numberMemoryLayout } from './memory.types';
 import type { MemoryCard } from './memory.types';
 
 const CLOSE_DELAY_MS = 1200;
@@ -37,7 +42,7 @@ const CLOSE_DELAY_MS = 1200;
   styleUrl: './memory.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class Memory {
+export class Memory implements OnInit {
   private readonly haptic=learningHaptic();
   private readonly sound = inject(GameSound);
   private stopSound?: () => void;
@@ -46,6 +51,8 @@ export class Memory {
   private readonly run = inject(EpisodeRun);
   private readonly finishStep = this.run.bindFinish(() => this.context().output);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly pause=inject(StagePause,{optional:true});
 
   readonly config = input.required<MemoryConfig>();
   readonly context = input.required<EventContext>();
@@ -55,13 +62,33 @@ export class Memory {
   private readonly mistakes = signal(0);
   private readonly open = signal<readonly MemoryCard[]>([]);
   private closeTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly groupRaw=signal('');
+  private readonly numberAssetsFailed=signal<ReadonlySet<string>>(new Set());
+  protected readonly assetEpoch=signal(0);
+  protected readonly backFailed=signal(false);
+  protected readonly faceFailed=signal(false);
+  private readonly hidden=signal(false);
+  protected readonly numbers=computed(()=>this.config().number_groups);
+  protected readonly groupSize=computed(()=>this.numbers()?.forms.length??2);
+  protected readonly groupCount=computed(()=>this.numbers()?.values.length??this.config().pairs?.length??0);
+  private readonly groupSeed=computed(()=>this.run.eventSeed()??0);
+  protected readonly groupState=computed(()=>{
+    const config=this.numbers();if(!config)return null;
+    const raw=this.groupRaw();if(!raw)return initialNumberMemory(config,this.groupSeed());
+    try{const state=readNumberMemorySave(raw);return validNumberMemory(state,config,this.groupSeed())?state:null;}catch{return null;}
+  });
+  protected readonly groupBlocked=computed(()=>!!this.numbers()&&(!this.groupState()||this.numberAssetsFailed().size>0));
+  protected readonly currentMatched=computed(()=>this.numbers()?(this.groupState()?.matched??[]):this.matched());
+  protected readonly openCards=computed(()=>this.numbers()?this.cards().filter(c=>this.groupState()?.open.includes(c.id)):this.open());
+  protected readonly groupName=computed(()=>this.groupSize()===3?'Dreiergruppen':'Paare');
+
 
   protected readonly cards = linkedSignal(() =>
-    shuffle(memoryCards(this.config().pairs), seededRandom(this.run.eventSeed() ?? 0)),
+    shuffle(this.numbers()?numberMemoryCards(this.numbers()!):memoryCards(this.config().pairs??[]), seededRandom(this.run.eventSeed() ?? 0)),
   );
-  protected readonly pairCount = computed(() => this.matched().length);
-  protected readonly comparing = computed(() => this.open().length === 2);
-  protected readonly solved = computed(() => this.matched().length === this.config().pairs.length);
+  protected readonly pairCount = computed(() => this.currentMatched().length);
+  protected readonly comparing = computed(() => this.openCards().length === this.groupSize());
+  protected readonly solved = computed(() => !this.groupBlocked()&&this.groupCount()>0&&this.currentMatched().length === this.groupCount());
   protected readonly questionText = computed(() => {
     const { question, question_simple } = this.config();
     return this.narration.textFor(question, question_simple);
@@ -70,29 +97,47 @@ export class Memory {
     questionAudioUrlOf(this.content, this.context(), this.config().question_audio_path),
   );
   protected readonly notice = computed(() => {
-    if (this.solved()) return 'Alle Paare gefunden!';
-    if (this.open().length === 2) return 'Kein Paar.';
+    if (this.solved()) return this.numbers()?'Alle '+this.groupName()+' gefunden!':'Alle Paare gefunden!';
+    if (this.comparing()) return this.numbers()?'Das passt noch nicht zusammen.':'Kein Paar.';
     return null;
   });
 
   private readonly board = viewChild.required<ElementRef<HTMLElement>>('board');
   private readonly buttons = viewChildren<ElementRef<HTMLButtonElement>>('cardButton');
   protected readonly columns = signal(4);
+  protected readonly numberCardSize=signal(88);
   protected readonly rows = computed(() => Math.ceil(this.cards().length / this.columns()));
   protected readonly activePosition = signal(0);
 
   constructor() {
     learningControls();
     this.destroyRef.onDestroy(()=>this.stopSound?.());
-    this.run.trackInteraction({ matched: this.matched, seen: this.seen, mistakes: this.mistakes });
+    const visibility=()=>this.hidden.set(document.hidden);
+    document.addEventListener('visibilitychange',visibility);visibility();
+    this.destroyRef.onDestroy(()=>document.removeEventListener('visibilitychange',visibility));
+    // For numeric practice only, a full mismatched group stays revealed while
+    // paused or hidden. An interrupted group restores and closes exactly once.
+    effect(cleanup=>{
+      const cfg=this.numbers(),state=this.groupState();
+      if(!cfg||!state||state.open.length!==cfg.forms.length||this.pause?.isOpen()||this.hidden())return;
+      const captured=this.groupRaw();
+      const timer=setTimeout(()=>{if(this.groupRaw()===captured)this.groupRaw.set(JSON.stringify(closeNumberCards(cfg,state)));},CLOSE_DELAY_MS);
+      cleanup(()=>clearTimeout(timer));
+    });
     afterNextRender(() => {
       const board = this.board().nativeElement;
       const observer = new ResizeObserver(() => {
         const style = getComputedStyle(board);
         const minWidth = Number.parseFloat(style.getPropertyValue('--memory-card-min'));
-        this.columns.set(memoryColumns(
+        const gap=Number.parseFloat(style.columnGap)||6;
+        if(this.numbers()){
+          const width=board.clientWidth-(parseFloat(style.paddingLeft)||0)-(parseFloat(style.paddingRight)||0);
+          const height=board.clientHeight-(parseFloat(style.paddingTop)||0)-(parseFloat(style.paddingBottom)||0);
+          const layout=numberMemoryLayout(this.cards().length,width,height,gap,minWidth||76);
+          this.columns.set(layout.columns);this.numberCardSize.set(layout.size);
+        }else this.columns.set(memoryColumns(
           this.cards().length, board.clientWidth, board.clientHeight,
-          Number.parseFloat(style.columnGap), minWidth,
+          gap, minWidth,
         ));
       });
       observer.observe(board);
@@ -102,22 +147,56 @@ export class Memory {
   }
 
   protected isMatched(card: MemoryCard): boolean {
-    return this.matched().includes(card.pairNumber);
+    return this.currentMatched().includes(card.pairNumber);
   }
 
   protected isOpen(card: MemoryCard): boolean {
-    return this.isMatched(card) || this.open().some((openCard: MemoryCard) => openCard.id === card.id);
+    return this.isMatched(card) || this.openCards().some((openCard: MemoryCard) => openCard.id === card.id);
   }
 
   protected pictureOnly(card: MemoryCard): boolean {
-    const pair = this.config().pairs[card.pairNumber-1];
+    if(this.numbers())return false;
+    const pair = this.config().pairs?.[card.pairNumber-1];
     return !!card.image && !!pair?.first_image && pair.first_image === (pair.second_image ?? pair.first_image) &&
       (pair.second ?? pair.first) === pair.first;
   }
   protected cardLabel(card: MemoryCard, position: number): string {
     if (!this.isOpen(card)) return `Karte ${position + 1}, verdeckt`;
-    const face = card.text || 'Bild';
-    return this.isMatched(card) ? `${face}, gefunden als Paar ${card.pairNumber}` : face;
+    const face = card.form==='digit'?'Ziffer '+card.value:card.form==='quantity'?'Menge '+card.value:card.form==='fingers'?'Fingerbild '+card.value:card.text || 'Bild';
+    return this.isMatched(card) ? face+(card.form?', gefunden':', gefunden als Paar '+card.pairNumber) : face;
+  }
+
+  ngOnInit():void{
+    // Inputs and pinned seed are present before first render. Track exactly
+    // the old legacy keys for old games, and one versioned field for groups.
+    runInInjectionContext(this.injector,()=>{
+      if(this.numbers()){
+        this.groupRaw.set(JSON.stringify(initialNumberMemory(this.numbers()!,this.groupSeed())));
+        this.run.trackInteraction({memoryGroups:this.groupRaw});
+      }else this.run.trackInteraction({matched:this.matched,seen:this.seen,mistakes:this.mistakes});
+    });
+  }
+  protected representation(card:MemoryCard){return memoryRepresentation(card.value??0);}
+  protected tokens(n:number):readonly number[]{return Array.from({length:n},(_,i)=>i);}
+  protected fingerImage(n:number):string|undefined{return this.numbers()?.finger_assets?.[n-1];}
+  protected failedArt(id:string):void{this.numberAssetsFailed.update(previous=>new Set([...previous,id]));}
+  protected retryImages():void{this.numberAssetsFailed.set(new Set());this.backFailed.set(false);this.faceFailed.set(false);this.assetEpoch.update(n=>n+1);}
+  protected resetGroup():void{
+    const cfg=this.numbers();
+    if(!cfg||this.numberAssetsFailed().size)return;
+    this.groupRaw.set(JSON.stringify(initialNumberMemory(cfg,this.groupSeed())));
+  }
+  private turnNumber(card:MemoryCard):void{
+    const cfg=this.numbers(),state=this.groupState();
+    if(!cfg||!state||this.groupBlocked()||this.pause?.isOpen()||this.hidden())return;
+    const next=chooseNumberCard(cfg,state,card.id);if(next===state)return;
+    this.groupRaw.set(JSON.stringify(next));
+    if(next.matched.length>state.matched.length){this.sound.play('collect');this.haptic(26);}
+    else if(next.open.length===cfg.forms.length){this.sound.play('gate_wrong');this.haptic(12);}
+    else this.haptic(10);
+    if(this.config().speak_cards&&card.value!==undefined){
+      this.narration.markAssisted();this.narration.speak(String(card.value));
+    }
   }
 
   protected imageUrl(image: string): string {
@@ -125,6 +204,7 @@ export class Memory {
   }
 
   protected turn(card: MemoryCard): void {
+    if(this.numbers()){this.turnNumber(card);return;}
     if (this.comparing() && !this.isOpen(card)) return;
     if (this.isOpen(card)) {if(card.sound_asset_id){this.stopSound?.();this.stopSound=this.sound.playFile(this.imageUrl(card.sound_asset_id),true);}return;}
     const open = this.open();
@@ -174,10 +254,11 @@ export class Memory {
     if (!this.solved()) return;
     this.stopSound?.();
     this.narration.stop();
+    if(this.numbers()){this.finishStep({kind:'story'});return;}
     this.finishStep({
       kind: 'scored',
       answer: this.matched(),
-      correctFirstTry: this.mistakes() <= Math.floor(this.config().pairs.length / 2),
+      correctFirstTry: this.mistakes() <= Math.floor((this.config().pairs?.length??0) / 2),
       retries: this.mistakes(),
     });
   }

@@ -93,6 +93,11 @@
         "/variants": "Nur IDs aus world.difficulty_levels. Fehlt die gewählte Stufe, nimmt der Loader die erste vorhandene Variante.",
         "/variants/*/pool/*/id": "Eindeutig innerhalb eines Pools.",
         "/variants/*/question_audio_path": "Asset-ID (voice). Bei gebundener Frage ebenfalls aus dem Pool einsetzen oder weglassen.",
+        "/number_groups": "Nur inline: nicht bewertetes Zahlen-Memory, statt pairs. 3–6 einzigartige Zahlen 1–20; Formen 2 oder 3 aus Ziffer/Menge/Finger. Werte auch aus gebundener numerischer Liste.",
+        "/number_groups/quantity_asset_id": "Asset-ID sprite: ein wiederholbares, freigestelltes, eindeutig zählbares Objekt.",
+        "/number_groups/card_back_asset_id": "Optionales geschütztes Sprite für einheitliche Kartenrückseite ohne Antwortinformation.",
+        "/number_groups/card_face_asset_id": "Optionales geschütztes Sprite für einheitliche Kartenvorderseite; klares unbelegtes Innenfeld für dynamische Zahlen/Mengen.",
+        "/number_groups/finger_assets": "Genau fünf unterschiedliche geprüfte Sprite-IDs für 1–5 sichtbar ausgestreckte Finger.",
         "/pairs": "Drei bis acht Paare. Texte (getrimmt und kleingeschrieben) und Bild-IDs gehören jeweils nur zu einem Paar.",
         "/pairs/*/first_image": "Asset-ID (answer). first oder first_image ist Pflicht.",
         "/pairs/*/second_image": "Asset-ID (answer). Ohne second und second_image liegt die erste Karte zweimal."
@@ -569,6 +574,13 @@
         "/entries/*/value/$content": "Verweis {\"$content\": {\"kind\", \"id\"}} auf ein spielbares Objekt dieser Welt. Neue Objekte über ihren Alias.",
         "/entries/*/check": "Ganzzahliger Ausdruck mit answer_field oder dem Paar options_field und index_field. Punktpfade am Eintrag verwenden. Eine Mehrfachwahl mit correct_indices hat keinen einzelnen Lösungsindex.",
         "/entries/*/value/$asset": "Verweis {\"$asset\": {\"role\", \"id\"}} auf ein freigegebenes Medium dieser Welt."
+      }
+    },
+    "trace_path": {
+      "reference_rules": {
+        "/variants": "Ausgelagerte Varianten ausschließlich für unbewertete Schreibgeschichten: Pool mit mindestens zwei vollständigen story-Konfigurationen. Inline-Pfade bleiben unverändert.",
+        "/variants/*/pool/*/id": "Eindeutige dauerhafte Blatt-ID für Wiederholungsschutz und gespeicherte Schreibspur.",
+        "/variants/*/pool/*/story/pages/*/rows/*/words/*/audio_path": "Exakte vollständige Wortaufnahme (voice), erst nach vollständig nachgezeichnetem Wort."
       }
     },
     "quantity_board": {

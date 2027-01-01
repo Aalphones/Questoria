@@ -1,3 +1,4 @@
+import { readNumberMemorySave } from '../features/events/memory/memory.types';
 import { decodePhysicsReplay } from './physics/physics-validation';
 import {isAttemptHelp,isAttemptHearing,readLearningAttempts} from './learning-attempt';
 import { readGridReplay } from '../features/events/grid-puzzle/grid-puzzle.rules';
@@ -294,6 +295,8 @@ function readInteraction(value: unknown) {
         check(index <= 20);
         return [key, index] as const;
       }
+      case 'memoryGroups':
+        return [key,JSON.stringify(readNumberMemorySave(field))] as const;
       case 'traceStory':
         return [key,JSON.stringify(readTraceStorySave(field))] as const;
       case 'climb':

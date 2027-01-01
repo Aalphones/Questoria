@@ -58,7 +58,7 @@ const fields: Partial<Record<EventType, readonly string[]>> = {
   text_input: [...QUESTION, 'accepted_answers'],
   sorting: [...QUESTION, 'categories', 'items'],
   word_match: [...QUESTION, 'pairs'],
-  memory: [...QUESTION, 'pairs'],
+  memory: [...QUESTION, 'pairs','number_groups'],
   // Die Signale sind fest, gebunden wird nur die Folge. Sie braucht keine Bildumwandlung.
   creative: ['question', 'question_audio_path'],
   runner: ['team_power'],

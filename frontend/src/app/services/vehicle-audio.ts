@@ -39,7 +39,7 @@ export class VehicleAudio {
     if(!profile||!frame.active||this.doc.hidden||!this.output.running()||!this.narration.soundOn()){if(this.active)this.stop();return;}
     this.active=true;
     const next=driveSound(profile.mode,this.state,frame,dt);this.state=next.state;
-    if(profile.mode==='engine'&&profile.loop_asset_id){
+    if((profile.mode==='engine'||profile.mode==='rolling')&&profile.loop_asset_id){
       if(this.motor?.ended)this.motor=null;
       if(!this.motor&&!this.pending&&performance.now()>=this.retryAt){
         this.pending=true;const gen=this.generation;

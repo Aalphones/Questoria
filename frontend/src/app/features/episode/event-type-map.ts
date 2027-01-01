@@ -113,6 +113,7 @@ export function isPresentationEvent(type: EventType | undefined): boolean {
  */
 export function isScored(event: EpisodeEvent, climb: ClimbRule | undefined): boolean {
   if (event.type === 'arrangement' && (event.config as {phoneme_blend?:unknown}).phoneme_blend) return (event.config as {phoneme_blend:{phase:string}}).phoneme_blend.phase==='independent';
+  if (event.type === 'memory' && (event.config as {number_groups?:unknown}).number_groups) return false;
   if (event.type === 'grid_puzzle') return !!(event.config as {assessment?:unknown}).assessment;
   if (event.type === 'interaction_scene') return (event.config as Partial<InteractionConfig>).scored === true;
   if (event.type === 'platformer') {
@@ -129,7 +130,7 @@ export function isScored(event: EpisodeEvent, climb: ClimbRule | undefined): boo
   // Mode is static even when the question or its authored points are dynamically bound.
   if (event.type === 'creative' || event.type === 'trace_path') {
     const mode = (event.config as { mode?: string } | null)?.mode;
-    return event.type === 'creative' ? ['paint', 'pattern', 'mix'].includes(mode ?? '') : mode !== 'free' && !(event.config as {story?:unknown})?.story;
+    return event.type === 'creative' ? ['paint', 'pattern', 'mix'].includes(mode ?? '') : mode !== 'free' && !(event.config as {story?:unknown;ref?:string})?.story && !(event.config as {ref?:string})?.ref;
   }
   if (event.type === 'image_search' && (event.config as { mode?: string }).mode === 'explore') return false;
   if (event.type === 'light_sequence' && (event.config as { mode?: string }).mode === 'free_play') return false;

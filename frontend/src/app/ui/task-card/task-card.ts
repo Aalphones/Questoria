@@ -71,18 +71,18 @@ export class TaskCard {
   readonly questionFinished = output<void>();
   private readonly awaitingQuestion = signal(false);
   readonly contextReplay=input(true);
-  protected readonly contextReplayAvailable=computed(()=>this.contextReplay()&&this.pause!==null);
+  protected readonly instructionReplayAvailable=computed(()=>this.contextReplay()&&this.narration.canSpeak(this.question(),this.questionAudioUrl()));
   private readonly audioFailed=signal(false);
   private questionEpoch=0;
-  protected readonly visibleInstruction=computed(()=>this.questionVisible()||!this.narration.autoSpeaks()||this.narration.autoplayBlocked()||this.audioFailed());
-  private readonly instructionWay:PauseWay={label:'Anleitung anhören',icon:'sound',run:()=>{this.narration.markHeard();this.repeatQuestion();}};
+  protected readonly visibleInstruction=computed(()=>this.questionVisible()||!this.narration.canSpeak(this.question(),this.questionAudioUrl())||!this.narration.autoSpeaks()||this.narration.autoplayBlocked()||this.audioFailed());
+  private readonly instructionWay:PauseWay={label:'Anleitung anhören',icon:'sound',run:()=>this.replayInstruction()};
 
   private readonly actions = viewChild.required<ElementRef<HTMLElement>>('actions');
 
   constructor() {
     // Ein Szenenwechsel beendet die Stimme der vorigen Aufgabe.
     inject(DestroyRef).onDestroy(()=>{this.questionEpoch++;this.pause?.ways.update(ways=>ways.filter(w=>w!==this.instructionWay));this.narration.stop();});
-    effect(()=>{const available=this.contextReplay()&&(!!this.question().trim()||!!this.questionAudioUrl());
+    effect(()=>{const available=this.instructionReplayAvailable();
       untracked(()=>this.pause?.ways.update(ways=>available?[...ways.filter(w=>w!==this.instructionWay),this.instructionWay]:ways.filter(w=>w!==this.instructionWay)));
     });
   }
@@ -98,6 +98,10 @@ export class TaskCard {
    * bewusst keine Abhängigkeit — ein Umschalten mitten in der Aufgabe soll
    * nicht neu vorlesen (gleiche Regel wie im Dialog).
    */
+  protected replayInstruction():void {
+    if(!this.instructionReplayAvailable()||!this.narration.soundOn())return;
+    this.narration.markHeard();this.repeatQuestion();
+  }
   private repeatQuestion():void {
     const text=this.question(),url=this.questionAudioUrl();if(!text.trim()&&!url)return;
     const epoch=++this.questionEpoch;this.audioFailed.set(false);

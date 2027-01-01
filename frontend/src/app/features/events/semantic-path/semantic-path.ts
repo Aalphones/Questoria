@@ -5,6 +5,7 @@ import type { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { GameSound } from '../../../services/game-sound.service';
 import { NarrationService } from '../../../services/narration.service';
+import { ReadAloudButton } from '../../../ui/read-aloud-button/read-aloud-button';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { EpisodeRun } from '../../episode/episode-run';
 import { StagePause } from '../../episode/stage-pause';
@@ -14,7 +15,7 @@ import { learningHaptic } from '../learning-haptic';
 import { questionAudioUrlOf } from '../question-audio';
 import { appendChain, chainAdjacent, chainAnswer, chainBoardLayout, chainGoal, ChainNode, ChainState, finishChain, restoreChain, retractChain, SemanticPathConfig, phonemeCanAppend, phonemeEvidence, phonemeHint, phonemeTarget } from './semantic-path.rules';
 
-@Component({selector:'qst-semantic-path',imports:[TaskCard],templateUrl:'./semantic-path.html',styleUrl:'./semantic-path.scss',changeDetection:ChangeDetectionStrategy.OnPush,host:{class:'episode-stage-fill'}})
+@Component({selector:'qst-semantic-path',imports:[TaskCard,ReadAloudButton],templateUrl:'./semantic-path.html',styleUrl:'./semantic-path.scss',changeDetection:ChangeDetectionStrategy.OnPush,host:{class:'episode-stage-fill'}})
 export class SemanticPath {
   readonly config=input.required<SemanticPathConfig>();
   readonly context=input.required<EventContext>();
@@ -77,7 +78,7 @@ export class SemanticPath {
     for(const id of path){const node=this.node(id);if(node)this.enqueue(node.label,node.audio_path,id);}
     const rule=this.c().rule;if(rule.kind==='sequence'&&path.length===this.c().max_length&&path.every((id,i)=>this.node(id)?.token===rule.approved[0].variants[0].tokens[i]))this.enqueue(rule.approved[0].label,rule.approved[0].audio_path);
   }
-  protected hearInstruction():void{if(!this.blend()||this.pause.isOpen())return;this.stopClips();this.enqueue(this.question(),this.config().question_audio_path);}
+  protected hearInstruction():void{if(!this.blend()||this.pause.isOpen()||!this.narration.soundOn()||!this.narration.canSpeak(this.question(),this.questionAudio()))return;this.stopClips();this.narration.markHeard();if(this.narration.canSpeak('',this.questionAudio()))this.enqueue(this.question(),this.config().question_audio_path);else this.narration.speak(this.question());}
   protected toggleSlow():void{this.slow.update(v=>!v);this.replay();}
 
   protected readonly board=viewChild<ElementRef<HTMLElement>>('board');

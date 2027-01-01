@@ -18,6 +18,9 @@ final class DatabaseDump
     public const END_MARKER = '-- questoria-backup-ende';
 
     private const ROWS_PER_INSERT = 500;
+    // Artwork PNGs are hex-encoded in SQL. Never gather hundreds of large blobs
+    // into one in-memory statement or exceed a normal restore packet.
+    private const BYTES_PER_INSERT = 4000000;
 
     public function __construct(private readonly PDO $pdo)
     {
@@ -93,14 +96,16 @@ final class DatabaseDump
         $columnList = implode(', ', $columnNames);
         $statement = $this->pdo->query('SELECT ' . $columnList . ' FROM ' . $quotedTable);
         $rows = [];
+        $rowBytes = 0;
 
-        $flush = function () use (&$rows, $quotedTable, $columnList, $write): void {
+        $flush = function () use (&$rows, &$rowBytes, $quotedTable, $columnList, $write): void {
             if ($rows === []) {
                 return;
             }
 
             $write('INSERT INTO ' . $quotedTable . ' (' . $columnList . ") VALUES\n" . implode(",\n", $rows) . ";\n");
             $rows = [];
+            $rowBytes = 0;
         };
 
         while (($row = $statement->fetch(PDO::FETCH_NUM)) !== false) {
@@ -110,16 +115,23 @@ final class DatabaseDump
                 $values[] = $this->literal($value, $binaryColumns[$position]);
             }
 
-            $rows[] = '(' . implode(',', $values) . ')';
-
-            if (count($rows) >= self::ROWS_PER_INSERT) {
+            $rowSql = '(' . implode(',', $values) . ')';
+            $bytes = strlen($rowSql) + 2;
+            if (self::shouldFlush(count($rows), $rowBytes, $bytes)) {
                 $flush();
             }
+            $rows[] = $rowSql;
+            $rowBytes += $bytes;
         }
 
         $statement->closeCursor();
         $flush();
         $write("\n");
+    }
+
+    private static function shouldFlush(int $rows, int $bytes, int $nextBytes): bool
+    {
+        return $rows > 0 && ($rows >= self::ROWS_PER_INSERT || $bytes + $nextBytes > self::BYTES_PER_INSERT);
     }
 
     private function literal(mixed $value, bool $binary): string

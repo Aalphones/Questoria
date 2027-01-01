@@ -19,6 +19,9 @@ final class RoundRules
         if ($event['type'] === 'arrangement' && isset($event['config']['phoneme_blend'])) {
             return $event['config']['phoneme_blend']['phase'] === 'independent';
         }
+        if ($event['type'] === 'memory' && isset($event['config']['number_groups'])) {
+            return false;
+        }
         if ($event['type'] === 'grid_puzzle') {
             return isset($event['config']['assessment']);
         }
@@ -29,7 +32,8 @@ final class RoundRules
             return CreativeRules::isScored($event['config']);
         }
         if ($event['type'] === 'trace_path') {
-            return ($event['config']['mode'] ?? null) !== 'free' && !isset($event['config']['story']);
+            // A referenced trace event is exclusively an unscored handwriting story pool.
+            return !isset($event['config']['ref']) && ($event['config']['mode'] ?? null) !== 'free' && !isset($event['config']['story']);
         }
         $mode = $event['config']['mode'] ?? '';
         if (($event['type'] === 'image_search' && $mode === 'explore') || ($event['type'] === 'light_sequence' && $mode === 'free_play')) {

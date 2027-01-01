@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, InjectionToken, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, InjectionToken, computed, inject, input, output } from '@angular/core';
 import type { HelpDegree } from '../../models/learning.types';
 import { NarrationService } from '../../services/narration.service';
 import { MISS_NOTICE } from '../task-card/task-card.types';
@@ -16,6 +16,7 @@ export const QUESTION_HELP = new InjectionToken<(item: number) => {
   templateUrl: './question-strip.html',
   styleUrl: './question-strip.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host:{'[class.question-strip--replay]':'hasInstructionReplay()','[class.question-strip--replay-only]':'!showQuestion()'},
 })
 export class QuestionStrip {
   private readonly lookup = inject(QUESTION_HELP, { optional: true });
@@ -32,6 +33,10 @@ export class QuestionStrip {
   /** Bereits in der Fassung, die zum Vorlesemodus passt. */
   readonly question = input.required<string>();
   readonly showInstructionReplay=input(true);
+  readonly showQuestion=input(true);
+  readonly externalInstructionReplay=input(false);
+  readonly instructionReplayRequested=output<void>();
+  protected readonly hasInstructionReplay=computed(()=>this.showInstructionReplay()&&this.narration.canSpeak(this.question(),this.audioUrl()));
   readonly audioUrl = input<string>();
   /** Rückmeldung zur letzten Antwort. */
   readonly notice = input<string | null>(null);

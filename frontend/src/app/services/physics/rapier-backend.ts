@@ -77,6 +77,7 @@ class RapierPhysicsWorld implements PhysicsWorld<2>{
   private world:Rapier.World;
   private queue:Rapier.EventQueue;
   private readonly bodyHandles=new Map<string,number>();
+  private readonly bodyPoseIndex=new Map<string,number>();
   private readonly colliderHandles=new Map<string,number>();
   private readonly colliderIds=new Map<number,string>();
   private readonly jointHandles=new Map<string,number>();
@@ -101,7 +102,7 @@ class RapierPhysicsWorld implements PhysicsWorld<2>{
     try{
       const materials=new Map(spec.materials.map(v=>[v.id,v]));
       for(const b of spec.bodies){
-        this.specs.set(b.id,b);
+        this.bodyPoseIndex.set(b.id,this.bodyPoseIndex.size);this.specs.set(b.id,b);
         const desc=(b.kind==='static'?m.RigidBodyDesc.fixed():b.kind==='dynamic'?m.RigidBodyDesc.dynamic():m.RigidBodyDesc.kinematicPositionBased())
           .setTranslation(b.position.x,b.position.y).setRotation(b.rotation)
           .setGravityScale(b.gravityScale??1).setLinearDamping(b.linearDamping??0)
@@ -213,10 +214,10 @@ class RapierPhysicsWorld implements PhysicsWorld<2>{
   }
   private joints():JointState<2>[]{
     return this.spec.joints.map(j=>{
-      const a=this.body(j.a),b=this.body(j.b);
+      const a=this.current[this.bodyPoseIndex.get(j.a)!],b=this.current[this.bodyPoseIndex.get(j.b)!];
       const project=(p:Vec2,r:number,t:Vec2)=>({x:t.x+p.x*Math.cos(r)-p.y*Math.sin(r),y:t.y+p.x*Math.sin(r)+p.y*Math.cos(r)});
       // These derived read-only render measurements are not fed back into the solver or replay.
-      const anchorA=project(j.anchorA,a.rotation(),a.translation()),anchorB=project(j.anchorB,b.rotation(),b.translation());
+      const anchorA=project(j.anchorA,a.rotation,a.position),anchorB=project(j.anchorB,b.rotation,b.position);
       return {id:j.id,anchorA,anchorB,distance:magnitude(minus(anchorA,anchorB))};
     });
   }

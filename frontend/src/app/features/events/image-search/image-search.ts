@@ -229,7 +229,8 @@ export class ImageSearch {
       }
     });
     if(this.pause)effect(cleanup=>{
-      const ways:PauseWay[]=[{label:'Anleitung anhören',icon:'sound',run:()=>this.narration.speak(this.questionText(),this.questionAudioUrl())}];
+      const ways:PauseWay[]=[];
+      if(this.narration.canSpeak(this.questionText(),this.questionAudioUrl()))ways.push({label:'Anleitung anhören',icon:'sound',run:()=>{if(this.narration.soundOn()){this.narration.markHeard();this.narration.speak(this.questionText(),this.questionAudioUrl());}}});
       if(this.advanced()&&this.imageReady()){
         if(this.zoom()<this.maxZoom())ways.push({label:'Bild vergrößern',icon:'search',run:()=>{const el=this.area()?.nativeElement;if(el)this.changeZoom(1.25,el);}});
         if(this.zoom()>1)ways.push({label:'Bild verkleinern',icon:'search',run:()=>{const el=this.area()?.nativeElement;if(el)this.changeZoom(.8,el);}});

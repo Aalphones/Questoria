@@ -110,8 +110,12 @@ final class VariantRules
         if (isset($c['find_count']) && !is_array($c['find_count']) && !isset($c['targets']['$bind']) && $c['find_count'] > count($c['targets'])) {
             throw new DraftError('out_of_bounds', "$path/find_count");
         }
-        if ($kind === 'memory' && !isset($c['pairs']['$bind'])) {
-            self::memoryPairs($c['pairs'], "$path/pairs");
+        if ($kind === 'memory') {
+            if (isset($c['number_groups'])) {
+                NumberMemoryRules::check($c, $path);
+            } elseif (!isset($c['pairs']['$bind'])) {
+                self::memoryPairs($c['pairs'], "$path/pairs");
+            }
         }
         if ($kind === 'logic_path' && !DataValues::isDynamic($c)) {
             LogicAttentionRules::logic($c, $path);

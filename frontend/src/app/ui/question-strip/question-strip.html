@@ -1,3 +1,4 @@
+@if (showQuestion()) {
 <div class="question-strip__lines">
   @if (question().trim()) {<h2 class="question-strip__question">{{ question() }}</h2>}
   @if (help(); as hint) {
@@ -17,4 +18,5 @@
     }
   }
 </div>
-@if (showInstructionReplay() && (question().trim() || audioUrl())) {<qst-read-aloud-button [text]="question()" [audioUrl]="audioUrl()" [replay]="true" [assistance]="false" />}
+} @else if (question().trim()) {<span class="question-strip__sr">{{question()}}</span>}
+@if (hasInstructionReplay()) {<qst-read-aloud-button class="question-strip__instruction-replay" [text]="question()" [audioUrl]="audioUrl()" [replay]="true" [assistance]="false" [externalReplay]="externalInstructionReplay()" (replayRequested)="instructionReplayRequested.emit()" />}

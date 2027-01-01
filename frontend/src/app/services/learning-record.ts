@@ -142,6 +142,7 @@ export function recordsOf(
   config: unknown,
   outcome: ScoredOutcome,
 ): readonly LearningRecord[] {
+  if(type==='memory'&&(config as {number_groups?:unknown})?.number_groups)return [];
   if (outcome.learningEvidence !== undefined) {
     const seen = new Set<number>();
     return outcome.learningEvidence.flatMap(row => {

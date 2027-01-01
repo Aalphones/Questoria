@@ -1,7 +1,9 @@
+import { FullscreenService } from '../../services/fullscreen.service';
+import { settleGameCheckpoint } from '../../services/game-checkpoint';
 import { BoardNavigation } from '../events/assembly/board-navigation';
 import { InputModeService } from '../../services/input-mode.service';
 import {campaignFor} from '../../services/strategy-core/campaign';
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, effect, inject, input, signal, viewChild, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { WorldContext } from '../../models/content.types';
 import type { EventContext } from '../../models/event-runtime.types';
@@ -59,6 +61,7 @@ export class SingleGame {
   protected readonly rallyActive=computed(()=>!!this.rally()&&!this.starting()&&this.match()?.phase==='active');
   protected readonly playing=computed(()=>this.faithfulActive()||this.strategyActive()||this.rallyActive()||(!this.starting()&&this.cardAnimating()));
   protected readonly stage=inject(StagePause);
+  private readonly hillScreen=viewChild(HillSingle);
   protected readonly localOptions=signal(false);
   protected readonly galaxyLink:readonly string[]=['/'];
   private readonly gameHost=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -67,7 +70,15 @@ export class SingleGame {
   protected readonly equipped=computed(()=>this.config()?.cosmetics?.find(c=>c.id===this.stats().equipped&&(!c.unlock_item_id||(this.inventory().items[c.unlock_item_id]??0)>0)));
   protected readonly hasCity=computed(()=>!!this.world()?.base_id);
   constructor(){
-    const host=this.gameHost,mode=inject(InputModeService),destroy=inject(DestroyRef);
+    const host=this.gameHost,mode=inject(InputModeService),destroy=inject(DestroyRef),fullscreen=inject(FullscreenService);
+    const checkpoint=()=>this.actions.notifyPending(this.themeId());
+    const input=()=>this.stage.deliberateInput();
+    for(const name of ['pointerdown','keydown','click'])host.addEventListener(name,input,true);
+    const hidden=()=>{if(host.ownerDocument.hidden){checkpoint();queueMicrotask(checkpoint);}};
+    host.ownerDocument.addEventListener('visibilitychange',hidden);host.ownerDocument.defaultView?.addEventListener('pagehide',checkpoint);
+    destroy.onDestroy(()=>{host.ownerDocument.removeEventListener('visibilitychange',hidden);host.ownerDocument.defaultView?.removeEventListener('pagehide',checkpoint);for(const name of ['pointerdown','keydown','click'])host.removeEventListener(name,input,true);});
+    let wasFullscreen=fullscreen.active();
+    effect(()=>{const active=fullscreen.active();if(wasFullscreen&&!active)untracked(()=>{if(this.hillScreen())this.hillScreen()?.pauseAfterFullscreen();else if(this.playing()&&!this.stage.isOpen())this.openMenu();});wasFullscreen=active;});
     const inChild=()=>{const active=host.ownerDocument.activeElement;return !!active?.closest('qst-card-duel,qst-strategy,qst-micro-rally,qst-hill-single')||active===host.ownerDocument.body&&!!(this.duel()||this.rally()||this.hill()||this.strategyActive());};
     destroy.onDestroy(new BoardNavigation(host,true,{blocked:()=>this.stage.isOpen()||inChild(),cancel:()=>{if(this.confirmAbandon()){this.confirmAbandon.set(false);return true;}return false;}}).attach());
     effect(()=>{if(!this.playing()&&!this.hill()){this.stage.isOpen.set(false);this.confirmAbandon.set(false)}});
@@ -77,7 +88,14 @@ export class SingleGame {
     if(!this.playing()||closeLocalOptions(this.gameHost))return;
     this.localOptions.set(!!localOptionsTrigger(this.gameHost));
     this.stage.isOpen.set(true);
-    if(this.strategyActive())void this.strategyFlush();
+    if(this.strategyActive())void this.strategyFlush();else this.actions.notifyPending(this.themeId());
+  }
+  prepareGameNavigation(back:boolean):boolean|Promise<boolean>{
+    const hill=this.hillScreen();if(hill)return hill.prepareGameNavigation(back);
+    if(!this.playing())return true;
+    if(back&&!this.stage.allowBack(()=>this.openMenu()))return false;
+    this.stage.isOpen.set(true);
+    return settleGameCheckpoint(()=>this.busy(),()=>this.actions.notifyPending(this.themeId()));
   }
   protected launchOptions():void{openLocalOptions(this.gameHost)}
   protected escapeMenu(event:Event):void{

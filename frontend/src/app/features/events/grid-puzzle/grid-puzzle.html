@@ -62,7 +62,7 @@
     @if (config().assessment; as assessment) {
       <div class="assessment">
         <span>{{ assessment.question }}</span
-        ><qst-read-aloud-button [text]="assessment.question" [audioUrl]="assessmentAudio()" />
+        ><qst-read-aloud-button [text]="assessment.question" [audioUrl]="assessmentAudio()" [replay]="true" [assistance]="false" />
       </div>
     }
     <div class="game-layout">

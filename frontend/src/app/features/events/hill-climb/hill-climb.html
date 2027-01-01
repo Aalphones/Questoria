@@ -1,4 +1,4 @@
-<div class="hill-stage" [class.mount]="config().vehicle_kind==='mount'">
+<div class="hill-stage" [class.mount]="config().vehicle_kind==='mount'" [style.background-image]="sceneBackground()">
 @if(!inputMode.touchOverride() && inputMode.mode()!=='touch'){
   <aside class="game-key-legend" aria-hidden="true">@if(inputMode.mode()==='gamepad'){RT/A {{gasLabel()}} @if(config().brake_control){· LT Bremse} · Start Pause @if(garage().nitro>0){· B Nitro}}@else{↑/W {{gasLabel()}} @if(config().brake_control){· ↓/S Bremse} · P Pause @if(garage().nitro>0){· Leertaste Nitro}}</aside>
 }

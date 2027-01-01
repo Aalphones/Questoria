@@ -38,6 +38,11 @@ $trailer = array_replace($valid, [
     'rigid_rider' => ['sprite' => 'sam-rider.png', 'anchor' => ['x' => -.67, 'y' => .95], 'pivot' => ['x' => .5, 'y' => .8], 'width' => .72],
 ]);
 $check($trailer);
+$roller = array_replace($valid, [
+    'rigid_tuning' => ['wheel_halfbase' => .802, 'wheel_radius' => .22, 'wheel_attach_y' => -.42, 'idle_brake' => 120, 'max_speed' => 7],
+    'sound_profile' => ['mode' => 'rolling', 'landing_asset_id' => 'plastic.wav'],
+]);
+$check($roller);
 $mount = $legacy;
 $mount['physics_profile'] = 'hill-mount-v1';
 $mount['vehicle_kind'] = 'mount';
@@ -98,6 +103,10 @@ $mountBadAnchor = $mount;
 $mountBadAnchor['rigid_mount_art']['rider']['anchor']['x'] = 3;
 $invalid[] = $mountBadAnchor;
 $invalid[] = array_replace($valid, ['rigid_tuning' => ['suspension_travel' => 1.3]]);
+$invalid[] = array_replace($roller, ['rigid_tuning' => ['wheel_radius' => .12]]);
+$invalid[] = array_replace($roller, ['rigid_tuning' => ['wheel_halfbase' => 2]]);
+$invalid[] = array_replace($roller, ['rigid_tuning' => ['idle_brake' => 300]]);
+$invalid[] = array_replace($roller, ['sound_profile' => ['mode' => 'rolling', 'step_asset_id' => 'hoof.wav']]);
 $noArt = $valid;
 unset($noArt['rigid_vehicle_art']);
 $invalid[] = $noArt;

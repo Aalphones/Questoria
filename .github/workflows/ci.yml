@@ -36,7 +36,10 @@ jobs:
           node tools/ui/galaxy-layout-probe.cjs
           node tools/ui/result-flow-probe.cjs
           node tools/m3/episode-finish-queue-probe.cjs
+          node tools/ui/pwa-back-probe.cjs
+          node tools/ui/touch-latency-browser.cjs
           node tools/ui/puzzle-layout-probe.cjs
+          node tools/ui/puzzle-tray-real-layout-probe.cjs
           node tools/adventure/cross-input-probe.cjs
           node tools/m3/multiple-choice-layout-probe.cjs
           node tools/ui/galaxy-real-layout-probe.cjs
@@ -53,14 +56,19 @@ jobs:
           node tools/adventure/dialog-cinematic.cjs
           node tools/reward/visible-delay-probe.cjs
           node tools/m3/p0-audio-instrument-probe.cjs
+          node tools/ui/instruction-replay-probe.cjs
           node tools/action-input/platformer-startup-probe.cjs
           node tools/action-input/platformer-mobile-probe.cjs
           node tools/m3/learning-attempt-probe.cjs
           node tools/m3/learning-attempt-save-probe.cjs
           node tools/m3/tactile-atelier-probe.cjs
+          node tools/m3/artwork-archive-probe.cjs
           node tools/trace-story/probe.mjs
           node tools/trace-story/save-probe.cjs
           node tools/trace-story/pointer-probe.cjs
+          node tools/number-memory/run.mjs
+          node tools/number-memory/component-probe.cjs
+          node tools/number-memory/save-probe.cjs
           node tools/image-search/contain-probe.mjs
           node tools/image-search/save-probe.cjs
       - name: Physics profiles and replay contracts
@@ -71,6 +79,7 @@ jobs:
           node tools/physics-hill/run.mjs
           node tools/physics-hill/trailer-run.mjs
           node tools/physics-hill/mount-spike.mjs
+          node tools/physics-hill/tablet-run.mjs
           node tools/physics-rc/run.mjs
           node tools/physics-terrain/run-hill.mjs
           node tools/physics-terrain/run-rc.mjs
@@ -121,8 +130,10 @@ jobs:
           php tools/m3/learning-attempt-save-probe.php
           php tools/m3/light-swing-media-probe.php
           php tools/m3/tactile-atelier-probe.php
+          php tools/m3/artwork-archive-probe.php
           php tools/ui/labelled-puzzle-probe.php
           php tools/trace-story/probe.php
+          php tools/number-memory/probe.php
       - name: Physics authoring and replay validation
         if: steps.check.outputs.exists == 'true'
         run: |

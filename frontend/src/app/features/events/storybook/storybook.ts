@@ -12,6 +12,7 @@ import { MusicService } from '../../../services/music.service';
 import { cinemaCamera, layerMotion, shotCamera, parallaxPan, flightTiming, flightImpact, crossesCue } from './cinema-camera';
 import { CinemaImpact } from './cinema-impact';
 import { SceneLayerView } from '../scene-media/scene-layer';
+import { ReadAloudButton } from '../../../ui/read-aloud-button/read-aloud-button';
 
 function validPoint(point: StorybookCameraPoint | undefined): boolean {
   return !!point && [point.x,point.y,point.zoom].every(Number.isFinite) &&
@@ -28,7 +29,7 @@ export function isStorybookConfig(value: unknown): value is StorybookConfig {
 }
 @Component({
   selector: 'qst-storybook',
-  imports: [SceneLayerView,CinemaImpact],
+  imports: [SceneLayerView,CinemaImpact,ReadAloudButton],
   templateUrl: './storybook.html',
   styleUrl: './storybook.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -124,6 +125,7 @@ export class Storybook {
   protected readonly segmentIndex = signal(0);
   protected readonly page = computed(() => this.config().pages[this.pageIndex()] ?? this.config().pages[0]);
   protected readonly segment = computed(() => this.page().segments[this.segmentIndex()] ?? this.page().segments[0]);
+  protected readonly segmentAudioUrl=computed(()=>this.segment().audio_path?this.url(this.segment().audio_path!):undefined);
   protected readonly auto = signal(true);
   protected readonly paused = signal(false);
   protected readonly isPaused = computed(() => this.paused() || this.menu.isOpen() || (this.cinematic()&&this.hidden()));
@@ -157,7 +159,7 @@ export class Storybook {
     this.run.trackInteraction({ pageIndex: this.pageIndex, segmentIndex: this.segmentIndex });
     effect(()=>{
       const previous=this.pageIndex()>0?[{label:'Vorheriges Bild',icon:'previous' as const,run:()=>this.turn(-1)}]:[];
-      this.menu.ways.set([...previous,...(this.voice.soundOn()?[{label:'Bildtext noch einmal anhören',icon:'sound' as const,run:()=>this.playSegment()}]:[]),{label:this.voice.autoplayBlocked()?'Ton starten':this.auto()?'Auto ausschalten':'Auto einschalten',icon:'sound',run:()=>this.autoControl()}]);
+      this.menu.ways.set([...previous,...(this.voice.soundOn()&&this.voice.canSpeak(this.segment().text,this.segmentAudioUrl())?[{label:'Bildtext noch einmal anhören',icon:'sound' as const,run:()=>this.playSegment()}]:[]),{label:this.voice.autoplayBlocked()?'Ton starten':this.auto()?'Auto ausschalten':'Auto einschalten',icon:'sound',run:()=>this.autoControl()}]);
     });
     this.destroy.onDestroy(()=>this.menu.ways.set([]));
     afterNextRender(() => {
@@ -341,6 +343,10 @@ export class Storybook {
     if (!this.isPaused()) this.playSegment();
   }
   private segmentGeneration=0;
+  protected repeatSegment():void {
+    if(this.finished||this.turning()||this.menu.isOpen()||this.hidden()||!this.voice.soundOn())return;
+    this.paused.set(false);this.playSegment();
+  }
   private playSegment():void {
     const generation=++this.segmentGeneration;
     clearTimeout(this.timer);

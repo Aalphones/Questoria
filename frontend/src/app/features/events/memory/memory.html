@@ -1,53 +1,98 @@
 <qst-task-card
-  tag="Aufgabe · Memory"
+  [tag]="numbers() ? 'Zahlen-Memory' : 'Aufgabe · Memory'"
   [question]="questionText()"
   [questionAudioUrl]="questionAudioUrl()"
   [solved]="solved()"
   (next)="finish()"
 >
-  <div class="memory__table">
+  <div class="memory__table" [class.memory__table--numbers]="!!numbers()">
   <span class="visually-hidden" role="status">{{ notice() }}</span>
-  <div class="memory__pairs" [attr.aria-label]="pairCount() + ' von ' + config().pairs.length + ' Paaren gefunden'">
-    @for (pair of config().pairs; track $index) { <span [class.collected]="$index < pairCount()" aria-hidden="true">{{ $index < pairCount() ? '★' : '◇' }}</span> }
+  <div class="memory__pairs" [attr.aria-label]="pairCount() + ' von ' + groupCount() + ' ' + groupName() + ' gefunden'">
+    @for (pair of tokens(groupCount()); track $index) { <span [class.collected]="$index < pairCount()" aria-hidden="true">{{ $index < pairCount() ? '★' : '◇' }}</span> }
   </div>
   <div
     #board
     class="memory__board"
+    [class.memory__board--numbers]="!!numbers()"
     [style.--memory-columns]="columns()"
-    [style.--memory-rows]="rows()"
+    [style.--memory-rows]="rows()" [style.--memory-number-size.px]="numberCardSize()"
     role="group"
     aria-label="Karten"
   >
-    @for (card of cards(); track card.id; let position = $index) {
+    @for (card of cards(); track card.id+':'+assetEpoch(); let position = $index) {
       <button
         #cardButton data-gamepad-target
         type="button"
         class="memory__card"
         [class.memory__card--open]="isOpen(card)"
-        [class.memory__card--matched]="isMatched(card)" [class.memory__card--mismatch]="comparing() && isOpen(card)"
-        [class.memory__card--picture]="!!card.image" [class.memory__card--image-only]="pictureOnly(card)"
+        [class.memory__card--matched]="isMatched(card)" [class.memory__card--mismatch]="comparing() && isOpen(card) && !isMatched(card)"
+        [class.memory__card--number]="!!card.form" [class.memory__card--picture]="!!card.image" [class.memory__card--image-only]="pictureOnly(card)"
         [attr.aria-label]="cardLabel(card, position)"
-        [attr.aria-disabled]="(isMatched(card) || (comparing() && !isOpen(card))) || null"
+        [attr.aria-disabled]="(groupBlocked() || isMatched(card) || (comparing() && !isOpen(card))) || null"
         [tabindex]="activePosition() === position ? 0 : -1"
         (focus)="activePosition.set(position)"
         (keydown)="moveFocus($event, position)"
         (click)="turn(card)"
       >
-        <span class="memory__back" aria-hidden="true">?</span>
-        <span class="memory__face" aria-hidden="true">
+        <span class="memory__back" [class.memory__back--authored]="!!numbers()?.card_back_asset_id&&!backFailed()" aria-hidden="true">
+          @if(numbers()?.card_back_asset_id;as back){
+            @if(!backFailed()){<img class="memory__back-art" [src]="imageUrl(back)" alt="" draggable="false" (error)="backFailed.set(true)">}@else{?}
+          }@else{?}
+        </span>
+        <span class="memory__face" [class.memory__face--authored]="!!numbers()?.card_face_asset_id&&!faceFailed()" aria-hidden="true">
+          @if(numbers()?.card_face_asset_id;as face){
+            @if(!faceFailed()){<img class="memory__face-art" [src]="imageUrl(face)" alt="" draggable="false" (error)="faceFailed.set(true)">}
+          }
+          @if(card.form==='digit'){
+            <strong class="memory__digit">{{card.value}}</strong>
+          }@else if(card.form==='quantity'){
+            <span class="memory__quantity">
+              @for(ten of representation(card);track $index){
+                <span class="memory__ten">
+                  @for(five of ten;track $index){
+                    <span class="memory__five">
+                      @for(token of tokens(5);track token){
+                        @if(token<five){
+                          @if(numbers()?.quantity_asset_id;as id){
+                            <img [src]="imageUrl(id)" alt="" draggable="false" (error)="failedArt(id)">
+                          }
+                        }@else{<span class="memory__empty"></span>}
+                      }
+                    </span>
+                  }
+                </span>
+              }
+            </span>
+          }@else if(card.form==='fingers'){
+            <span class="memory__hands">
+              @for(ten of representation(card);track $index){
+                <span class="memory__hand-pair">
+                  @for(five of ten;track $index){
+                    @if(fingerImage(five);as id){<img [src]="imageUrl(id)" alt="" draggable="false" (error)="failedArt(id)">}
+                  }
+                </span>
+              }
+            </span>
+          }
           @if (card.image; as image) {
             <qst-image-slot [src]="imageUrl(image)" label="Bild" fit="contain" />
           }
           @if (card.sound_asset_id) { <span aria-hidden="true">♪</span> @if (!narration.soundOn() && !card.image && !card.text) { <span>Symbol {{ card.pairNumber }}</span> } }
-          @if (card.text && !pictureOnly(card)) {
+          @if (card.text && !card.form && !pictureOnly(card)) {
             <span class="memory__text">{{ card.text }}</span>
           }
           @if (isMatched(card)) {
-            <span class="memory__number">{{ card.pairNumber }}</span>
+            <span class="memory__number">{{ card.form ? '★' : card.pairNumber }}</span>
           }
         </span>
       </button>
     }
   </div>
+  @if(groupBlocked()){
+    <div class="memory__problem" role="status">
+      @if(!groupState()){<button type="button" class="memory__reset" (click)="resetGroup()">Memory neu beginnen</button>}
+      @else{<button type="button" class="memory__reset" (click)="retryImages()">Kartenbilder erneut laden</button>}
+    </div>
+  }
   </div>
 </qst-task-card>

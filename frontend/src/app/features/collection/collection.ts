@@ -15,6 +15,7 @@ import { CardFoil } from '../../ui/card-foil/card-foil';
 import { Icon } from '../../ui/icon/icon';
 import { ImageSlot } from '../../ui/image-slot/image-slot';
 import { RoundButton } from '../../ui/round-button/round-button';
+import { ArtworkGallery } from './artwork-gallery/artwork-gallery';
 import { Collectible, CollectionCategory, CollectionSource, mergeCollection, normalizeSearch, projectCollection } from './collection.rules';
 
 interface WorldAlbum { readonly current: CollectionSource; readonly historical: CollectionSource|null; readonly incomplete:boolean }
@@ -22,7 +23,7 @@ interface AlbumLoad {readonly owner:number|null;readonly status:'loading'|'ready
 const PAGE_SIZE=12;
 @Component({
   selector:'qst-collection',
-  imports:[Icon,ImageSlot,RoundButton,CardFoil],
+  imports:[Icon,ImageSlot,RoundButton,CardFoil,ArtworkGallery],
   templateUrl:'./collection.html',
   styleUrl:'./collection.scss',
   changeDetection:ChangeDetectionStrategy.OnPush,
@@ -38,6 +39,7 @@ export class Collection {
   private readonly detail=viewChild<ElementRef<HTMLDialogElement>>('detail');
   readonly world=input<WorldContext|null>(null);
   protected readonly selected=signal<Collectible|null>(null);
+  protected readonly tab=signal<'collection'|'artworks'>('collection');
   protected readonly query=signal('');
   protected readonly origin=signal('');
   protected readonly category=signal<''|CollectionCategory>('');

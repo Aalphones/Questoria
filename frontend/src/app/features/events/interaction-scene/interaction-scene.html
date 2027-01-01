@@ -1,7 +1,7 @@
 <section class="panel" [class.panel--paused]="presentationPaused()" [class.panel--direct-tap]="directTap()" [class.panel--physical]="physicalScene()" [style.--scene-bg]="'url(' + url(scene().background) + ')'">
   @if(action();as active) {
-    <header class="task-hud" [class.sr-only]="directTap()">
-      <qst-question-strip [question]="active.prompt" [audioUrl]="audio(active.audio_path)" [showInstructionReplay]="false" />
+    <header class="task-hud" [class.task-hud--replay-only]="directTap() && instructionAvailable()">
+      <qst-question-strip [question]="active.prompt" [audioUrl]="audio(active.audio_path)" [showQuestion]="!directTap() || !instructionAvailable()" [externalInstructionReplay]="true" (instructionReplayRequested)="replay()" />
     </header>
   }
   <span class="sr-only" role="status" [attr.aria-label]="completedCount()+' von '+requiredCount()+' erledigt'"></span>

@@ -30,7 +30,7 @@
   </div>
   @if(!state().done){<div task-card-action class="chain-actions">
     @if(blend()){
-      <button type="button" (click)="hearInstruction()" aria-label="Aufgabe anhören">❔</button>
+      <qst-read-aloud-button [text]="question()" [audioUrl]="questionAudio()" [replay]="true" [assistance]="false" [externalReplay]="true" (replayRequested)="hearInstruction()" />
       <button type="button" (click)="replay()" aria-label="Laute noch einmal anhören">🔊</button>
       <button type="button" (click)="toggleSlow()" [attr.aria-pressed]="slow()" aria-label="Langsam anhören">◷</button>
     } @else if(spokenEverything()){<button type="button" (click)="toggleListen()" [attr.aria-pressed]="listenMode()" [attr.aria-label]="listenMode()?'Hören beenden':'Zeichen anhören, ohne zu verbinden'">🔊</button>}

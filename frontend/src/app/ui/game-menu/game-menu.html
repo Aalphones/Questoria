@@ -33,6 +33,12 @@
 
     <div class="game-menu__settings">
       <ng-content select="[game-menu-content]" />
+      @if (fullscreen.available()) {
+        <button type="button" class="game-menu__row" role="switch" [attr.aria-checked]="fullscreen.active()" (click)="fullscreen.toggle()">
+          Vollbild <span class="game-menu__state" aria-hidden="true"></span>
+        </button>
+        @if(fullscreen.error()){<p role="status">Vollbild ist auf diesem Gerät gerade nicht verfügbar.</p>}
+      }
       @if (localOptions()) {
         <button type="button" class="game-menu__row" (click)="launchLocalOptions()">Spieloptionen <qst-icon class="game-menu__arrow" name="settings" /></button>
       }

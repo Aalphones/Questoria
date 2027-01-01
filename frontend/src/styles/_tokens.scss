@@ -340,9 +340,9 @@
   // ── Rahmen ───────────────────────────────────────────────────────────────
   // Vergrößert Knöpfe und Menü auf Tablet und Schreibtisch.
   --scale-frame: 1;
-  --size-frame-inline: max(0.875rem, 1.8vw);
-  --size-frame-block-start: 0.875rem;
-  --size-frame-block-end: 1rem;
+  --size-frame-inline: max(0.875rem, 1.8vw, env(safe-area-inset-left), env(safe-area-inset-right));
+  --size-frame-block-start: max(0.875rem, env(safe-area-inset-top));
+  --size-frame-block-end: max(1rem, env(safe-area-inset-bottom));
   --size-frame-gap: calc(0.625rem * var(--scale-frame));
   // Kleinste Berührungsfläche, auch bei verkleinerter Grundschrift.
   --size-frame-touch: max(44px, 2.75rem * var(--scale-frame));

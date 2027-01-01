@@ -28,8 +28,12 @@ export function attachPlayFeedback(root: HTMLElement): ()=>void {
   const clearFlash=()=>{clearTimeout(timeout);flash?.removeAttribute(PRESSED);flash=null;};
   const clear=()=>{clearPress();clearKey();clearFlash();activation=null;};
   root.addEventListener('pointerdown',event=>{
+    // A second finger or non-primary button must not erase the first
+    // finger's immediate feedback or its pending activation. Older pointer
+    // implementations may omit isPrimary; only an explicit false rejects it.
+    if(event.button!==0||event.isPrimary===false)return;
     clear(); const element=feedbackTarget(event.target);
-    if(!element||event.button!==0||!event.isPrimary)return;
+    if(!element)return;
     press={element,id:event.pointerId,x:event.clientX,y:event.clientY,touch:event.pointerType==='touch',pulse:hapticPulseCount(),moved:false};
     element.setAttribute(PRESSED,'');
   },capture);
@@ -42,7 +46,9 @@ export function attachPlayFeedback(root: HTMLElement): ()=>void {
     if(press.touch&&!press.moved&&feedbackTarget(event.target)===press.element)activation={element:press.element,pulse:press.pulse,at:performance.now()};
     clearPress();
   },capture);
-  window.addEventListener('pointercancel',clear,capture);
+  window.addEventListener('pointercancel',event=>{
+    if(press&&event.pointerId===press.id){clearPress();activation=null;}
+  },capture);
   window.addEventListener('blur',clear,capture);
   root.addEventListener('keydown',event=>{
     if(event.repeat||!['Enter',' '].includes(event.key))return;

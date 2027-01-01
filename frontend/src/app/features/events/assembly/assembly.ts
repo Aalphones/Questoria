@@ -11,6 +11,7 @@ import { EMPTY_CONTEXT, writeOutput } from '../../../services/data-context';
 import { PointerInput, inRect, touchSlop } from './pointer-input';
 import { lifted, scrollRail,railHorizontal,railIntent } from './palette-drag';
 import { BoardNavigation } from './board-navigation';
+import { photoTrayLayout } from './photo-tray-layout';
 import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { BoardConfig, BoardPart, BoardSlot, Placement, arrangementAnswer, assemblyResult, availableCount, automaticBoard, completedBoard, validGridPlacements, fullBoard, cropClip, initialState, restoredBoard, projectDefinition, assemblyProjectBytes, MAX_ASSEMBLY_PROJECT_BYTES, MAX_ASSEMBLY_RESULT_BYTES, MAX_ASSEMBLY_PROJECTS,
@@ -49,6 +50,15 @@ export class Assembly {
   private submitted = false;
   protected readonly labelledPieces = computed(() => this.config().mode === 'contour' && this.config().labelled_pieces === true);
   protected readonly photoGrid = computed(() => (this.config().mode === 'grid' || this.labelledPieces()) && !!this.config().illustration);
+  private readonly pieceRail = viewChild<ElementRef<HTMLElement>>('pieceRail');
+  private readonly photoTrayBounds = signal({width:0,height:0,horizontal:false});
+  protected readonly photoTray = computed(() => {
+    const {width,height,horizontal}=this.photoTrayBounds();
+    if(!this.photoGrid()||this.labelledPieces()||!width||!height)return null;
+    const item=this.tray()[0];
+    const ratio=this.displayRatio()*(item?.w??.16)/(item?.h??.19);
+    return photoTrayLayout(width,height,this.tray().length,ratio,horizontal);
+  });
   private readonly started = signal(false);
   protected readonly partList = computed(() => partsFor(this.config()));
   protected readonly slotList = computed(() => slotsFor(this.config()));
@@ -122,6 +132,21 @@ export class Assembly {
     // trackInteraction restores synchronously. An already solved image puzzle needs
     // only the visible completion dwell, not another spoken question.
     this.resumedSolved.set(this.done());
+    effect(onCleanup=>{
+      const rail=this.pieceRail()?.nativeElement;
+      if(!rail||!this.photoGrid()||this.labelledPieces())return;
+      const read=()=>{
+        const style=getComputedStyle(rail);
+        const horizontal=matchMedia('(orientation:portrait),(max-width:680px)').matches;
+        const width=rail.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
+        const height=rail.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);
+        this.photoTrayBounds.set({width,height,horizontal});
+      };
+      read();
+      const observer=typeof ResizeObserver==='undefined'?undefined:new ResizeObserver(read);
+      observer?.observe(rail);window.addEventListener('resize',read);
+      onCleanup(()=>{observer?.disconnect();window.removeEventListener('resize',read);});
+    });
     effect(() => {
       const config = this.config();
       untracked(() => {
@@ -341,8 +366,9 @@ export class Assembly {
     const tray=(event.currentTarget as HTMLElement).closest<HTMLElement>('.tray');
     const touch=event.pointerType==='touch';
     const rect=this.board()?.nativeElement.getBoundingClientRect();
-    const direct=this.labelledPieces();
-    const horizontal=direct ? !!rect && !!tray && tray.getBoundingClientRect().top >= rect.bottom-2 : !!tray&&railHorizontal(tray);
+    const photo=this.photoGrid()&&!this.labelledPieces()?this.photoTray():null;
+    const direct=this.labelledPieces()||photo?.fits===true;
+    const horizontal=photo?.horizontal ?? (direct ? !!rect && !!tray && tray.getBoundingClientRect().top >= rect.bottom-2 : !!tray&&railHorizontal(tray));
     const offset=touch?Math.min(24,Math.max(14,(horizontal ? (rect?.height ?? 170)*(part.h??.19) : (rect?.width??250)*(part.w??.16))*.18)):0;
     this.drag = {x:event.clientX,y:event.clientY,offsetX:horizontal?0:-offset,offsetY:horizontal?-offset:0,
       touch,part,lifted:false,rail:direct?undefined:tray??undefined,horizontal,scrollStart:tray?(horizontal?tray.scrollLeft:tray.scrollTop):0};

@@ -186,6 +186,10 @@ final class SavegameValidator
             }
         }
 
+        if (is_array($interaction) && array_key_exists('memoryGroups', $interaction)
+            && !\App\Authoring\NumberMemoryRules::validReplay($interaction['memoryGroups'])) {
+            throw new ApiException(422, 'Ungültiger Zahlen-Memory-Spielstand');
+        }
         if (is_array($interaction) && array_key_exists('traceStory', $interaction)
             && !\App\Authoring\TraceStoryRules::validReplay($interaction['traceStory'])) {
             throw new ApiException(422, 'Ungültiger Schreibgeschichten-Spielstand');

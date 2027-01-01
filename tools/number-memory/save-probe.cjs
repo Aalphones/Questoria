@@ -1,0 +1,34 @@
+const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
+const esbuild=require('../../frontend/node_modules/esbuild');
+(async()=>{
+ const root=path.join(__dirname,'../../frontend/src/app');
+ const bundle=await esbuild.build({stdin:{contents:`export * from './services/world-actions';export * from './services/savegame-codec';export {EMPTY_SAVEGAME_STATE} from './models/savegame.types';export * from './features/events/memory/memory.types';export {recordOutcome} from './services/mission-result';export {recordsOf} from './services/learning-record';`,resolveDir:root,loader:'ts'},bundle:true,format:'cjs',platform:'node',write:false,plugins:[{name:'stubs',setup(b){b.onResolve({filter:/^@angular\//},()=>({path:path.join(__dirname,'../m3/ng-stub.ts')}));b.onResolve({filter:/save-journal$/},()=>({path:path.join(__dirname,'../m3/journal-stub.ts')}));}}]});
+ const exp={exports:{}};new Function('module','exports',bundle.outputFiles[0].text)(exp,exp.exports);const m=exp.exports;
+ const release='fixture-release',episode='fixture-memory';
+ const config=JSON.parse(fs.readFileSync(path.join(__dirname,'pilot.json'),'utf8'));
+ const rules={buildings:{},missions:{[episode]:{eventCount:1,eventTypes:['memory'],objectives:[{type:'completed'}],optional:true}}};
+ const getRules=id=>id===release?rules:null;
+ const base={state:{...m.EMPTY_SAVEGAME_STATE,worldProgress:{...m.EMPTY_SAVEGAME_STATE.worldProgress,releaseId:release}},episodeId:null,nodeId:null,revision:0,updatedAt:''};
+ let entry={format:1,account:1,profile:1,world:'numeria',base,actions:[],local:{state:base.state,episodeId:null,nodeId:null},packet:null,conflicts:[],touchedAt:''};
+ const go=input=>{const out=m.append(entry,[input],getRules,1000);assert(out.result.ok,JSON.stringify(out.result));entry=out.entry;};
+ go({type:'run_started',profileId:'profile',episodeId:episode,releaseId:release,eventCount:1,resume:false,expected:null,runId:'probe-number-memory',attempt:1});
+ let state=m.initialNumberMemory(config.number_groups,13);
+ state=m.chooseNumberCard(config.number_groups,state,0);state=m.chooseNumberCard(config.number_groups,state,1);
+ function save(){const run=entry.local.state.run,raw=JSON.stringify(state);go({type:'run_saved',expected:m.tokenOf(run),run:{...run,cursor:{version:1,phase:'playing',round:0,interaction:{memoryGroups:raw}}}});assert.equal(m.decodeState(m.encodeState(entry.local.state)).run.cursor.interaction.memoryGroups,raw);}
+ save();assert.deepEqual(m.readNumberMemorySave(entry.local.state.run.cursor.interaction.memoryGroups),state);
+ state=m.chooseNumberCard(config.number_groups,state,2);
+ for(let i=3;i<12;i++)state=m.chooseNumberCard(config.number_groups,state,i);
+ save();assert.equal(state.matched.length,4);assert.deepEqual(m.replay(base,entry.actions,getRules).local,entry.local);
+ const wire=m.encodeState(entry.local.state),interaction=memoryGroups=>({...wire,run:{...wire.run,cursor:{...wire.run.cursor,interaction:{memoryGroups}}}});
+ for(const bad of [{...state,matched:[1,1]},{...state,seen:[]},{...state,open:[0]},{...state,key:'13|2,2,8,10|digit,quantity,fingers'}])assert.throws(()=>m.decodeState(interaction(JSON.stringify(bad))));
+ const current=entry.local.state.run,completed={...m.recordOutcome(current,{kind:'story'}),cursor:{version:1,phase:'playing',round:0}};
+ const action={type:'run_saved',expected:m.tokenOf(current),run:completed};
+ go(action);assert(!m.append(entry,[action],getRules,1000).result.ok);
+ assert.equal(entry.local.state.run.scoredCount,0);assert.equal(entry.local.state.run.correctFirstTryCount,0);assert.equal(entry.local.state.run.results[0].correct,null);
+ assert.deepEqual(entry.local.state.run.pendingRewards??[],[]);
+ assert.deepEqual(m.recordsOf('memory',config,{kind:'scored',answer:[1,2],correctFirstTry:true}),[]);
+ assert.deepEqual(m.recordsOf('memory',config,{kind:'scored',correctFirstTry:true,learningEvidence:[{item:0,given:'2',expected:'2',correct:true,retries:0}]}),[]);
+ const legacy=JSON.parse(fs.readFileSync(path.join(__dirname,'legacy-release.json'),'utf8')).config;
+ assert(m.recordsOf('memory',legacy,{kind:'scored',answer:[1,2,3],correctFirstTry:true}).length>0);
+ console.log('PASS actual savegame codec/journal, true partial/complete group, invalid save rejection, one terminal event, no inferred score/learning/reward, legacy evidence unchanged.');
+})().catch(err=>{console.error(err);process.exitCode=1;});

@@ -7,6 +7,8 @@ export interface HillRigidArt {
 export interface HillRigidTuning {
   readonly mass?:number;readonly center_x?:number;readonly center_y?:number;readonly inertia?:number;
   readonly suspension_travel?:number;readonly spring?:number;readonly damping?:number;readonly traction?:number;readonly motor_torque?:number;
+  readonly wheel_halfbase?:number;readonly wheel_radius?:number;readonly wheel_attach_y?:number;
+  readonly idle_brake?:number;readonly max_speed?:number;
 }
 export interface HillRigidWheel {
   readonly x:number;readonly y:number;readonly angle:number;readonly radius:number;readonly grounded:boolean;readonly load:number;
@@ -32,7 +34,7 @@ export function isHillRigidArt(v:unknown):v is HillRigidArt {
 }
 export function isHillRigidTuning(v:unknown):v is HillRigidTuning {
   if(v===undefined)return true;if(!record(v))return false;
-  const bounds:Record<string,readonly [number,number]>={mass:[8,25],center_x:[-.35,.35],center_y:[-.2,.15],inertia:[5,35],suspension_travel:[.66,1.20],spring:[150,450],damping:[8,40],traction:[.35,1.3],motor_torque:[100,500]};
+  const bounds:Record<string,readonly [number,number]>={mass:[8,25],center_x:[-.35,.35],center_y:[-.2,.15],inertia:[5,35],suspension_travel:[.66,1.20],spring:[150,450],damping:[8,40],traction:[.35,1.3],motor_torque:[100,500],wheel_halfbase:[.70,1.20],wheel_radius:[.22,.65],wheel_attach_y:[-.75,-.20],idle_brake:[0,180],max_speed:[3,16]};
   return Object.entries(v).every(([k,n])=>!!bounds[k]&&num(n,bounds[k][0],bounds[k][1]));
 }
 

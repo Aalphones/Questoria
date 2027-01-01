@@ -96,6 +96,10 @@ const events=[];
 const narration=new NarrationService();
 function fire(target,event){target.dispatchEvent(new Event(event));}
 async function run(){
+  assert(narration.canSpeak('','recording.mp3'));assert(narration.canSpeak('Text'));assert(!narration.canSpeak(''));
+  narration.setMode('read');assert(!narration.autoSpeaks());assert(narration.canSpeak('Text','recording.mp3'));
+  const originalSynthesis=doc.defaultView.speechSynthesis;delete doc.defaultView.speechSynthesis;
+  assert(!narration.canSpeak('Text'));assert(narration.canSpeak('','recording.mp3'));doc.defaultView.speechSynthesis=originalSynthesis;
   narration.setMode('read');narration.startTask();narration.markHeard();assert.deepEqual(narration.taskHearing(),{mode:'heard',audioFailed:false});narration.markAssisted();assert.equal(narration.taskHearing().mode,'assisted');narration.startTask();assert.equal(narration.taskHearing().mode,'read');
   narration.speak('A','a.mp3',event=>events.push('A:'+event));
   const a=audios.at(-1);fire(a,'playing');fire(a,'ended');fire(a,'ended');

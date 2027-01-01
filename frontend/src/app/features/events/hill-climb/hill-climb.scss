@@ -58,3 +58,6 @@ button:disabled{opacity:.55;cursor:default;}
 @container(max-height:18rem){.gas{height:auto;width:clamp(68px,27cqh,99px);}}
 
 .pedal{background-size:100% 100%;background-repeat:no-repeat;background-position:center;}.pedal .control-art{width:68%;height:68%;object-fit:contain;pointer-events:none;}
+
+/* Static authored scene composited independently from the dynamic canvas. */
+.hill-stage{background-color:#b1cf8e;background-size:cover;background-position:center;background-repeat:no-repeat;}

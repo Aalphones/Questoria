@@ -1,5 +1,5 @@
-<qst-task-card [autoAdvance]="scored()" tag="Kreativatelier" [question]="question()" [questionAudioUrl]="audio()"
-  [notice]="notice()" [solved]="!scored() || solved()" [fill]="true" (next)="done()">
+<qst-task-card [autoAdvance]="scored() && !archiveError()" tag="Kreativatelier" [question]="question()" [questionAudioUrl]="audio()"
+  [notice]="notice()" [solved]="(!scored() || solved()) && !savingArtwork()" [fill]="true" (next)="done()">
   @if (config().mode !== 'gallery' && !solved()) {
     <details task-card-options class="qst-mechanic-options"><summary aria-label="Optionen">⚙</summary><div class="qst-mechanic-options__panel">
       @if (mixer()) {
@@ -52,6 +52,7 @@
       @if (scored()) { <button type="button" (click)="hint()">Tipp</button> }
     </div></details>
   }
+  @if(archiveError() && !savingArtwork()) { <button task-card-action type="button" class="archive-skip" (click)="done(true)">Ohne Album weiter</button> }
   <div class="workspace" [class.workspace--painting-art]="!!paintingArt()">
     @if (!mixer()) {
       <div class="art-area">

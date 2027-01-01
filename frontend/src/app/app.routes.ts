@@ -6,6 +6,7 @@ import { authGuard } from './routing/auth.guard';
 import { authorGuard } from './routing/author.guard';
 import { cityEntryGuard } from './routing/city-entry.guard';
 import { profileLoadedGuard } from './routing/profile-loaded.guard';
+import { gameNavigationGuard } from './routing/game-navigation.guard';
 import { unsavedChangesGuard } from './routing/unsaved-changes.guard';
 import { DraftPreviewService } from './services/draft-preview.service';
 import { worldConfigResolver } from './routing/world-config.resolver';
@@ -157,6 +158,7 @@ export const routes: Routes = [
   {
     path: 'theme/:themeId/game',
     canActivate: [authGuard, profileLoadedGuard],
+    canDeactivate: [gameNavigationGuard],
     data: { checkRelease: true },
     resolve: { world: worldConfigResolver },
     loadComponent: () => import('./features/single-game/single-game').then((module) => module.SingleGame),
@@ -229,6 +231,7 @@ export const routes: Routes = [
   {
     path: 'theme/:themeId/episode/:episodeId',
     canActivate: [authGuard, profileLoadedGuard],
+    canDeactivate: [gameNavigationGuard],
     resolve: { world: worldConfigResolver },
     loadComponent: () =>
       import('./features/episode/episode').then((module) => module.EpisodeScreen),

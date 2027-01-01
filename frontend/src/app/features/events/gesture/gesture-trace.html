@@ -1,6 +1,6 @@
 <section class="spell" [class.spell--cast]="isDone()">
   <header class="spell__heading">
-    <qst-question-strip [question]="spell().label" [showInstructionReplay]="false"
+    <qst-question-strip [question]="spell().label"
       [notice]="failed() ? 'Fast! Noch einmal.' : spell().guide === 'memory' && !guideVisible() && !isDone() ? 'Erinnere dich an die Form.' : null" />
     @if (isDone()) { <p role="status" class="visually-hidden">Zauber gewirkt!</p> }
     @if (!isDone()) {

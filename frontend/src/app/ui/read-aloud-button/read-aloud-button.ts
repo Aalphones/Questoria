@@ -34,6 +34,7 @@ export class ReadAloudButton {
   readonly externalReplay=input(false);
   readonly replayRequested=output<void>();
 
+  protected readonly available = computed(()=>this.narration.canSpeak(this.text(),this.audioUrl()));
   protected readonly soundOn = this.narration.soundOn;
   protected readonly spokenEverything = this.narration.spokenEverything;
   protected readonly isSpeaking = computed<boolean>(() => {
@@ -53,6 +54,7 @@ export class ReadAloudButton {
   });
 
   protected toggle(): void {
+    if (!this.available()) return;
     if (!this.soundOn()) {
       this.toast().show('Ton ist aus');
     } else if(this.externalReplay()) {this.replayRequested.emit();
@@ -60,7 +62,7 @@ export class ReadAloudButton {
       this.narration.stop();
     } else {
       if(this.assistance())this.narration.markAssisted();else this.narration.markHeard();
-      this.narration.speak(this.text(), this.audioUrl());
+      this.narration.speak(this.text(), this.audioUrl(),event=>{if(event==='error')this.toast().show('Vorlesen gerade nicht verfügbar');});
     }
   }
 }

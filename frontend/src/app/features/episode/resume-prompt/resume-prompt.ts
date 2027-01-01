@@ -5,6 +5,7 @@ import {
   effect,
   inject,
   output,
+  signal,
   untracked,
   viewChild,
 } from '@angular/core';
@@ -44,6 +45,7 @@ export class ResumePrompt {
   readonly restartRun = output<void>();
 
   protected readonly question = QUESTION;
+  protected readonly restartConfirmation=signal(false);
   protected readonly questionAudioUrl = this.content.engineAudioUrl(QUESTION_AUDIO_FILE);
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
@@ -66,6 +68,7 @@ export class ResumePrompt {
 
   protected chooseRestart(): void {
     this.narration.stop();
+    if(!this.restartConfirmation()){this.restartConfirmation.set(true);return;}
     this.restartRun.emit();
   }
 

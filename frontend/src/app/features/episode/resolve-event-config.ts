@@ -55,7 +55,9 @@ export function resolveEventConfig(
   const resolved = variantFor(eventFile, difficultyLevelId, random, recentPoolItemIds);
 
   return {
-    config: { ...appearanceFields(episodeConfig), ...resolved.config },
+    // In handwriting stories the pool ID is also the persistent sheet/ink identity.
+    config: { ...appearanceFields(episodeConfig), ...resolved.config,
+      ...(eventType === 'trace_path' && resolved.usedPoolItemId !== null ? {id: resolved.usedPoolItemId} : {}) },
     usedPoolItemId: resolved.usedPoolItemId,
   };
 }

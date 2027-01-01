@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const esbuild=require('../../frontend/node_modules/esbuild'),sass=require('../../frontend/node_modules/sass');
 const root=path.resolve(__dirname,'../../frontend/src'),dir='app/features/events/assembly';
 const source=f=>fs.readFileSync(path.join(root,f),'utf8');
-const built=esbuild.buildSync({stdin:{contents:`import '@angular/compiler';export {Assembly} from './${dir}/assembly';export * from './${dir}/assembly.rules';export {lookVariables} from './app/services/world-look.rules';`,resolveDir:root,loader:'ts'},bundle:true,format:'cjs',platform:'node',write:false}).outputFiles[0].text;
+const built=esbuild.buildSync({stdin:{contents:`import '@angular/compiler';export {Assembly} from './${dir}/assembly';export * from './${dir}/assembly.rules';export {lookVariables} from './app/services/world-look.rules';export {photoTrayLayout} from './${dir}/photo-tray-layout';`,resolveDir:root,loader:'ts'},bundle:true,format:'cjs',platform:'node',write:false}).outputFiles[0].text;
 const mod={exports:{}};new Function('module','exports',built)(mod,mod.exports);const {Assembly,partsFor,slotsFor,completedBoard,validGridPlacements,nearestSlot}=mod.exports;
 const signal=v=>Object.assign(()=>v,{set:x=>{v=x},update:f=>{v=f(v)}});
 // Exact live Rapunzel 4-piece Windherz/Wandbild layouts and 6-piece portrait variant.
@@ -69,8 +69,33 @@ for(const [w,h] of [[320,568],[360,740],[390,700],[800,360],[1914,906]]){
 }
 console.log('PASS labelled picture practice: exact unique sums, full row hit polygon, wrong result rejected, complete once and restored with no inferred learning evidence.');
 const template=source(dir+'/assembly.html'),ts=source(dir+'/assembly.ts'),styles=sass.compile(path.join(root,dir,'assembly-scene.scss')).css+sass.compile(path.join(root,dir,'assembly-labelled.scss')).css;
-assert.equal((template.match(/class="labelled-strip"/g)||[]).length,3);assert(template.includes('class="slot-caption"'));assert(template.includes('!composition() && !photoGrid()'));assert(template.includes("photoGrid() ? 'Puzzle: ' + filledSlots()"));assert(template.includes('tray().length>(photoGrid() ? 2 : 4)'));assert(ts.includes('this.resumedSolved.set(this.done())'));assert(ts.includes('this.photoGrid() && this.resumedSolved() ? undefined'));assert(styles.includes('grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr)')||styles.includes('grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr)'));assert(styles.includes('rotate(90deg)'));assert(styles.includes('grid-template-columns: minmax(0, 3fr) minmax(0, 1fr)'));assert(styles.includes('width: 75%'));assert(styles.includes('scroll-snap-type: x proximity'));assert(styles.includes('var(--look-ui-puzzle-tray, none)')||styles.includes('var(--look-ui-puzzle-tray,none)'));
-// Same CSS geometry without browser claims: board cells always keep their actual
-// image ratio, tray remains separate, mobile pieces retain >=44px touch width.
-for(const [width,height,portrait] of [[1914,906,false],[360,800,true],[390,700,true],[800,360,false]])for(const config of fixtures){const gap=portrait?7.2:10.4;const trayHeight=portrait?Math.max(120,Math.min(168,height*.23)):height;const bw=portrait?width:(width-gap)*.575;const bh=portrait?height-trayHeight-gap:height;const boardWidth=Math.min(bw,bh*config.ratio);const boardHeight=boardWidth/config.ratio;assert(boardHeight<=bh+1e-6&&boardWidth<=bw+1e-6);const r=config.ratio*config.grid.rows/config.grid.columns;const pieceWidth=portrait?Math.min(Math.max(96,Math.min(160,width*.36)),(trayHeight-16-18.4)*r):Math.min(((width-gap)*.425-30)/2,(trayHeight-17.6)*.41*r);const pieceHeight=pieceWidth/r;assert(pieceWidth>=44&&pieceHeight>=44);if(portrait)assert(pieceHeight<=trayHeight-16);else assert(pieceHeight*2+8.8<=trayHeight);console.log(`PASS calculated ${width}×${height} ${config.grid.rows}×${config.grid.columns} board ${Math.round(boardWidth)}×${Math.round(boardHeight)} tray piece ${Math.round(pieceWidth)}×${Math.round(pieceHeight)}`);}
+assert.equal((template.match(/class="labelled-strip"/g)||[]).length,3);assert(template.includes('class="slot-caption"'));assert(template.includes('!composition() && !photoGrid()'));assert(template.includes("photoGrid() ? 'Puzzle: ' + filledSlots()"));assert(template.includes('!photoGrid() && !labelledPieces() && tray().length>4'));assert(template.includes('[attr.data-photo-fit]'));assert(ts.includes('this.resumedSolved.set(this.done())'));assert(ts.includes('this.photoGrid() && this.resumedSolved() ? undefined'));assert(styles.includes('grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr)')||styles.includes('grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr)'));assert(styles.includes('rotate(90deg)'));assert(styles.includes('grid-template-columns: minmax(0, 3fr) minmax(0, 1fr)'));assert(styles.includes('width: 75%'));assert(styles.includes('scroll-snap-type: x proximity'));assert(styles.includes('var(--look-ui-puzzle-tray, none)')||styles.includes('var(--look-ui-puzzle-tray,none)'));
+// A fitted six-piece rail permits a direct drag from any part, including a
+// diagonal/parallel gesture: no scroll-intent gate is needed when nothing scrolls.
+for(const pointerType of ['touch','mouse']){
+ const config=fixtures[2],f=instance(config),q=f.q,rect={left:0,top:0,right:240,bottom:320,width:240,height:320};
+ q.board=()=>({nativeElement:{getBoundingClientRect:()=>rect}});q.boardViewport=q.board;
+ q.gesture={start:()=>true,owns:e=>e.pointerId===1,release(){}};
+ q.photoTray=()=>({fits:true,horizontal:true});
+ const rail={getBoundingClientRect:()=>({top:340,left:0,right:320,bottom:500}),scrollLeft:0,scrollTop:0};
+ const event={pointerId:1,pointerType,clientX:240,clientY:410,currentTarget:{closest:()=>rail},cancelable:true,isPrimary:true,button:0,preventDefault(){}};
+ q.startDrag(event,f.parts[5]);assert.equal(q.drag.rail,undefined);assert(q.drag.horizontal);
+ const slot=f.slots[5],move={...event,clientX:slot.x*rect.width,clientY:slot.y*rect.height-q.drag.offsetY};
+ q.dragMove(move);assert.equal(q.snapped(),slot.id);q.endDrag(move);assert.equal(q.placed()[0].part,f.parts[5].id);
+}
+// The actual shared helper fits all authored four/six-piece pictures into the
+// measured tabletop. The labelled variant and real placement/replay above remain independent.
+for(const [width,height,portrait] of [[320,568,true],[393,780,true],[768,1024,true],[1280,720,false],[1920,1080,false],[844,390,false]])for(const config of fixtures){
+ const trayHeight=portrait?Math.max(136,Math.min(192,height*.27)):height-84;
+ const trayWidth=portrait?width-18:width*.425-30;
+ const r=config.ratio*config.grid.rows/config.grid.columns,n=config.grid.rows*config.grid.columns;
+ const l=mod.exports.photoTrayLayout(trayWidth,trayHeight-20,n,r,portrait);
+ assert(l.fits,JSON.stringify({width,height,config,l}));assert(l.columns*l.rows>=n);
+ const cellW=(trayWidth-(l.columns-1)*l.gap)/l.columns;assert(cellW>=44&&l.rowHeight>=44);
+ console.log(`PASS calculated ${width}×${height} ${n} pieces ${l.columns}×${l.rows}; hit ${cellW.toFixed(1)}×${l.rowHeight.toFixed(1)}`);
+}
+for(const portrait of [true,false]){
+ const l=mod.exports.photoTrayLayout(portrait?300:180,portrait?130:240,64,.75,portrait);
+ assert(!l.fits);assert(l.horizontal===portrait);assert(l.rows*l.columns>=64);assert(l.rowHeight>=44);
+}
 const schema=JSON.parse(fs.readFileSync(path.join(root,'../../data/_authoring/schemas/v2/content.schema.json'),'utf8'));const walk=o=>o&&typeof o==='object'?(o.properties?.ui_art?.properties?.puzzle_tray??Object.values(o).map(walk).find(Boolean)):undefined;assert.deepEqual(walk(schema),{$ref:'#/$defs/learning_raster'});assert(source('app/services/world-look.rules.ts').includes("puzzle_tray: 'puzzle-tray'"));console.log('PASS protected themed art, rotated tabletop, actual CSS compiled, deterministic geometry (not a browser/device playtest).');

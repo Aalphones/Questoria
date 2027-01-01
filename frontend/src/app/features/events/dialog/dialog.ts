@@ -82,7 +82,7 @@ export class Dialog {
     this.run.trackInteraction({ lineIndex: this.lineIndex });
     effect(()=>{
       const previous=this.atStart()?[]:[{label:'Vorherige Zeile',icon:'previous' as const,run:()=>this.previous()}];
-      this.menu.ways.set([...previous,...(this.narration.soundOn()?[{label:'Noch einmal anhören',icon:'sound' as const,run:()=>this.playVoice(false)}]:[]),{label:this.auto()?'Auto ausschalten':'Auto einschalten',icon:'next',run:()=>this.toggleAuto()}]);
+      this.menu.ways.set([...previous,...(this.narration.soundOn()&&this.narration.canSpeak(this.lineText(),this.audioUrl())?[{label:'Noch einmal anhören',icon:'sound' as const,run:()=>this.playVoice(false)}]:[]),{label:this.auto()?'Auto ausschalten':'Auto einschalten',icon:'next',run:()=>this.toggleAuto()}]);
     });
     inject(DestroyRef).onDestroy(()=>this.menu.ways.set([]));
     const onVisibility = ():void => this.hidden.set(this.document.hidden);

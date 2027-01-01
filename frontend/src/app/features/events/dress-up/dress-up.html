@@ -1,5 +1,6 @@
 <section class="dress-stage" [style.--ratio]="config().ratio ?? .65" [style.background-image]="config().background ? 'url('+url(config().background ?? '')+')' : null">
   <header>
+    @if (config().question || config().question_audio_path) {<qst-read-aloud-button [text]="config().question ?? ''" [audioUrl]="config().question_audio_path ? url(config().question_audio_path!) : undefined" [replay]="true" [assistance]="false" />}
     @if (config().goal) {
       <div class="goal" role="group" aria-label="Gesuchtes Outfit">
         @for (item of goals(); track item.id) {

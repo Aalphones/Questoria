@@ -3,6 +3,7 @@
   nächsten Druck irgendwo. Hier bleibt dieser Druck stehen, sonst hielte der Klick sie gleich
   wieder an.
 -->
+@if (available()) {
 <button
   type="button"
   class="read-aloud-button"
@@ -12,10 +13,12 @@
   [attr.aria-label]="label()"
   [title]="label()"
   (pointerdown)="$event.stopPropagation()"
+  (pointerup)="$event.stopPropagation()"
   (keydown.enter)="$event.stopPropagation()"
   (keydown.space)="$event.stopPropagation()"
   (click)="$event.stopPropagation(); toggle()"
 >
   <qst-icon name="sound" />
 </button>
+}
 <qst-toast />

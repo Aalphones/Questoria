@@ -73,6 +73,7 @@ export class InteractionScene {
   });
   protected readonly chosenAction = signal('');
   protected readonly action = computed(() => this.choices().find(a => a.id === this.chosenAction()) ?? this.choices()[0]);
+  protected readonly instructionAvailable = computed(() => {const a=this.action();return !!a && this.narration.canSpeak(a.prompt,this.audio(a.audio_path));});
   protected readonly complete = computed(() => solved(this.config(), this.state()));
   protected readonly hint = signal(false);
   protected readonly notice = signal('');
@@ -147,7 +148,7 @@ export class InteractionScene {
       const active=this.action(),undo=this.canUndo(),hint=this.hint(),done=this.complete();
       const ways:PauseWay[]=[];
       if(active){
-        ways.push({label:active.prompt,icon:'sound',run:()=>this.replay()});
+        if(this.narration.canSpeak(active.prompt,this.audio(active.audio_path)))ways.push({label:active.prompt,icon:'sound',run:()=>this.replay()});
         if(active.tool===this.currentTool().id)ways.push({label:'Werkzeug schrittweise anwenden',icon:'move',run:()=>this.alternative(active)});
         ways.push({label:hint?'Zielhinweis ausblenden':'Ziel zeigen',icon:'eye',run:()=>this.hint.update(v=>!v)});
       }
@@ -215,7 +216,7 @@ export class InteractionScene {
   protected audio(asset: string | undefined): string | undefined { return asset ? this.url(asset) : undefined; }
   protected replay(): void {
     const action = this.action();
-    if (action) {this.narration.markHeard();this.narration.speak(action.prompt,this.audio(action.audio_path));}
+    if (action && this.narration.soundOn() && this.narration.canSpeak(action.prompt,this.audio(action.audio_path))) {this.narration.markHeard();this.narration.speak(action.prompt,this.audio(action.audio_path));}
   }
   protected choose(action: Action): void {
     this.stopTouch();

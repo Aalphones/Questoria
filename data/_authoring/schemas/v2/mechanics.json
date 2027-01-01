@@ -3472,15 +3472,17 @@
     "memory": {
       "since": 2,
       "placement": "inline|ref",
-      "summary": "Drei bis acht zusammengehörige Kartenpaare aufdecken.",
+      "summary": "Drei bis acht Kartenpaare; optional inline Zahlen als zwei oder drei gleichwertige Darstellungen entdecken.",
       "combines": [
         "Zahl und Menge, Bild und Wort oder zwei Bilder verbinden.",
-        "Paare als Liste aus einem Datenpool ziehen und über /pairs einsetzen."
+        "Paare als Liste aus einem Datenpool ziehen und über /pairs einsetzen.",
+        "Ziffern, tatsächliche Mengen und Fingerbilder dynamisch mit number_groups verknüpfen; Zahlwerte aus numerischer Liste."
       ],
       "notes": [
         "Texte und Bild-IDs dürfen sich nur innerhalb eines Paars wiederholen.",
         "Nur ein Fehlgriff mit bereits gesehenem Partner der zuerst offenen Karte zählt. Bis zur Hälfte der Paarzahl abgerundet bleibt der Stern.",
-        "answer enthält die ursprünglichen Paarnummern ab 1 in Fundreihenfolge."
+        "answer enthält die ursprünglichen Paarnummern ab 1 in Fundreihenfolge.",
+        "number_groups ist bewusst nicht bewertet, nur inline, 3–6 einzigartige Werte 1–20; Formen 2/3 verschieden; echte freigestellte Mengen- und Hand-Sprites."
       ],
       "defaults": {
         "/speak_cards": false
@@ -3514,6 +3516,35 @@
                           "second_image": "meer.png"
                         }
                       ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "zahlengruppen": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "zahlen_memory",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "memory",
+                    "config": {
+                      "question": "Finde drei Karten mit derselben Zahl.",
+                      "number_groups": {
+                        "version": 1,
+                        "values": [2, 5, 8],
+                        "forms": ["digit", "quantity", "fingers"],
+                        "quantity_asset_id": "mengenobjekt.png",
+                        "finger_assets": ["hand-1.png", "hand-2.png", "hand-3.png", "hand-4.png", "hand-5.png"],
+                        "card_back_asset_id": "kartenrueckseite.png"
+                      }
                     }
                   }
                 ]
@@ -7359,7 +7390,7 @@
     },
     "trace_path": {
       "since": 2,
-      "placement": "inline",
+      "placement": "inline|ref",
       "summary": "Mehrere normalisierte Zeichenstriche nachfahren, Punkte verbinden, Kontur oder Weg zeichnen; verwendet den Zauber-Pfadvergleich.",
       "combines": [
         "Weltabhängige Medien, gemeinsame Vorlese- und Missionslogik; keine Bewertung freier Gestaltung."
@@ -7367,7 +7398,8 @@
       "notes": [
         "mode trace/connect/contour/route bewerten explizite Pfadziele; mode free bleibt ohne Wertung. strokes bis zu zwölf Striche, je 2–64 Punkte.",
         "anchored (Vorgabe true) prüft in der Zeichenfläche, sonst größen-/lageunabhängig wie Zauber. corridor tolerance, coverage, Reihenfolge und Richtung einstellbar.",
-        "guide trace/faint/memory; alternative Punkt-Eingabe, Vorführung, Unterbrechung fortsetzen und Undo. Zeit optional mit Weiterzeichnen statt Abbruch."
+        "guide trace/faint/memory; alternative Punkt-Eingabe, Vorführung, Unterbrechung fortsetzen und Undo. Zeit optional mit Weiterzeichnen statt Abbruch.",
+        "Nur unbewertete Schreibgeschichten können ausgelagert werden: Variantenpool vollständiger story-Blätter, stabile id je Blatt; die bestehende Auswahl und Wiederholungsmeidung bestimmt das Blatt pro Lauf."
       ],
       "examples": {
         "minimal": {

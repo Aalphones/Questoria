@@ -24,6 +24,11 @@ export interface SpokenLine {
   readonly audioUrl: string | undefined;
 }
 
+/** Availability is independent of autoplay/reading mode and the global mute. */
+export function narrationAvailable(text:string,audioUrl:string|undefined,audioSupported:boolean,synthesisSupported:boolean):boolean {
+  return (!!audioUrl?.trim() && audioSupported) || (!!text.trim() && synthesisSupported);
+}
+
 const DEFAULT_SETTINGS: NarrationSettings = { mode: 'listen', soundOn: true };
 
 /**
@@ -115,6 +120,11 @@ export class NarrationService {
     }
     this.spokenStarted.set(true);
     this.unlock();
+  }
+
+  canSpeak(text:string,audioUrl?:string):boolean {
+    return narrationAvailable(text,audioUrl,typeof this.window?.Audio==='function',
+      !!this.window?.speechSynthesis && typeof this.window?.SpeechSynthesisUtterance==='function');
   }
 
   /** Spielt eine neue Zeile oder Aufgabenanweisung von allein an. */
@@ -248,7 +258,7 @@ export class NarrationService {
   private failRecording():void{this.markAudioFailed();this.clearWatchdog();this.clearAudio();this.currentLine.set(null);this.completePlayback('error');}
   private speakWithSynthesis(text:string):void{
     const synth=this.window?.speechSynthesis,ctor=this.window?.SpeechSynthesisUtterance;
-    if(!synth||!ctor){this.failSynthesis();return;}
+    if(!text.trim()||!synth||!ctor){this.failSynthesis();return;}
     let utterance:SpeechSynthesisUtterance;
     try{utterance=new ctor(text);}catch{this.failSynthesis();return;}
     utterance.lang='de-DE';utterance.voice=this.germanVoice(synth);this.currentUtterance=utterance;this.started=false;this.queued=false;

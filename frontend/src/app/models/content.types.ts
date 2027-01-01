@@ -828,12 +828,24 @@ export interface MemoryPair {
   second_image?: string;
 }
 
+export type MemoryNumberForm = 'digit' | 'quantity' | 'fingers';
+export interface MemoryNumberGroups {
+  readonly version:1;
+  readonly values:readonly number[];
+  readonly forms:readonly MemoryNumberForm[];
+  readonly quantity_asset_id?:string;
+  readonly card_back_asset_id?:string;
+  readonly card_face_asset_id?:string;
+  /** Index 0..4 depicts exactly 1..5 extended fingers; all five actual media are required together. */
+  readonly finger_assets?:readonly string[];
+}
 /** Die aufgelöste Konfiguration eines Memory-Spiels (Abschnitt 5.11). */
 export interface MemoryConfig {
   question: string;
   question_simple?: string;
   question_audio_path?: string;
-  pairs: readonly MemoryPair[];
+  pairs?: readonly MemoryPair[];
+  number_groups?: MemoryNumberGroups;
   speak_cards?: boolean;
 }
 

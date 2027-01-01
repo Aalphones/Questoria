@@ -16,23 +16,25 @@ assert.deepEqual(m.paintingPage(twenty,positions,99).map(x=>x.entry.id),[16,17,1
 const signal=v=>Object.assign(()=>v,{set:x=>{v=x},update:f=>{v=f(v)}});
 const drawing=Object.create(m.Creative.prototype),old={fills:{},strokes:[],stickers:[]},newer={...old,strokes:[{color:'gold',size:3,layer:0,points:[[.2,.3]]}]};
 let saved=0;Object.assign(drawing,{pointer:{active:false},history:signal([old]),redoHistory:signal([]),readOnly:()=>false,art:signal(newer),setArt:x=>drawing.art.set(x),save:()=>saved++});drawing.undo();assert.deepEqual(drawing.art(),old);assert.equal(saved,1);drawing.redo();assert.deepEqual(drawing.art(),newer);assert.equal(saved,2);
-for(const [w,h,coarse] of [[1914,906,false],[360,800,true],[390,700,true],[800,360,true]]){
- const portrait=h>w;
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
+for(const [w,h,coarse] of [[1914,906,false],[1024,768,true],[1280,800,true],[820,1180,true],[360,800,true],[390,700,true],[800,360,true]]){
+ const portrait=h>w||w<=680,short=!portrait&&h<=540;
  let bodyW,bodyH;
- if(!coarse){bodyW=Math.min(272,w*.28);bodyH=bodyW/art.aspect;}
- else if(portrait){bodyH=Math.min(280,w*.73);bodyW=bodyH*art.aspect;} // unrotated width/height
- else {bodyW=140;bodyH=140/art.aspect;}
- const points=positions.map(([x,y])=>coarse?[(1-y)*bodyH,x*bodyW]:[x*bodyW,y*bodyH]);
+ if(!portrait){bodyW=Math.min(short?256:384,w*(short?.36:.32),short?h*.52*art.aspect:Infinity);bodyH=bodyW/art.aspect;}
+ else {bodyH=Math.min(280,w*.73);bodyW=bodyH*art.aspect;}
+ const points=positions.map(([x,y])=>portrait?[(1-y)*bodyH,x*bodyW]:[x*bodyW,y*bodyH]);
  const separation=Math.min(...points.flatMap(([x,y],i)=>points.slice(i+1).map(([a,b])=>Math.hypot(x-a,y-b))));
- assert(separation>=44,`Hit separation ${separation}`);
- const target=Math.max(44,Math.min(62,bodyW*.21));assert(target<=separation+1e-6);
- console.log(`PASS calculated ${w}×${h} palette on ${coarse?'bottom':'right'}, centers ≥${separation.toFixed(1)}px / target ${target.toFixed(1)}px`);
+ const target=clamp(bodyW*.21,44,portrait?62:90);
+ // Short landscape may scroll the side dock, but no touch tablet is sent to portrait.
+ if(!short){assert(separation>=44,`Hit separation ${separation}`);assert(target<=separation+1e-6);}
+ assert(!coarse||portrait||w>680);
+ console.log(`PASS calculated ${w}×${h} palette on ${portrait?'bottom':'right'}, centers ≥${separation.toFixed(1)}px / target ${target.toFixed(1)}px`);
 }
 // Actual illustrated tool strip: active selection changes art, not the hit slot.
 const css=fs.readFileSync(path.join(root,'app/features/events/creative/creative-painting-art.scss'),'utf8');
 const html=fs.readFileSync(path.join(root,'app/features/events/creative/creative.html'),'utf8');
 assert(css.includes('width:76%;height:76%')&&css.includes('scale:1.24'));
-assert(css.includes('width:clamp(54px,7vmin,76px)')&&css.includes('flex:0 0 clamp(56px,16vw,72px)'));
+assert(css.includes('width:clamp(62px,9vmin,96px)')&&css.includes('flex:0 0 clamp(56px,16vw,72px)'));
 assert(css.includes('gap:clamp(.5rem,1.2vmin,.85rem)')&&css.includes('gap:.5rem'));
 assert(css.includes('.painting-tools.toolbar button img {transition:none;}'));
 for(const tool of ['brush','erase'])assert(html.includes(`[attr.aria-pressed]="tool() === '${tool}'"`));
@@ -42,18 +44,16 @@ let mixReset=0;Object.assign(painter,{pointer:{active:false},stirPointer:{active
 painter.setTool('erase');assert.equal(painter.tool(),'erase');assert.equal(painter.brushPoint(),null);
 painter.pointer.active=true;painter.setTool('brush');assert.equal(painter.tool(),'erase');painter.pointer.active=false;
 painter.setTool('brush');assert.equal(painter.tool(),'brush');assert.equal(mixReset,2);
-const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
-for(const [w,h,coarse] of [[1914,906,false],[1024,768,false],[360,740,true],[390,700,true],[320,568,true],[800,360,true]]){
- const portrait=h>w;
- const vmin=Math.min(w,h),rail=portrait?clamp(w*.16,56,72):clamp(w*.28,192,272);
- const slotW=portrait?rail:coarse?clamp(w*.07,48,72):clamp(vmin*.07,54,76);
- const slotH=portrait?clamp(w*.16,54,68):coarse?clamp(vmin*.14,48,64):clamp(vmin*.09,56,86);
- const gap=portrait?8:clamp(vmin*.012,8,13.6);
+for(const [w,h,coarse] of [[1914,906,false],[1024,768,true],[1280,800,true],[820,1180,true],[360,740,true],[390,700,true],[320,568,true],[800,360,true]]){
+ const portrait=h>w||w<=680,short=!portrait&&h<=540;
+ const vmin=Math.min(w,h),rail=portrait?clamp(w*.16,56,72):clamp(w*(short?.36:.32),short?144:208,short?256:384);
+ const slotW=portrait?rail:short?clamp(w*.07,44,64):clamp(vmin*.09,62,96);
+ const slotH=portrait?clamp(w*.16,54,68):short?clamp(vmin*.14,44,64):clamp(vmin*.11,64,104);
+ const gap=portrait?8:short?4:clamp(vmin*.012,8,13.6);
  assert(slotW>=44&&slotH>=44);
- assert(.76*1.24<1); // real active art stays inside the unchanged slot
+ assert(.76*1.24<1);
  if(portrait)assert(Math.min(w*.73,280)+rail+8<=w);
- else if(!coarse)assert(slotW*3+gap*2<=rail);
- else assert(140/art.aspect+slotW*3+gap*2+8<w);
+ else assert(slotW*3+gap*2<=rail);
  console.log(`PASS calculated ${w}×${h} tool slot ${slotW.toFixed(1)}×${slotH.toFixed(1)} / gap ${gap.toFixed(1)}px / active ${(1.24*.76*100).toFixed(1)}% of slot`);
 }
 const zone={x:.39,y:.7,width:.57,height:.26},cells=[0,2,4,7,9,11,13,15,20,22,25,28,30,33,35];

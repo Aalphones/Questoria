@@ -3,11 +3,16 @@ import { HillConfig, HillState, hillCoinsNear, hillGround } from './hill.rules';
 import {hillRigidGround,hillRigidTerrain} from './hill-rigid';
 import type {HillRigidWheel,HillMountArt,MountArtPart,MountSegmentArt} from './hill-rigid.types';
 import {UPPER,LOWER,HOOF,type MountLegFrame,type MountSegment} from './hill-mount';
+import {hillBackingRatio} from './hill-presentation';
 
 export class HillRenderer {
   private readonly ctx:CanvasRenderingContext2D;
   private cameraY:number|null=null;
   private width=0;private height=0;
+  private economy=false;private dirty=true;private readonly observer?:ResizeObserver;
+  private backgroundCache?:HTMLCanvasElement;private backgroundCacheSource?:HTMLImageElement;
+  private skyGradient?:CanvasGradient;private soilGradient?:CanvasGradient;private terrainTransform?:DOMMatrix;
+  private readonly images:HTMLImageElement[]=[];private readonly rigImages:HTMLImageElement[]=[];
   private vehicle?:HTMLImageElement;
   private readonly rigidArt?:{body:HTMLImageElement;rear:HTMLImageElement;front:HTMLImageElement;suspension:HTMLImageElement};
   private readonly trailerArt?:{body:HTMLImageElement;wheel:HTMLImageElement;suspension:HTMLImageElement};
@@ -21,9 +26,10 @@ export class HillRenderer {
   private readonly runFrames:readonly HTMLImageElement[];
   private readonly jumpFrame?:HTMLImageElement;
   private readonly reducedMotion=typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-  constructor(private readonly canvas:HTMLCanvasElement,private readonly config:HillConfig,asset:(id:string)=>string){
-    const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Canvas nicht verfügbar');this.ctx=ctx;
-    const img=(id:string):HTMLImageElement=>{const frame=new Image();frame.src=asset(id);return frame;};
+  constructor(private readonly canvas:HTMLCanvasElement,private readonly config:HillConfig,asset:(id:string)=>string,private readonly externalBackground=false){
+    const ctx=canvas.getContext('2d',{alpha:externalBackground});if(!ctx)throw new Error('Canvas nicht verfügbar');this.ctx=ctx;
+    const img=(id:string):HTMLImageElement=>{const frame=new Image();this.images.push(frame);
+      frame.onload=()=>{this.dirty=true;};frame.onerror=()=>{this.dirty=true;};frame.src=asset(id);return frame;};
     this.runFrames=(config.vehicle_animation?.run??[]).map(frame=>img(frame.sprite));
     const jump=config.vehicle_animation?.jump;
     if(jump)this.jumpFrame=img(jump.sprite);
@@ -32,13 +38,18 @@ export class HillRenderer {
     if(config.rigid_trailer){const t=config.rigid_trailer;this.trailerArt={body:img(t.body_asset_id),wheel:img(t.tire_asset_id),suspension:img(t.suspension_asset_id)};}
     if(config.rigid_rider)this.riderArt=img(config.rigid_rider.sprite);
     if(config.rigid_mount_art)this.mountArt=new Map(Object.entries(config.rigid_mount_art).map(([k,a])=>[k as keyof HillMountArt,img(a.sprite)]));
-    if(config.background_asset_id)this.background=img(config.background_asset_id);
+    if(config.background_asset_id&&!externalBackground)this.background=img(config.background_asset_id);
     if(config.terrain_texture)this.terrain=img(config.terrain_texture.texture_asset_id);
     if(config.coin_sprite_asset_id)this.coin=img(config.coin_sprite_asset_id);
     if(config.goal_sprite_asset_id)this.goalArt=img(config.goal_sprite_asset_id);
+    this.rigImages.push(...Object.values(this.rigidArt??{}),...Object.values(this.trailerArt??{}),...(this.riderArt?[this.riderArt]:[]),...(this.mountArt?[...this.mountArt.values()]:[]));
+    if(typeof ResizeObserver!=='undefined'){this.observer=new ResizeObserver(()=>{this.dirty=true;});this.observer.observe(canvas);}
   }
-  reset():void{this.cameraY=null;}
-  private layerImages():readonly HTMLImageElement[]{return [...Object.values(this.rigidArt??{}),...Object.values(this.trailerArt??{}),...(this.riderArt?[this.riderArt]:[]),...(this.mountArt?[...this.mountArt.values()]:[])];}
+  reset():void{this.cameraY=null;this.dirty=true;}
+  setEconomy(value:boolean):void{if(this.economy!==value){this.economy=value;this.dirty=true;}}
+  needsRedraw():boolean{return this.dirty||(!this.observer&&(this.canvas.clientWidth!==this.width||this.canvas.clientHeight!==this.height));}
+  dispose():void{this.observer?.disconnect();for(const image of this.images){image.onload=null;image.onerror=null;}this.backgroundCache=undefined;this.terrainPattern=undefined;this.terrainTransform=undefined;}
+  private layerImages():readonly HTMLImageElement[]{return this.rigImages;}
   rigidArtReady():boolean{return !this.config.physics_profile||!!(this.rigidArt||this.mountArt)&&this.layerImages().every(im=>this.ready(im))&&!this.rigidArtFailed();}
   rigidArtFailed():boolean{
     if(!this.config.physics_profile)return false;
@@ -55,32 +66,43 @@ export class HillRenderer {
     const points:{x:number;y:number}[]=[];for(let x=start;x<=end;x+=.28)points.push({x,y:this.ground(x)});return points;
   }
   private resize():void{
-    const w=this.canvas.clientWidth,h=this.canvas.clientHeight,dpr=Math.min(2,window.devicePixelRatio||1);
-    if(w===this.width&&h===this.height&&this.canvas.width===Math.round(w*dpr))return;
+    const w=this.canvas.clientWidth,h=this.canvas.clientHeight,dpr=hillBackingRatio(w,h,window.devicePixelRatio||1,this.economy);
+    if(w===this.width&&h===this.height&&this.canvas.width===Math.round(w*dpr)&&this.canvas.height===Math.round(h*dpr))return;
     this.width=w;this.height=h;this.canvas.width=Math.round(w*dpr);this.canvas.height=Math.round(h*dpr);
-    this.ctx.setTransform(dpr,0,0,dpr,0,0);
+    this.ctx.setTransform(dpr,0,0,dpr,0,0);this.ctx.imageSmoothingQuality=this.economy?'low':'medium';
+    this.backgroundCache=undefined;this.backgroundCacheSource=undefined;this.terrainPattern=undefined;this.skyGradient=undefined;this.soilGradient=undefined;
   }
   private contactParticles:{cue:PhysicsCue;tick:number}[]=[];
   physicsFeedback(cues:readonly PhysicsCue[],tick:number):void{
     this.contactParticles=this.contactParticles.filter(p=>tick>=p.tick&&tick-p.tick<20);
     if(!this.reducedMotion)this.contactParticles.push(...cues.filter(c=>c.point).map(cue=>({cue,tick})));
-    this.contactParticles=this.contactParticles.slice(-8);
+    this.contactParticles=this.contactParticles.slice(this.economy?-3:-8);
   }
   draw(state:HillState):void{
-    this.resize();const {ctx,width:w,height:h}=this;if(w<1||h<1)return;
+    this.resize();this.dirty=false;const {ctx,width:w,height:h}=this;if(w<1||h<1)return;
     const px=Math.max(11,Math.min(w/18,h/9.3,60));
     const cameraX=state.x-w*(state.rigid?.trailer?.wheel?.x!==undefined ? .43 : .31)/px;
     const targetY=state.y+(this.ground(state.x+7)-this.ground(state.x))*.22;
-    this.cameraY=this.cameraY===null?targetY:this.cameraY+(targetY-this.cameraY)*.075;
+    this.cameraY=this.cameraY===null?targetY:this.cameraY+(targetY-this.cameraY)*(this.economy?.144375:.075);
     const cameraY=this.cameraY,base=h*.54;
     const sx=(x:number)=>(x-cameraX)*px,sy=(y:number)=>base-(y-cameraY)*px;
-    const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#83c8dd');sky.addColorStop(.7,'#e1efd1');sky.addColorStop(1,'#b1cf8e');
-    ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
-    if(this.background?.complete&&this.background.naturalWidth){
-      const image=this.background,scale=Math.max(w/image.naturalWidth,h/image.naturalHeight);
-      const iw=image.naturalWidth*scale,ih=image.naturalHeight*scale;
-      ctx.drawImage(image,(w-iw)/2,(h-ih)/2,iw,ih);
+    if(this.externalBackground){ctx.clearRect(0,0,w,h);}
+    else if(this.ready(this.background)){
+      // The background is screen-fixed, not terrain. Resample exactly once
+      // per backing size; do not scale a 2MP raster on every animation frame.
+      const image=this.background;
+      if(typeof document!=='undefined'&&(!this.backgroundCache||this.backgroundCacheSource!==image)){
+        const cache=document.createElement('canvas');cache.width=this.canvas.width;cache.height=this.canvas.height;
+        const c=cache.getContext('2d',{alpha:false});
+        if(c){const scale=Math.max(cache.width/image.naturalWidth,cache.height/image.naturalHeight),iw=image.naturalWidth*scale,ih=image.naturalHeight*scale;
+          const sky=c.createLinearGradient(0,0,0,cache.height);sky.addColorStop(0,'#83c8dd');sky.addColorStop(.7,'#e1efd1');sky.addColorStop(1,'#b1cf8e');c.fillStyle=sky;c.fillRect(0,0,cache.width,cache.height);c.imageSmoothingQuality=this.economy?'low':'medium';c.drawImage(image,(cache.width-iw)/2,(cache.height-ih)/2,iw,ih);
+          this.backgroundCache=cache;this.backgroundCacheSource=image;}
+      }
+      if(this.backgroundCache)ctx.drawImage(this.backgroundCache,0,0,w,h);
+      else{const scale=Math.max(w/image.naturalWidth,h/image.naturalHeight),iw=image.naturalWidth*scale,ih=image.naturalHeight*scale;ctx.drawImage(image,(w-iw)/2,(h-ih)/2,iw,ih);}
     }else{
+      if(!this.skyGradient){const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#83c8dd');sky.addColorStop(.7,'#e1efd1');sky.addColorStop(1,'#b1cf8e');this.skyGradient=sky;}
+      ctx.fillStyle=this.skyGradient;ctx.fillRect(0,0,w,h);
       ctx.fillStyle='#ffeab0';ctx.beginPath();ctx.arc(w*.82,h*.19,Math.min(w,h)*.07,0,Math.PI*2);ctx.fill();
       this.landscape(w,h,cameraX,.13,'#9cc9b3',.52,.12);
       this.landscape(w,h,cameraX,.32,'#7fa88a',.67,.09);
@@ -96,7 +118,7 @@ export class HillRenderer {
     const terrainPath=this.path(start,end);
     ctx.beginPath();ctx.moveTo(sx(start),h+10);for(const p of terrainPath)ctx.lineTo(sx(p.x),sy(p.y));
     ctx.lineTo(sx(end),h+10);ctx.closePath();
-    const soil=ctx.createLinearGradient(0,base-40,0,h);soil.addColorStop(0,'#b18c4f');soil.addColorStop(1,'#70523b');ctx.fillStyle=soil;ctx.fill();
+    if(!this.soilGradient){const soil=ctx.createLinearGradient(0,base-40,0,h);soil.addColorStop(0,'#b18c4f');soil.addColorStop(1,'#70523b');this.soilGradient=soil;}ctx.fillStyle=this.soilGradient;ctx.fill();
     // Author-provided soil repeats in stable world metres, never in screen-space strips.
     // The existing authoritative terrain path is the clip and collision geometry stays unchanged.
     const texture=this.terrain,material=this.config.terrain_texture;
@@ -106,8 +128,8 @@ export class HillRenderer {
       const pattern=this.terrainPattern;
       if(pattern&&typeof pattern.setTransform==='function'){
         const scale=material.meters*px/texture.naturalWidth;
-        pattern.setTransform(new DOMMatrix().translate(sx(0),sy(0)).scale(scale));
-        ctx.save();ctx.clip();ctx.fillStyle=pattern;ctx.fillRect(0,0,w,h);ctx.restore();textured=true;
+        const transform=this.terrainTransform??=new DOMMatrix();transform.a=scale;transform.d=scale;transform.e=sx(0);transform.f=sy(0);pattern.setTransform(transform);
+        ctx.fillStyle=pattern;ctx.fill();textured=true;
       }
     }
     ctx.beginPath();for(const [i,p] of terrainPath.entries()){const y=sy(p.y);if(i===0)ctx.moveTo(sx(p.x),y);else ctx.lineTo(sx(p.x),y);}
@@ -137,12 +159,12 @@ export class HillRenderer {
         for(let col=0;col<4;col++)for(let row=0;row<3;row++){ctx.fillStyle=(col+row)%2?'#314743':'#fff8df';ctx.fillRect(x+col*px*.23,y-px*3+row*px*.23,px*.24,px*.24);}}
 
     }
-    if(state.boost){ctx.strokeStyle='#ffe5ad';ctx.lineCap='round';for(let i=0;i<7;i++){const f=(state.ticks+i*7)%25/25,dx=(1+f*3)*px;ctx.globalAlpha=(1-f)*.8;ctx.lineWidth=px*.08*(1-f);ctx.beginPath();ctx.moveTo(sx(state.x)-dx,sy(state.y)+(i-3)*px*.18);ctx.lineTo(sx(state.x)-dx-px*.6,sy(state.y)+(i-3)*px*.18);ctx.stroke();}ctx.globalAlpha=1;}
+    if(state.boost){ctx.strokeStyle='#ffe5ad';ctx.lineCap='round';for(let i=0;i<(this.economy?3:7);i++){const f=(state.ticks+i*7)%25/25,dx=(1+f*3)*px;ctx.globalAlpha=(1-f)*.8;ctx.lineWidth=px*.08*(1-f);ctx.beginPath();ctx.moveTo(sx(state.x)-dx,sy(state.y)+(i-3)*px*.18);ctx.lineTo(sx(state.x)-dx-px*.6,sy(state.y)+(i-3)*px*.18);ctx.stroke();}ctx.globalAlpha=1;}
     if(this.config.physics_profile){
       if(!this.reducedMotion)for(const {cue,tick} of this.contactParticles){
         const age=(state.ticks-tick)/20;if(age<0||age>=1||!cue.point)continue;
         ctx.save();ctx.fillStyle=materialTimbre(cue.material).color;ctx.globalAlpha=(1-age)*Math.min(.5,cue.gain+.15);
-        for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(sx(cue.point.x)-age*px*(.18+i*.18),sy(cue.point.y)-age*px*(.1+i*.11),Math.max(1,px*(.05+age*.04)),0,Math.PI*2);ctx.fill();}ctx.restore();
+        for(let i=0;i<(this.economy?2:4);i++){ctx.beginPath();ctx.arc(sx(cue.point.x)-age*px*(.18+i*.18),sy(cue.point.y)-age*px*(.1+i*.11),Math.max(1,px*(.05+age*.04)),0,Math.PI*2);ctx.fill();}ctx.restore();
       }
       if(state.mount)this.drawMountRig(state,px,sx,sy);else this.drawRigid(state,px,sx,sy);return;
     }
@@ -215,17 +237,19 @@ export class HillRenderer {
       c.save();c.translate(sx(wheel.x),sy(wheel.y));c.rotate(-wheel.angle);c.drawImage(ta.wheel,-d*.5,-d*.5,d,d);c.restore();
     }
     suspend(rigid.rear,art.suspension,config.mount_extension?.rear);suspend(rigid.front,art.suspension,config.mount_extension?.front);
+    const tire=(image:HTMLImageElement,wheel:HillRigidWheel)=>{
+      const diameter=2*wheel.radius*px; c.save();c.translate(sx(wheel.x),sy(wheel.y));c.rotate(-wheel.angle);
+      c.drawImage(image,-diameter*.5,-diameter*.5,diameter,diameter);c.restore();
+    };
+    const smallRollers=this.config.rigid_tuning?.wheel_radius!==undefined&&this.config.rigid_tuning.wheel_radius<=.32;
+    if(smallRollers){tire(art.rear,rigid.rear);tire(art.front,rigid.front);}
     c.save();c.translate(sx(state.x),sy(state.y));c.rotate(-state.angle);
     const width=config.body_width*px,height=width*art.body.naturalHeight/art.body.naturalWidth;
     c.drawImage(art.body,-width*config.body_pivot.x,-height*config.body_pivot.y,width,height);
     const rider=this.config.rigid_rider,ra=this.riderArt;
     if(rider&&ra){const rw=rider.width*px,rh=rw*ra.naturalHeight/ra.naturalWidth;c.drawImage(ra,rider.anchor.x*px-rw*rider.pivot.x,-rider.anchor.y*px-rh*rider.pivot.y,rw,rh);}
     c.restore();
-    const tire=(image:HTMLImageElement,wheel:HillRigidWheel)=>{
-      const diameter=2*wheel.radius*px; c.save();c.translate(sx(wheel.x),sy(wheel.y));c.rotate(-wheel.angle);
-      c.drawImage(image,-diameter*.5,-diameter*.5,diameter,diameter);c.restore();
-    };
-    tire(art.rear,rigid.rear);tire(art.front,rigid.front);
+    if(!smallRollers){tire(art.rear,rigid.rear);tire(art.front,rigid.front);}
   }
   private ready(im:HTMLImageElement|undefined):im is HTMLImageElement{return !!im&&im.complete&&im.naturalWidth>0&&im.naturalHeight>0;}
   private drawArt(im:HTMLImageElement,x:number,y:number,maxW:number,maxH:number,baseline:boolean):void{

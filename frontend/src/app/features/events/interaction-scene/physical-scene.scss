@@ -16,3 +16,8 @@
 .panel--physical .tool-cursor img {transform:none;}
 .panel--physical .tool-cursor--stroke {width:clamp(44px,10%,88px);}
 @media (max-width:480px) {.panel--physical .task-hud {padding-inline:calc(var(--game-gear-clearance,64px)/2 + .25rem);}}
+
+/* The speaker has its own hit target; the rest of the overlay stays inert. */
+.panel.panel--direct-tap .task-hud:not(.task-hud--replay-only) {position:absolute;inset:.2rem 0 auto;z-index:42;}
+.panel.panel--direct-tap .task-hud--replay-only {position:absolute;inset:max(.25rem,env(safe-area-inset-top)) auto auto max(.35rem,env(safe-area-inset-left));width:max-content;padding:0;justify-content:start;}
+.task-hud--replay-only qst-question-strip {padding:0;border:0;border-image:none;border-radius:999px;background:var(--look-paper);color:var(--look-on-paper);box-shadow:none;}

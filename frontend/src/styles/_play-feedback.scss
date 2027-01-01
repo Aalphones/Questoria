@@ -1,14 +1,13 @@
-/* One reaction for actual game controls. No permanent panel or extra target.
-   Independent scale preserves authored translate/rotate/drag positioning. */
+/* Actual controls react without changing their hit geometry. Scaling the
+   clickable box on pointerdown can move a finger at its edge outside the
+   box before native click dispatch. Opacity keeps authored geometry intact. */
 :where([data-game-surface],qst-game-menu) :where(button,summary,a[href],[role='button'],[data-board-target],[draggable='true']):not([data-board-canvas]) {
-  transition:scale 130ms cubic-bezier(.2,.8,.2,1.3);
-  transform-origin:center;
+  transition:opacity 110ms ease-out;
 }
 :where([data-game-surface],qst-game-menu) [data-qst-pressed]:not(:is(:disabled,[aria-disabled='true'],[inert])) {
-  scale:.96;
-  transition-duration:65ms;
+  opacity:.88;
+  transition-duration:45ms;
 }
-:where([data-game-surface],qst-game-menu) svg [data-qst-pressed] {transform-box:fill-box;transform-origin:center;}
 @media(prefers-reduced-motion:reduce) {
-  :where([data-game-surface],qst-game-menu) [data-qst-pressed] {scale:1;transition:none;outline:2px solid currentColor;outline-offset:-2px;}
+  :where([data-game-surface],qst-game-menu) [data-qst-pressed] {opacity:1;transition:none;outline:2px solid currentColor;outline-offset:-2px;}
 }
