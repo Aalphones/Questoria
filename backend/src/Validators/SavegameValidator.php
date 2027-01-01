@@ -319,7 +319,7 @@ final class SavegameValidator
         }
         $actions = json_decode($raw, true);
         if (is_array($actions) && !array_is_list($actions)) {
-            if (!$allowRigid || count($actions) !== 2 || ($actions['profile'] ?? null) !== 'hill-rigid-v1') {
+            if (!$allowRigid || count($actions) !== 2 || !in_array($actions['profile'] ?? null, ['hill-rigid-v1', 'hill-mount-v1'], true)) {
                 $fail();
             }
             $actions = $actions['actions'] ?? null;

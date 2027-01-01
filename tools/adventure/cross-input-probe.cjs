@@ -47,9 +47,9 @@ g.keyboard(key('ArrowRight',true));g.keyboard(key('Escape'));assert.equal(attemp
 g.keyPoint.set([.5,.5]);for(let i=0;i<12;i++)g.keyboard(key('ArrowRight',true));g.keyReleased(key('Shift'));assert.deepEqual(attempts,[true]);assert.equal(casts.length,1);
 const search=proto(m.ImageSearch);const box={getBoundingClientRect:()=>({left:100,top:50,width:300,height:200}),querySelector(){return this;}};
 let clicked=[];
-Object.assign(search,{pause:{isOpen:()=>false},solved:()=>false,explore:()=>false,advanced:()=>false,pan:()=>({x:0,y:0}),keyCursor:signal({x:.5,y:.5}),keyCursorVisible:signal(false),cancelPan(){},registerTap:(x,y,w)=>clicked.push([x,y,w])});
+Object.assign(search,{imageReady:signal(true),pause:{isOpen:()=>false},solved:()=>false,explore:()=>false,advanced:()=>false,pan:()=>({x:0,y:0}),keyCursor:signal({x:.5,y:.5}),keyCursorVisible:signal(false),cancelPan(){},registerTap:(x,y,w)=>clicked.push([x,y,w])});
 const searchKey=k=>({key:k,currentTarget:box,preventDefault(){this.defaultPrevented=true;}});
-search.moveKey(searchKey('ArrowRight'));assert.equal(clicked.length,0);search.moveKey(searchKey('Enter'));assert.equal(clicked.length,1);assert(Math.abs(clicked[0][0]-54)<1e-7);assert.equal(clicked[0][1],50);
+search.moveKey(searchKey('ArrowRight'));assert.equal(clicked.length,0);search.moveKey(searchKey('Enter'));assert.equal(clicked.length,1);assert(Math.abs(clicked[0][0]-54)<1e-7);assert.equal(clicked[0][1],50);search.imageReady.set(false);search.moveKey(searchKey('Enter'));assert.equal(clicked.length,1);search.imageReady.set(true);
 const scene=proto(m.InteractionScene);let applied=0;const action={id:'wash',tool:'sponge',gesture:'stroke'};
 Object.assign(scene,{finished:false,pause:{isOpen:()=>false},choices:()=>[action],currentTool:()=>({id:'sponge'}),cells:Array.from({length:36},(_,i)=>i),hasCell:()=>false,apply:(a,cells)=>{applied+=cells.length;},notice:signal('')});
 scene.alternative(action);assert.equal(applied,6);scene.alternative({...action,id:'foreign'});assert.equal(applied,6);
@@ -61,7 +61,7 @@ const rail={scrollWidth:300,clientWidth:100,scrollHeight:100,clientHeight:100,sc
 const captured=new Set(),surface={closest:()=>rail,setPointerCapture:id=>captured.add(id),hasPointerCapture:id=>captured.has(id),releasePointerCapture:id=>captured.delete(id)};
 const pe=(x,y,type='touch')=>({pointerId:1,isPrimary:true,button:0,pointerType:type,clientX:x,clientY:y,currentTarget:surface,cancelable:true,preventDefault(){this.prevented=true;}});
 const assembly=proto(m.Assembly);let picked=0;
-Object.assign(assembly,{pause:{isOpen:()=>false},done:()=>false,gesture:new m.PointerInput(),swallowClick:false,returning:signal(false),ghost:signal(null),snapped:signal(null),board:()=>({nativeElement:{getBoundingClientRect:()=>({left:0,top:0,right:240,bottom:200,width:240,height:200})}}),boardViewport:()=>null,activePart:()=>null,selected:()=>null,select:()=>picked++});
+Object.assign(assembly,{labelledPieces:()=>false,pause:{isOpen:()=>false},done:()=>false,gesture:new m.PointerInput(),swallowClick:false,returning:signal(false),ghost:signal(null),snapped:signal(null),board:()=>({nativeElement:{getBoundingClientRect:()=>({left:0,top:0,right:240,bottom:200,width:240,height:200})}}),boardViewport:()=>null,activePart:()=>null,selected:()=>null,select:()=>picked++});
 const first=pe(200,460);assembly.startDrag(first,{id:'part'});assert(!first.prevented);assembly.dragMove(pe(150,462));assert.equal(assembly.drag.scrolling,true);assembly.cancelDrag(pe(150,462));assert.equal(picked,0);assert(!captured.size);
 assembly.startDrag(pe(200,460,'mouse'),{id:'part'});assembly.dragMove(pe(150,462,'mouse'));assert.equal(rail.scrollLeft,130);assembly.endDrag(pe(150,462,'mouse'));assert.equal(picked,0);
 const creative=proto(m.Creative);let colors=0;

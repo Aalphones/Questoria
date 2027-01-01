@@ -464,17 +464,23 @@ export class MicroRally {
         const next=this.core;
         const car=next.cars[0],prior=old.cars[0],vehicle=this.config().vehicles[next.vehicle];
         const visual=rigidRallyVisual(next),physical=visual?.cars[0];
-        this.audio.update(vehicle.sound_profile,{active:true,speed:Math.hypot(car.vx,car.vy),maxSpeed:vehicle.speed,throttle:input.throttle,brake:input.brake,grounded:physical?physical.wheels.some(w=>w.grounded):car.z<=0,...(physical?{contactDriven:true,load:Math.min(1,physical.wheels.reduce((v,w)=>v+w.load,0)/100)}:{}),slip:physical?Math.min(1,Math.max(...physical.wheels.map(w=>Math.max(w.slip,w.longitudinalSlip)))/5):input.drift?Math.abs(input.steer):0},TICK_MS/1000);
+        this.audio.update(vehicle.sound_profile,{active:true,speed:Math.hypot(car.vx,car.vy),maxSpeed:vehicle.speed,throttle:input.throttle,brake:input.brake,grounded:physical?physical.wheels.some(w=>w.grounded):car.z<=0,...(physical?{contactDriven:true,load:Math.min(1,physical.wheels.reduce((v,w)=>v+w.load,0)/Math.max(.1,vehicle.mass*9.81))}:{}),slip:physical?Math.min(1,Math.max(...physical.wheels.map(w=>Math.max(w.slip,w.longitudinalSlip)))/5):input.drift?Math.abs(input.steer):0},TICK_MS/1000);
         if(physical&&visual){
           const samples:PhysicsSample[]=contactSamples(visual.contacts,'car_0');
           if(physical.landing>0)samples.push({key:'landing',kind:'landing',material:physical.wheels.find(w=>w.grounded)?.surface??'road',speed:physical.landing,point:{x:car.x,y:car.y}});
+          const previousPhysical=rigidRallyVisual(old)?.cars[0];
           for(const [i,w] of physical.wheels.entries()){
             const point={x:car.x+w.anchor.x*Math.cos(car.angle)-w.anchor.y*Math.sin(car.angle),y:car.y+w.anchor.x*Math.sin(car.angle)+w.anchor.y*Math.cos(car.angle)};
+            const previousWheel=previousPhysical?.wheels[i];
+            const springSpeed=previousWheel?Math.abs(w.strutLength-previousWheel.strutLength)/(TICK_MS/1000):0;
+            if(w.grounded&&previousWheel&&springSpeed>.4&&Math.abs(w.compression-previousWheel.compression)>.006){
+              samples.push({key:'spring'+i,kind:'joint',material:'metal',speed:springSpeed,load:w.load,point});
+            }
             samples.push({key:'tire'+i,kind:'slide',material:w.surface,speed:Math.hypot(car.vx,car.vy),load:w.grounded?w.load:0,slip:Math.max(w.slip,w.longitudinalSlip),point});
           }
           const cues=this.contactFeedback.consume(next.ticks,samples);
           const profile=vehicle.sound_profile;
-          this.physicsAudio.play(cues,c=>{const id=c.kind==='landing'?profile?.landing_asset_id:c.kind==='impact'?profile?.crash_asset_id:profile?.brake_asset_id;return id?this.content.assetUrl(this.context(),id):undefined;});
+          this.physicsAudio.play(cues,c=>{const id=c.kind==='landing'||c.kind==='joint'?profile?.landing_asset_id:c.kind==='impact'?profile?.crash_asset_id:profile?.brake_asset_id;return id?this.content.assetUrl(this.context(),id):undefined;});
           this.renderer?.physicsFeedback(cues,next.ticks);
         }else if(prior.z>0&&car.z<=0&&prior.vz< -1)this.audio.event('landing',Math.min(1,-prior.vz/10));
         if(next.cars[0].crossed!==old.cars[0].crossed)this.zone.run(()=>{this.sound.play('gate_right');this.feedback(12)});

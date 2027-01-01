@@ -1,0 +1,33 @@
+/* One draggable picture strip + right answer tile. All appearances preserve
+   the same 3:1 split, independently of the larger, invisible tray hit area.
+   The board's first three quarters retain the original registered artwork. */
+.labelled-pieces .slot {display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);align-items:stretch;
+  padding:0;background:#14233322;border:1px solid color-mix(in srgb,var(--look-primary,#c3984e) 65%,transparent);
+  color:var(--look-on-paper,#34271d);}
+.labelled-pieces .slot:focus-visible {outline-offset:-3px;}
+.labelled-pieces .slot.guided,.labelled-pieces .slot.snapping {background:#9afac833;border:2px solid #9afac8;}
+.labelled-pieces .tray-shell .tray {grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;gap:.45rem;overflow:hidden;touch-action:none;}
+.labelled-pieces .piece {position:relative;width:min(100%,24rem);height:auto;min-height:44px;padding:0;display:grid;place-items:center;touch-action:none;}
+.labelled-pieces .labelled-strip,.labelled-pieces .placed .labelled-strip {
+  display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);width:100%;height:100%;min-width:0;min-height:0;
+  background:none;border:0;border-radius:0;pointer-events:none;
+}
+.labelled-pieces .piece .labelled-strip {height:auto;aspect-ratio:var(--photo-piece-ratio);}
+.labelled-pieces .labelled-strip img {width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;pointer-events:none;grid-column:1;}
+.labelled-pieces .piece-caption,.labelled-pieces .slot-caption,.labelled-pieces .placed .piece-caption {
+  grid-column:2;display:grid;place-items:center;min-width:0;min-height:0;
+  padding:.08em .12em;border:1px solid color-mix(in srgb,var(--look-primary,#c3984e) 65%,transparent);border-radius:0 .35em .35em 0;
+  color:var(--look-on-paper,#34271d);background:var(--look-paper,#f5e9ca);
+  font-size:clamp(.85rem,3.8vmin,1.9rem);font-weight:800;line-height:1;text-align:center;overflow-wrap:anywhere;pointer-events:none;
+}
+.labelled-pieces .piece .piece-caption {font-size:clamp(.75rem,3vmin,1.55rem);}
+.labelled-pieces .finished-picture {width:75%;height:100%;}
+@media (orientation:landscape) and (max-height:540px) {
+  .labelled-pieces .tray-shell .tray {grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media (orientation:portrait),(max-width:680px) {
+  .labelled-pieces .build-area {--puzzle-tray-height:clamp(10.2rem,30vh,12rem);}
+  .labelled-pieces .tray-shell .tray {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(44px,1fr);
+    gap:.3rem;overflow:hidden;padding:.15rem;touch-action:none;}
+  .labelled-pieces .piece {width:100%;height:100%;min-height:44px;touch-action:none;}
+}

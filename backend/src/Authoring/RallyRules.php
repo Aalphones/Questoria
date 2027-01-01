@@ -205,6 +205,32 @@ final class RallyRules
                 throw new DraftError('invalid_value', "$base/period", hint: 'Bei zyklischem Hindernis Aktivzeit und Phase im Periodenfenster halten.');
             }
         }
+        if (array_key_exists('suspension_profile', $config) && (($config['physics_profile'] ?? null) !== 'rc-rigid-v1' || $config['suspension_profile'] !== 'trail-v1')) {
+            throw new DraftError('invalid_value', "$path/suspension_profile", hint: 'Trail-Federung nur mit RC rigid v1.');
+        }
+        if (array_key_exists('terrain_patches', $config)) {
+            $patches = $config['terrain_patches'];
+            if (($config['physics_profile'] ?? null) !== 'rc-rigid-v1' || !is_array($patches) || !array_is_list($patches) || count($patches) < 1 || count($patches) > 16) {
+                throw new DraftError('invalid_value', "$path/terrain_patches", hint: '1–16 Höhenstellen nur mit echtem RC-Physikprofil.');
+            }
+            $seen = [];
+            foreach ($patches as $i => $p) {
+                $base = "$path/terrain_patches/$i";
+                if (!is_array($p) || count($p) !== 5 || array_diff(array_keys($p), ['x', 'y', 'radius', 'height', 'sprite']) !== []
+                    || !is_string($p['sprite'] ?? null) || strlen($p['sprite']) > 255 || !preg_match('/^[-A-Za-z0-9_][-A-Za-z0-9_.]*\.(?:png|webp)$/Di', $p['sprite'])
+                    || array_any(['x', 'y', 'radius', 'height'], static fn (string $k): bool => (!is_int($p[$k] ?? null) && !is_float($p[$k] ?? null)) || !is_finite((float) $p[$k]))
+                    || $p['radius'] < 1.2 || $p['radius'] > 3 || $p['height'] < -.12 || $p['height'] > .24 || abs($p['height']) < .05) {
+                    throw new DraftError('invalid_value', $base, hint: 'Begrenzte abgerundete Höhe/Tiefe mit registriertem Raster.');
+                }
+                $r = $p['radius'];
+                if (!self::fits($config, $p) || self::trackDistance($points, $p) + $r > $road / 2 - .15
+                    || array_any(array_merge($seen, $config['ramps'] ?? []), static fn (array $o): bool => self::distance($o, $p) < $o['radius'] + $r)
+                    || array_any($config['obstacles'] ?? [], static fn (array $o): bool => self::distance($o, $p) < $o['radius'] + $r + .5)) {
+                    throw new DraftError('invalid_position', $base, hint: 'Höhenfläche vollständig auf Fahrbahn, ohne Rampen oder Gegenstände.');
+                }
+                $seen[] = $p;
+            }
+        }
         $zones = [];
         foreach ($config['surface_zones'] ?? [] as $i => $zone) {
             $base = "$path/surface_zones/$i";

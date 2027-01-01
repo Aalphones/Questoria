@@ -32,6 +32,8 @@ export interface Obstacle extends Point {
 }
 export interface KnockedObstacle extends Point {readonly index:number;readonly tick:number}
 export interface Ramp extends Point { readonly radius: number; readonly impulse: number; readonly sprite?: string }
+/** Real round terrain elevation; art must register the same diameter. Only rigid profiles may author patches. */
+export interface TerrainPatch extends Point {readonly radius:number;readonly height:number;readonly sprite:string}
 export type SurfaceKind = 'mud'|'ice'|'boost';
 export interface SurfaceZone extends Point { readonly radius:number; readonly kind:SurfaceKind }
 export type ArcadeKind = 'boost'|'shield'|'slow';
@@ -51,6 +53,8 @@ export interface RallyConfig {
   readonly opponents: number; readonly time_limit: number; readonly vehicles: readonly Vehicle[];
   readonly obstacles?: readonly Obstacle[]; readonly ramps?: readonly Ramp[]; readonly scenery?: readonly Scenery[];
   readonly surface_zones?: readonly SurfaceZone[];
+  readonly terrain_patches?: readonly TerrainPatch[];
+  readonly suspension_profile?:'trail-v1';
   readonly pickups?:readonly ArcadePickup[];
   /** Continuous authored rails exactly on the geometric road edge. Legacy courses stay open. */
   readonly solid_edges?:boolean;
@@ -208,6 +212,22 @@ export function isRallyConfig(raw:unknown):raw is RallyConfig {
   if(ramps!==undefined&&(!Array.isArray(ramps)||ramps.length>16||ramps.some(r=>
     !object(r)||!inCourse(r,width,height)||!finite(r['radius'],1,4)||!finite(r['impulse'],2,7)||(r['sprite']!==undefined&&!text(r['sprite'],255))||
     trackDistance(track,r)>road/2-1)))return false;
+  if(raw['suspension_profile']!==undefined && (raw['physics_profile']!==RIGID_PROFILE || raw['suspension_profile']!=='trail-v1'))return false;
+  if(raw['terrain_patches']!==undefined){
+    const patches=raw['terrain_patches'];
+    if(raw['physics_profile']!==RIGID_PROFILE||!Array.isArray(patches)||patches.length<1||patches.length>16)return false;
+    const seen:TerrainPatch[]=[];
+    for(const p of patches){
+      if(!object(p)||Object.keys(p).length!==5||!inCourse(p,width,height)||!finite(p['radius'],1.2,3)||
+        !finite(p['height'],-.12,.24)||Math.abs(Number(p['height']))<.05||
+        !text(p['sprite'],255)||!/^[-A-Za-z0-9_][-A-Za-z0-9_.]*\.(png|webp)$/iu.test(String(p['sprite']))||
+        trackDistance(track,p)+Number(p['radius'])>road/2-.15||
+        seen.some(q=>distance(q,p)<q.radius+Number(p['radius']))||
+        (ramps??[]).some(r=>distance(r,p)<r.radius+Number(p['radius']))||
+        (obstacles??[]).some(o=>distance(o,p)<o.radius+Number(p['radius'])+.5))return false;
+      seen.push(p as unknown as TerrainPatch);
+    }
+  }
   if(surface_zones!==undefined){
     if(!Array.isArray(surface_zones)||surface_zones.length>20)return false;
     const zones:SurfaceZone[]=[];

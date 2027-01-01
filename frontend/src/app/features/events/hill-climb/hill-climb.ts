@@ -290,13 +290,13 @@ export class HillClimb {
           this.fault.set(true);this.pause();break;
         }
         this.driveTicks++;
-        const rigid=this.core.rigid;
+        const rigid=this.core.rigid,mount=this.core.mount;
         const speed=rigid?Math.max(Math.abs(this.core.vx),Math.abs(rigid.front.omega*rigid.front.radius),Math.abs(rigid.rear.omega*rigid.rear.radius)):this.core.vx;
-        const load=rigid?Math.min(1,(rigid.front.load+rigid.rear.load)/((this.config().rigid_tuning?.mass??14)+3.35)/9.81):Math.max(0,Math.sin(this.core.angle))*Number(input.gas);
-        this.audio.update(this.config().sound_profile,{active:true,speed,maxSpeed:rigid?10.5+this.wallet.engine*1.35:14+this.wallet.engine*1.5,throttle:Number(input.gas),brake:Number(input.brake),grounded:this.core.grounded,boost:this.core.boost,load,...(rigid?{contactDriven:true,slip:Math.min(1,Math.max(rigid.rear.slip,rigid.front.slip)/6)}:{})},HILL_TICK_MS/1000);
+        const load=rigid?Math.min(1,(rigid.front.load+rigid.rear.load)/((this.config().rigid_tuning?.mass??14)+3.35)/9.81):mount?Math.min(1,mount.legs.reduce((n,l)=>n+l.load,0)/180):Math.max(0,Math.sin(this.core.angle))*Number(input.gas);
+        this.audio.update(this.config().sound_profile,{active:true,speed,maxSpeed:rigid?10.5+this.wallet.engine*1.35:mount?5:14+this.wallet.engine*1.5,throttle:Number(input.gas),brake:Number(input.brake),grounded:this.core.grounded,boost:this.core.boost,load,...(rigid?{contactDriven:true,slip:Math.min(1,Math.max(rigid.rear.slip,rigid.front.slip)/6)}:mount?{contactDriven:true}:{})},HILL_TICK_MS/1000);
         if(this.wallet.coins>coins){this.sound.play('collect');this.feedback(18);this.publish();}
         if(rigid){
-          const wheels=[rigid.rear,rigid.front];
+          const wheels=[rigid.rear,rigid.front,...(rigid.trailer?[rigid.trailer.wheel]:[])];
           const cues=this.contactFeedback.consume(this.core.ticks,wheels.flatMap((wheel,i)=>{
             const point={x:wheel.x,y:wheel.y-wheel.radius};
             return [{key:'wheel'+i,kind:'landing' as const,material:'soil',speed:Math.max(Math.abs(before.vy),wheel.landingImpulse/3),impulse:wheel.landingImpulse,point},
@@ -306,6 +306,13 @@ export class HillClimb {
           this.physicsAudio.play(cues,c=>{const id=c.kind==='landing'?profile?.landing_asset_id:profile?.brake_asset_id;return id?this.content.assetUrl(this.context(),id):undefined;});
           if(cues.some(c=>c.kind==='landing'&&c.gain>.16))this.feedback(9);
           this.renderer?.physicsFeedback(cues,this.core.ticks);
+        }
+        else if(mount){
+          const profile=this.config().sound_profile;
+          const cues=this.contactFeedback.consume(this.core.ticks,mount.legs.map(l=>({key:l.id,kind:'impact' as const,material:'soil',speed:Math.max(Math.abs(this.core!.vx),Math.abs(before.vy),l.impulse/2),impulse:l.impulse,point:{x:l.hoof.x,y:l.hoof.y}})));
+          this.physicsAudio.play(cues,()=>profile?.step_asset_id?this.content.assetUrl(this.context(),profile.step_asset_id):undefined);
+          this.renderer?.physicsFeedback(cues,this.core.ticks);
+          if(!before.grounded&&mount.grounded&&Math.abs(before.vy)>2){this.feedback(9);this.audio.event('landing',Math.min(1,Math.abs(before.vy)/8));}
         }
         else if(!before.grounded&&this.core.grounded&&Math.abs(before.vy)>3){this.feedback(9);this.audio.event('landing',Math.min(1,Math.abs(before.vy)/10));}
         if(this.core.ticks%120===0)this.checkpoint();

@@ -33,6 +33,45 @@ $check = static function (array $c) use ($schema): void {
 };
 $check($legacy);
 $check($valid);
+$trailer = array_replace($valid, [
+    'rigid_trailer' => ['body_asset_id' => 'trailer-body.png', 'tire_asset_id' => 'trailer-wheel.png', 'suspension_asset_id' => 'fixture-suspension.png', 'body_width' => 3, 'body_pivot' => ['x' => .5, 'y' => .5], 'mount_extension' => .2],
+    'rigid_rider' => ['sprite' => 'sam-rider.png', 'anchor' => ['x' => -.67, 'y' => .95], 'pivot' => ['x' => .5, 'y' => .8], 'width' => .72],
+]);
+$check($trailer);
+$mount = $legacy;
+$mount['physics_profile'] = 'hill-mount-v1';
+$mount['vehicle_kind'] = 'mount';
+$mount['allow_upgrades'] = false;
+$mount['brake_control'] = true;
+$mount['max_ticks'] = 10800;
+foreach (['body', 'head', 'tail', 'rider'] as $name) {
+    $mount['rigid_mount_art'][$name] = ['sprite' => "mount-$name.png", 'width' => 1.2, 'pivot' => ['x' => .5, 'y' => .5]];
+}
+foreach (['fore_upper', 'fore_lower', 'fore_hoof', 'hind_upper', 'hind_lower', 'hind_hoof'] as $name) {
+    $mount['rigid_mount_art'][$name] = ['sprite' => "mount-$name.png", 'top' => ['x' => .5, 'y' => .15], 'bottom' => ['x' => .5, 'y' => .85]];
+}
+$mount['rigid_mount_art']['rider']['anchor'] = ['x' => .12, 'y' => .5];
+$check($mount);
+$mountRefs = [];
+foreach (DraftValidator::media($mount, '/events/0/config', 'mission') as [$path, $id, $role]) {
+    if (str_contains($path, '/rigid_mount_art/')) {
+        $mountRefs[$id] = $role;
+    }
+}
+if (count($mountRefs) !== 10 || array_unique(array_values($mountRefs)) !== ['sprite']) {
+    throw new RuntimeException('Mount separate protected part refs missing');
+}
+
+$parts = [];
+foreach (DraftValidator::media($trailer, '/events/0/config', 'mission') as [$path, $id, $role]) {
+    if (str_contains($path, '/rigid_trailer/') || str_contains($path, '/rigid_rider/')) {
+        $parts[$id] = $role;
+    }
+}
+if (count($parts) !== 4 || array_unique(array_values($parts)) !== ['sprite']) {
+    throw new RuntimeException('Independent trailer and rider sprite roles not recognized');
+}
+
 $invalid = [
     array_replace($valid, ['physics_profile' => 'fake']),
     array_replace($valid, ['vehicle_kind' => 'mount']),
@@ -45,6 +84,20 @@ $invalid = [
     array_replace($valid, ['track' => [['x' => 0, 'y' => 0], ['x' => 20, 'y' => 4], ['x' => 220, 'y' => 10]]]),
     array_replace($valid, ['track' => [['x' => 0, 'y' => 0], ['x' => 20, 'y' => 0], ['x' => 451, 'y' => 10]]]),
 ];
+$invalid[] = array_replace($trailer, ['rigid_trailer' => array_replace($trailer['rigid_trailer'], ['body_asset_id' => $valid['rigid_vehicle_art']['body_asset_id']])]);
+$invalid[] = array_replace($trailer, ['rigid_trailer' => array_replace($trailer['rigid_trailer'], ['mass' => 100])]);
+$invalid[] = array_replace($trailer, ['rigid_rider' => array_replace($trailer['rigid_rider'], ['anchor' => ['x' => 5, 'y' => 0]])]);
+$invalid[] = array_replace($mount, ['vehicle_kind' => 'wheeled']);
+$invalid[] = array_replace($mount, ['rigid_vehicle_art' => $valid['rigid_vehicle_art']]);
+$invalid[] = array_replace($mount, ['allow_upgrades' => true]);
+$brokenMount = $mount;
+$brokenMount['rigid_mount_art']['hind_hoof']['bottom']['y'] = .20;
+$invalid[] = $brokenMount;
+$invalid[] = array_replace($trailer, ['rigid_trailer' => array_replace($trailer['rigid_trailer'], ['mount_extension' => .6])]);
+$mountBadAnchor = $mount;
+$mountBadAnchor['rigid_mount_art']['rider']['anchor']['x'] = 3;
+$invalid[] = $mountBadAnchor;
+$invalid[] = array_replace($valid, ['rigid_tuning' => ['suspension_travel' => 1.3]]);
 $noArt = $valid;
 unset($noArt['rigid_vehicle_art']);
 $invalid[] = $noArt;
@@ -99,10 +152,12 @@ $checkSave = new ReflectionMethod($validator, 'hillCheckpoint');
 $actions = [['type' => 'start'], ['type' => 'drive', 'ticks' => 600, 'gas' => true, 'brake' => false, 'nitro' => false]];
 $rigid = json_encode(['profile' => 'hill-rigid-v1', 'actions' => $actions], JSON_THROW_ON_ERROR);
 $checkSave->invoke($validator, $rigid);
+$mountRaw = json_encode(['profile' => 'hill-mount-v1', 'actions' => $actions], JSON_THROW_ON_ERROR);
+$checkSave->invoke($validator, $mountRaw);
 $checkSave->invoke($validator, json_encode($actions, JSON_THROW_ON_ERROR), false);
 $release = new ReflectionMethod($validator, 'release');
 $validate = static fn (mixed $raw) => $release->invoke($validator, ['worldProgress' => ['version' => 5, 'releaseId' => 'lab-release'], 'run' => ['cursor' => ['interaction' => ['hillState' => $raw]]]], 5);
-if ($validate($rigid) !== 'lab-release') {
+if ($validate($rigid) !== 'lab-release' || $validate($mountRaw) !== 'lab-release') {
     throw new RuntimeException('Actual release-bound save invalid');
 }
 try {

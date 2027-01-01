@@ -399,7 +399,7 @@
         "/events/*/config/team_power": "Runner-Trupp: Zahl 0–200 oder typgebundene vorherige Heldenausgabe.",
         "/events/*/config/vehicle_asset_id": "hill_climb: transparentes seitliches Sprite des Gefährts oder Reittiers, Rolle sprite.",
         "/events/*/config/vehicle_animation": "hill_climb: echte Lauf-/Radframes und optional ein Luftbild; gleicher Bildausschnitt und normierter Bodenkontakt ground_anchor.",
-        "/events/*/config/physics_profile": "hill_climb: hill-rigid-v1 ist nur für echte kurze Radfahrzeuge; sonst bleibt das unveränderte Legacy-Profil.",
+        "/events/*/config/physics_profile": "hill_climb: hill-rigid-v1 für physische Radfahrzeuge, hill-mount-v1 für eigenständigen vierbeinigen Ritt; alte Profile bleiben unverändert.",
         "/events/*/config/rigid_vehicle_art": "hill_climb: vier getrennte freigestellte sprite-Layer für Karosserie, Vorder-/Hinterreifen und Federung; body_width in Metern, body_pivot Mittelpunkt des Solver-Chassis als normalisierte Bildkoordinate.",
         "/events/*/config/rigid_tuning": "hill_climb: optionale begrenzte Masse, Schwerpunkt, Trägheit, Feder-/Dämpfungsparameter, Traktion und Motordrehmoment; reale physikalische Effekte, kein Text-/Sprite-Trick.",
         "/events/*/config/background_asset_id": "hill_climb: optionale Hintergrundillustration der Rolle background."

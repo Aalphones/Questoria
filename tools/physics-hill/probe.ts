@@ -12,6 +12,7 @@ import {HILL_RIGID_PROFILE} from '../../frontend/src/app/features/events/hill-cl
 import {prepareHillPhysics,restoreHillRigidSession,hillRigidTerrain,hillRigidGround} from '../../frontend/src/app/features/events/hill-climb/hill-rigid';
 import {appendHillTick,encodeHillSession,readHillReplay,replayHill,isHillConfig,type HillAction,type HillConfig} from '../../frontend/src/app/features/events/hill-climb/hill.rules';
 import originalLab from './lab-tractor.json';
+import roughLabTrack from '../physics-terrain/hill-track-proposals.json';
 const c:HillConfig={...(originalLab as HillConfig),brake_control:true,physics_profile:HILL_RIGID_PROFILE,rigid_vehicle_art:{body_asset_id:'fixture-body.png',rear_tire_asset_id:'fixture-rear.png',front_tire_asset_id:'fixture-front.png',suspension_asset_id:'fixture-suspension.png',body_width:3.35,body_pivot:{x:.5,y:.65}}};
 let loaderCalls=0;const backend=createRapier2dBackend(async()=>{loaderCalls++;return solver;});
 await preparePhysicsRules({buildings:{}});assert.equal(loaderCalls,0);
@@ -152,3 +153,32 @@ const badArt={...c,vehicle_asset_id:'legacy-baked.png',rigid_vehicle_art:{...c.r
 const missing=new HillRenderer(canvas,badArt,id=>id);assert(missing.rigidArtFailed());assert(!missing.rigidArtReady());draws.length=0;missing.draw(s);
 assert(!draws.some(d=>d.name==='legacy-baked.png'),'missing rigid asset cannot render legacy baked vehicle');
 console.log('Actual renderer transform calls match physical body pivot, wheel centres/radii/rotation and suspension length; fixture-only art.');
+const longLab:HillConfig={...c,track:roughLabTrack.lab,rigid_tuning:{suspension_travel:1.15,spring:240,damping:15}};
+await prepareHillPhysics(longLab,backend);
+const longLabResult=stats(longLab,true);
+assert.equal(longLabResult.result.phase,'won');assert.equal(longLabResult.result.earned,60);
+assert(longLabResult.result.maxLength-longLabResult.result.minLength>full.result.maxLength-full.result.minLength+.12);
+const artTrailer:HillConfig={...longLab,rigid_vehicle_art:{...longLab.rigid_vehicle_art!,mount_extension:{rear:.10,front:.20}},rigid_trailer:{body_asset_id:'fixture-trailer-body.png',tire_asset_id:'fixture-trailer-wheel.png',suspension_asset_id:'fixture-trailer-suspension.png',body_pivot:{x:.5,y:.5},body_width:3,mount_extension:.20},
+ rigid_rider:{sprite:'fixture-rider.png',anchor:{x:-.67,y:.95},pivot:{x:.5,y:.8},width:.72}};
+await prepareHillPhysics(artTrailer,backend);
+const tv=restoreHillRigidSession(artTrailer,undefined,'[]')!.session;
+assert(tv.apply({type:'start'}));for(let i=0;i<180;i++)tv.step({gas:true,brake:false,nitro:false});
+const tr=new HillRenderer(canvas,artTrailer,id=>id);assert(tr.rigidArtReady());draws.length=0;tr.draw(tv.state);
+const tstate=tv.state.rigid!.trailer!,tb=draws.find(d=>d.name==='fixture-trailer-body.png')!,tw=draws.find(d=>d.name==='fixture-trailer-wheel.png')!,ab=draws.find(d=>d.name==='fixture-body.png')!,rider=draws.find(d=>d.name==='fixture-rider.png')!;
+assert(Math.abs(tb.translation[0]-ab.translation[0]-(tstate.x-tv.state.x)*px)<1e-7&&Math.abs(tb.rotation+tstate.angle)<1e-9);
+assert(Math.abs(tw.translation[0]-tb.translation[0]-(tstate.wheel.x-tstate.x)*px)<1e-7);
+assert.equal(tw.args[2],2*tstate.wheel.radius*px);assert.deepEqual(rider.translation,ab.translation);assert.equal(rider.rotation,ab.rotation);
+const tspring=draws.find(d=>d.name==='fixture-trailer-suspension.png')!;
+assert(Math.abs(tspring.args[3]-(tstate.wheel.suspensionLength+.20)*px)<1e-7);
+function actualSpringEnd(draw:typeof tspring,wheel:typeof tstate.wheel){
+ const x=draw.translation[0]-Math.sin(draw.rotation)*draw.args[3],y=draw.translation[1]+Math.cos(draw.rotation)*draw.args[3];
+ assert(Math.abs(x-tw.translation[0]-(wheel.axle.x-tstate.wheel.x)*px)<1e-7);
+ assert(Math.abs(y-tw.translation[1]+(wheel.axle.y-tstate.wheel.y)*px)<1e-7);
+}
+actualSpringEnd(tspring,tstate.wheel);
+const rigSprings=draws.filter(d=>d.name==='fixture-suspension.png');
+for(const [i,w] of [tv.state.rigid!.rear,tv.state.rigid!.front].entries()){
+ assert(Math.abs(rigSprings[i].args[3]-(w.suspensionLength+(i?.20:.10))*px)<1e-7);
+ actualSpringEnd(rigSprings[i],w);
+}
+tv.dispose();console.log('PASS extended Lab suspension and separately registered trailer body/wheel/spring plus driver seat renderer transforms.');

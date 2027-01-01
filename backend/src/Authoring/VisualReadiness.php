@@ -164,9 +164,21 @@ final class VisualReadiness
                     $list($c['items'] ?? [], 'items', 'sprite', 'Freigestellte Kleidung.');
                     break;
                 case 'hill_climb':
-                    if (($c['physics_profile'] ?? null) === 'hill-rigid-v1') {
+                    if (($c['physics_profile'] ?? null) === 'hill-mount-v1') {
+                        foreach (['body', 'head', 'tail', 'rider', 'fore_upper', 'fore_lower', 'fore_hoof', 'hind_upper', 'hind_lower', 'hind_hoof'] as $part) {
+                            $need($a($c['rigid_mount_art'][$part]['sprite'] ?? null), "rigid_mount_art/$part/sprite", 'Registrierter separater Reittier-/Beinteil.');
+                        }
+                    } elseif (($c['physics_profile'] ?? null) === 'hill-rigid-v1') {
                         foreach (['body_asset_id', 'rear_tire_asset_id', 'front_tire_asset_id', 'suspension_asset_id'] as $layer) {
                             $need($a($c['rigid_vehicle_art'][$layer] ?? null), "rigid_vehicle_art/$layer", 'Passendes freigestelltes registriertes Fahrzeugteil.');
+                        }
+                        if (isset($c['rigid_trailer'])) {
+                            foreach (['body_asset_id', 'tire_asset_id', 'suspension_asset_id'] as $layer) {
+                                $need($a($c['rigid_trailer'][$layer] ?? null), "rigid_trailer/$layer", 'Passendes freigestelltes Anhängerteil.');
+                            }
+                        }
+                        if (isset($c['rigid_rider'])) {
+                            $need($a($c['rigid_rider']['sprite'] ?? null), 'rigid_rider/sprite', 'Freigestellter registrierter Fahrer.');
                         }
                     } else {
                         $need($a($c['vehicle_asset_id'] ?? null) || !empty($c['vehicle_animation']), 'vehicle_asset_id', 'Fahrzeug-Sprite.');

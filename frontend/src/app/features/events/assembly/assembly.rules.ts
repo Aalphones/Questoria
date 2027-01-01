@@ -84,6 +84,7 @@ export interface BoardConfig {
   readonly success?: string;
   readonly background?: string;
   readonly illustration?: string;
+  readonly labelled_pieces?: boolean;
   readonly ratio?: number;
   readonly composition?: CompositionZone;
   readonly recipe?:RecipeSpec;
@@ -141,6 +142,13 @@ export function slotPosition(slot: BoardSlot, state: readonly Placement[], parts
 export function isAvailable(slot: BoardSlot, state: readonly Placement[]): boolean {
   return (!slot.parent || !!parentOf(slot, state)) &&
     (slot.after ?? []).every(id => state.some(placement => placement.slot === id));
+}
+
+/** Keep a ranked strip order mixed even if its rank equals the solution. */
+export function mixedPictureOrder(config:BoardConfig,ranked:readonly BoardPart[]):readonly BoardPart[] {
+  if(!config.labelled_pieces||ranked.length<2)return ranked;
+  const answer=[...slotsFor(config)].sort((a,b)=>a.y-b.y).map(slot=>slot.accept?.[0]);
+  return ranked.every((part,i)=>part.id===answer[i]) ? [...ranked.slice(1),ranked[0]] : ranked;
 }
 
 export function matches(part: BoardPart, slot: BoardSlot, angle: number): boolean {
@@ -405,10 +413,35 @@ export function nearestSlot(x: number, y: number, part: BoardPart, angle: number
   return candidates[0]?.slot;
 }
 
+/** Opt-in picture strips have a fixed, gap-free board and independent labelled targets. */
+function validLabelledPieces(config:BoardConfig):boolean {
+  if(config.labelled_pieces===undefined||config.labelled_pieces===false)return true;
+  if(config.labelled_pieces!==true||config.mode!=='contour'||typeof config.illustration!=='string'||
+    config.assistance!=='outline'||config.change_assistance!==false||config.initial?.length||config.metrics?.length||config.exclusions?.length||
+    !Array.isArray(config.parts)||!Array.isArray(config.slots))return false;
+  const n=config.parts.length;
+  if(n<2||n>6||typeof config.ratio!=='number'||config.ratio<.5||config.ratio*n>5.400001||config.slots.length!==n||
+    !config.parts.every(p=>p&&typeof p==='object')||!config.slots.every(p=>p&&typeof p==='object')||
+    new Set(config.parts.map(p=>p.id)).size!==n||new Set(config.slots.map(p=>p.id)).size!==n||
+    new Set(config.parts.map(p=>p.label)).size!==n||new Set(config.slots.map(p=>p.label)).size!==n)return false;
+  const seen=new Set<string>();
+  const label=(v:unknown,max:number)=>typeof v==='string'&&v.trim().length>0&&v.length<=max;
+  const near=(a:number|undefined,b:number)=>typeof a==='number'&&Math.abs(a-b)<=1e-6;
+  return [...config.slots].sort((a,b)=>a.y-b.y).every((slot,i)=>{
+    const part=config.parts?.find(p=>p.id===slot.accept?.[0]);
+    if(!part||seen.has(part.id)||slot.accept?.length!==1||!label(slot.label,24)||!label(part.label,8)||
+      (!!part.image===!!part.sprite)||(part.quantity??1)!==1||(slot.capacity??1)!==1||slot.required===false||
+      slot.parent||slot.after?.length||slot.tags?.length||part.mirror||part.angles?.some(a=>a!==0)||part.scales?.some(a=>a!==1)||
+      (slot.angle??0)!==0||!near(slot.x,.5)||!near(slot.y,(i+.5)/n)||!near(slot.w,1)||!near(part.w,1)||
+      !near(slot.h,1/n)||!near(part.h,1/n)||JSON.stringify(slot.polygon)!=='[[0,0],[1,0],[1,1],[0,1]]')return false;
+    seen.add(part.id);return true;
+  });
+}
+
 export function validBoardConfig(value: unknown): value is BoardConfig {
   if (typeof value !== 'object' || value === null) return false;
   const conf = value as BoardConfig;
-  if (typeof conf.question !== 'string' || !['grid','contour','free_mount','assembly','guided_assembly',
+  if (!validLabelledPieces(conf) || typeof conf.question !== 'string' || !['grid','contour','free_mount','assembly','guided_assembly',
     'configuration','free_design','sequence','slots','repair','segment'].includes(conf.mode)) return false;
   if (conf.mode === 'segment') return Array.isArray(conf.segments) && conf.segments.length > 1 &&
     Array.isArray(conf.cuts) && conf.cuts.length > 0;
@@ -525,7 +558,7 @@ export function automaticBoard(config: BoardConfig, embedded = false): boolean {
 /** Grid placements (including a resumed journal) have one unique, correctly
  * registered instance per slot. Reject stale or malformed solved snapshots. */
 export function validGridPlacements(config:BoardConfig, state:readonly Placement[]):boolean {
-  if(config.mode!=='grid')return true;
+  if(config.mode!=='grid'&&!config.labelled_pieces)return true;
   if(!Array.isArray(state)||!state.every(p=>p&&typeof p==='object'))return false;
   const slots=slotsFor(config),parts=partsFor(config);
   return state.length<=slots.length && new Set(state.map(p=>p.id)).size===state.length &&

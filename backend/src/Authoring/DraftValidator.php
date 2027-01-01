@@ -351,6 +351,12 @@ final readonly class DraftValidator
 
                 continue;
             }
+            if (is_string($value) && str_ends_with($path, '/rigid_trailer')
+                && in_array($key, ['body_asset_id', 'tire_asset_id', 'suspension_asset_id'], true)) {
+                yield [$pointer, $value, 'sprite'];
+
+                continue;
+            }
             $role = AssetValidator::ECONOMY_ROLES[$key] ?? match ($key) {
                 'background' => in_array($kind, ['mission', 'dialog', ClimbRules::TYPE, 'micro_rally'], true) ? 'background' : 'map',
                 'illustration', 'cover', 'sprite' => $key,

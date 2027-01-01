@@ -1,0 +1,340 @@
+[
+  {
+    "mission": "dedad6921ea22d83ebfddbbbc5fb3ad7",
+    "release": "2f6ded1cde4138c49952fbb0adc7ce54",
+    "config": {
+      "question": "Sams Bergfahrt",
+      "garage_id": "heimat_sam_traktor",
+      "track": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 40,
+          "y": 0
+        },
+        {
+          "x": 54,
+          "y": 14
+        },
+        {
+          "x": 66,
+          "y": 0
+        },
+        {
+          "x": 68,
+          "y": 2
+        },
+        {
+          "x": 92,
+          "y": 12
+        },
+        {
+          "x": 100,
+          "y": 12
+        },
+        {
+          "x": 106,
+          "y": 7
+        },
+        {
+          "x": 127,
+          "y": 4
+        },
+        {
+          "x": 148,
+          "y": 10
+        },
+        {
+          "x": 172,
+          "y": 3
+        },
+        {
+          "x": 205,
+          "y": 12
+        },
+        {
+          "x": 220,
+          "y": 9
+        }
+      ],
+      "goal": 220,
+      "max_ticks": 3600,
+      "vehicle_label": "Sams blauer Traktor",
+      "vehicle_kind": "wheeled",
+      "coins": [
+        {
+          "x": 12,
+          "y": 1.2,
+          "value": 5
+        },
+        {
+          "x": 23,
+          "y": 1.2,
+          "value": 5
+        },
+        {
+          "x": 36,
+          "y": 1.2,
+          "value": 5
+        },
+        {
+          "x": 47,
+          "y": 1.2,
+          "value": 5
+        },
+        {
+          "x": 63,
+          "y": 1.2,
+          "value": 5
+        },
+        {
+          "x": 82,
+          "y": 1.2,
+          "value": 5
+        },
+        {
+          "x": 103,
+          "y": 1.2,
+          "value": 5
+        },
+        {
+          "x": 127,
+          "y": 1.2,
+          "value": 5
+        },
+        {
+          "x": 148,
+          "y": 1.2,
+          "value": 5
+        },
+        {
+          "x": 169,
+          "y": 1.2,
+          "value": 5
+        },
+        {
+          "x": 195,
+          "y": 1.2,
+          "value": 5
+        },
+        {
+          "x": 211,
+          "y": 1.2,
+          "value": 5
+        }
+      ],
+      "initial_coins": 0,
+      "allow_upgrades": false,
+      "initial_upgrades": {
+        "engine": 1,
+        "tires": 1,
+        "nitro": 1
+      },
+      "mode": "distance",
+      "vehicle_asset_id": "d3a660b1df35f5a33c8af443c2dc1c7c.webp",
+      "background_asset_id": "b7721e6abf724a10849a58b572e3e4e5.webp",
+      "gas_label": "Gas",
+      "boost_label": "Turbo",
+      "vehicle_animation": {
+        "run": [
+          {
+            "sprite": "0f5f911a9c48196372b4a5c8635284d4.webp"
+          },
+          {
+            "sprite": "cc2369766a101e081d2b8e6eb33d6846.webp"
+          },
+          {
+            "sprite": "930416ac1d837ac176fef0191d639a3e.webp"
+          },
+          {
+            "sprite": "19ecbc4c47e54ceb96922699f522991b.webp"
+          },
+          {
+            "sprite": "eae503c471cc452264ae0e09464ab17e.webp"
+          },
+          {
+            "sprite": "9abbe4cadfd4e899d27d46bf96f772d4.webp"
+          }
+        ],
+        "jump": {
+          "sprite": "562941dbc4e3dcf79237041559eaf55d.webp"
+        },
+        "ground_anchor": 0.891
+      },
+      "stability": "forgiving",
+      "sound_profile": {
+        "mode": "engine",
+        "loop_asset_id": "deca20261230a0d10000000000000002.wav",
+        "brake_asset_id": "deca20261230a0d10000000000000004.wav",
+        "landing_asset_id": "deca20261230a0d10000000000000005.wav",
+        "crash_asset_id": "deca20261230a0d10000000000000006.wav"
+      },
+      "coin_sprite_asset_id": "69c4e84b4c043708d3b9e64b66f17898.webp",
+      "goal_sprite_asset_id": "dd11c6d20d6111668bf450d87aade631.webp"
+    }
+  },
+  {
+    "mission": "74780bbfcf89fca9bc7945a4d4062a1d",
+    "release": "2f6ded1cde4138c49952fbb0adc7ce54",
+    "config": {
+      "question": "Peytons Regenbogenritt",
+      "garage_id": "heimat_peyton_einhorn",
+      "track": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 39,
+          "y": 0
+        },
+        {
+          "x": 53,
+          "y": 15
+        },
+        {
+          "x": 64,
+          "y": 0
+        },
+        {
+          "x": 68,
+          "y": 2
+        },
+        {
+          "x": 92,
+          "y": 12
+        },
+        {
+          "x": 100,
+          "y": 12
+        },
+        {
+          "x": 106,
+          "y": 7
+        },
+        {
+          "x": 127,
+          "y": 4
+        },
+        {
+          "x": 148,
+          "y": 10
+        },
+        {
+          "x": 172,
+          "y": 3
+        }
+      ],
+      "goal": 172,
+      "max_ticks": 3600,
+      "vehicle_label": "Peytons Einhorn",
+      "vehicle_kind": "mount",
+      "coins": [
+        {
+          "x": 12,
+          "y": 1.2,
+          "value": 5
+        },
+        {
+          "x": 23,
+          "y": 1.2,
+          "value": 5
+        },
+        {
+          "x": 36,
+          "y": 1.2,
+          "value": 5
+        },
+        {
+          "x": 47,
+          "y": 1.2,
+          "value": 5
+        },
+        {
+          "x": 63,
+          "y": 1.2,
+          "value": 5
+        },
+        {
+          "x": 82,
+          "y": 1.2,
+          "value": 5
+        },
+        {
+          "x": 103,
+          "y": 1.2,
+          "value": 5
+        },
+        {
+          "x": 127,
+          "y": 1.2,
+          "value": 5
+        },
+        {
+          "x": 148,
+          "y": 1.2,
+          "value": 5
+        },
+        {
+          "x": 169,
+          "y": 1.2,
+          "value": 5
+        }
+      ],
+      "initial_coins": 0,
+      "allow_upgrades": false,
+      "initial_upgrades": {
+        "engine": 1,
+        "tires": 1,
+        "nitro": 1
+      },
+      "mode": "distance",
+      "upgrade_labels": {
+        "engine": "Kondition",
+        "tires": "Hufe",
+        "nitro": "Galopp"
+      },
+      "gas_label": "Reiten",
+      "boost_label": "Möhre",
+      "vehicle_asset_id": "349166803f936d89a49df3499ae9768f.webp",
+      "background_asset_id": "d21b8ff7173f474ab0519a7e4b201946.webp",
+      "vehicle_animation": {
+        "run": [
+          {
+            "sprite": "0852533cb87471e08fb0d0c83ff523c3.webp"
+          },
+          {
+            "sprite": "394987fe8ea52b5b79d0f8122f7c5814.webp"
+          },
+          {
+            "sprite": "59069283af8f8e869189a4a34c83673f.webp"
+          },
+          {
+            "sprite": "b1df998a8a9aed958718ae7e119b1b46.webp"
+          },
+          {
+            "sprite": "026ac31461f5c4233bcb581aa3e2e4af.webp"
+          },
+          {
+            "sprite": "ef78057d81f801411c5bdb8592be6d45.webp"
+          }
+        ],
+        "jump": {
+          "sprite": "32a6bcebe9fae66aa49e05f19dcf5910.webp"
+        },
+        "ground_anchor": 0.93
+      },
+      "stability": "forgiving",
+      "sound_profile": {
+        "mode": "hooves",
+        "step_asset_id": "deca20261230a0d10000000000000001.wav",
+        "landing_asset_id": "deca20261230a0d10000000000000005.wav",
+        "crash_asset_id": "deca20261230a0d10000000000000006.wav"
+      },
+      "coin_sprite_asset_id": "de7cc39adda3458d9531c9c90ec5b24d.png",
+      "goal_sprite_asset_id": "dd11c6d20d6111668bf450d87aade631.webp"
+    }
+  }
+]

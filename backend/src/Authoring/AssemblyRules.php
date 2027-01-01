@@ -56,6 +56,13 @@ final class AssemblyRules
             throw new DraftError('invalid_value', "$path/recipe");
         }
 
+        if (($config['labelled_pieces'] ?? false) && ($type !== 'puzzle' || $mode !== 'contour'
+            || !isset($config['illustration']) || !empty($config['initial']) || !empty($config['metrics'])
+            || !empty($config['exclusions']) || ($config['assistance'] ?? 'full') !== 'outline'
+            || ($config['change_assistance'] ?? true))) {
+            throw new DraftError('invalid_value', "$path/labelled_pieces", hint: 'Beschriftete Bildstreifen brauchen ein Konturenpuzzle mit sichtbaren Zielplätzen.');
+        }
+
         if ($mode === 'grid') {
             if (!isset($config['grid'], $config['illustration'])) {
                 throw new DraftError('missing_value', "$path/grid", hint: 'Bild und Raster angeben.');
@@ -84,6 +91,36 @@ final class AssemblyRules
         }
         $parts = VariantRules::unique($config['parts'], 'id', "$path/parts");
         $slots = VariantRules::unique($config['slots'], 'id', "$path/slots");
+        if ($config['labelled_pieces'] ?? false) {
+            $number = count($parts);
+            if ($number < 2 || $number > 6 || ($config['ratio'] ?? 0) < .5 || $config['ratio'] * $number > 5.400001 || count($slots) !== $number
+                || count(array_unique(array_column($parts, 'label'))) !== $number
+                || count(array_unique(array_column($slots, 'label'))) !== $number) {
+                throw new DraftError('invalid_value', "$path/labelled_pieces", hint: 'Zwei bis sechs Bildstreifen mit je einem Zielplatz.');
+            }
+            $sorted = array_values($slots);
+            usort($sorted, static fn (array $a, array $b): int => $a['y'] <=> $b['y']);
+            $seen = [];
+            foreach ($sorted as $i => $slot) {
+                $partId = $slot['accept'][0] ?? '';
+                $part = $parts[$partId] ?? null;
+                if ($part === null || isset($seen[$partId]) || count($slot['accept'] ?? []) !== 1
+                    || !is_string($slot['label'] ?? null) || trim($slot['label']) === '' || mb_strlen($slot['label']) > 24
+                    || !is_string($part['label'] ?? null) || trim($part['label']) === '' || mb_strlen($part['label']) > 8
+                    || (!isset($part['image']) && !isset($part['sprite'])) || isset($part['image'], $part['sprite'])
+                    || ($part['quantity'] ?? 1) !== 1 || ($slot['capacity'] ?? 1) !== 1 || !($slot['required'] ?? true)
+                    || isset($slot['parent']) || !empty($slot['after']) || !empty($slot['tags'])
+                    || !empty($part['mirror']) || array_diff($part['angles'] ?? [0], [0]) || array_diff($part['scales'] ?? [1], [1])
+                    || ($slot['angle'] ?? 0) !== 0 || abs($slot['x'] - .5) > .000001
+                    || abs($slot['y'] - ($i + .5) / $number) > .000001
+                    || abs(($slot['w'] ?? 0) - 1) > .000001 || abs(($part['w'] ?? 0) - 1) > .000001
+                    || abs(($slot['h'] ?? 0) - 1 / $number) > .000001 || abs(($part['h'] ?? 0) - 1 / $number) > .000001
+                    || ($slot['polygon'] ?? null) != [[0, 0], [1, 0], [1, 1], [0, 1]]) {
+                    throw new DraftError('invalid_value', "$path/labelled_pieces", hint: 'Passende beschriftete Teile, einmalig und lückenlos in horizontalen Bildstreifen registriert.');
+                }
+                $seen[$partId] = true;
+            }
+        }
         if (isset($config['recipe'])) {
             $r = $config['recipe'];
             $alternative = $config['recipe_alternative'] ?? 0;

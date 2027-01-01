@@ -1,7 +1,8 @@
 import {materialTimbre,type PhysicsCue} from '../../../services/physics/contact-feedback';
 import { HillConfig, HillState, hillCoinsNear, hillGround } from './hill.rules';
 import {hillRigidGround,hillRigidTerrain} from './hill-rigid';
-import type {HillRigidWheel} from './hill-rigid.types';
+import type {HillRigidWheel,HillMountArt,MountArtPart,MountSegmentArt} from './hill-rigid.types';
+import {UPPER,LOWER,HOOF,type MountLegFrame,type MountSegment} from './hill-mount';
 
 export class HillRenderer {
   private readonly ctx:CanvasRenderingContext2D;
@@ -9,6 +10,9 @@ export class HillRenderer {
   private width=0;private height=0;
   private vehicle?:HTMLImageElement;
   private readonly rigidArt?:{body:HTMLImageElement;rear:HTMLImageElement;front:HTMLImageElement;suspension:HTMLImageElement};
+  private readonly trailerArt?:{body:HTMLImageElement;wheel:HTMLImageElement;suspension:HTMLImageElement};
+  private readonly riderArt?:HTMLImageElement;
+  private mountArt?:Map<keyof HillMountArt,HTMLImageElement>;
   private background?:HTMLImageElement;
   private terrain?:HTMLImageElement;
   private terrainPattern?:CanvasPattern;
@@ -25,19 +29,25 @@ export class HillRenderer {
     if(jump)this.jumpFrame=img(jump.sprite);
     if(config.physics_profile&&config.rigid_vehicle_art){const a=config.rigid_vehicle_art;this.rigidArt={body:img(a.body_asset_id),rear:img(a.rear_tire_asset_id),front:img(a.front_tire_asset_id),suspension:img(a.suspension_asset_id)};}
     else if(config.vehicle_asset_id)this.vehicle=img(config.vehicle_asset_id);
+    if(config.rigid_trailer){const t=config.rigid_trailer;this.trailerArt={body:img(t.body_asset_id),wheel:img(t.tire_asset_id),suspension:img(t.suspension_asset_id)};}
+    if(config.rigid_rider)this.riderArt=img(config.rigid_rider.sprite);
+    if(config.rigid_mount_art)this.mountArt=new Map(Object.entries(config.rigid_mount_art).map(([k,a])=>[k as keyof HillMountArt,img(a.sprite)]));
     if(config.background_asset_id)this.background=img(config.background_asset_id);
     if(config.terrain_texture)this.terrain=img(config.terrain_texture.texture_asset_id);
     if(config.coin_sprite_asset_id)this.coin=img(config.coin_sprite_asset_id);
     if(config.goal_sprite_asset_id)this.goalArt=img(config.goal_sprite_asset_id);
   }
   reset():void{this.cameraY=null;}
-  rigidArtReady():boolean{return !this.config.physics_profile||!!this.rigidArt&&Object.values(this.rigidArt).every(im=>this.ready(im))&&!this.rigidArtFailed();}
+  private layerImages():readonly HTMLImageElement[]{return [...Object.values(this.rigidArt??{}),...Object.values(this.trailerArt??{}),...(this.riderArt?[this.riderArt]:[]),...(this.mountArt?[...this.mountArt.values()]:[])];}
+  rigidArtReady():boolean{return !this.config.physics_profile||!!(this.rigidArt||this.mountArt)&&this.layerImages().every(im=>this.ready(im))&&!this.rigidArtFailed();}
   rigidArtFailed():boolean{
     if(!this.config.physics_profile)return false;
-    const art=this.rigidArt;if(!art)return true;
-    if(Object.values(art).some(im=>im.complete&&!im.naturalWidth))return true;
-    if(!Object.values(art).every(im=>this.ready(im)))return false;
-    return [art.rear,art.front].some(im=>Math.abs(im.naturalWidth/im.naturalHeight-1)>.02)||art.suspension.naturalHeight<art.suspension.naturalWidth*2;
+    const art=this.rigidArt;if(!art&&!this.mountArt)return true;
+    if(this.layerImages().some(im=>im.complete&&!im.naturalWidth))return true;
+    if(!this.layerImages().every(im=>this.ready(im)))return false;
+    if(this.mountArt)return false;
+    if(!art)return true;
+    return [art.rear,art.front,...(this.trailerArt?[this.trailerArt.wheel]:[])].some(im=>Math.abs(im.naturalWidth/im.naturalHeight-1)>.02)||[art.suspension,...(this.trailerArt?[this.trailerArt.suspension]:[])].some(im=>im.naturalHeight<im.naturalWidth*2);
   }
   private ground(x:number):number{return this.config.physics_profile?hillRigidGround(this.config,x):hillGround(this.config,x);}
   private path(start:number,end:number):readonly {x:number;y:number}[]{
@@ -59,7 +69,7 @@ export class HillRenderer {
   draw(state:HillState):void{
     this.resize();const {ctx,width:w,height:h}=this;if(w<1||h<1)return;
     const px=Math.max(11,Math.min(w/18,h/9.3,60));
-    const cameraX=state.x-w*.31/px;
+    const cameraX=state.x-w*(state.rigid?.trailer?.wheel?.x!==undefined ? .43 : .31)/px;
     const targetY=state.y+(this.ground(state.x+7)-this.ground(state.x))*.22;
     this.cameraY=this.cameraY===null?targetY:this.cameraY+(targetY-this.cameraY)*.075;
     const cameraY=this.cameraY,base=h*.54;
@@ -134,7 +144,7 @@ export class HillRenderer {
         ctx.save();ctx.fillStyle=materialTimbre(cue.material).color;ctx.globalAlpha=(1-age)*Math.min(.5,cue.gain+.15);
         for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(sx(cue.point.x)-age*px*(.18+i*.18),sy(cue.point.y)-age*px*(.1+i*.11),Math.max(1,px*(.05+age*.04)),0,Math.PI*2);ctx.fill();}ctx.restore();
       }
-      this.drawRigid(state,px,sx,sy);return;
+      if(state.mount)this.drawMountRig(state,px,sx,sy);else this.drawRigid(state,px,sx,sy);return;
     }
     ctx.save();ctx.translate(sx(state.x),sy(state.y));ctx.rotate(-state.angle);ctx.scale(px,px);
     const ready=(im:HTMLImageElement|undefined):im is HTMLImageElement=>!!im&&im.complete&&im.naturalWidth>0;
@@ -157,20 +167,60 @@ export class HillRenderer {
     else this.tractor(state);
     ctx.restore();
   }
+  /** Each painted limb aligns its measured source joint endpoints to the actual solver segment, not a pose flipbook. */
+  private drawMountRig(state:HillState,px:number,sx:(x:number)=>number,sy:(y:number)=>number):void{
+    const art=this.config.rigid_mount_art,images=this.mountArt,frame=state.mount;
+    if(!art||!images||!frame||!this.rigidArtReady())return;
+    const c=this.ctx;
+    const segment=(key:keyof HillMountArt,a:MountSegmentArt,p:MountSegment,length:number)=>{
+      const im=images.get(key)!;const dx=(a.bottom.x-a.top.x)*im.naturalWidth,dy=(a.bottom.y-a.top.y)*im.naturalHeight,dist=Math.hypot(dx,dy);
+      if(dist<1)return;const scale=length*px/dist,mx=(a.top.x+a.bottom.x)*im.naturalWidth/2,my=(a.top.y+a.bottom.y)*im.naturalHeight/2;
+      c.save();c.translate(sx(p.x),sy(p.y));c.rotate(-p.angle+Math.PI/2-Math.atan2(dy,dx));c.drawImage(im,-mx*scale,-my*scale,im.naturalWidth*scale,im.naturalHeight*scale);c.restore();
+    };
+    const leg=(l:MountLegFrame)=>{
+      const front=l.id.startsWith('fore'),keys=front?['fore_upper','fore_lower','fore_hoof'] as const:['hind_upper','hind_lower','hind_hoof'] as const;
+      segment(keys[0],art[keys[0]],l.upper,UPPER);segment(keys[1],art[keys[1]],l.lower,LOWER);segment(keys[2],art[keys[2]],l.hoof,HOOF);
+    };
+    const part=(key:'body'|'head'|'tail'|'rider',a:MountArtPart,x:number,y:number,rotation=0)=>{
+      const im=images.get(key)!,w=a.width*px,h=w*im.naturalHeight/im.naturalWidth;
+      c.save();c.translate(sx(state.x),sy(state.y));c.rotate(-state.angle);c.translate(x*px,-y*px);c.rotate(rotation);
+      c.drawImage(im,-w*a.pivot.x,-h*a.pivot.y,w,h);c.restore();
+    };
+    for(const l of frame.legs.filter(l=>l.id.endsWith('_far')))leg(l);
+    const follow=(n:number,limit:number)=>this.reducedMotion?0:Math.max(-limit,Math.min(limit,n));
+    part('tail',art.tail,-1,.13,follow(state.omega*.055+state.vy*.025,.20));part('body',art.body,0,0);
+    for(const l of frame.legs.filter(l=>l.id.endsWith('_near')))leg(l);
+    part('head',art.head,.78,.22,follow(-state.omega*.04,.12));part('rider',art.rider,art.rider.anchor?.x??-.15,art.rider.anchor?.y??.50,follow(-state.angle*.22-state.omega*.025,.14));
+  }
   /** All raster layers are separately registered to actual solver transforms, never a baked wheel image. */
   private drawRigid(state:HillState,px:number,sx:(x:number)=>number,sy:(y:number)=>number):void{
     const art=this.rigidArt,config=this.config.rigid_vehicle_art,rigid=state.rigid;
     if(!art||!config||!rigid||!this.rigidArtReady())return;
     const c=this.ctx;
-    const suspend=(wheel:HillRigidWheel)=>{
+    const suspend=(wheel:HillRigidWheel,image:HTMLImageElement,extension=0)=>{
       const x=sx(wheel.anchor.x),y=sy(wheel.anchor.y),dx=sx(wheel.axle.x)-x,dy=sy(wheel.axle.y)-y,len=Math.hypot(dx,dy);
       if(len<.1)return;
-      c.save();c.translate(x,y);c.rotate(Math.atan2(-dx,dy));c.drawImage(art.suspension,-px*.09,0,px*.18,len);c.restore();
+      // The authored upper bracket reaches inside the raster body. The axle is still
+      // exactly at the physical endpoint; only the stationary art attachment is extended.
+      const extra=extension*px;
+      c.save();c.translate(x-dx/len*extra,y-dy/len*extra);c.rotate(Math.atan2(-dx,dy));c.drawImage(image,-px*.09,0,px*.18,len+extra);c.restore();
     };
-    suspend(rigid.rear);suspend(rigid.front);
+    const trailer=rigid.trailer,ta=this.trailerArt,tc=this.config.rigid_trailer;
+    if(trailer&&ta&&tc){
+      suspend(trailer.wheel,ta.suspension,tc.mount_extension);
+      c.save();c.translate(sx(trailer.x),sy(trailer.y));c.rotate(-trailer.angle);
+      const width=tc.body_width*px,height=width*ta.body.naturalHeight/ta.body.naturalWidth;
+      c.drawImage(ta.body,-width*tc.body_pivot.x,-height*tc.body_pivot.y,width,height);c.restore();
+      const wheel=trailer.wheel,d=2*wheel.radius*px;
+      c.save();c.translate(sx(wheel.x),sy(wheel.y));c.rotate(-wheel.angle);c.drawImage(ta.wheel,-d*.5,-d*.5,d,d);c.restore();
+    }
+    suspend(rigid.rear,art.suspension,config.mount_extension?.rear);suspend(rigid.front,art.suspension,config.mount_extension?.front);
     c.save();c.translate(sx(state.x),sy(state.y));c.rotate(-state.angle);
     const width=config.body_width*px,height=width*art.body.naturalHeight/art.body.naturalWidth;
-    c.drawImage(art.body,-width*config.body_pivot.x,-height*config.body_pivot.y,width,height);c.restore();
+    c.drawImage(art.body,-width*config.body_pivot.x,-height*config.body_pivot.y,width,height);
+    const rider=this.config.rigid_rider,ra=this.riderArt;
+    if(rider&&ra){const rw=rider.width*px,rh=rw*ra.naturalHeight/ra.naturalWidth;c.drawImage(ra,rider.anchor.x*px-rw*rider.pivot.x,-rider.anchor.y*px-rh*rider.pivot.y,rw,rh);}
+    c.restore();
     const tire=(image:HTMLImageElement,wheel:HillRigidWheel)=>{
       const diameter=2*wheel.radius*px; c.save();c.translate(sx(wheel.x),sy(wheel.y));c.rotate(-wheel.angle);
       c.drawImage(image,-diameter*.5,-diameter*.5,diameter,diameter);c.restore();

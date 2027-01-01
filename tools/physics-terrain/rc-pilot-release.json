@@ -1,0 +1,660 @@
+{
+  "mission": "901c9666e732e399784f389a869663f5",
+  "release": "02f03edaf8bea2574ff504d6f81cda58",
+  "configs": [
+    {
+      "id": "physiklabor_rc_trocken",
+      "title": "Werkbank – trockene Strecke",
+      "mode": "time_trial",
+      "width": 126,
+      "height": 102,
+      "road_width": 12,
+      "waypoints": [
+        {
+          "x": 111,
+          "y": 20
+        },
+        {
+          "x": 76,
+          "y": 15
+        },
+        {
+          "x": 36,
+          "y": 15
+        },
+        {
+          "x": 14,
+          "y": 30
+        },
+        {
+          "x": 14,
+          "y": 55
+        },
+        {
+          "x": 41,
+          "y": 55
+        },
+        {
+          "x": 41,
+          "y": 83
+        },
+        {
+          "x": 86,
+          "y": 87
+        },
+        {
+          "x": 111,
+          "y": 70
+        }
+      ],
+      "laps": 1,
+      "opponents": 0,
+      "time_limit": 150,
+      "vehicles": [
+        {
+          "id": "flitzer",
+          "name": "Flitzer",
+          "speed": 14,
+          "acceleration": 8.8,
+          "brake": 12,
+          "steering": 2.7,
+          "grip": 6.2,
+          "mass": 0.9,
+          "color": "#de633b",
+          "sound_profile": {
+            "mode": "engine",
+            "loop_asset_id": "deca20261230a0d11000000000000003.wav",
+            "brake_asset_id": "deca20261230a0d11000000000000004.wav",
+            "landing_asset_id": "deca20261230a0d11000000000000005.wav",
+            "crash_asset_id": "deca20261230a0d11000000000000006.wav"
+          },
+          "sprite": "e58abbd5ed7edaffa5d7360550e66957.webp",
+          "race_sprite": "e58abbd5ed7edaffa5d7360550e66957.webp",
+          "rally_body_sprite": "9851e919128e531e863deee26b3798f6.webp",
+          "rally_tire_sprite": "03eb37922258ba0c0ff3d54424d45922.webp",
+          "rally_suspension_sprite": "7921d754441751ac808692b4692a1f74.webp"
+        },
+        {
+          "id": "kurvenstar",
+          "name": "Kurvenstar",
+          "speed": 10.5,
+          "acceleration": 7.5,
+          "brake": 13,
+          "steering": 3.4,
+          "grip": 10,
+          "mass": 0.85,
+          "color": "#2678a2",
+          "sound_profile": {
+            "mode": "engine",
+            "loop_asset_id": "deca20261230a0d11000000000000003.wav",
+            "brake_asset_id": "deca20261230a0d11000000000000004.wav",
+            "landing_asset_id": "deca20261230a0d11000000000000005.wav",
+            "crash_asset_id": "deca20261230a0d11000000000000006.wav"
+          },
+          "sprite": "7739d64417cdbd379164b45fa2dcdd54.webp",
+          "race_sprite": "7739d64417cdbd379164b45fa2dcdd54.webp",
+          "rally_body_sprite": "139bb9edc4a54f74420ca888baa0ecbb.webp",
+          "rally_tire_sprite": "03eb37922258ba0c0ff3d54424d45922.webp",
+          "rally_suspension_sprite": "7921d754441751ac808692b4692a1f74.webp"
+        }
+      ],
+      "theme": "workbench",
+      "ai_skill": 0.73,
+      "ramps": [
+        {
+          "x": 66,
+          "y": 15,
+          "radius": 2,
+          "impulse": 3,
+          "sprite": "73fbf088b959685d96bf420befbdf73e.png"
+        }
+      ],
+      "obstacles": [
+        {
+          "x": 28.7,
+          "y": 15.2,
+          "radius": 1,
+          "height": 0.8,
+          "label": "Pylone",
+          "sprite": "63a47911c51cc23ed02776f9eb09ef66.png",
+          "soft": true
+        },
+        {
+          "x": 44.6,
+          "y": 62,
+          "radius": 1.1,
+          "height": 0.9,
+          "label": "Bauklötze",
+          "sprite": "24b21a5d30a72ed4d4173462aba57897.png"
+        }
+      ],
+      "road_texture": {
+        "texture_asset_id": "b984ad7f7ede6d71201ac7ea9066b31c.webp",
+        "role": "background",
+        "meters": 5
+      },
+      "edge_style": "curbs",
+      "lane_markings": "subtle",
+      "ramp_texture": {
+        "texture_asset_id": "b984ad7f7ede6d71201ac7ea9066b31c.webp",
+        "role": "background",
+        "meters": 2
+      },
+      "ground_texture": {
+        "texture_asset_id": "b984ad7f7ede6d71201ac7ea9066b31c.webp",
+        "role": "background",
+        "meters": 3
+      },
+      "scenery": [
+        {
+          "x": 31,
+          "y": 91,
+          "sprite": "24b21a5d30a72ed4d4173462aba57897.png",
+          "size": 5
+        },
+        {
+          "x": 96,
+          "y": 31,
+          "sprite": "24b21a5d30a72ed4d4173462aba57897.png",
+          "size": 5
+        },
+        {
+          "x": 89,
+          "y": 29,
+          "sprite": "24b21a5d30a72ed4d4173462aba57897.png",
+          "size": 5
+        },
+        {
+          "x": 57,
+          "y": 29,
+          "sprite": "63a47911c51cc23ed02776f9eb09ef66.png",
+          "size": 3
+        },
+        {
+          "x": 17,
+          "y": 13,
+          "sprite": "f0622a210c47e1cd8fbeffe3853b5b9b.png",
+          "size": 5
+        },
+        {
+          "x": 29,
+          "y": 41,
+          "sprite": "24b21a5d30a72ed4d4173462aba57897.png",
+          "size": 5
+        },
+        {
+          "x": 29,
+          "y": 69,
+          "sprite": "63a47911c51cc23ed02776f9eb09ef66.png",
+          "size": 3
+        },
+        {
+          "x": 53,
+          "y": 69,
+          "sprite": "f0622a210c47e1cd8fbeffe3853b5b9b.png",
+          "size": 5
+        },
+        {
+          "x": 65,
+          "y": 73,
+          "sprite": "24b21a5d30a72ed4d4173462aba57897.png",
+          "size": 5
+        },
+        {
+          "x": 105,
+          "y": 89,
+          "sprite": "63a47911c51cc23ed02776f9eb09ef66.png",
+          "size": 3
+        }
+      ],
+      "background": "9e60a1b4f4fa72b33c1d4033aca35c52.webp",
+      "background_mode": "course",
+      "background_mirror_x": true,
+      "solid_edges": true,
+      "control_art": {
+        "steer": "5f424c51100445e2b4fa0679eb1f375b.png"
+      },
+      "target_ms": 90000,
+      "physics_profile": "rc-rigid-v1"
+    },
+    {
+      "id": "physiklabor_rc_rampen",
+      "title": "Rampen-Rodeo – Federung",
+      "mode": "training",
+      "width": 140,
+      "height": 110,
+      "road_width": 12,
+      "waypoints": [
+        {
+          "x": 18,
+          "y": 19
+        },
+        {
+          "x": 70,
+          "y": 15
+        },
+        {
+          "x": 120,
+          "y": 17
+        },
+        {
+          "x": 126,
+          "y": 42
+        },
+        {
+          "x": 104,
+          "y": 55
+        },
+        {
+          "x": 120,
+          "y": 79
+        },
+        {
+          "x": 106,
+          "y": 94
+        },
+        {
+          "x": 62,
+          "y": 94
+        },
+        {
+          "x": 34,
+          "y": 77
+        },
+        {
+          "x": 17,
+          "y": 63
+        }
+      ],
+      "laps": 1,
+      "opponents": 0,
+      "time_limit": 160,
+      "vehicles": [
+        {
+          "id": "flitzer",
+          "name": "Flitzer",
+          "speed": 14,
+          "acceleration": 8.8,
+          "brake": 12,
+          "steering": 2.7,
+          "grip": 6.2,
+          "mass": 0.9,
+          "color": "#de633b",
+          "sound_profile": {
+            "mode": "engine",
+            "loop_asset_id": "deca20261230a0d11000000000000003.wav",
+            "brake_asset_id": "deca20261230a0d11000000000000004.wav",
+            "landing_asset_id": "deca20261230a0d11000000000000005.wav",
+            "crash_asset_id": "deca20261230a0d11000000000000006.wav"
+          },
+          "sprite": "e58abbd5ed7edaffa5d7360550e66957.webp",
+          "race_sprite": "e58abbd5ed7edaffa5d7360550e66957.webp",
+          "rally_body_sprite": "9851e919128e531e863deee26b3798f6.webp",
+          "rally_tire_sprite": "03eb37922258ba0c0ff3d54424d45922.webp",
+          "rally_suspension_sprite": "7921d754441751ac808692b4692a1f74.webp"
+        },
+        {
+          "id": "kurvenstar",
+          "name": "Kurvenstar",
+          "speed": 10.5,
+          "acceleration": 7.5,
+          "brake": 13,
+          "steering": 3.4,
+          "grip": 10,
+          "mass": 0.85,
+          "color": "#2678a2",
+          "sound_profile": {
+            "mode": "engine",
+            "loop_asset_id": "deca20261230a0d11000000000000003.wav",
+            "brake_asset_id": "deca20261230a0d11000000000000004.wav",
+            "landing_asset_id": "deca20261230a0d11000000000000005.wav",
+            "crash_asset_id": "deca20261230a0d11000000000000006.wav"
+          },
+          "sprite": "7739d64417cdbd379164b45fa2dcdd54.webp",
+          "race_sprite": "7739d64417cdbd379164b45fa2dcdd54.webp",
+          "rally_body_sprite": "139bb9edc4a54f74420ca888baa0ecbb.webp",
+          "rally_tire_sprite": "03eb37922258ba0c0ff3d54424d45922.webp",
+          "rally_suspension_sprite": "7921d754441751ac808692b4692a1f74.webp"
+        }
+      ],
+      "theme": "workbench",
+      "ai_skill": 0.6,
+      "ramps": [
+        {
+          "x": 82.5,
+          "y": 15.5,
+          "radius": 2,
+          "impulse": 3,
+          "sprite": "73fbf088b959685d96bf420befbdf73e.png"
+        },
+        {
+          "x": 108,
+          "y": 61,
+          "radius": 2,
+          "impulse": 3,
+          "sprite": "73fbf088b959685d96bf420befbdf73e.png"
+        },
+        {
+          "x": 55,
+          "y": 89.8,
+          "radius": 2,
+          "impulse": 3,
+          "sprite": "73fbf088b959685d96bf420befbdf73e.png"
+        }
+      ],
+      "obstacles": [
+        {
+          "x": 117.5,
+          "y": 23.7,
+          "radius": 1,
+          "height": 0.8,
+          "label": "Pylone",
+          "sprite": "63a47911c51cc23ed02776f9eb09ef66.png",
+          "soft": true
+        }
+      ],
+      "road_texture": {
+        "texture_asset_id": "b984ad7f7ede6d71201ac7ea9066b31c.webp",
+        "role": "background",
+        "meters": 5
+      },
+      "edge_style": "curbs",
+      "lane_markings": "subtle",
+      "ramp_texture": {
+        "texture_asset_id": "b984ad7f7ede6d71201ac7ea9066b31c.webp",
+        "role": "background",
+        "meters": 2
+      },
+      "ground_texture": {
+        "texture_asset_id": "55f7be5ba6ff01ade74be6f1f6c90ff0.webp",
+        "role": "background",
+        "meters": 3
+      },
+      "scenery": [
+        {
+          "x": 101,
+          "y": 81,
+          "sprite": "5ab9845ef2d092ccffa83f0eb94b358c.png",
+          "size": 5
+        },
+        {
+          "x": 126,
+          "y": 6,
+          "sprite": "5ab9845ef2d092ccffa83f0eb94b358c.png",
+          "size": 5
+        },
+        {
+          "x": 45,
+          "y": 5,
+          "sprite": "5ab9845ef2d092ccffa83f0eb94b358c.png",
+          "size": 5
+        },
+        {
+          "x": 93,
+          "y": 29,
+          "sprite": "f0622a210c47e1cd8fbeffe3853b5b9b.png",
+          "size": 5
+        },
+        {
+          "x": 133,
+          "y": 21,
+          "sprite": "63a47911c51cc23ed02776f9eb09ef66.png",
+          "size": 3
+        },
+        {
+          "x": 105,
+          "y": 41,
+          "sprite": "5ab9845ef2d092ccffa83f0eb94b358c.png",
+          "size": 5
+        },
+        {
+          "x": 121,
+          "y": 97,
+          "sprite": "f0622a210c47e1cd8fbeffe3853b5b9b.png",
+          "size": 5
+        },
+        {
+          "x": 85,
+          "y": 81,
+          "sprite": "63a47911c51cc23ed02776f9eb09ef66.png",
+          "size": 3
+        },
+        {
+          "x": 57,
+          "y": 77,
+          "sprite": "5ab9845ef2d092ccffa83f0eb94b358c.png",
+          "size": 5
+        },
+        {
+          "x": 33,
+          "y": 61,
+          "sprite": "f0622a210c47e1cd8fbeffe3853b5b9b.png",
+          "size": 5
+        }
+      ],
+      "background": "e26cd54b4c0795221df748fed5903c7d.webp",
+      "background_mode": "course",
+      "solid_edges": false,
+      "control_art": {
+        "steer": "5f424c51100445e2b4fa0679eb1f375b.png"
+      },
+      "physics_profile": "rc-rigid-v1"
+    },
+    {
+      "id": "physiklabor_rc_matsch",
+      "title": "Matschgarten – Rennen",
+      "mode": "race",
+      "width": 134,
+      "height": 110,
+      "road_width": 12,
+      "waypoints": [
+        {
+          "x": 18,
+          "y": 22
+        },
+        {
+          "x": 52,
+          "y": 16
+        },
+        {
+          "x": 82,
+          "y": 24
+        },
+        {
+          "x": 111,
+          "y": 20
+        },
+        {
+          "x": 122,
+          "y": 44
+        },
+        {
+          "x": 112,
+          "y": 66
+        },
+        {
+          "x": 112,
+          "y": 89
+        },
+        {
+          "x": 88,
+          "y": 95
+        },
+        {
+          "x": 65,
+          "y": 79
+        },
+        {
+          "x": 38,
+          "y": 92
+        },
+        {
+          "x": 16,
+          "y": 65
+        }
+      ],
+      "laps": 1,
+      "opponents": 1,
+      "time_limit": 150,
+      "vehicles": [
+        {
+          "id": "flitzer",
+          "name": "Flitzer",
+          "speed": 14,
+          "acceleration": 8.8,
+          "brake": 12,
+          "steering": 2.7,
+          "grip": 6.2,
+          "mass": 0.9,
+          "color": "#de633b",
+          "sound_profile": {
+            "mode": "engine",
+            "loop_asset_id": "deca20261230a0d11000000000000003.wav",
+            "brake_asset_id": "deca20261230a0d11000000000000004.wav",
+            "landing_asset_id": "deca20261230a0d11000000000000005.wav",
+            "crash_asset_id": "deca20261230a0d11000000000000006.wav"
+          },
+          "sprite": "e58abbd5ed7edaffa5d7360550e66957.webp",
+          "race_sprite": "e58abbd5ed7edaffa5d7360550e66957.webp",
+          "rally_body_sprite": "9851e919128e531e863deee26b3798f6.webp",
+          "rally_tire_sprite": "03eb37922258ba0c0ff3d54424d45922.webp",
+          "rally_suspension_sprite": "7921d754441751ac808692b4692a1f74.webp"
+        },
+        {
+          "id": "kurvenstar",
+          "name": "Kurvenstar",
+          "speed": 10.5,
+          "acceleration": 7.5,
+          "brake": 13,
+          "steering": 3.4,
+          "grip": 10,
+          "mass": 0.85,
+          "color": "#2678a2",
+          "sound_profile": {
+            "mode": "engine",
+            "loop_asset_id": "deca20261230a0d11000000000000003.wav",
+            "brake_asset_id": "deca20261230a0d11000000000000004.wav",
+            "landing_asset_id": "deca20261230a0d11000000000000005.wav",
+            "crash_asset_id": "deca20261230a0d11000000000000006.wav"
+          },
+          "sprite": "7739d64417cdbd379164b45fa2dcdd54.webp",
+          "race_sprite": "7739d64417cdbd379164b45fa2dcdd54.webp",
+          "rally_body_sprite": "139bb9edc4a54f74420ca888baa0ecbb.webp",
+          "rally_tire_sprite": "03eb37922258ba0c0ff3d54424d45922.webp",
+          "rally_suspension_sprite": "7921d754441751ac808692b4692a1f74.webp"
+        }
+      ],
+      "theme": "garden",
+      "ai_skill": 0.66,
+      "obstacles": [
+        {
+          "x": 88.9,
+          "y": 27.1,
+          "radius": 1,
+          "height": 0.8,
+          "label": "Pylone",
+          "sprite": "63a47911c51cc23ed02776f9eb09ef66.png",
+          "soft": true
+        },
+        {
+          "x": 108.2,
+          "y": 83.7,
+          "radius": 1.1,
+          "height": 0.9,
+          "label": "Pylone",
+          "sprite": "63a47911c51cc23ed02776f9eb09ef66.png",
+          "soft": true
+        }
+      ],
+      "surface_zones": [
+        {
+          "x": 62.5,
+          "y": 18.8,
+          "radius": 3.5,
+          "kind": "mud"
+        },
+        {
+          "x": 118.5,
+          "y": 51.7,
+          "radius": 3.5,
+          "kind": "mud"
+        },
+        {
+          "x": 103.6,
+          "y": 91.1,
+          "radius": 3.5,
+          "kind": "mud"
+        }
+      ],
+      "road_texture": {
+        "texture_asset_id": "55f7be5ba6ff01ade74be6f1f6c90ff0.webp",
+        "role": "background",
+        "meters": 4
+      },
+      "edge_style": "natural",
+      "lane_markings": "none",
+      "ground_texture": {
+        "texture_asset_id": "55f7be5ba6ff01ade74be6f1f6c90ff0.webp",
+        "role": "background",
+        "meters": 3
+      },
+      "scenery": [
+        {
+          "x": 25,
+          "y": 9,
+          "sprite": "6b62e829370b28b74d56b69057609117.png",
+          "size": 5
+        },
+        {
+          "x": 73,
+          "y": 9,
+          "sprite": "6b62e829370b28b74d56b69057609117.png",
+          "size": 5
+        },
+        {
+          "x": 101,
+          "y": 33,
+          "sprite": "63a47911c51cc23ed02776f9eb09ef66.png",
+          "size": 3
+        },
+        {
+          "x": 105,
+          "y": 53,
+          "sprite": "6b62e829370b28b74d56b69057609117.png",
+          "size": 5
+        },
+        {
+          "x": 125,
+          "y": 77,
+          "sprite": "f0622a210c47e1cd8fbeffe3853b5b9b.png",
+          "size": 5
+        },
+        {
+          "x": 93,
+          "y": 81,
+          "sprite": "6b62e829370b28b74d56b69057609117.png",
+          "size": 5
+        },
+        {
+          "x": 49,
+          "y": 73,
+          "sprite": "6b62e829370b28b74d56b69057609117.png",
+          "size": 5
+        },
+        {
+          "x": 17,
+          "y": 85,
+          "sprite": "63a47911c51cc23ed02776f9eb09ef66.png",
+          "size": 3
+        }
+      ],
+      "background": "055054a3da4d6e16c3d2668ddf364c49.webp",
+      "background_mode": "course",
+      "solid_edges": true,
+      "control_art": {
+        "steer": "5f424c51100445e2b4fa0679eb1f375b.png"
+      },
+      "physics_profile": "rc-rigid-v1"
+    }
+  ]
+}

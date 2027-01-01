@@ -1,7 +1,7 @@
 import {materialTimbre,type PhysicsCue} from '../../../services/physics/contact-feedback';
 import {rigidRallyVisual,rigidWheelDimensions,type RigidCarVisual} from './rally-physics';
 import {RallyMaterialCache} from './rally-materials';
-import {clampCourseCamera,courseViewport,courseArtFits,drawCourseArt,drawCoursePeriphery,RallyDetailTiles,RallySpriteBounds,rallySuspensionDrawSize} from './rally-art';
+import {clampCourseCamera,courseViewport,courseArtFits,drawCourseArt,drawCoursePeriphery,RallyDetailTiles,RallySpriteBounds,rallyStrutDrawSize,rallyWheelPlane} from './rally-art';
 import { arcadeActive, pickupReady, Car, carVehicle, CAR_BODY_LENGTH, CAR_BODY_WIDTH, Gate, hazardActive, Point, RaceState, surfaceAt, Track, trackDistance, Vehicle } from './rally.rules';
 import { dioramaProps, DioramaProp, drawDioramaProp, drawSurface, drawTerrain } from './rally-diorama';
 
@@ -176,6 +176,19 @@ export class RallyRenderer {
       }
       g.restore();
     }
+    // The true elevation and its overhead art share the exact same circular
+    // world footprint. Clip alpha bleed; use a signed relief fallback while
+    // the authored raster loads, never a surprise invisible road defect.
+    for(const patch of cfg.terrain_patches??[]){
+      const r=patch.radius;g.save();g.translate(patch.x,patch.y);
+      g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.clip();
+      const art=this.image(patch.sprite);
+      if(art){const b=this.spriteBounds.of(art);g.drawImage(art,b.x,b.y,b.w,b.h,-r,-r,r*2,r*2);}
+      else{const shade=g.createRadialGradient(0,0,0,0,0,r);
+        shade.addColorStop(0,patch.height<0?'#372b225e':'#c3a97a8c');shade.addColorStop(.64,patch.height<0?'#543c2450':'#a1896655');shade.addColorStop(1,'#513a2500');
+        g.fillStyle=shade;g.fillRect(-r,-r,r*2,r*2);}
+      g.restore();
+    }
     g.setTransform(dpr,0,0,dpr,0,0);
     if(!reduced)for(const trace of this.trails){
       const a=screen(trace.a),b=screen(trace.b),alpha=Math.max(0,1-(state.ticks-trace.tick)/180);
@@ -283,19 +296,29 @@ export class RallyRenderer {
     if(physical&&shell&&tire){
       // These raster layers share the same world XY orientation and metre scale
       // as the collider; front steering and suspension compression are actual profile state.
-      g.transform(COS,TILT*SIN,-SIN,TILT*COS,0,0);g.rotate(car.angle);
       const dim=rigidWheelDimensions(),tb=this.spriteBounds.of(tire),sb=this.spriteBounds.of(shell);
-      for(const wheel of physical.wheels){
-        g.save();g.translate(wheel.anchor.x*s,wheel.anchor.y*s);
-        if(suspension){const b=this.spriteBounds.of(suspension),size=rallySuspensionDrawSize(wheel.compression,s,b);g.drawImage(suspension,b.x,b.y,b.w,b.h,-size.width/2,-size.height/2,size.width,size.height);}
-        g.rotate(wheel.steer);
+      const vertical=.85*s;
+      const forward=project({x:Math.cos(car.angle),y:Math.sin(car.angle)}),side=project({x:-Math.sin(car.angle),y:Math.cos(car.angle)});
+      // Render each real contact plane independently of chassis lift. The
+      // strut's upper and lower endpoints come from the physical spring length;
+      // wheel steer/spin stay independent and the shell attitude uses pitch/roll.
+      const planes=physical.wheels.map(wheel=>({wheel,...rallyWheelPlane(wheel.anchor,wheel.height,wheel.strutLength,car.z,s,forward,side)}));
+      if(suspension)for(const {wheel,x,topY} of planes){
+        const b=this.spriteBounds.of(suspension),size=rallyStrutDrawSize(wheel.strutLength,vertical,b);
+        g.drawImage(suspension,b.x,b.y,b.w,b.h,x-size.width/2,topY,size.width,size.height);
+      }
+      for(const {wheel,x,y} of planes){
+        g.save();g.translate(x,y);
+        g.transform(COS,TILT*SIN,-SIN,TILT*COS,0,0);g.rotate(car.angle+wheel.steer);
         const length=2*dim.radius*s,width=dim.width*s;
         g.drawImage(tire,tb.x,tb.y,tb.w,tb.h,-length/2,-width/2,length,width);
         if(!reduced){g.globalAlpha=.16;g.fillStyle='#eee4c9';const stripe=((wheel.spin/Math.PI)%1+1)%1;g.fillRect(-length/2+stripe*length,-width*.4,Math.max(1,s*.035),width*.8);}
         g.restore();
       }
       const fit=s*Math.min(CAR_BODY_LENGTH/sb.w,CAR_BODY_WIDTH/sb.h),length=sb.w*fit,width=sb.h*fit;
-      g.save();if(!reduced){g.scale(Math.cos(physical.pitch),Math.cos(physical.roll));}
+      const centerHeight=physical.wheels.reduce((sum,w)=>sum+w.height+w.strutLength,0)/physical.wheels.length;
+      g.save();g.translate(0,(car.z-centerHeight)*vertical);
+      g.transform(forward.x,forward.y-.85*physical.pitch,side.x,side.y-.85*physical.roll,0,0);
       g.drawImage(shell,sb.x,sb.y,sb.w,sb.h,-length/2,-width/2,length,width);g.restore();
     }else if(overhead){
       // A true 90° top-down sprite rotates in world XY, then receives the

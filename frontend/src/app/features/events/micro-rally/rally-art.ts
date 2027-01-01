@@ -11,6 +11,18 @@ export function rallySuspensionDrawSize(compression:number,scale:number,bounds:{
   const height=(.35+compression)*scale;
   return {width:Math.min(.40*scale,height*bounds.w/Math.max(1,bounds.h)),height};
 }
+/** Exact spring-anchor separation in the projected vertical plane, not a cosmetic scale factor. */
+export function rallyStrutDrawSize(length:number,scale:number,bounds:{w:number;h:number}):{width:number;height:number}{
+  const height=length*scale;
+  return {width:Math.min(.4*scale,height*bounds.w/Math.max(1,bounds.h)),height};
+}
+/** Exact screen offsets for a wheel and strut endpoint, in the same camera
+ * projection as the chassis. They share XY but may have different heights. */
+export function rallyWheelPlane(anchor:Point,height:number,strutLength:number,carHeight:number,scale:number,forward:Point,side:Point):{x:number;y:number;topY:number}{
+  const x=(forward.x*anchor.x+side.x*anchor.y)*scale;
+  const y=(forward.y*anchor.x+side.y*anchor.y+(carHeight-height)*.85)*scale;
+  return {x,y,topY:y-strutLength*.85*scale};
+}
 export interface ImageBounds {readonly x:number;readonly y:number;readonly w:number;readonly h:number}
 export class RallySpriteBounds {
   private readonly bounds=new WeakMap<HTMLImageElement,ImageBounds>();

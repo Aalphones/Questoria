@@ -23,7 +23,7 @@ const rotate=(p:Vec2,a:number):Vec2=>({x:p.x*Math.cos(a)-p.y*Math.sin(a),y:p.x*M
 const carId=(i:number)=>'car_'+i, obstacleId=(i:number)=>'obstacle_'+i;
 
 export interface RigidRallyReplay {readonly version:1;readonly profile:typeof RIGID_PROFILE;readonly hash:string;readonly inputs:string}
-export interface WheelVisual {readonly anchor:Vec2;readonly steer:number;readonly spin:number;readonly compression:number;readonly grounded:boolean;readonly slip:number;readonly longitudinalSlip:number;readonly load:number;readonly surface:string}
+export interface WheelVisual {readonly anchor:Vec2;readonly steer:number;readonly spin:number;readonly compression:number;readonly grounded:boolean;readonly slip:number;readonly longitudinalSlip:number;readonly load:number;readonly surface:string;readonly height:number;readonly strutLength:number}
 export interface RigidCarVisual {readonly height:number;readonly pitch:number;readonly roll:number;readonly wheels:readonly WheelVisual[];readonly landing:number}
 export interface RigidRallyVisual {readonly cars:readonly RigidCarVisual[];readonly obstacles:ReadonlyMap<number,BodyPose<2>>;readonly contacts:readonly ContactEvent<2>[]}
 interface Vertical {z:number;vz:number;pitch:number;pitchV:number;roll:number;rollV:number;spins:number[];omega:number[];wheels:WheelVisual[];landing:number;stalled:number;reverse:number;recoveryCount:number}
@@ -37,6 +37,8 @@ function profileKey(config:RallyConfig):string{
     vehicles:config.vehicles.map(({id,speed,acceleration,brake,steering,grip,mass})=>({id,speed,acceleration,brake,steering,grip,mass})),
     obstacles:(config.obstacles??[]).map(({x,y,radius,height,period,active,phase,soft})=>({x,y,radius,height,period:period??null,active:active??null,phase:phase??null,soft:soft??false})),
     ramps:(config.ramps??[]).map(({x,y,radius,impulse})=>({x,y,radius,impulse})),surface_zones:config.surface_zones??[],
+    ...(config.suspension_profile?{suspension_profile:config.suspension_profile}:{}),
+    ...(config.terrain_patches?.length?{terrain_patches:config.terrain_patches.map(({x,y,radius,height})=>({x,y,radius,height}))}:{}),
     pickups:(config.pickups??[]).map(({x,y,kind,radius,duration_ticks,respawn_ticks})=>({x,y,kind,radius,duration_ticks,respawn_ticks}))});
   keyCache.set(config,key);return key;
 }
@@ -86,14 +88,14 @@ export function readRigidRallyReplay(raw:unknown,ticks:number,assisted:boolean):
     return r as unknown as RigidRallyReplay;
   }catch{return null;}
 }
-function makeVertical():Vertical{return {z:0,vz:0,pitch:0,pitchV:0,roll:0,rollV:0,spins:[0,0,0,0],omega:[0,0,0,0],wheels:axles.map(anchor=>({anchor,steer:0,spin:0,compression:.09,grounded:true,slip:0,longitudinalSlip:0,load:0,surface:'road'})),landing:0,stalled:0,reverse:0,recoveryCount:0};}
+function makeVertical(config:RallyConfig):Vertical{const rest=suspension(config).rest;return {z:0,vz:0,pitch:0,pitchV:0,roll:0,rollV:0,spins:[0,0,0,0],omega:[0,0,0,0],wheels:axles.map(anchor=>({anchor,steer:0,spin:0,compression:rest,grounded:true,slip:0,longitudinalSlip:0,load:0,surface:'road',height:0,strutLength:config.suspension_profile==='trail-v1'?.44:.35})),landing:0,stalled:0,reverse:0,recoveryCount:0};}
 function frameVisual(run:Run,poses:readonly BodyPose<2>[],contacts:readonly ContactEvent<2>[]):RigidRallyVisual{
   return {cars:run.vertical.map(v=>({height:v.z,pitch:v.pitch,roll:v.roll,wheels:v.wheels.map(w=>({...w})),landing:v.landing})),obstacles:new Map(poses.filter(p=>p.id.startsWith('obstacle_')).map(p=>[Number(p.id.slice(9)),p])),contacts};
 }
 function dispose(run:Run):void{if(run.disposed)return;run.disposed=true;run.world.dispose();runs.delete(run);for(const [k,v] of activeByInput)if(v===run)activeByInput.delete(k);}
 function makeRun(track:Track,vehicle:number,assisted:boolean):Run{
   const prepared=cache.get(profileKey(track.config));if(!prepared||!prepared.factories[vehicle])throw new Error('RC physics not prepared');
-  const world=prepared.factories[vehicle](),run:Run={world,track,vehicle,assisted,hash:prepared.hash,bytes:new Uint8Array(MAX_RIGID_TICKS*2),vertical:Array.from({length:track.config.opponents+1},makeVertical),frame:{cars:[],obstacles:new Map(),contacts:[]},state:null,disposed:false};
+  const world=prepared.factories[vehicle](),run:Run={world,track,vehicle,assisted,hash:prepared.hash,bytes:new Uint8Array(MAX_RIGID_TICKS*2),vertical:Array.from({length:track.config.opponents+1},()=>makeVertical(track.config)),frame:{cars:[],obstacles:new Map(),contacts:[]},state:null,disposed:false};
   run.frame=frameVisual(run,world.poses(),[]);runs.add(run);while(runs.size>8)dispose(runs.values().next().value!);return run;
 }
 function snapshot(run:Run,state:RaceState):RaceState{const tick=state.ticks,rigid:RigidRallyReplay={version:1,profile:RIGID_PROFILE,hash:run.hash,get inputs(){return bytesString(run.bytes,tick);}};
@@ -108,18 +110,32 @@ export function rampHeight(track:Track,p:Vec2):number{
     const t=(along+r.radius)/(2*r.radius),shape=Math.sin(Math.PI*t)**2,edge=clamp((r.radius*.76-Math.abs(across))/(r.radius*.12),0,1),h=Math.min(1.45,r.impulse*.19);
     height=Math.max(height,h*shape*edge*edge*(3-2*edge));}return height;
 }
+/** Smooth signed local elevation. At the edge both height and slope are zero;
+ * no artificial launch impulse, no new solver, no change to legacy ramp math. */
+export function terrainHeight(track:Track,p:Vec2):number{
+  let h=rampHeight(track,p);
+  for(const patch of track.config.terrain_patches??[]){
+    const r2=((p.x-patch.x)**2+(p.y-patch.y)**2)/patch.radius**2;
+    if(r2<1)h+=patch.height*(1-r2)**2;
+  }
+  return h;
+}
 export function surfaceGrip(track:Track,p:Vec2):{name:string;mu:number;rolling:number}{
   if(trackDistance(track,p)>track.config.road_width/2)return {name:'shoulder',mu:.52,rolling:1.75};
   const k=surfaceAt(track,p);return k==='ice'?{name:'ice',mu:.22,rolling:.20}:k==='mud'?{name:'mud',mu:.58,rolling:1.50}:k==='boost'?{name:'boost',mu:1.1,rolling:.28}:{name:'road',mu:1.02,rolling:.38};
+}
+// Opt-in fixed coefficients are part of the hashed authored physical profile.
+export function suspension(config:RallyConfig):{rest:number;travel:number;damping:number}{
+  return config.suspension_profile==='trail-v1'?{rest:.18,travel:.44,damping:.59}:{rest:.09,travel:TRAVEL,damping:.68};
 }
 function tireActions(track:Track,pose:BodyPose<2>,v:Vehicle,input:DriverInput,z:Vertical):PhysicsAction<2>[]{
   const actions:PhysicsAction<2>[]=[],mass=v.mass,inertiaPitch=mass*CAR_BODY_LENGTH**2/12,inertiaRoll=mass*CAR_BODY_WIDTH**2/12;
   let normalSum=0,pitchTorque=0,rollTorque=0;
   const speed=len(pose.velocity),bodyLong=dot(pose.velocity,rotate({x:1,y:0},pose.rotation)),steering=clamp(input.steer,-1,1)*(.35+v.steering*.09)/(1+speed*.025);
-  const rest=mass*G/4,k=rest/.09,damp=2*Math.sqrt(k*mass/4)*.68,wheels:WheelVisual[]=[],wasGrounded=z.wheels.some(w=>w.grounded),beforeVz=z.vz;
+  const tune=suspension(track.config),rest=mass*G/4,k=rest/tune.rest,damp=2*Math.sqrt(k*mass/4)*tune.damping,wheels:WheelVisual[]=[],wasGrounded=z.wheels.some(w=>w.grounded),beforeVz=z.vz;
   for(let i=0;i<4;i++){const anchor=axles[i],offset=rotate(anchor,pose.rotation),point=add(pose.position,offset),velocity=add(pose.velocity,scale(normal(offset),pose.angularVelocity));
-    const h=rampHeight(track,point),ahead=rampHeight(track,add(point,scale(velocity,DT))),terrainV=(ahead-h)/DT,localZ=z.z+z.pitch*anchor.x+z.roll*anchor.y,localV=z.vz+z.pitchV*anchor.x+z.rollV*anchor.y;
-    const compression=clamp(.09+h-localZ,0,TRAVEL),touch=localZ-h<.09,load=touch?clamp(k*compression-damp*(localV-terrainV),0,mass*G*3):0;
+    const h=terrainHeight(track,point),ahead=terrainHeight(track,add(point,scale(velocity,DT))),terrainV=(ahead-h)/DT,localZ=z.z+z.pitch*anchor.x+z.roll*anchor.y,localV=z.vz+z.pitchV*anchor.x+z.rollV*anchor.y;
+    const compression=clamp(tune.rest+h-localZ,0,tune.travel),touch=localZ-h<tune.rest,load=touch?clamp(k*compression-damp*(localV-terrainV),0,mass*G*3):0;
     normalSum+=load;pitchTorque+=anchor.x*load;rollTorque+=anchor.y*load;
     const steer=i<2?steering:0,forward=rotate({x:1,y:0},pose.rotation+steer),side=normal(forward),long=dot(velocity,forward),lateral=dot(velocity,side);
     const grip=surfaceGrip(track,point),cap=load*grip.mu*(.80+v.grip*.025)*(input.drift?.55:1),lateralForce=clamp(-lateral*v.grip*mass*.45,-cap,cap);
@@ -145,7 +161,7 @@ function tireActions(track:Track,pose:BodyPose<2>,v:Vehicle,input:DriverInput,z:
     const lf=clamp(traction-long*grip.rolling*mass/4,-ncap,ncap);
     if(load>0)actions.push({kind:'force',body:pose.id,vector:add(scale(forward,lf),scale(side,lateralForce)),point});
     z.spins[i]=(z.spins[i]+z.omega[i]*DT)%TAU;
-    wheels.push({anchor,steer,spin:z.spins[i],compression,grounded:load>0,slip:Math.abs(lateral),longitudinalSlip:Math.abs(slip),load,surface:grip.name});
+    wheels.push({anchor,steer,spin:z.spins[i],compression,grounded:load>0,slip:Math.abs(lateral),longitudinalSlip:Math.abs(slip),load,surface:grip.name,height:touch?h:localZ-tune.rest,strutLength:Math.max(.06,(track.config.suspension_profile==='trail-v1'?.44:.35)+tune.rest-compression)});
   }
   z.vz=clamp(z.vz+(normalSum/mass-G)*DT,-14,9);z.z=clamp(z.z+z.vz*DT,-.16,6.9);if(z.z<=-.16&&z.vz<0)z.vz=0;
   z.pitchV=clamp(z.pitchV+(pitchTorque/inertiaPitch-z.pitchV*3)*DT,-3,3);z.rollV=clamp(z.rollV+(rollTorque/inertiaRoll-z.rollV*3)*DT,-3,3);

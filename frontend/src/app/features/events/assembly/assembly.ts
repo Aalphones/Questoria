@@ -14,14 +14,14 @@ import { BoardNavigation } from './board-navigation';
 import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { BoardConfig, BoardPart, BoardSlot, Placement, arrangementAnswer, assemblyResult, availableCount, automaticBoard, completedBoard, validGridPlacements, fullBoard, cropClip, initialState, restoredBoard, projectDefinition, assemblyProjectBytes, MAX_ASSEMBLY_PROJECT_BYTES, MAX_ASSEMBLY_RESULT_BYTES, MAX_ASSEMBLY_PROJECTS,
-  isAvailable, isSequence, matches, metricValue, nearestSlot, compactSequenceLayout, assemblyOutputParts, assemblyRecipeFinished, assemblyRecipeTransform, rearrangePlacement, clampFreePlacement, compositionFits, compositionState, parentOf, partsFor, removeTree, slotPosition, slotsFor } from './assembly.rules';
+  isAvailable, isSequence, matches, metricValue, nearestSlot, compactSequenceLayout, assemblyOutputParts, assemblyRecipeFinished, assemblyRecipeTransform, rearrangePlacement, clampFreePlacement, compositionFits, compositionState, parentOf, partsFor, mixedPictureOrder, removeTree, slotPosition, slotsFor } from './assembly.rules';
 
 /** Embedded product workbench uses the same board without claiming the episode cursor. */
 export const ASSEMBLY_EMBEDDED=new InjectionToken<boolean>('assemblyEmbedded');
 
 @Component({
   selector: 'qst-assembly', imports:[TaskCard,SolvedTransition], changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './assembly.html', styleUrls: ['./assembly.scss', './assembly-reading.scss', './assembly-scene.scss'], host: { class: 'episode-stage-fill' },
+  templateUrl: './assembly.html', styleUrls: ['./assembly.scss', './assembly-reading.scss', './assembly-scene.scss', './assembly-labelled.scss'], host: { class: 'episode-stage-fill' },
 })
 export class Assembly {
   readonly config = input.required<BoardConfig>();
@@ -47,16 +47,17 @@ export class Assembly {
   protected readonly done = signal(false);
   private readonly resumedSolved = signal(false);
   private submitted = false;
-  protected readonly photoGrid = computed(() => this.config().mode === 'grid' && !!this.config().illustration);
+  protected readonly labelledPieces = computed(() => this.config().mode === 'contour' && this.config().labelled_pieces === true);
+  protected readonly photoGrid = computed(() => (this.config().mode === 'grid' || this.labelledPieces()) && !!this.config().illustration);
   private readonly started = signal(false);
   protected readonly partList = computed(() => partsFor(this.config()));
   protected readonly slotList = computed(() => slotsFor(this.config()));
-  protected readonly activeSlots = computed(() => this.slotList().filter(slot => isAvailable(slot, this.placed())));
+  protected readonly activeSlots = computed(() => this.slotList().filter(slot => isAvailable(slot, this.placed()) && (!this.labelledPieces() || !this.placed().some(p=>p.slot===slot.id))));
   protected readonly tray = computed(() => {
     const parts = this.partList().filter(part => availableCount(part, this.placed()) > 0&&!assemblyOutputParts(this.config()).includes(part.id));
     // Do not lay out the puzzle in solution order. Keep the order stable as pieces disappear.
-    if (this.config().mode !== 'grid') return parts;
-    return [...this.partList()].sort((a,b) => this.pieceOrder(a.id) - this.pieceOrder(b.id))
+    if (this.config().mode !== 'grid' && !this.labelledPieces()) return parts;
+    return mixedPictureOrder(this.config(),[...this.partList()].sort((a,b) => this.pieceOrder(a.id) - this.pieceOrder(b.id)))
       .filter(part => parts.includes(part));
   });
   private pieceOrder(id: string): number {
@@ -90,7 +91,7 @@ export class Assembly {
   private lastWrong = "";
   private readonly compactLayout = computed(() => compactSequenceLayout(this.config()));
   protected readonly compactSequence = computed(() => this.compactLayout() !== null);
-  protected readonly displayRatio = computed(() => this.compactLayout()?.ratio ?? this.config().ratio ?? 1.6);
+  protected readonly displayRatio = computed(() => this.compactLayout()?.ratio ?? (this.config().ratio ?? 1.6) * (this.labelledPieces()?4/3:1));
   protected displayWidth(item: BoardPart | BoardSlot): number { return this.compactLayout()?.width ?? item.w ?? .16; }
   protected displayHeight(item: BoardPart | BoardSlot): number { return this.compactLayout()?.height ?? item.h ?? .19; }
   protected readonly activePart = computed(() => this.partList().find(part => part.id === this.selected()));
@@ -145,7 +146,7 @@ export class Assembly {
           this.placed.set(this.opening);
           this.started.set(true);
         }
-        if(config.mode==='grid') {
+        if(config.mode==='grid'||this.labelledPieces()) {
           if(!validGridPlacements(config,this.placed()))this.placed.set(this.opening);
           if(this.done()&&!completedBoard(config,this.placed(),this.cuts())){
             this.done.set(false);this.resumedSolved.set(false);
@@ -188,7 +189,7 @@ export class Assembly {
   protected part(id: string): BoardPart | undefined { return this.partList().find(part => part.id === id); }
   protected point(slot: BoardSlot): readonly [number, number] { return slotPosition(slot, this.placed(), this.partList()); }
   protected targetClip(slot: BoardSlot): string {
-    return slot.polygon ? 'polygon(' + slot.polygon.map(([x,y])=>100*x+'% '+100*y+'%').join(',') + ')' : 'none';
+    return !this.labelledPieces() && slot.polygon ? 'polygon(' + slot.polygon.map(([x,y])=>100*x+'% '+100*y+'%').join(',') + ')' : 'none';
   }
   protected targetTransform(slot: BoardSlot): string {
     const parent=parentOf(slot,this.placed());
@@ -222,7 +223,7 @@ export class Assembly {
     const part = this.activePart();
     if (!part || this.done()) return;
     if (!isAvailable(slot, this.placed()) || (!this.sequence() && !matches(part, slot, this.angle()))) {
-      this.notice.set('Das Teil passt hier nicht. Probier einen anderen Platz oder drehe es.');
+      this.notice.set(this.labelledPieces()?'Passt noch nicht.':'Das Teil passt hier nicht. Probier einen anderen Platz oder drehe es.');
       return;
     }
     const occupants = this.placed().filter(p => p.slot === slot.id);
@@ -338,12 +339,13 @@ export class Assembly {
     if(event.pointerType!=='touch'&&event.cancelable)event.preventDefault();
     this.stopReturn();
     const tray=(event.currentTarget as HTMLElement).closest<HTMLElement>('.tray');
-    const horizontal=!!tray&&railHorizontal(tray);
     const touch=event.pointerType==='touch';
     const rect=this.board()?.nativeElement.getBoundingClientRect();
+    const direct=this.labelledPieces();
+    const horizontal=direct ? !!rect && !!tray && tray.getBoundingClientRect().top >= rect.bottom-2 : !!tray&&railHorizontal(tray);
     const offset=touch?Math.min(24,Math.max(14,(horizontal ? (rect?.height ?? 170)*(part.h??.19) : (rect?.width??250)*(part.w??.16))*.18)):0;
     this.drag = {x:event.clientX,y:event.clientY,offsetX:horizontal?0:-offset,offsetY:horizontal?-offset:0,
-      touch,part,lifted:false,rail:tray??undefined,horizontal,scrollStart:tray?(horizontal?tray.scrollLeft:tray.scrollTop):0};
+      touch,part,lifted:false,rail:direct?undefined:tray??undefined,horizontal,scrollStart:tray?(horizontal?tray.scrollLeft:tray.scrollTop):0};
   }
   protected startPlacedDrag(event: PointerEvent, placement: Placement): void {
     if(event.isPrimary&&!this.gesture.active)this.swallowClick=false;
@@ -436,7 +438,7 @@ export class Assembly {
     this.returning.set(true);
     this.ghost.set({x:drag.x+drag.offsetX,y:drag.y+drag.offsetY});
     this.returnTimer=setTimeout(()=>this.stopReturn(),180);
-    this.notice.set(null);
+    this.notice.set(this.labelledPieces() && pos ? 'Passt noch nicht.' : null);
   }
   private placedFeedback(message:string):void {
     this.ghost.set(null);this.selected.set(null);this.sound.play('collect');pulseHaptic(12);this.notice.set(message);
@@ -543,7 +545,7 @@ export class Assembly {
           this.finishStep({ kind:'story',data,...fields });
         } catch { this.submitted=false;this.run.dataError.set(true); }
       } else this.finishStep({ kind:'story',...fields });
-    } else this.finishStep({ kind:'scored',correctFirstTry:retries===0,retries,answer });
+    } else this.finishStep({ kind:'scored',correctFirstTry:retries===0,retries,answer,...(this.labelledPieces()?{learningEvidence:[]}: {}) });
   }
   protected clip(part: BoardPart): string { return cropClip(part); }
   protected extent(part: BoardPart): number { return 1+2*(part.crop?.[4] ?? 0); }

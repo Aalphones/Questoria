@@ -1,0 +1,10 @@
+{
+  "rc_10": [
+    {"x":34,"y":19,"radius":2.2,"height":-0.12,"sprite":"fixture-pothole.png"},
+    {"x":67,"y":20.4,"radius":2.1,"height":0.2,"sprite":"fixture-stone.png"}
+  ],
+  "rc_7": [
+    {"x":44,"y":17.4,"radius":2.2,"height":-0.10,"sprite":"fixture-pothole.png"},
+    {"x":103,"y":16.1,"radius":2.2,"height":0.18,"sprite":"fixture-stone.png"}
+  ]
+}
