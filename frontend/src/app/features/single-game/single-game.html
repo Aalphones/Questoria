@@ -6,7 +6,7 @@
   <main class="single-game" [class.card-surface]="faithfulActive()||strategyActive()" [class.strategy-shell]="strategy()" [class.rally-shell]="rally()" [class.direct-playing]="playing()" [class.episode--single-menu]="playing()">
     @if (playing()) {
       <div class="direct-menu">
-        <button type="button" class="direct-gear" aria-label="Spielmenü" title="Spielmenü" aria-haspopup="dialog" (click)="openMenu()"><qst-icon name="settings" /></button>
+        <button type="button" class="direct-gear" aria-label="Spielmenü" title="Spielmenü" aria-haspopup="dialog" (click)="openMenu()"><qst-settings-glyph [world]="world()" /></button>
         <qst-game-menu [world]="world()" [hasTrigger]="false" [isPause]="true" [mapLink]="galaxyLink" mapLabel="Galaxie"
           [extraWays]="stage.ways()" [resumeGame]="stage.resumeAction()" [localOptions]="localOptions()" (openLocalOptions)="launchOptions()"
           [isOpen]="stage.isOpen()" (isOpenChange)="menuChanged($event)">

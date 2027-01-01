@@ -17,4 +17,4 @@
     }
   }
 </div>
-@if (question().trim() || audioUrl()) {<qst-read-aloud-button [text]="question()" [audioUrl]="audioUrl()" [replay]="true" [assistance]="false" />}
+@if (showInstructionReplay() && (question().trim() || audioUrl())) {<qst-read-aloud-button [text]="question()" [audioUrl]="audioUrl()" [replay]="true" [assistance]="false" />}

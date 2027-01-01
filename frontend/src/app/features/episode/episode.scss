@@ -26,22 +26,8 @@
   display:grid;
   place-items:center;
 }
-.episode__gear {
-  @include frame.control;
-  @include frame.art(var(--look-ui-button,none),12px);
-  display:grid;
-  place-items:center;
-  inline-size:48px;
-  block-size:48px;
-  padding:0;
-  border:0;
-  border-radius:50%;
-  color:var(--look-ui-button-ink,var(--look-on-surface));
-  background-color:var(--look-ui-button-underlay,color-mix(in srgb,var(--look-surface) 86%,transparent));
-  box-shadow:0 2px 6px #0004;
-}
+.episode__gear { @include frame.game-gear; }
 .episode__gear[hidden] {display:none;}
-.episode__gear qst-icon {inline-size:1.55rem;block-size:1.55rem;}
 .episode__progress {min-inline-size:0;}
 .episode,
 :host > .episode__note,

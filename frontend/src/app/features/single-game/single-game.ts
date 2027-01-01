@@ -12,7 +12,7 @@ import { ProgressService } from '../../services/progress.service';
 import { WorldActions } from '../../services/world-actions';
 import { ContentError } from '../../ui/content-error/content-error';
 import { GameMenu } from '../../ui/game-menu/game-menu';
-import { Icon } from '../../ui/icon/icon';
+import { SettingsGlyph } from '../../ui/icon/settings-glyph';
 import { closeLocalOptions, localOptionsTrigger, openLocalOptions } from '../../ui/game-menu/local-game-options';
 import { StagePause } from '../episode/stage-pause';
 import { MicroRally } from '../events/micro-rally/micro-rally';
@@ -23,7 +23,7 @@ import type { Move } from '../events/card-duel/card-duel.rules';
 import { duelFor, EMPTY_SINGLE_GAME, isSingleGameConfig, stepCount, type RallyInputBatch } from './single-game.types';
 
 @Component({
-  selector:'qst-single-game',imports:[RouterLink,CardDuel,MicroRally,HillSingle,Strategy,ContentError,GameMenu,Icon],templateUrl:'./single-game.html',styleUrl:'./single-game.scss',
+  selector:'qst-single-game',imports:[RouterLink,CardDuel,MicroRally,HillSingle,Strategy,ContentError,GameMenu,SettingsGlyph],templateUrl:'./single-game.html',styleUrl:'./single-game.scss',
   changeDetection:ChangeDetectionStrategy.OnPush,
   providers: [StagePause],
   host: { 'data-game-surface': '', '(keydown.escape)':'escapeMenu($event)' },

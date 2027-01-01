@@ -25,6 +25,12 @@ assert.deepEqual(log,config.signals.map(v=>v.sound_asset_id).reverse());assert.e
 game.tapKey({key:'a',preventDefault(){}});assert.equal(log.at(-1),'fixture-note-0');assert.equal(game.noteBursts().length,16);
 menu.set(true);for(const f of globalThis.effects)f(()=>{});assert.equal(game.noteBursts().length,0);menu.set(false);
 game.finish();assert.deepEqual(outcomes,[{kind:'story'}]);
+// Exact Rap bell artwork and layout configuration: authored-only physical
+// reaction alternates on fast retrigger, sound stays the existing sample.
+const bells=['a20c5fe529aa53f8a411043c0036fe6b.png','bebda1b57348cfe2838937ea59f7afad.png','52f1af4ebd5ed37337b58b282899db22.png'].map((image,i)=>({id:'bell'+i,label:'Glocke '+i,image,reaction:'swing',sound_asset_id:'fixture-bell-sample-'+i,x:[23,50,77][i],y:50,size:30,hit_shape:'circle'}));
+const bellConfig={mode:'repeat',question:'Höre!',signals:bells,sequence:['bell0','bell1','bell2']};
+assert(m.isLightSequenceConfig(bellConfig));assert(!m.isLightSequenceConfig({...bellConfig,signals:[{...bells[0],image:undefined},...bells.slice(1)]}));assert(!m.isLightSequenceConfig({...bellConfig,signals:[{...bells[0],reaction:'bounce'},...bells.slice(1)]}));
+game.config.set(bellConfig);const bellViews=game.signals();game.playPad(bellViews[0]);assert.equal(game.swinging().bell0,1);game.playPad(bellViews[0]);assert.equal(game.swinging().bell0,2);game.playPad(bellViews[1]);assert.equal(game.swinging().bell1,1);assert.equal(log.at(-1),'fixture-bell-sample-1');game.halt();assert.deepEqual(game.swinging(),{});assert.deepEqual(game.pressed(),[]);
 // Reproduce actual Chromium synthetic click semantics recorded before reset.
 const click={detail:1,isPrimary:false,pointerType:'touch'};
 const pp=new m.PickPlace(),source=Object.create(m.PickSource.prototype),target=Object.create(m.PickTarget.prototype);

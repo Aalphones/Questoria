@@ -11,6 +11,7 @@ export interface LightSignalView {
   readonly id: string;
   readonly label: string;
   readonly image: string | undefined;
+  readonly reaction?: LightSignal['reaction'];
   readonly shape: LightShape;
   readonly toneStep: number;
   readonly sound_asset_id?: string;
@@ -78,6 +79,7 @@ function isLightSignal(value: unknown): value is LightSignal {
   return typeof signal.id === 'string' && signal.id !== '' &&
     typeof signal.label === 'string' && signal.label.trim() !== '' &&
     (signal.image === undefined || (typeof signal.image === 'string' && signal.image !== '')) &&
+    (signal.reaction === undefined || (signal.reaction === 'swing' && !!signal.image)) &&
     (signal.height===undefined || (typeof signal.height==='number' && Number.isFinite(signal.height) && signal.height>=5 && signal.height<=50)) &&
     (signal.hit_shape === undefined || ['circle','polygon','rectangle'].includes(signal.hit_shape)) &&
     (signal.hit_shape !== 'polygon' || (Array.isArray(signal.hit_polygon) && validPadPolygon(signal.hit_polygon))) &&
@@ -88,7 +90,7 @@ export function signalViews(signals: readonly LightSignal[]): readonly LightSign
   return signals.map((signal: LightSignal, index: number) => ({
     id: signal.id,
     label: signal.label,
-    image: signal.image,
+    image: signal.image, reaction:signal.reaction,
     shape: signal.shape ?? SHAPES[index % SHAPES.length] ?? 'circle',
     toneStep: index % SHAPES.length,
     sound_asset_id: signal.sound_asset_id,

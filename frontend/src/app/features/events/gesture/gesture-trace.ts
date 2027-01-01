@@ -1,4 +1,6 @@
 import { StagePause } from '../../episode/stage-pause';
+import { QuestionStrip } from '../../../ui/question-strip/question-strip';
+import { NarrationService } from '../../../services/narration.service';
 import { pulseHaptic } from '../../../services/haptics';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, NgZone, computed, effect, untracked, inject, input, output, signal } from '@angular/core';
 import { GesturePoint, GestureSpell } from '../../../models/gesture.types';
@@ -8,6 +10,7 @@ import { appendStroke, drawingPoint, insideDrawingSquare } from './stroke-input'
 
 @Component({
   selector: 'qst-gesture-trace',
+  imports:[QuestionStrip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './gesture-trace.html',
   styleUrl: './gesture-trace.scss',
@@ -43,6 +46,8 @@ export class GestureTrace {
   private frame: number | null = null;
   private readonly zone=inject(NgZone);
   private readonly pause=inject(StagePause,{optional:true});
+  private readonly narration=inject(NarrationService);
+  protected repeatPrompt():void {this.narration.speak(this.spell().label);}
 
   constructor() {
     const detach=new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,true,()=>this.pause?.isOpen()??false).attach();

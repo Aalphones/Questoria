@@ -25,16 +25,7 @@ qst-hill-climb{display:block;height:100%;min-height:0;min-width:0}
   inset-inline-end:max(.45rem,env(safe-area-inset-right));z-index:40;
   display:grid;place-items:center;
 }
-.direct-gear{
-  @include frame.control;
-  @include frame.art(var(--look-ui-button,none),12px);
-  display:grid;place-items:center;inline-size:48px;block-size:48px;
-  min-inline-size:48px;min-block-size:48px;padding:0;border:0;border-radius:50%;
-  color:var(--look-ui-button-ink,var(--look-on-surface));
-  background-color:var(--look-ui-button-underlay,color-mix(in srgb,var(--look-surface) 86%,transparent));
-  box-shadow:0 2px 6px #0004;
-}
-.direct-gear qst-icon{inline-size:1.55rem;block-size:1.55rem}
+.direct-gear { @include frame.game-gear; }
 .direct-menu-actions{display:grid;gap:.45rem;min-inline-size:0}
 .direct-menu-actions p{margin:0;color:inherit;text-wrap:pretty}
 .direct-menu-actions button,.direct-menu-actions a{

@@ -4,3 +4,7 @@
 <main class="stage">
   <router-outlet />
 </main>
+
+@if(updateReady()&&updateSafe()&&!preview.active()){
+  <button type="button" class="app-update" (click)="reloadUpdate()">Update verfügbar · Neu laden</button>
+}

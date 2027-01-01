@@ -5,6 +5,7 @@
       (pointercancel)="cancelSwipe($event)" (lostpointercapture)="cancelSwipe($event)">
       <div class="cinema-shot" [style.opacity]="turning() && page().transition==='fade' ? fadeInFraction() : 1">
         @for (shot of [page()]; track shot.id) {
+          <img class="narrative-fill" [src]="url(shot.illustration)" alt="" aria-hidden="true" draggable="false">
           <div class="cinema-world" [style.width.px]="frame().width" [style.height.px]="frame().height"
             [style.transform]="'translate3d('+frame().x+'px,'+frame().y+'px,0)'">
             <img class="cinema-illustration" [src]="url(shot.illustration)" [alt]="shot.alt ?? ''" draggable="false" (load)="imageLoaded($event)">
@@ -14,6 +15,7 @@
       </div>
       @if (turning() && page().transition !== 'cut') {
         <div class="cinema-shot cinema-old" [style.opacity]="page().transition==='fade' ? fadeOutFraction() : 1-turnProgress()" aria-hidden="true">
+          <img class="narrative-fill" [src]="oldImage()" alt="" aria-hidden="true" draggable="false">
           <div class="cinema-world" [style.width.px]="oldFrame().width" [style.height.px]="oldFrame().height"
             [style.transform]="'translate3d('+oldFrame().x+'px,'+oldFrame().y+'px,0)'">
             <img class="cinema-illustration" [src]="oldImage()" alt="" draggable="false">
@@ -38,34 +40,19 @@
     (pointerdown)="swipeStart($event)" (pointermove)="swipeMove($event)" (pointerup)="swipeEnd($event)"
     (pointercancel)="cancelSwipe($event)" (lostpointercapture)="cancelSwipe($event)"
     [class.dragging]="dragOffset() !== 0" [style.--pull]="dragOffset()*25 + 'deg'" [style.--shift]="dragOffset()*100 + '%'">
-    <div class="page-art">
-    <img class="illustration" [src]="url(page().illustration)" [alt]="page().alt ?? ''" draggable="false">
-    @for (layer of page().layers ?? []; track $index) { <qst-scene-layer [layer]="layer" [context]="context()" [active]="!isPaused() && !turning()" [loop]="true"/> }
+    <img class="narrative-fill" [src]="url(page().illustration)" alt="" aria-hidden="true" draggable="false">
+    <div class="page-art" [style.width.px]="bookFrame().width" [style.height.px]="bookFrame().height" [style.left.px]="bookFrame().x" [style.top.px]="bookFrame().y">
+      <img class="illustration" [src]="url(page().illustration)" [alt]="page().alt ?? ''" draggable="false" (load)="imageLoaded($event)">
+      @for (layer of page().layers ?? []; track $index) { <qst-scene-layer [layer]="layer" [context]="context()" [active]="!isPaused() && !turning()" [loop]="true"/> }
     </div>
-    @if ((textVisible() || !voice.soundOn() || voice.taskHearing().audioFailed || voice.autoplayBlocked() || !voice.spokenLine()) && !turning()) {
-      @for (line of [segment()]; track segmentIndex()) {
-        <p [class]="'overlay overlay--' + (page().text_position ?? 'bottom')" aria-live="polite">{{ line.text }}</p>
-      }
-    }
     @if (turning()) {
-      @if (reduced()) {
-        <img class="reduced-turn" [src]="oldImage()" alt="" [style.opacity]="1-turnProgress()" />
-      } @else {
-        <div class="paper-turn" [class.reverse]="turning()<0" aria-hidden="true">
-          @for (strip of strips(); track strip.index) {
-            <div class="paper-strip" [style.left.px]="strip.left" [style.width.px]="strip.width"
-              [style.transform]="strip.transform">
-              <div class="paper-front">
-                <img [src]="oldImage()" alt="" [style.width.px]="pageWidth()" [style.left.px]="-strip.offset" draggable="false">
-                <i class="paper-shadow" [style.opacity]="strip.shade"></i>
-              </div>
-              <div class="paper-back"><i class="paper-shadow" [style.opacity]="strip.shade"></i></div>
-            </div>
-          }
-        </div>
-      }
+      <img class="old-page-fill narrative-fill" [src]="oldImage()" alt="" aria-hidden="true" [style.opacity]="1-turnProgress()">
+      <img class="reduced-turn" [src]="oldImage()" alt="" [style.opacity]="1-turnProgress()" />
     }
   </div>
+  @if (textVisible() || !voice.soundOn() || voice.taskHearing().audioFailed || voice.autoplayBlocked() || !voice.spokenLine()) {
+    <p class="overlay" aria-live="polite">{{ segment().text }}</p>
+  }
   <nav class="book-controls" aria-label="Buch fortsetzen">
     @if (voice.autoplayBlocked()) { <button type="button" aria-label="Ton starten" (click)="autoControl()">♪</button> }
     <button type="button" data-gamepad-default [disabled]="turning()!==0" (click)="turn(1)" [attr.aria-label]="pageIndex()+1===config().pages.length?'Buch abschließen':'Nächste Seite'">{{pageIndex()+1===config().pages.length?'✓':'›'}}</button>

@@ -18,10 +18,10 @@ import {
   type Shortfall,
 } from './base-view.rules';
 import { nearestPlace } from './city.rules';
-import { missionsByPriority } from './progress.rules';
+import { isOptionalMission, missionsByPriority, nodeStates, stageStates } from './progress.rules';
 import { nextReadyAtMs } from './production-view.rules';
 import { sourcesOf, type ProductionSource } from './production.rules';
-import { firstUnmet, missionBlocker } from './progression.rules';
+import { areaBlocker, firstUnmet, missionBlocker } from './progression.rules';
 import { readyText } from './time-text';
 
 /** Das nächste Ziel als Satz mit Weg dorthin, für Ergebnisansicht, Karte und Atelier. */
@@ -254,4 +254,33 @@ export function nextWorldStep(
   }
 
   return inCity(way, text, 'Zur Stadt');
+}
+
+/** Result navigation is a continuation of this authored route, not a suggestion
+ * for the next unfinished mission. Never leap over a locked successor. */
+export function nextEpisodeStep(
+  config:WorldConfig & {readonly world_id:string},rules:WorldRules|undefined,
+  progress:WorldProgress,episodeId:string,isCompleted:(id:string)=>boolean,
+):NextStep|null {
+  const maps=config.arc_overview.stages.flatMap(stage=>{
+    const map=config.maps.find(m=>m.id===stage.map_id);
+    return map?[map]:[];
+  });
+  const sequence=maps.flatMap(map=>{
+    const playable=map.nodes.filter(n=>!!n.episode_ref);
+    const hasMain=playable.some(n=>!isOptionalMission(config,n.episode_ref!));
+    return playable.map(node=>({map,node,main:!hasMain||!isOptionalMission(config,node.episode_ref!)}));
+  });
+  const current=sequence.findIndex(({node})=>node.episode_ref===episodeId);
+  if(current<0)return null;
+  // Optional branches are not the continuous main route. Return to the next
+  // numbered node after a branch; all-optional maps are themselves linear.
+  const successor=sequence.slice(current+1).find(entry=>entry.main);
+  if(!successor)return null;
+  const {map,node}=successor,id=node.episode_ref!;
+  const unlocked=rules?.progression
+    ? areaBlocker(progress,rules,map.id)===null&&(isCompleted(id)||missionBlocker(progress,rules,id)===null)
+    : nodeStates(config,map,isCompleted,stageStates(config,isCompleted).get(map.id)??'locked').get(node.id)!=='locked';
+  if(!unlocked)return null;
+  return {text:`Als Nächstes wartet „${node.name}“.`,link:['/theme',config.world_id,'episode',id],linkLabel:node.name};
 }

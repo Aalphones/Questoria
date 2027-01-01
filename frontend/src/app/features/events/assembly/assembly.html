@@ -17,7 +17,7 @@
       @if (embedded || (config().allow_incomplete && mayStore)) { <button type="button" (click)="saveDraft()">Entwurf speichern</button> }
     </div></details>
   }
-  <div class="workspace" [class.compact-sequence]="compactSequence()" [class.photo-grid]="config().mode==='grid' && !!config().illustration" [class.composition]="!!composition()" [class.warm-composition]="warming()" [class.workspace--done]="done()" [class.workspace--segment]="segment()">
+  <div class="workspace" [class.compact-sequence]="compactSequence()" [class.photo-grid]="photoGrid()" [class.composition]="!!composition()" [class.warm-composition]="warming()" [class.workspace--done]="done()" [class.workspace--segment]="segment()">
     @if (projectMessage(); as message) { <p class="project-message" role="status">{{ message }}</p> }
     @if (segment()) {
       <div class="segment-row" aria-label="Zeichen trennen">
@@ -31,7 +31,7 @@
         }
       </div>
     } @else {
-      @if (!composition()) { <div class="build-status">
+      @if (!composition() && !photoGrid()) { <div class="build-status">
         @if (free()) { <strong aria-label="Gebaute Teile">▧ {{ placed().length }}</strong> }
         @else { <strong [attr.aria-label]="filledSlots()+' von '+requiredSlots().length+' Plätzen belegt'">{{ filledSlots() }}/{{ requiredSlots().length }}</strong>
           <progress [value]="filledSlots()" [max]="requiredSlots().length || 1" aria-label="Belegte Plätze"></progress> }
@@ -41,7 +41,7 @@
           [style.width.%]="zoom()*100"
           [style.background-image]="config().background ? 'url(' + url(config().background ?? '') + ')' : 'none'"
           (click)="clickBoard($event)" (keydown)="boardKey($event)" (keydown.enter)="!composition() && placeFree(cursor()[0],cursor()[1])"
-          [attr.data-board-canvas]="composition() ? '' : null" [attr.aria-label]="composition() ? 'Bildfläche. Pfeile bewegen, Eingabe platziert.' : null" tabindex="0">
+          [attr.data-board-canvas]="composition() ? '' : null" [attr.aria-label]="composition() ? 'Bildfläche. Pfeile bewegen, Eingabe platziert.' : photoGrid() ? 'Puzzle: ' + filledSlots() + ' von ' + requiredSlots().length + ' Teilen eingesetzt' : null" tabindex="0">
           @if (config().illustration && (assistance() === 'full' || preview())) {
             <img class="reference" [src]="url(config().illustration ?? '')" alt="" />
           }
@@ -84,8 +84,8 @@
           }
         </div>
       </div>
-      @if (!composition() || !done()) { <div class="tray-shell">
-        @if (tray().length>4) { <button type="button" class="rail-scroll" (click)="scrollTray(pieceRail,-1)" aria-label="Teileablage zurück">‹</button> }
+      @if (!composition() || !done()) { <div class="tray-shell" [class.tray--paged]="tray().length>4">
+        @if (tray().length>(photoGrid() ? 2 : 4)) { <button type="button" class="rail-scroll" (click)="scrollTray(pieceRail,-1)" aria-label="Teileablage zurück">‹</button> }
       <div #pieceRail class="tray" role="group" aria-label="Teileablage">
         @for (item of tray(); track item.id) {
           <button type="button" class="piece" [class.selected]="selected() === item.id" [style.--photo-piece-ratio]="displayRatio()*(item.w ?? .16)/(item.h ?? .19)" [disabled]="done()"
@@ -103,9 +103,9 @@
             @if (!composition() && (item.quantity ?? 1) > 1 || composition() && count(item)>4) { <small>×{{ count(item) }}</small> }
           </button>
         }
-        @if (tray().length === 0 && !composition()) { <span aria-label="Alle Teile verwendet">✓</span> }
+        @if (tray().length === 0 && !composition() && !photoGrid()) { <span aria-label="Alle Teile verwendet">✓</span> }
       </div>
-        @if (tray().length>4) { <button type="button" class="rail-scroll" (click)="scrollTray(pieceRail,1)" aria-label="Teileablage vor">›</button> }
+        @if (tray().length>(photoGrid() ? 2 : 4)) { <button type="button" class="rail-scroll" (click)="scrollTray(pieceRail,1)" aria-label="Teileablage vor">›</button> }
       </div> }
       </div>
       @if (ghost(); as drag) {

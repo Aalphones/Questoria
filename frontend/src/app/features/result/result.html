@@ -93,14 +93,17 @@
 @if (shownCelebration(); as sequence) {
   <qst-picture-sequence class="result__celebration" [sequence]="sequence" [release]="release()" [isNarrated]="false" />
 }
-@if (reveal()) {
-  <qst-main-button class="result__next" text="Weiter" icon="next" (pressed)="revealNext()" />
-} @else {
-  <qst-main-button class="result__map" kind="side" text="Karte" icon="map" [link]="mapLink()" />
-  @if (nextStep(); as step) {
-    <qst-main-button class="result__next" text="Weiter" [ariaLabel]="'Weiter: ' + step.linkLabel" [link]="step.link" [queryParams]="step.params ?? null" icon="next" />
+<div class="result__actions" [class.result__actions--reveal]="!!reveal()" [class.result__actions--has-next]="!reveal() && !!nextStep()">
+  @if (reveal()) {
+    <qst-main-button class="result__next" text="Weiter" icon="next" (pressed)="revealNext()" />
+  } @else {
+    <qst-main-button class="result__map" kind="side" text="Karte" icon="map" [link]="mapLink()" />
+    <qst-main-button class="result__replay" kind="side" text="Nochmal" icon="replay" (pressed)="replayRequested.emit()" />
+    @if (nextStep(); as step) {
+      <qst-main-button class="result__next" text="Weiter" [ariaLabel]="'Weiter: ' + step.linkLabel" [link]="step.link" [queryParams]="step.params ?? null" icon="next" />
+    }
   }
-}
+</div>
 <dialog #detailsDialog class="result__details" aria-labelledby="result-details-heading">
   <header>
     <h3 id="result-details-heading">Belohnungen</h3>

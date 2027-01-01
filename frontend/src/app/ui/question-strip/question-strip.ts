@@ -31,6 +31,7 @@ export class QuestionStrip {
   });
   /** Bereits in der Fassung, die zum Vorlesemodus passt. */
   readonly question = input.required<string>();
+  readonly showInstructionReplay=input(true);
   readonly audioUrl = input<string>();
   /** Rückmeldung zur letzten Antwort. */
   readonly notice = input<string | null>(null);

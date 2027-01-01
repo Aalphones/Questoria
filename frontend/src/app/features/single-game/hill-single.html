@@ -1,7 +1,7 @@
 <main class="hill-shell" [class.driving]="!!activeTrack()" [class.episode--single-menu]="!!activeTrack()">
  @if(activeTrack()){
   <div class="direct-menu">
-    <button type="button" class="direct-gear" aria-label="Spielmenü" title="Spielmenü" aria-haspopup="dialog" (click)="openMenu()"><qst-icon name="settings" /></button>
+    <button type="button" class="direct-gear" aria-label="Spielmenü" title="Spielmenü" aria-haspopup="dialog" (click)="openMenu()"><qst-settings-glyph [world]="world()" /></button>
     <qst-game-menu [world]="world()" [hasTrigger]="false" [isPause]="true" [mapLink]="galaxyLink" mapLabel="Galaxie"
       [extraWays]="stage.ways()" [resumeGame]="stage.resumeAction()" [localOptions]="localOptions()" (openLocalOptions)="launchOptions()"
       [isOpen]="stage.isOpen()" (isOpenChange)="menuChanged($event)">

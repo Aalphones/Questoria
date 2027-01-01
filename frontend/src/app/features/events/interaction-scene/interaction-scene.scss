@@ -55,9 +55,9 @@ button:disabled { opacity: .55; cursor: default; }
 .stage-view {position:relative;min-width:0;min-height:0;overflow:hidden;isolation:isolate;}
 .stage-view::before {content:'';position:absolute;inset:-1rem;background:var(--scene-bg) center/cover;filter:blur(10px) brightness(.66);z-index:-1;}
 .stage {position:absolute;background-position:center;background-size:100% 100%;overflow:hidden;touch-action:none;isolation:isolate;}
-.task-hud {position:relative;padding:.25rem max(.45rem,env(safe-area-inset-right)) .25rem calc(var(--size-frame-inline) + var(--size-frame-round) + var(--size-frame-gap));display:flex;justify-content:center;align-items:center;gap:.3rem;pointer-events:none;z-index:42;}
-.task-hud>* {pointer-events:auto;background:#173c42e8;color:#fff4db;border-radius:1rem;}
-.task-label {max-width:min(65%,22rem);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;}
+.task-hud {position:relative;padding:.25rem calc(var(--game-gear-clearance,78px) + max(.45rem,env(safe-area-inset-right))) .25rem max(.45rem,env(safe-area-inset-left));display:flex;justify-content:center;align-items:center;gap:.3rem;pointer-events:none;z-index:42;}
+.task-hud>* {pointer-events:none;color:#fff4db;text-shadow:0 1px 4px #102e33;}
+.task-label {max-width:min(100%,32rem);white-space:normal;text-align:center;font-weight:700;}
 
 .step-lamps {display:flex;align-items:center;gap:.22rem;padding:.45rem;max-width:22%;overflow:hidden;}
 .step-lamps i {width:.65rem;height:.65rem;flex:none;border-radius:50%;background:#c9d5d0;}
@@ -113,20 +113,10 @@ footer button {touch-action:manipulation;}
 /* With only one selected tool, apply it directly to the picture; progress and keyboard targets stay available. */
 .dock:not(:has(.tool-rail, .choices, .values, footer > *)) {display:none;}
 
-/* A one-tap scene is a picture, not a workflow dashboard. Keep a concise
-   accessible prompt and the gear, but give the entire canvas to the scene. */
+/* A one-tap scene keeps its prompt in the shared gear and SR tree,
+   not in a persistent pill over the illustrated instrument. */
 .panel--direct-tap {
   display:block;
   .stage-view {width:100%;height:100%;}
-  .task-hud {position:absolute;inset:0 0 auto;justify-content:center;}
-  .task-label {
-    background:none;
-    padding:.3rem .4rem;
-    max-width:min(100%,26rem);
-    white-space:normal;
-    text-align:center;
-    text-shadow:0 1px 3px #101e22,0 0 7px #101e22,0 0 14px #101e22;
-    pointer-events:none;
-  }
-  .step-lamps.sr-only {padding:0;max-width:1px;pointer-events:none;}
+  .task-hud.sr-only {position:absolute;inset:auto;width:1px;height:1px;padding:0;overflow:hidden;}
 }

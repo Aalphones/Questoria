@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import type { EventContext } from '../../models/event-runtime.types';
 import type { WorldContext } from '../../models/content.types';
 import { GameMenu } from '../../ui/game-menu/game-menu';
-import { Icon } from '../../ui/icon/icon';
+import { SettingsGlyph } from '../../ui/icon/settings-glyph';
 import { closeLocalOptions, localOptionsTrigger, openLocalOptions } from '../../ui/game-menu/local-game-options';
 import { StagePause } from '../episode/stage-pause';
 import type { WorldActionInput } from '../../models/world-actions.types';
@@ -20,7 +20,7 @@ import { hillCursor, hillTracks, hillTrackUnlocked } from './hill-single.types';
 
 @Component({
   selector:'qst-hill-single',
-  imports:[RouterLink,HillClimb,GameMenu,Icon],
+  imports:[RouterLink,HillClimb,GameMenu,SettingsGlyph],
   templateUrl:'./hill-single.html',
   styleUrl:'./hill-single.scss',
   changeDetection:ChangeDetectionStrategy.OnPush,

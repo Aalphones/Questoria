@@ -18,7 +18,11 @@ for(const r of common){
   assert.equal(r['line-height'],'1.45');
 }
 assert.equal(rules(story,'.cinema')['grid-template-rows'],'minmax(0, 1fr) auto auto');
-assert.equal(rules(story,'.cinema-screen')['grid-row'],'1');
+assert.equal(rules(story,'.book .page, .cinema-screen').position,'absolute');
+assert.equal(rules(story,'.book .page, .cinema-screen').inset,'0');
+assert.equal(rules(story,'.book .page, .cinema-screen').height,'100%');
+assert.equal(rules(dialog,':host.caption-layout .dialog__scene').position,'absolute');
+assert.equal(rules(dialog,':host.caption-layout .dialog__scene').height,'100%');
 assert.equal(rules(story,'.cinema-caption')['grid-row'],'2');
 assert.equal(rules(story,'.cinema-bottom')['grid-row'],'3');
 assert.equal(rules(dialog,':host.caption-layout')['grid-template-rows'],'minmax(0, 1fr) auto auto');
@@ -56,9 +60,9 @@ for(const [w,h,safeTop,safeBottom] of [[320,480,0,20],[360,580,0,16],[390,720,12
     assert(caption+controls+12<=inner);assert(caption>=16*1.45+padding*2);
     if(lines<=3) assert(caption>=requested);
   }
-  console.log(`constraint ${w}×${h}: safe text width≈${Math.round(usableWidth)}, complete ordinary 1–3 lines, longer text scrolls without clipping navigation`);
+  console.log(`constraint ${w}×${h}: safe text width≈${Math.round(usableWidth)}, complete ordinary 1–3 overlaid lines, longer text scrolls without clipping navigation`);
 }
-console.log('PASS distinct authored story surfaces, neutral fallback, visible zoom captions, responsive row and scroll contracts.');
+console.log('PASS distinct authored story surfaces, neutral fallback, visible zoom captions, full-stage image and responsive overlay/scroll contracts.');
 
 const attention=css('app/features/events/attention/attention.scss');
 assert.equal(rules(attention,'.go-mode .stimuli').background,'transparent center/cover no-repeat');

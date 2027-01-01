@@ -1,8 +1,13 @@
 <div class="dialog__scene">
+@if(sceneBackground();as background){
+  <img class="dialog__fill" [src]="background" alt="" aria-hidden="true" draggable="false">
+  <img class="dialog__background" [src]="background" alt="" aria-hidden="true" draggable="false">
+}
+
 @if (leftFigure(); as figure) {
   <div
     class="dialog__figure dialog__figure--left"
-    [class.dialog__figure--solo]="cinematic() && !rightFigure()"
+    [class.dialog__figure--solo]="!rightFigure()"
     [class.dialog__figure--flipped]="figure.isFlipped"
     [style]="figure.motion"
     [attr.data-transition]="transition()"
@@ -18,7 +23,7 @@
 @if (rightFigure(); as figure) {
   <div
     class="dialog__figure dialog__figure--right"
-    [class.dialog__figure--solo]="cinematic() && !leftFigure()"
+    [class.dialog__figure--solo]="!leftFigure()"
     [class.dialog__figure--flipped]="figure.isFlipped"
     [style]="figure.motion"
     [attr.data-transition]="transition()"

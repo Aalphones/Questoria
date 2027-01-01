@@ -13,7 +13,7 @@ import { lifted, scrollRail,railHorizontal,railIntent } from './palette-drag';
 import { BoardNavigation } from './board-navigation';
 import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { TaskCard } from '../../../ui/task-card/task-card';
-import { BoardConfig, BoardPart, BoardSlot, Placement, arrangementAnswer, assemblyResult, availableCount, automaticBoard, completedBoard, fullBoard, cropClip, initialState, restoredBoard, projectDefinition, assemblyProjectBytes, MAX_ASSEMBLY_PROJECT_BYTES, MAX_ASSEMBLY_RESULT_BYTES, MAX_ASSEMBLY_PROJECTS,
+import { BoardConfig, BoardPart, BoardSlot, Placement, arrangementAnswer, assemblyResult, availableCount, automaticBoard, completedBoard, validGridPlacements, fullBoard, cropClip, initialState, restoredBoard, projectDefinition, assemblyProjectBytes, MAX_ASSEMBLY_PROJECT_BYTES, MAX_ASSEMBLY_RESULT_BYTES, MAX_ASSEMBLY_PROJECTS,
   isAvailable, isSequence, matches, metricValue, nearestSlot, compactSequenceLayout, assemblyOutputParts, assemblyRecipeFinished, assemblyRecipeTransform, rearrangePlacement, clampFreePlacement, compositionFits, compositionState, parentOf, partsFor, removeTree, slotPosition, slotsFor } from './assembly.rules';
 
 /** Embedded product workbench uses the same board without claiming the episode cursor. */
@@ -45,6 +45,9 @@ export class Assembly {
   protected readonly attempts = signal(0);
   protected readonly assisted = signal(false);
   protected readonly done = signal(false);
+  private readonly resumedSolved = signal(false);
+  private submitted = false;
+  protected readonly photoGrid = computed(() => this.config().mode === 'grid' && !!this.config().illustration);
   private readonly started = signal(false);
   protected readonly partList = computed(() => partsFor(this.config()));
   protected readonly slotList = computed(() => slotsFor(this.config()));
@@ -102,8 +105,8 @@ export class Assembly {
 
   protected readonly segment = computed(() => this.config().mode === 'segment');
   protected readonly sequence = computed(() => isSequence(this.config()));
-  protected readonly questionText = computed(() => this.narration.textFor(this.config().question,this.config().question_simple));
-  protected readonly questionAudio = computed(() => this.audio(this.config().question_audio_path));
+  protected readonly questionText = computed(() => this.photoGrid() && this.resumedSolved() ? '' : this.narration.textFor(this.config().question,this.config().question_simple));
+  protected readonly questionAudio = computed(() => this.photoGrid() && this.resumedSolved() ? undefined : this.audio(this.config().question_audio_path));
   protected readonly cursor = signal<readonly [number, number]>([.5,.5]);
   protected readonly ghost = signal<{ x: number; y: number } | null>(null);
   private swallowClick = false;
@@ -115,6 +118,9 @@ export class Assembly {
   constructor() {
     if(!this.embedded)this.run.trackInteraction({ assemblyPlaced: this.placed, assemblyCuts: this.cuts, assemblyAttempts: this.attempts,
       assemblyAssisted: this.assisted, assemblyDone: this.done, assemblyStarted: this.started });
+    // trackInteraction restores synchronously. An already solved image puzzle needs
+    // only the visible completion dwell, not another spoken question.
+    this.resumedSolved.set(this.done());
     effect(() => {
       const config = this.config();
       untracked(() => {
@@ -138,6 +144,12 @@ export class Assembly {
         if (!this.started()) {
           this.placed.set(this.opening);
           this.started.set(true);
+        }
+        if(config.mode==='grid') {
+          if(!validGridPlacements(config,this.placed()))this.placed.set(this.opening);
+          if(this.done()&&!completedBoard(config,this.placed(),this.cuts())){
+            this.done.set(false);this.resumedSolved.set(false);
+          }
         }
         if(config.recipe){
           if(assemblyRecipeFinished(config,this.placed()))this.done.set(true);
@@ -462,8 +474,12 @@ export class Assembly {
       if(!transformed)return;
       this.placed.set(transformed);
     }
-    this.done.set(true); this.notice.set(this.config().success ?? 'Geschafft!');
-    if(this.narration.autoSpeaks())this.narration.speak(this.config().success ?? 'Geschafft!',this.audio(this.config().audio_path));
+    this.done.set(true);
+    this.notice.set(this.config().success ?? (this.photoGrid() ? null : 'Geschafft!'));
+    // A picture has its own visible completion and sound. Do not start generic
+    // browser TTS on a solved puzzle: it can never hold the next step hostage.
+    if(this.photoGrid() && !this.config().audio_path) this.narration.stop();
+    else if(this.narration.autoSpeaks())this.narration.speak(this.config().success ?? 'Geschafft!',this.audio(this.config().audio_path));
     this.sound.play('gate_right');pulseHaptic(24);
   }
   protected saveDraft(): void {
@@ -507,7 +523,9 @@ export class Assembly {
     } : undefined;
   }
   protected finish(): void {
-    if (!this.done()||this.composition()&&!this.compositionReady()) return;
+    if (!this.done()||this.submitted||this.composition()&&!this.compositionReady()||
+      this.photoGrid()&&!completedBoard(this.config(),this.placed(),this.cuts())) return;
+    this.submitted=true;
     if(this.embedded){this.narration.stop();this.embeddedResult.emit(assemblyResult(this.config(),this.placed()));return;}
     this.narration.stop();
     const retries = this.attempts() + Number(this.assisted());
@@ -523,7 +541,7 @@ export class Assembly {
         try {
           const data = { ...previous, context: writeOutput(previous.context,output,value) };
           this.finishStep({ kind:'story',data,...fields });
-        } catch { this.run.dataError.set(true); }
+        } catch { this.submitted=false;this.run.dataError.set(true); }
       } else this.finishStep({ kind:'story',...fields });
     } else this.finishStep({ kind:'scored',correctFirstTry:retries===0,retries,answer });
   }

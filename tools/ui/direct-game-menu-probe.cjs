@@ -27,7 +27,8 @@ const execute=(source,start,end,helpers={})=>{
     assert.match(html,/@else\{\s*<nav>/); // Lobby navigation remains.
     assert.match(css,/inset-block-start:max\(\.45rem,env\(safe-area-inset-top\)\)/);
     assert.match(css,/inset-inline-end:max\(\.45rem,env\(safe-area-inset-right\)\)/);
-    assert.match(css,/inline-size:48px;block-size:48px/);
+    assert.match(css,/@include frame\.game-gear/);
+    assert.match(fs.readFileSync(path.resolve(root,"../../../styles/_frame.scss"),"utf8"),/inline-size:clamp\(56px,8vmin,68px\)/);
     assert.match(css,/grid-template-rows:minmax\(0,1fr\)/);
     const calls=[];
     const data={confirmAbandon:signal(false),stage:{isOpen:signal(true)},
@@ -58,6 +59,6 @@ const execute=(source,start,end,helpers={})=>{
       assert.match(ts,/providers: \[StagePause\]/);assert.match(ts,/strategyFlush\(\)/);
       for(const token of ['raceStarted','raceAdvanced','movePlayed','externalCommit','externalFlush'])assert.ok(html.includes(token),token);
     }
-    console.log(name,'actual menu / 48px safe-area / active layout / two-phase save-confirmation PASS');
+    console.log(name,'actual menu / 56px safe-area / active layout / two-phase save-confirmation PASS');
   }
 })().catch(err=>{console.error(err);process.exit(1)});

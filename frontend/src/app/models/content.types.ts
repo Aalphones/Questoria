@@ -452,9 +452,12 @@ export interface Economy {
 /** Reusable, theme-specific raster surfaces; each field is a protected sprite asset. */
 export interface WorldUiArt {
   readonly button_surface?: string;
+  readonly settings_icon?: string;
   readonly panel_frame?: string;
   readonly caption_surface?: string;
   readonly story_caption?: string;
+  /** Physical tabletop with natural left edge, rotated on narrow portrait screens. */
+  readonly puzzle_tray?: string;
   readonly card_back?: string;
   readonly booster_pack?: string;
   readonly mix_vessel?: string;
@@ -835,6 +838,8 @@ export interface MemoryConfig {
 }
 
 export interface LightSignal {
+  /** Physical reaction of the authored image; default keeps the ordinary light cue. */
+  reaction?: 'swing';
   hit_shape?: 'circle' | 'polygon' | 'rectangle';
   hit_polygon?: readonly (readonly [number, number])[];
   sound_asset_id?: string;

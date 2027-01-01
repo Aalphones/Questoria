@@ -265,7 +265,7 @@ export class NarrationService {
     try{if(synth.paused)synth.resume();if(!this.queued){this.queued=true;synth.speak(utterance);}}catch{this.failSynthesis();}
   }
   private watchSynthesis(utterance:SpeechSynthesisUtterance):void{
-    this.guard(this.started?Math.max(30000,utterance.text.length*250+10000):8000,()=>{if(this.currentUtterance===utterance)this.failSynthesis();});
+    this.guard(this.started?Math.max(12000,utterance.text.length*250+10000):8000,()=>{if(this.currentUtterance===utterance)this.failSynthesis();});
   }
   private failSynthesis():void{this.markAudioFailed();this.clearWatchdog();this.clearUtterance();this.currentLine.set(null);this.completePlayback('error');}
 

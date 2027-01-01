@@ -10,7 +10,6 @@ import { EpisodeRun } from '../../episode/episode-run';
 import { PointerInput, swipeAxis } from '../assembly/pointer-input';
 import { MusicService } from '../../../services/music.service';
 import { cinemaCamera, layerMotion, shotCamera, parallaxPan, flightTiming, flightImpact, crossesCue } from './cinema-camera';
-import { paperCurl } from './paper-curl';
 import { CinemaImpact } from './cinema-impact';
 import { SceneLayerView } from '../scene-media/scene-layer';
 
@@ -97,6 +96,7 @@ export class Storybook {
     const initial=cinemaCamera(width,height,image.width||width,image.height||height,camera.start);
     return parallaxPan(width,height,initial,this.frame());
   });
+  protected readonly bookFrame=computed(()=>{const {width,height}=this.viewport(),image=this.imageSize();return cinemaCamera(width,height,image.width||width,image.height||height);});
   protected readonly oldFrame = computed(() => {
     const {width,height}=this.viewport(), image=this.oldSize();
     return cinemaCamera(width,height,image.width||width,image.height||height,this.oldPoint());
@@ -136,9 +136,7 @@ export class Storybook {
   private timer?: ReturnType<typeof setTimeout>;
   private turnFrame=0;
   protected readonly turnProgress=signal(0);
-  protected readonly pageWidth=signal(1);
   protected readonly reduced=signal(false);
-  protected readonly strips=computed(()=>paperCurl(this.pageWidth(),this.turning(),this.turnProgress()));
   private readonly pageElement=viewChild<ElementRef<HTMLElement>>('bookpage');
   private stopSound?: () => void;
   private stopTurn?: () => void;
@@ -169,9 +167,9 @@ export class Storybook {
       if(this.cinematic()){
         const musicId=this.config().music_asset_id;
         this.music.enterCinematic(musicId ? this.url(musicId) : null,this.config().music_volume ?? .65);
-        const element=this.pageElement()?.nativeElement;
-        if(element){const resize=new ResizeObserver(()=>this.viewport.set({width:element.clientWidth,height:element.clientHeight}));resize.observe(element);this.destroy.onDestroy(()=>resize.disconnect());}
       }
+      const element=this.pageElement()?.nativeElement;
+      if(element){const measure=()=>this.viewport.set({width:element.clientWidth,height:element.clientHeight});const resize=new ResizeObserver(measure);resize.observe(element);measure();this.destroy.onDestroy(()=>resize.disconnect());}
       this.reduced.set(matchMedia('(prefers-reduced-motion: reduce)').matches);
       const cover = this.config().cover;
       if(!this.cinematic() && cover && this.pageIndex()===0 && this.segmentIndex()===0){
@@ -305,7 +303,8 @@ export class Storybook {
     }
     this.reachedEnd=false; this.awaitingStart=true; this.dragOffset.set(0);
     this.pageIndex.update(i => i + direction); this.segmentIndex.set(0);
-    if(this.cinematic()){this.imageSize.set(this.sizes.get(this.page().illustration)??{width:0,height:0});this.awaitingImageUntil=performance.now()+2000;}
+    this.imageSize.set(this.sizes.get(this.page().illustration)??{width:0,height:0});
+    if(this.cinematic())this.awaitingImageUntil=performance.now()+2000;
     const sound = this.config().turn_sound_asset_id;
     this.stopTurn?.();
     if (sound && this.voice.soundOn()) this.stopTurn = this.sound.playFile(this.url(sound));
@@ -313,7 +312,6 @@ export class Storybook {
   }
   private beginTurn(direction:number):void {
     cancelAnimationFrame(this.turnFrame);
-    this.pageWidth.set(this.pageElement()?.nativeElement.clientWidth ?? 1);
     this.turnProgress.set(0);
     this.turning.set(direction);
     let elapsed=0,previous=performance.now();

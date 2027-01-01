@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, EffectCleanupRegisterFn, computed, effect, inject, input, signal, untracked, viewChild, ElementRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, EffectCleanupRegisterFn, computed, effect, inject, input, output, signal, untracked, viewChild, ElementRef } from '@angular/core';
 
 import type { Achievement, PictureSequence, WorldContext } from '../../models/content.types';
 import type { EarnedReward, Loot, ResourceAmount } from '../../models/world-actions.types';
@@ -64,6 +64,7 @@ export class Result {
   readonly gains = input.required<readonly string[]>();
   readonly loot = input.required<Loot | null>();
   readonly nextStep = input.required<NextStep | null>();
+  readonly replayRequested=output<void>();
   readonly stars = input.required<number>();
   readonly trophyWins = input.required<readonly TrophyView[]>();
   readonly bestStars = input.required<number>();

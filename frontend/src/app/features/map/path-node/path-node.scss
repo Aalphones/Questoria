@@ -36,7 +36,7 @@
   &__shape,
   &__laurel,
   &__ring,
-  &__picture,
+  &__aperture,
   &__emblem {
     position: absolute;
     overflow: visible;
@@ -75,23 +75,31 @@
     fill: var(--core);
   }
 
+  // The actual inner aperture clips the complete raster, not its frame.
+  // Leave the disc edge (r=33), gear teeth, badge and laurels outside.
+  &__aperture {
+    inset:18%;
+    inline-size:64%;
+    block-size:64%;
+    overflow:hidden;
+    border-radius:50%;
+    clip-path:circle(50%);
+    display:grid;
+    place-items:center;
+  }
   &__picture {
-    inset: 17%;
-    inline-size: 66%;
-    block-size: 66%;
-    border-radius: 50%;
-    object-fit: cover;
+    display:block;
+    inline-size:100%;
+    block-size:100%;
+    min-inline-size:0;
+    min-block-size:0;
+    object-fit:cover;
+    object-position:center;
+    pointer-events:none;
   }
-
-  // Die Truhe bleibt ganz im Rahmen; runde Ecken fangen ein Bild ohne Freistellung auf.
-  &[data-kind='reward'] &__picture {
-    inset: 14%;
-    inline-size: 72%;
-    block-size: 72%;
-    border-radius: 22%;
-    object-fit: contain;
-  }
-
+  &__aperture--icon &__picture {box-sizing:border-box;padding:15%;object-fit:contain;}
+  &[data-kind='reward'] &__aperture {inset:15%;inline-size:70%;block-size:70%;border-radius:18%;clip-path:inset(0 round 18%);}
+  &[data-kind='reward'] &__picture {object-fit:contain;}
   // Geleert: blass und mit Haken.
   &[data-kind='reward'][data-state='done'] &__picture {
     filter: grayscale(0.8) brightness(0.65);
@@ -121,15 +129,16 @@
     fill: #ffe9a3;
   }
 
-  // Im Boss-Schild füllt das Bild den dunklen Kern samt seiner Form.
-  &[data-kind='boss'] &__picture {
-    inset: 3% 9%;
-    inline-size: 82%;
-    block-size: 98%;
-    border-radius: 0;
-    clip-path: polygon(50% 0, 62% 6%, 89% 4%, 89% 42%, 82% 66%, 50% 100%, 18% 66%, 11% 42%, 11% 4%, 38% 6%);
+  // Shield core SVG is scaled to 120% with a -10% offset. The inset
+  // polygon stays inside its painted edge even for opaque rectangles.
+  &[data-kind='boss'] &__aperture,
+  &[data-kind='special'] &__aperture {
+    inset:6% 14% 9%;
+    inline-size:72%;
+    block-size:85%;
+    border-radius:0;
+    clip-path:polygon(50% 0,64% 7%,98% 6%,98% 52%,90% 69%,75% 84%,50% 99%,25% 84%,10% 69%,2% 52%,2% 6%,36% 7%);
   }
-
   &__emblem {
     inset: 22% 22% 26%;
     inline-size: 56%;

@@ -4289,6 +4289,7 @@
               "image": {
                 "$ref": "#/$defs/file"
               },
+              "reaction": {"const": "swing"},
               "sound_asset_id": {
                 "$ref": "#/$defs/file"
               },
@@ -4355,6 +4356,7 @@
                 "maxItems": 24
               }
             },
+            "dependentRequired": {"reaction": ["image"]},
             "required": [
               "id",
               "label"
@@ -4498,6 +4500,7 @@
                       "image": {
                         "$ref": "#/$defs/file"
                       },
+                      "reaction": {"const": "swing"},
                       "sound_asset_id": {
                         "$ref": "#/$defs/file"
                       },
@@ -4564,6 +4567,7 @@
                         "maxItems": 24
                       }
                     },
+                    "dependentRequired": {"reaction": ["image"]},
                     "required": [
                       "id",
                       "label"
@@ -10206,9 +10210,11 @@
               "type": "object",
               "properties": {
                 "button_surface": {"$ref": "#/$defs/learning_raster"},
+                "settings_icon": {"$ref": "#/$defs/learning_raster"},
                 "panel_frame": {"$ref": "#/$defs/learning_raster"},
                 "caption_surface": {"$ref": "#/$defs/learning_raster"},
                 "story_caption": {"$ref": "#/$defs/learning_raster"},
+                "puzzle_tray": {"$ref": "#/$defs/learning_raster"},
                 "card_back": {"$ref": "#/$defs/learning_raster"},
                 "booster_pack": {"$ref": "#/$defs/learning_raster"},
                 "mix_vessel": {"$ref": "#/$defs/learning_raster"},

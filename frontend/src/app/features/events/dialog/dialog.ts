@@ -63,7 +63,8 @@ export class Dialog {
 
   private readonly lineIndex = signal(0);
   protected readonly cinematic = computed(() => this.config().presentation !== 'classic');
-  protected readonly cinemaCaption = computed(() => this.cinematic() || this.config().subtitles !== undefined);
+  protected readonly cinemaCaption = computed(() => true);
+  readonly sceneBackground=input<string|null>(null);
   // Player-owned preference for every dialog. Legacy author flags cannot disable it.
   protected readonly auto = signal(true);
   protected readonly paused = signal(false);

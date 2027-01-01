@@ -14,6 +14,8 @@
   position: relative;
   display: flex;
   align-items: center;
+  inline-size:var(--main-button-inline-size,auto);
+  justify-content:var(--main-button-justify,start);
   gap: 0.7em;
   min-block-size: max(56px, var(--size-frame-main));
   box-sizing:border-box;

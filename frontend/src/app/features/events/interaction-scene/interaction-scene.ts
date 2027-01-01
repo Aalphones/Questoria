@@ -13,6 +13,7 @@ import { BoardNavigation } from '../assembly/board-navigation';
 import { PointerInput, inRect, touchSlop } from '../assembly/pointer-input';
 import { railHorizontal,railIntent, scrollRail } from '../assembly/palette-drag';
 import { fitInteractionScene, taskFocus } from './scene-layout';
+import type { PauseWay } from '../../../ui/game-menu/game-menu.types';
 import { StagePause } from '../../episode/stage-pause';
 import type { Action, Frame, InteractionConfig, InteractionState, SceneLayer } from './interaction-scene.types';
 import { addProgress, available, inZone, percent, requirement, restoreState, solved, deliberateStroke } from './interaction-rules';
@@ -134,6 +135,18 @@ export class InteractionScene {
     this.destroy.onDestroy(navigation);
     this.run.trackInteraction({ interactionScene: this.saved, mistakes: this.mistakes });
     effect(cleanup=>{
+      const active=this.action(),undo=this.canUndo(),hint=this.hint(),done=this.complete();
+      const ways:PauseWay[]=[];
+      if(active){
+        ways.push({label:active.prompt,icon:'sound',run:()=>this.replay()});
+        if(active.tool===this.currentTool().id)ways.push({label:'Werkzeug schrittweise anwenden',icon:'move',run:()=>this.alternative(active)});
+        ways.push({label:hint?'Zielhinweis ausblenden':'Ziel zeigen',icon:'eye',run:()=>this.hint.update(v=>!v)});
+      }
+      if(undo)ways.push({label:'Zurücknehmen',icon:'back',run:()=>this.undo()});
+      if(!done&&this.config().allow_skip)ways.push({label:'Überspringen',icon:'next',run:()=>this.end(true)});
+      this.pause.ways.set(ways);cleanup(()=>this.pause.ways.update(current=>current.filter(w=>!ways.includes(w))));
+    });
+    effect(cleanup=>{
       const feedback=this.feedback(),paused=this.presentationPaused();
       if(!feedback)return;
       if(feedback.stamp!==this.feedbackStamp){this.feedbackStamp=feedback.stamp;this.feedbackRemaining=1400;}
@@ -193,7 +206,7 @@ export class InteractionScene {
   private audio(asset: string | undefined): string | undefined { return asset ? this.url(asset) : undefined; }
   protected replay(): void {
     const action = this.action();
-    if (action) this.narration.speak(action.prompt, this.audio(action.audio_path));
+    if (action) {this.narration.markHeard();this.narration.speak(action.prompt,this.audio(action.audio_path));}
   }
   protected choose(action: Action): void {
     this.stopTouch();

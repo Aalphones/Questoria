@@ -79,31 +79,6 @@
 
 
 
-  &__position {
-    display: grid;
-    gap: var(--space-1);
-    min-inline-size: 4rem;
-    text-align: center;
-    font-size: var(--font-size-frame-small);
-  }
-
-  &__meter {
-    display: block;
-    block-size: .35rem;
-    border-radius: var(--radius-pill);
-    overflow: hidden;
-    background: color-mix(in srgb, currentColor 16%, transparent);
-
-    span {
-      display: block;
-      block-size: 100%;
-      background: var(--look-primary);
-      transform: scaleX(var(--line-progress, 0));
-      transform-origin: left center;
-      transition: transform var(--duration-enter) var(--easing-standard);
-    }
-  }
-
   &__nav {
     @include frame.control;
     min-inline-size: var(--size-frame-side);
@@ -192,7 +167,7 @@
   padding:max(.35rem,env(safe-area-inset-top)) max(.45rem,env(safe-area-inset-right)) max(.45rem,env(safe-area-inset-bottom)) max(.45rem,env(safe-area-inset-left));
 }
 :host.caption-layout .dialog__scene {
-  position:relative; inset:auto; grid-row:1; container-type:size; min-height:0;
+  position:absolute; inset:0; container-type:size; min-height:0;
   --figure-size:min(44cqw,100cqh);
 }
 :host.cinematic .dialog__figure {
@@ -201,7 +176,7 @@
 }
 :host.caption-layout .dialog__cinema-caption {
   grid-row:2; position:relative; inset:auto; width:min(100%,52rem); max-width:none;
-  max-height:55cqh; min-height:0; justify-self:center;
+  min-height:0; justify-self:center;
   padding:1rem 9%; font-size:clamp(1rem,2.4vmin,1.35rem);
   line-height:1.35; text-align:start; box-shadow:0 .2rem .8rem #0005;
   .dialog__utterance {gap:.15rem;}
@@ -214,16 +189,13 @@
   gap:.35rem; padding:.3rem; width:min(calc(100% - 1rem),34rem);
   .dialog__nav {min-width:0;min-height:clamp(48px,8cqh,64px);padding:.25rem;}
   qst-icon {width:clamp(24px,5vmin,36px);height:clamp(24px,5vmin,36px);}
-  .dialog__auto {gap:.2rem;font-size:1rem;}
-  .dialog__auto .dialog__meter {width:75%;}
-  .dialog__auto.on {background:#34755f;color:#fff4b7;}
 }
 @media (orientation:portrait) {
   :host.cinematic .dialog__figure {--figure-width:53%;--figure-height:100%;}
   :host.cinematic .dialog__figure--solo {--figure-width:min(94%,100cqh);}
 }
 @media (orientation:landscape) and (max-height:30rem) {
-  :host.caption-layout .dialog__cinema-caption {max-height:58cqh;font-size:1rem;}
+  :host.caption-layout .dialog__cinema-caption {font-size:1rem;}
   .dialog__controls--cinema {gap:.25rem;padding:.2rem;}
 }
 
@@ -239,7 +211,6 @@
   background-color:var(--look-ui-button-underlay,var(--look-surface));color:var(--look-ui-button-ink,var(--look-on-surface));
 }
 .dialog__controls--cinema .dialog__nav--next { background-color:var(--look-ui-button-underlay,var(--look-primary));color:var(--look-ui-button-ink,var(--look-on-primary)); }
-.dialog__controls--cinema .dialog__auto.on {background-color:var(--look-ui-button-underlay,#34755f);color:var(--look-ui-button-ink,#fff4b7);}
 
 :host.caption-layout .dialog__cinema-caption .dialog__utterance {gap:.4rem;}
 .dialog__bubble .dialog__line {padding:0;}
@@ -247,3 +218,25 @@
 :host.caption-layout .dialog__controls {justify-self:end;width:auto;}
 .dialog__controls--cinema {display:flex;justify-content:flex-end;background:none;width:auto;padding:0;margin-inline:0;}
 .dialog__controls--cinema .dialog__nav--next {inline-size:48px;min-block-size:48px;}
+
+/* Background illustration and every character use the entire image
+   stage, with the original picture blurred only in the unused surround. */
+.dialog__scene {isolation:isolate;overflow:hidden;}
+.dialog__fill,.dialog__background {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;object-position:center;}
+.dialog__fill {object-fit:cover;filter:blur(20px) brightness(.53);scale:1.04;}
+.dialog__background {object-fit:contain;}
+:host.caption-layout .dialog__figure {
+  --figure-width:45%;
+  --figure-height:96%;
+  --safe-width:min(48%,calc(var(--figure-width) * var(--figure-scale)));
+  --safe-height:min(96%,calc(var(--figure-height) * var(--figure-scale)));
+  inline-size:var(--safe-width);block-size:var(--safe-height);
+  inset-block-end:clamp(0%,calc(var(--figure-size) * var(--figure-lift)),calc(100% - var(--safe-height)));
+  --figure-side:clamp(0%,calc(2% + var(--figure-width) * (1 - var(--figure-scale)) / 2 + var(--figure-shift)),calc(100% - var(--safe-width)));
+  &--solo {--safe-width:min(100%,calc(100% * var(--figure-scale)));inset-inline-start:50%;inset-inline-end:auto;translate:-50% 0;}
+  &:not(.dialog__figure--solo) {translate:none;}
+}
+
+:host.caption-layout .dialog__scene {position:absolute;inset:0;width:100%;height:100%;}
+:host.caption-layout .dialog__cinema-caption {z-index:3;align-self:end;max-height:min(54cqh,calc(100cqh - 64px));}
+:host.caption-layout .dialog__controls {z-index:4;}

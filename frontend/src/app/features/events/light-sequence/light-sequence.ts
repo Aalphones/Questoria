@@ -77,6 +77,7 @@ export class LightSequence {
   protected readonly lit = signal<LitSignal | null>(null);
   /** Das eben getippte Signal. Ein kurzer Fingertipp zeigt `:active` kaum. */
   protected readonly pressed = signal<readonly string[]>([]);
+  protected readonly swinging=signal<Readonly<Record<string,1|2>>>({});
   private timer: ReturnType<typeof setTimeout> | undefined;
   private readonly menu=inject(StagePause,{optional:true});
   private readonly sweeps=new Map<number,{point:InstrumentPoint;last:string|null;stage:HTMLElement;owner:HTMLElement}>();
@@ -325,7 +326,7 @@ export class LightSequence {
   private playPad(view: LightSignalView):void {
     if(view.sound_asset_id) {this.sampleStops.push(this.sound.playFile(this.imageUrl(view.sound_asset_id),true));if(this.sampleStops.length>24)this.sampleStops.shift()?.();}
     else this.sound.tone(view.toneStep);
-    this.flash(view.id);
+    this.flash(view);
     if(this.free())this.emitNote(view.id);
   }
   private emitNote(key:string):void{
@@ -334,13 +335,16 @@ export class LightSequence {
     this.noteBursts.set([...old.slice(-15),{key,id,note:id%3===0?'♫':'♪'}]);
     this.noteTimers.set(id,setTimeout(()=>{this.noteBursts.update(notes=>notes.filter(note=>note.id!==id));this.noteTimers.delete(id);},850));
   }
-  private flash(id: string): void {
+  private flash(view: LightSignalView): void {
+    const id=view.id, swing=view.reaction==='swing' && !!this.signalImage(view);
+    if(swing)this.swinging.update(previous=>({...previous,[id]:previous[id]===1?2:1}));
     clearTimeout(this.pressTimers.get(id));
     if(!this.pressed().includes(id)) this.pressed.update(ids=>[...ids,id]);
     this.pressTimers.set(id,setTimeout(() => {
       this.pressed.update(ids=>ids.filter(x=>x!==id));
       this.pressTimers.delete(id);
-    }, PRESS_MS));
+      if(swing)this.swinging.update(previous=>Object.fromEntries(Object.entries(previous).filter(([key])=>key!==id)));
+    }, swing?560:PRESS_MS));
   }
 
   private light(position: number): void {
@@ -441,6 +445,7 @@ export class LightSequence {
     this.noteTimers.clear();this.noteBursts.set([]);this.cancelSweeps();
     this.lit.set(null);
     this.pressed.set([]);
+    this.swinging.set({});
     for(const cancel of this.sampleStops) cancel();
     this.sampleStops=[];
     this.sound.stop();

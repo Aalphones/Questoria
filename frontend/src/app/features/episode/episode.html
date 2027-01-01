@@ -1,7 +1,7 @@
 <div class="episode__menu">
   <button type="button" class="episode__gear" aria-label="Spielmenü" title="Spielmenü" aria-haspopup="dialog"
     (click)="openEpisodeMenu()" [hidden]="isEpisodeFinished() && completion() === 'saved'">
-    <qst-icon name="settings" />
+    <qst-settings-glyph [world]="world()" />
   </button>
   <qst-game-menu [world]="world()" [hasTrigger]="false" [isPause]="true" [mapLink]="mapBackLink()"
     [extraWays]="pause.ways()" [resumeGame]="pause.resumeAction()" [localOptions]="hasLocalOptions()" (openLocalOptions)="launchEpisodeOptions()"
@@ -23,9 +23,11 @@
   }
   @case ('loaded') {
     <div class="episode">
-      <div class="episode__backdrop" aria-hidden="true">
-        <qst-image-slot [src]="backgroundUrl()" [label]="backgroundLabel()" />
-      </div>
+      @if(!immersiveStage() || (currentEvent()?.type!=='dialog' && currentEvent()?.type!=='storybook')) {
+        <div class="episode__backdrop" aria-hidden="true">
+          <qst-image-slot [src]="backgroundUrl()" [label]="backgroundLabel()" />
+        </div>
+      }
 
       <h1 class="episode__title">
         <span class="visually-hidden">{{ locationName() ?? episode.data.episode_id }}</span>
@@ -103,6 +105,7 @@
             [gains]="gains()"
             [loot]="loot()"
             [nextStep]="nextStep()"
+            (replayRequested)="replayCompleted()"
             [isRated]="isRated()"
             [bestStars]="bestStars()"
             [location]="locationName()"

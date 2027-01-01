@@ -108,6 +108,29 @@
   border-image-repeat:stretch;
 }
 
+// One world-themed, tactile context entry on every gameplay shell. The
+// painted key uses the world asset at its full face rather than pinching it
+// into an undersized transparent circle.
+@mixin game-gear {
+  @include control;
+  display:grid;
+  place-items:center;
+  box-sizing:border-box;
+  inline-size:clamp(56px,8vmin,68px);
+  block-size:clamp(56px,8vmin,68px);
+  min-inline-size:56px;
+  min-block-size:56px;
+  padding:0;
+  border:0;
+  border-radius:var(--look-radius);
+  background:var(--look-ui-button,none) center / 100% 100% no-repeat;
+  background-color:var(--look-ui-button-underlay,var(--look-primary));
+  color:var(--look-ui-button-ink,var(--look-on-primary));
+  filter:drop-shadow(0 3px 4px #0005);
+  qst-settings-glyph{inline-size:100%;block-size:100%;pointer-events:none;}
+  &:has(qst-settings-glyph[data-authored]) {background:none;}
+}
+
 // Narrative text never inherits framed questions or button borders. The
 // flat center layer is a readable fallback even if the optional art fails.
 @mixin story-caption {

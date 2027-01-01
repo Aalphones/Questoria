@@ -22,7 +22,7 @@ const episode=read('app/features/episode/episode.html'),styles=postcss.parse(sas
 assert.equal((episode.match(/class="episode__gear"/g)||[]).length,1);assert(!episode.includes('episode__hud'));assert(!episode.includes('presentation-pause'));
 assert(episode.includes('[hasTrigger]="false"')&&episode.includes('[(isOpen)]="pause.isOpen"')&&episode.includes('game-menu-content'));
 let hostRows,gear={};styles.walkRules(r=>{if(r.selector===':host')r.walkDecls('grid-template-rows',d=>hostRows=d.value);if(r.selector==='.episode__gear')r.walkDecls(d=>gear[d.prop]=d.value)});
-assert.equal(hostRows,'minmax(0, 1fr)');assert.equal(gear['inline-size'],'48px');assert.equal(gear['block-size'],'48px');
+assert.equal(hostRows,'minmax(0, 1fr)');assert.equal(gear['inline-size'],'clamp(56px, 8vmin, 68px)');assert.equal(gear['block-size'],'clamp(56px, 8vmin, 68px)');assert.equal(gear['min-inline-size'],'56px');assert.equal(gear['background'],'var(--look-ui-button, none) center/100% 100% no-repeat');
 const gs=read('styles/_game-options.scss');assert(gs.includes('.episode--single-menu .qst-mechanic-options > summary'));assert(gs.includes('[data-qst-local-options-close]')===false);
 assert(gs.includes('(min-width:960px) and (min-height:500px) and (pointer:fine)'));
 const menu=read('app/ui/game-menu/game-menu.ts');assert(menu.includes('this.close();\n    way.run?.();'));assert(menu.includes('this.isOpen.set(false);')&&menu.includes('this.closingProgrammatically=true;dialog.close();')&&menu.includes('this.resumeGame()?.()'));

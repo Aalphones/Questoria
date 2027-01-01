@@ -58,7 +58,7 @@ export function lookVariables(look: WorldLook | null, urlOf?: (id: string) => st
 }
 
 const UI_ART_TOKENS: Readonly<Record<keyof WorldUiArt, string>> = {
-  button_surface: 'button', panel_frame: 'panel', caption_surface: 'caption', story_caption: 'story-caption',
+  button_surface: 'button', settings_icon:'settings', puzzle_tray: 'puzzle-tray', panel_frame: 'panel', caption_surface: 'caption', story_caption: 'story-caption',
   card_back: 'card-back', booster_pack: 'booster', mix_vessel: 'mix-vessel', mix_stirrer: 'mix-stirrer',
 };
 

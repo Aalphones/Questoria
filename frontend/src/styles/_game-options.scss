@@ -78,26 +78,27 @@
 
 // The active game shell owns the only settings trigger. Local settings keep
 // their original handlers and DOM ownership, but open as contextual panels.
+.episode--single-menu {--game-gear-clearance:calc(clamp(56px,8vmin,68px) + 10px);}
 .episode--single-menu .qst-mechanic-options:not([open]),
 .episode--single-menu .qst-mechanic-options > summary,
 .episode--single-menu [data-qst-local-options],
 .episode--single-menu [data-qst-obsolete-pause] {display:none!important;}
 .episode--single-menu .qst-mechanic-options[open] {
-  position:fixed!important; inset-block-start:max(3.9rem,calc(env(safe-area-inset-top) + 56px))!important;
+  position:fixed!important; inset-block-start:max(3.9rem,calc(env(safe-area-inset-top) + var(--game-gear-clearance,78px)))!important;
   inset-inline-end:max(.5rem,env(safe-area-inset-right))!important;
   z-index:35!important;
 }
 .episode--single-menu .qst-mechanic-options[open] > .qst-mechanic-options__panel {position:relative;inset:auto;max-block-size:calc(100dvh - 5rem - env(safe-area-inset-bottom));}
 .episode--single-menu qst-task-card .task-card__options:not(:has(.qst-mechanic-options[open])) {display:none;}
-.episode--single-menu qst-task-card .task-card__top {grid-template-columns:minmax(0,1fr);padding-inline-end:56px;}
+.episode--single-menu qst-task-card .task-card__top {grid-template-columns:minmax(0,1fr);padding-inline:var(--game-gear-clearance,78px);}
 
 /* Essential compact game counters keep clear of the corner gear, not a row. */
-.episode--single-menu :is(.race-header,.tower-hud,.platformer__top,.battle-tools,.garage-heading,.dress-stage > header) {padding-inline-end:56px;}
+.episode--single-menu :is(.race-header,.tower-hud,.platformer__top,.battle-tools,.garage-heading,.dress-stage > header) {padding-inline-end:var(--game-gear-clearance,78px);}
 .episode--single-menu :is(.race-header,.tower-hud,.dress-stage > header) {padding-inline-start:0;}
-.episode--single-menu qst-runner .runner > header {left:max(.35rem,env(safe-area-inset-left));right:calc(max(.35rem,env(safe-area-inset-right)) + 56px);background:transparent;}
+.episode--single-menu qst-runner .runner > header {left:max(.35rem,env(safe-area-inset-left));right:calc(max(.35rem,env(safe-area-inset-right)) + var(--game-gear-clearance,78px));background:transparent;}
 
-.episode--single-menu qst-card-duel .duel-head {padding-inline-end:56px;}
-.episode--single-menu qst-attention .go-hud {padding-inline-end:56px;}
+.episode--single-menu qst-card-duel .duel-head {padding-inline-end:var(--game-gear-clearance,78px);}
+.episode--single-menu qst-attention .go-hud {padding-inline-end:var(--game-gear-clearance,78px);}
 
 .game-key-legend {display:none;}
 @media (min-width:960px) and (min-height:500px) and (pointer:fine) {

@@ -85,7 +85,10 @@ assert(resultTemplate.includes('class="result__map" kind="side" text="Karte" ico
 assert.equal((read('app/ui/main-button/main-button.html').match(/\[attr\.aria-label\]="ariaLabel\(\)"/g)||[]).length,2);
 const result=css('app/features/result/result.scss'), mainButton=css('app/ui/main-button/main-button.scss');
 assert.equal(find(result,'.result__next','white-space'),'nowrap');
-assert.equal(find(result,'.result__map, .result__next','--main-button-padding-inline','max-width: 35rem'),'clamp(18px, 5vw, 26px)');
+assert.equal(find(result,'.result__map, .result__replay, .result__next','--main-button-padding-inline','max-width: 35rem'),'clamp(18px, 4vw, 24px)');
+assert(resultTemplate.includes('text="Nochmal" icon="replay" (pressed)="replayRequested.emit()"'));
+assert.equal(find(result,'.result__actions--has-next','grid-template-columns','max-width: 35rem'),'repeat(2, minmax(0, 1fr))');
+assert.equal(find(result,'.result__actions--has-next .result__next','grid-column','max-width: 35rem'),'1/-1');
 assert(find(result,':host','padding').includes('env(safe-area-inset-bottom)'));
 assert.equal(find(mainButton,'.main-button','min-block-size'),'max(56px, var(--size-frame-main))');assert.equal(find(mainButton,'.main-button--side','min-block-size'),'max(52px, var(--size-frame-side))');
 assert.equal(find(mainButton,'.main-button','padding'),'var(--main-button-padding-block, max(17px, 0.7em)) var(--main-button-padding-inline, max(22px, 1.4em))');
@@ -96,11 +99,12 @@ assert.equal(find(mainButton,'.main-button--side','padding'),'var(--main-button-
 // enter this budget because they are only aria-label metadata.
 for(const w of [320,360,393,409,430,568,667,844,1280]){
   const narrow=w<=560;const mainFont=narrow?18:20,sideFont=17;
-  const pad=Math.min(26,Math.max(18,.05*w));
+  const pad=Math.min(24,Math.max(18,.04*w));
   const mainWidth=3*mainFont+24+.7*mainFont+2*(narrow?pad:Math.max(22,1.4*mainFont));
   const mapWidth=2.7*sideFont+24+.6*sideFont+2*(narrow?pad:Math.max(20,1.15*sideFont));
-  const total=mainWidth+mapWidth+10+2*Math.max(14,.018*w,20);
+  const replayWidth=3.4*sideFont+24+.6*sideFont+2*(narrow?pad:Math.max(20,1.15*sideFont));
+  const total=(narrow?Math.max(mainWidth,mapWidth+replayWidth+8):mainWidth+mapWidth+replayWidth+32)+2*Math.max(14,.018*w,20)+8;
   assert(total<=w,`result action row ${w}: ${total}`);
-  console.log(`Result ${w}px: bounded action row budget ${total.toFixed(1)}px incl 20px safe-inset allowance; fixed Weiter/Karte; touch heights 64/52px.`);
+  console.log(`Result ${w}px: bounded action row budget ${total.toFixed(1)}px incl 20px safe-inset allowance; fixed Weiter/Karte/Nochmal; touch heights 64/52px.`);
 }
 console.log('PASS result CTA visible label, full destination accessibility, route params, safe insets and compact row width budget.');

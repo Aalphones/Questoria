@@ -95,6 +95,8 @@ button.collection-item:disabled{opacity:1;cursor:default}
 .collection-item img{filter:drop-shadow(0 .15rem .2rem #172a3d8c);animation:piece-land .2s ease-out}
 .collection-item:active{scale:.93}
 .collection-count{justify-self:center;align-self:center;display:flex;align-items:center;gap:.25rem;min-height:44px;padding:.2rem .7rem;border-radius:2rem;color:#fff4d8;background:#243648b8;font-size:clamp(1.25rem,4cqw,2rem);text-shadow:0 1px 2px #172a3d}
+.collection-status{display:grid;justify-self:center;align-self:center;justify-items:center;align-content:center;gap:.45rem;min-width:0}
+.collection-status .confirm{min-height:clamp(48px,8cqh,56px);min-width:7rem;padding:.55rem 1.15rem;white-space:nowrap}
 .collection-count img{width:2rem;height:2rem;object-fit:contain}
 .tap-only .collection-item{touch-action:manipulation}
 @media (orientation:landscape) and (min-width:600px){.collection{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-items:stretch}}

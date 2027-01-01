@@ -3,6 +3,7 @@
   <div class="task-card__question">
     <qst-question-strip
       [question]="question()"
+      [showInstructionReplay]="!contextReplayAvailable()"
       [audioUrl]="questionAudioUrl()"
       [notice]="notice()"
       [noticeAudioUrl]="noticeAudioUrl()"

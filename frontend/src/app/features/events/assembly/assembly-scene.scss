@@ -41,3 +41,34 @@
 
 .composition .piece.selected:not(:focus-visible),.photo-grid .piece.selected:not(:focus-visible) {outline:none;background:transparent;box-shadow:none;}
 .composition .piece.selected img,.photo-grid .piece.selected img {filter:drop-shadow(0 0 .45rem #ffd783);scale:1.04;}
+
+/* Photo puzzles use two genuinely separate play surfaces: the fitted board on
+   the left and a large, world-specific tabletop on the right. The illustration
+   is authored with its natural edge on the left; only the surface rotates on
+   phones, never puzzle pieces or board coordinates. */
+.photo-grid .build-area{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:.65rem;}
+.photo-grid .tray-shell{position:relative;isolation:isolate;overflow:hidden;container-type:size;border-radius:0;
+  padding:.55rem .3rem .55rem .75rem;background-color:var(--look-ui-puzzle-tray-underlay,var(--look-surface,transparent));}
+.photo-grid .tray-shell::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:var(--look-ui-puzzle-tray,none) left center/cover no-repeat;}
+.photo-grid .tray-shell .tray{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content;
+  align-content:safe center;place-items:center;gap:.55rem;padding:.45rem;min-height:0;overflow-y:auto;overflow-x:hidden;
+  scrollbar-width:none;touch-action:pan-y;}
+.photo-grid .piece{width:min(100%,calc(41cqh * var(--photo-piece-ratio,1)));height:auto;max-height:none;min-width:44px;
+  aspect-ratio:var(--photo-piece-ratio,1);touch-action:pan-y;}
+.photo-grid .piece .crop{filter:drop-shadow(0 .15rem .14rem #172a3d99)}
+.photo-grid .piece.selected .crop{filter:drop-shadow(0 0 .45rem #ffd783);scale:1.04;}
+.photo-grid .tray-shell:not(.tray--paged) .rail-scroll{display:none;}
+@media (orientation:portrait),(max-width:680px){
+  .photo-grid .build-area{--puzzle-tray-height:clamp(7.5rem,23vh,10.5rem);
+    grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) var(--puzzle-tray-height);gap:.45rem;}
+  .photo-grid .scroll-board{width:min(100%,calc((100cqh - var(--puzzle-tray-height) - .45rem)*var(--board-ratio,1.6)));}
+  .photo-grid .tray-shell{padding:.75rem .18rem .25rem;}
+  .photo-grid .tray-shell::before{inset:auto;left:50%;top:50%;width:calc(100cqh + 1rem);height:calc(100cqw + .36rem);transform:translate(-50%,-50%) rotate(90deg);}
+  .photo-grid .tray-shell .tray{display:flex;flex-direction:row;align-items:center;justify-content:safe center;
+    height:100%;max-height:100%;padding:.28rem;gap:.4rem;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;scroll-snap-type:x proximity;}
+  .photo-grid .piece{flex:0 0 auto;width:min(clamp(6rem,36vw,10rem),calc((100cqh - 1.15rem)*var(--photo-piece-ratio,1)));
+    height:auto;min-width:44px;min-height:44px;touch-action:pan-x;scroll-snap-align:start;}
+  .photo-grid .tray-shell:not(.tray--paged) .rail-scroll{display:grid;place-items:center;}
+  .photo-grid .tray-shell .rail-scroll{min-width:44px;min-height:44px;}
+}

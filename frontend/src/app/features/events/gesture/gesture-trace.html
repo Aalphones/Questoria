@@ -1,14 +1,13 @@
 <section class="spell" [class.spell--cast]="isDone()">
-  <header class="spell__heading"><h2>{{ spell().label }}</h2>
-  @if (!isDone()) {
-    <p role="status" class="spell__hint">{{ failed() ? 'Fast! Noch einmal.' : spell().guide === 'memory' && !guideVisible() ? 'Erinnere dich an die Form.' : '' }}</p>
-  } @else {
-    <p role="status" class="visually-hidden">Zauber gewirkt!</p>
-  }
+  <header class="spell__heading">
+    <qst-question-strip [question]="spell().label" [showInstructionReplay]="false"
+      [notice]="failed() ? 'Fast! Noch einmal.' : spell().guide === 'memory' && !guideVisible() && !isDone() ? 'Erinnere dich an die Form.' : null" />
+    @if (isDone()) { <p role="status" class="visually-hidden">Zauber gewirkt!</p> }
     @if (!isDone()) {
       <details class="qst-mechanic-options spell__options" #options>
         <summary aria-label="Optionen">⚙</summary>
         <div class="qst-mechanic-options__panel">
+          <button type="button" (click)="repeatPrompt(); options.open=false">Anweisung vorlesen</button>
           <button type="button" [attr.aria-pressed]="demonstration()" (click)="demonstration.set(!demonstration()); options.open=false">{{ demonstration() ? 'Vorführung stoppen' : 'Zauberstrich vorführen' }}</button>
           @if (spell().guide === 'memory') { <button type="button" [attr.aria-pressed]="showHint()" (click)="showHint.set(!showHint()); options.open=false">{{ showHint() ? 'Vorlage verbergen' : 'Vorlage zeigen' }}</button> }
           @if (spell().alternative !== false) { <button type="button" (click)="cast(); options.open=false">Zauber mit Hilfe wirken</button> }

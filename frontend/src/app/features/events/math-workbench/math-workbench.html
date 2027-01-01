@@ -44,10 +44,13 @@
               </button>
             }
           </section>
-          <div class="collection-count" role="status" [attr.aria-label]="values()[0] + ' gesammelt'">
-            <img [src]="asset(q.groups[0].image!)" alt="" />
-            @if(q.show_values !== false) { <strong>{{ values()[0] }}</strong> }
-            @if(q.quantity_flash){ <button type="button" class="quantity-flash-repeat" (click)="replayFlash()" aria-label="Menge noch einmal zeigen">◉</button> }
+          <div class="collection-status">
+            <div class="collection-count" role="status" [attr.aria-label]="values()[0] + ' gesammelt'">
+              <img [src]="asset(q.groups[0].image!)" alt="" />
+              @if(q.show_values !== false) { <strong>{{ values()[0] }}</strong> }
+              @if(q.quantity_flash){ <button type="button" class="quantity-flash-repeat" (click)="replayFlash()" aria-label="Menge noch einmal zeigen">◉</button> }
+            </div>
+            @if (!solved()) { <button class="confirm" type="button" (click)="confirm()" [attr.aria-label]="config().free_play ? 'Fertig' : 'Antwort prüfen'"><span aria-hidden="true">✓</span> {{config().free_play ? 'Fertig' : 'Prüfen'}}</button> }
           </div>
           <section class="collection-zone collection-zone--gathered" data-quantity-group="0"
             [class.collection-target]="carrying()?.target===0 && carrying()?.source!==0" aria-label="Gesammelt">
@@ -262,5 +265,5 @@
       </div>
     }
   </div>
-  @if (!solved()) { <button task-card-action class="confirm" type="button" (click)="confirm()" [attr.aria-label]="config().free_play ? 'Fertig' : 'Antwort prüfen'"><span aria-hidden="true">✓</span> {{config().free_play ? 'Fertig' : 'Prüfen'}}</button> }
+  @if (!solved() && (!picturedStock() || flashVisible())) { <button task-card-action class="confirm" type="button" (click)="confirm()" [attr.aria-label]="config().free_play ? 'Fertig' : 'Antwort prüfen'"><span aria-hidden="true">✓</span> {{config().free_play ? 'Fertig' : 'Prüfen'}}</button> }
 </qst-task-card>

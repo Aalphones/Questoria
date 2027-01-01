@@ -47,7 +47,7 @@ import { GameSound } from '../../services/game-sound.service';
 import { GameStateService } from '../../services/game-state.service';
 import { MusicService } from '../../services/music.service';
 import { NarrationService } from '../../services/narration.service';
-import { nextWorldStep } from '../../services/next-step.rules';
+import { nextEpisodeStep } from '../../services/next-step.rules';
 import { CityPerks, NO_PERKS, cityPerks } from '../../services/perks.rules';
 import { ProgressService } from '../../services/progress.service';
 import { RunStoreService } from '../../services/run-store.service';
@@ -55,11 +55,11 @@ import { SaveJournal } from '../../services/save-journal';
 import { StatisticsService } from '../../services/statistics.service';
 import { VariantHistoryService } from '../../services/variant-history.service';
 import { seededRandom } from '../../services/variation';
-import { WorldActions } from '../../services/world-actions';
 import { ContentError } from '../../ui/content-error/content-error';
 import { GameMenu } from '../../ui/game-menu/game-menu';
 import { closeLocalOptions, localOptionsTrigger, openLocalOptions } from '../../ui/game-menu/local-game-options';
 import { Icon } from '../../ui/icon/icon';
+import { SettingsGlyph } from '../../ui/icon/settings-glyph';
 import { ImageSlot } from '../../ui/image-slot/image-slot';
 import { Result, type TrophyView } from '../result/result';
 import { EpisodeRun } from './episode-run';
@@ -90,6 +90,7 @@ import { StagePause } from './stage-pause';
     RouterLink,
     GameMenu,
     Icon,
+    SettingsGlyph,
     ContentError,
     ImageSlot,
     Result,
@@ -114,7 +115,6 @@ export class EpisodeScreen {
   private readonly statisticsService = inject(StatisticsService);
   private readonly runStore = inject(RunStoreService);
   private readonly variantHistory = inject(VariantHistoryService);
-  private readonly actions = inject(WorldActions);
   private readonly music = inject(MusicService);
   private readonly sound = inject(GameSound);
   private readonly narration = inject(NarrationService);
@@ -413,6 +413,7 @@ export class EpisodeScreen {
     return {
       config: state.status === 'loaded' ? state.data : null,
       context: this.eventContext(),
+      ...(this.currentEvent()?.type==='dialog'?{sceneBackground:this.backgroundUrl()}:{}),
     };
   });
 
@@ -492,11 +493,11 @@ export class EpisodeScreen {
   protected readonly nextStep = computed(() => {
     const world = this.world();
     if (world?.world_type === 'hero_rpg') return { text: 'Dein Team wartet auf die nächste Herausforderung.', link: ['/theme', world.world_id, 'rpg'], linkLabel: 'Zum Helden-Hub' };
-    return world ? nextWorldStep(
+    return world ? nextEpisodeStep(
       world,
       this.content.rulesFor(world.world_id, world.release_id),
       this.progressService.worldProgressOf(this.themeId()),
-      this.actions.nowMs(),
+      this.episodeId(),
       (episodeId) => this.progressService.isEpisodeCompleted(this.themeId(), episodeId),
     ) : null;
   });
@@ -583,6 +584,17 @@ export class EpisodeScreen {
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ next: ({ sets, adaptation }) => start(sets, false, adaptation), error: () => start(undefined, true) });
+  }
+
+  /** The saved completion consumed its run token. Begin a fresh journal run
+   * without changing the existing completion, receipts or best trophies. */
+  protected replayCompleted():void {
+    if(this.completion()!=='saved'||!this.isEpisodeFinished())return;
+    this.narration.stop();
+    this.run.configure();
+    this.gains.set([]);this.loot.set(null);this.newAchievements.set([]);this.newCardIds.set([]);
+    this.trophyWins.set([]);this.newMedalIds.set([]);this.celebration.set(null);this.rewardAudioUrl.set(undefined);
+    this.startAt(this.runStore.load(),false);
   }
 
   protected reloadApp(): void {

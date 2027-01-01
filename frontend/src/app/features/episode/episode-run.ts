@@ -55,10 +55,11 @@ export class EpisodeRun {
   private startedAt = 0;
   private lastEventAt: number | null = null;
   private statisticsSent = false;
-  private retry: (() => Promise<DispatchResult>) | null = null;
+  private retry: { operation: () => Promise<DispatchResult>; partial: boolean } | null = null;
   private variant: { eventId: string; poolItemId: string } | null = null;
 
   private queued: (() => void) | null = null;
+  private queuedFinish: (() => void) | null = null;
   private section?: RoundSection;
   readonly cursor = computed(() => this.current()?.cursor);
   readonly round = computed(() => this.cursor()?.round ?? 0);
@@ -121,6 +122,7 @@ export class EpisodeRun {
     this.generation++;
     this.section = undefined;
     this.queued = null;
+    this.queuedFinish = null;
     this.current.set(null);
     this.dataError.set(false);
     this.lastEventAt = null;
@@ -202,11 +204,11 @@ export class EpisodeRun {
     });
   }
 
-  private persistInteraction(interaction: DataObject): void {
+  private persistInteraction(interaction: DataObject, pending = false): void {
     const step = this.current();
-    if (!step || this.retry || this.isDisplaced()) return;
-    if (this.saving) {
-      this.queued = () => this.persistInteraction(interaction);
+    if (!step || this.isDisplaced() || (!pending && this.queuedFinish)) return;
+    if (this.saving || this.retry) {
+      this.queued = () => this.persistInteraction(interaction, true);
       return;
     }
     const cursor = { ...playing(step.cursor?.section, this.round()), interaction };
@@ -221,6 +223,7 @@ export class EpisodeRun {
     const generation = this.generation;
     const slot = this.slot();
     this.saving = true;
+    let committed = false;
     try {
       const cursor = { ...playing(step.cursor?.section, this.round()), interaction };
       const result = await this.runStore.save({ ...step, cursor }, tokenOf(step), null, undefined, undefined, notify);
@@ -231,11 +234,14 @@ export class EpisodeRun {
       }
       const saved = result.save.state.run;
       this.current.set({ ...step, step: saved.step, stepRevision: saved.stepRevision, cursor: saved.cursor });
+      committed = true;
+      this.saving = false;
+      this.drainPending();
       return true;
     } catch {
       return false;
     } finally {
-      if (generation === this.generation) this.saving = false;
+      if (generation === this.generation && !committed) this.saving = false;
     }
   }
 
@@ -278,10 +284,11 @@ export class EpisodeRun {
     const slot = this.slot();
     const component = inject(DestroyRef);
     return (outcome) => {
+      if (component.destroyed || slot !== this.slot()) return;
       const submit = (): void => {
         if (!component.destroyed && slot === this.slot()) this.finish(outcome, this.current(), output?.());
       };
-      if (this.saving) this.queued = submit;
+      if (this.saving || this.retry) this.queuedFinish ??= submit;
       else submit();
     };
   }
@@ -345,7 +352,7 @@ export class EpisodeRun {
   }
 
   retrySave(themeId: string): void {
-    if (this.retry) this.write(themeId, this.retry);
+    if (this.retry) this.write(themeId, this.retry.operation, this.retry.partial);
   }
 
   markStatisticsSent(): boolean {
@@ -360,27 +367,32 @@ export class EpisodeRun {
     const generation = this.generation;
     this.saving = true;
     this.saveFailed.set(false);
-    void operation().then((result) => {
+    const failed = ():void => {
+      if (generation !== this.generation) return;
+      this.saving = false;
+      this.retry = {operation, partial};
+      this.saveFailed.set(true);
+    };
+    void Promise.resolve().then(operation).then((result) => {
       if (generation !== this.generation) return;
       this.saving = false;
       if (!result.ok || !result.save.state.run) {
         if (!result.ok && (result.error === 'run' || result.error === 'release')) {
           this.isDisplaced.set(true);
         } else {
-          this.retry = operation;
-          this.saveFailed.set(true);
+          failed();
         }
         return;
       }
       this.retry = null;
       const saved = result.save.state.run;
       const previous = this.current();
-      const queued = this.queued;
-      this.queued = null;
       if (partial && previous) {
         this.current.set({ ...previous, step: saved.step, stepRevision: saved.stepRevision, cursor: saved.cursor });
-        queued?.();
+        this.drainPending();
       } else {
+        this.queued = null;
+        this.queuedFinish = null;
         this.variant = null;
         this.startedAt = performance.now();
         this.narration.startTask();
@@ -390,6 +402,19 @@ export class EpisodeRun {
           this.unreported = null;
         }
       }
-    });
+    }, failed);
+  }
+
+  /** Finish is never overwritten by a later cursor autosave. Persist any
+   * already queued input first, then deliver the final outcome exactly once. */
+  private drainPending():void {
+    if (this.saving || this.retry || this.isDisplaced()) return;
+    const queued = this.queued;
+    this.queued = null;
+    if (queued) queued();
+    if (this.saving || this.retry) return;
+    const finish = this.queuedFinish;
+    this.queuedFinish = null;
+    finish?.();
   }
 }

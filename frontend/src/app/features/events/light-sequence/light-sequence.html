@@ -53,6 +53,7 @@
           type="button"
           class="light-sequence__signal"
           [class.image-pad]="!!signalImage(view)"
+          [class.swing-pad]="view.reaction==='swing' && !!signalImage(view)" [attr.data-swing]="swinging()[view.id] ?? null"
           [attr.aria-label]="view.label"
           [class.light-sequence__signal--lit]="lit()?.id === view.id || showHint()===view.id"
           [class.light-sequence__signal--pressed]="pressed().includes(view.id)"

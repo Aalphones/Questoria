@@ -1705,6 +1705,7 @@ oder `"polygon"` mit 3–24 `hit_polygon`-Punkten (Prozent innerhalb des Pad-Qua
 nicht des Gesamtbildes) setzt dieselbe sichtbare und anklickbare Kontur; Tastatur-
 und Controller-Bestätigung funktionieren über den fokussierbaren Pad-Button.
 Ohne Sample erklingt der vorhandene Signalton.
+Ein Pad mit `image` kann `reaction: "swing"` setzen. Das Bild schwingt beim Auslösen des Pads.
 Es gibt keine eingebauten Musikwerke. Freies Spiel direkt inline, Aufzeichnung und
 Replay bleiben lokal in der laufenden Aktivität. Für Audio-Zuordnung können
 `multiple_choice.options[*].sound_asset_id` oder audio_path, ein
@@ -2718,5 +2719,7 @@ Beispiel für den Block im [vollständigen Event-Config-Beispiel](../../tools/m3
 ## Optionale Spielgrafik (V2)
 
 Für Erzähltexte lässt sich im Weltstil eine eigene Fläche setzen, etwa mit `ui_art.story_caption: "story-caption.webp"` und `ui_art_ink.story_caption: "light"`.
+
+`ui_art.settings_icon` ersetzt das Zahnrad im Spielmenü. `ui_art.puzzle_tray` gestaltet die Ablage für Puzzleteile. Beide Felder verweisen auf Rasterbilder des Entwurfs.
 
 Roboter- und Netzwerkpfade können ein eigenes `background` verwenden. Beispiel für Robotergrafik: `"art": {"command_block": "block.webp", "goal": "goal.webp"}`. Beispiel für Netzwerkgrafik: `"network_art": {"source": "source.webp", "connector": "connector.webp"}`. Die Felder zeigen auf Bilddateien des Entwurfs.

@@ -71,6 +71,7 @@ export class TaskCard {
   readonly questionFinished = output<void>();
   private readonly awaitingQuestion = signal(false);
   readonly contextReplay=input(true);
+  protected readonly contextReplayAvailable=computed(()=>this.contextReplay()&&this.pause!==null);
   private readonly audioFailed=signal(false);
   private questionEpoch=0;
   protected readonly visibleInstruction=computed(()=>this.questionVisible()||!this.narration.autoSpeaks()||this.narration.autoplayBlocked()||this.audioFailed());

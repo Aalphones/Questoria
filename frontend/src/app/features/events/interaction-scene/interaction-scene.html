@@ -1,29 +1,10 @@
 <section class="panel" [class.panel--paused]="presentationPaused()" [class.panel--direct-tap]="directTap()" [style.--scene-bg]="'url(' + url(scene().background) + ')'">
-    <header class="task-hud">
-      @if (action(); as active) {
-        <strong class="task-label">{{directTap() ? active.prompt : active.label}}</strong>
-      } @else {
-        <strong class="task-label">{{ complete() ? 'Geschafft!' : 'Nächster Ort' }}</strong>
-      }
-      <span [class.sr-only]="directTap()" class="step-lamps" role="status" [attr.aria-label]="completedCount()+' von '+requiredCount()+' erledigt'">
-        @for (step of config().actions; track step.id) { @if (!step.optional) { <i [class.done]="state().completed.includes(step.id)"></i> } }
-      </span>
-      <details tabindex="-1" #sceneMenu class="qst-mechanic-options scene-options" (keydown.escape)="sceneMenu.open=false">
-        <summary aria-label="Optionen">⚙</summary>
-        <div class="qst-mechanic-options__panel">
-          @if(action();as active){
-            <p>{{active.prompt}}</p>
-            <button type="button" (click)="replay()">🔊 Vorlesen</button>
-            <button type="button" (click)="alternative(active)" [disabled]="active.tool !== currentTool().id">☝ Werkzeug schrittweise anwenden</button>
-            <button type="button" (click)="hint.set(!hint());sceneMenu.open=false" [attr.aria-pressed]="hint()">? Ziel zeigen</button>
-          }
-          <button type="button" (click)="undo();sceneMenu.open=false" [disabled]="!canUndo()">↶ Zurücknehmen</button>
-          @if(!complete() && config().allow_skip){<button type="button" (click)="end(true)">⏭ Überspringen</button>}
-          <button type="button" (click)="sceneMenu.open=false">Fertig</button>
-        </div>
-      </details>
+  @if(action();as active) {
+    <header class="task-hud" [class.sr-only]="directTap()">
+      <strong class="task-label">{{active.prompt}}</strong>
     </header>
-
+  }
+  <span class="sr-only" role="status" [attr.aria-label]="completedCount()+' von '+requiredCount()+' erledigt'"></span>
   <div class="stage-view" #stageView [style.--scene-bg]="'url(' + url(scene().background) + ')'">
   <div class="stage" #stage [style.width.px]="layout().width" [style.height.px]="layout().height" [style.left.px]="layout().left" [style.top.px]="layout().top" [class.active-stage]="cursor() !== null" [style.background-image]="'url(' + url(scene().background) + ')'"
     (pointerdown)="pointerStart($event)" (pointermove)="pointerMove($event)"

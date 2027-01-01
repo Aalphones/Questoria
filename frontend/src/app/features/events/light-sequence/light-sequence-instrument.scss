@@ -152,3 +152,16 @@
   }
   .light-sequence__signal--lit .light-sequence__number {display: block;}
 }
+
+/* Only a physical authored object moves; the original hit area stays fixed. */
+.light-sequence .light-sequence__signal.swing-pad .light-sequence__light {
+  scale:none;box-shadow:none;background:none;overflow:visible;outline:none;
+  filter:drop-shadow(0 .15rem .25rem #0008);
+}
+.light-sequence .swing-pad .light-sequence__art {transform-origin:50% 12%;}
+.light-sequence .swing-pad[data-swing="1"] .light-sequence__art {animation:bell-swing-a .56s ease-out both;}
+.light-sequence .swing-pad[data-swing="2"] .light-sequence__art {animation:bell-swing-b .56s ease-out both;}
+@keyframes bell-swing-a {0%{rotate:0deg}15%{rotate:15deg}37%{rotate:-11deg}59%{rotate:6deg}80%{rotate:-3deg}100%{rotate:0deg}}
+@keyframes bell-swing-b {0%{rotate:0deg}15%{rotate:-15deg}37%{rotate:11deg}59%{rotate:-6deg}80%{rotate:3deg}100%{rotate:0deg}}
+.light-sequence .swing-pad:focus-visible .light-sequence__light {outline:3px solid var(--look-focus-inner);outline-offset:3px;}
+@media(prefers-reduced-motion:reduce){.light-sequence .swing-pad[data-swing] .light-sequence__art{animation:none;filter:brightness(1.35) drop-shadow(0 0 .4rem var(--signal-color));}}

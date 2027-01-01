@@ -1,6 +1,8 @@
 @if (!isMissing()) {
   <div class="picture-sequence__stage" role="img" [attr.aria-label]="sequence().description">
     @for (image of images(); track image.id) {
+      @if(image.id===shownId()){<img class="picture-sequence__fill" [src]="image.url" alt="" aria-hidden="true" draggable="false">}
+
       <img
         class="picture-sequence__image"
         [class.picture-sequence__image--shown]="image.id === shownId()"

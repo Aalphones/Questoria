@@ -26,14 +26,15 @@
   padding:max(.4rem,env(safe-area-inset-top)) max(.45rem,env(safe-area-inset-right)) max(.4rem,env(safe-area-inset-bottom)) max(.45rem,env(safe-area-inset-left));
   background:linear-gradient(180deg,#11222eaa,transparent 28%,transparent 72%,#11222e99);
 }
-.spell__heading {position:relative;inline-size:calc(100% - 88px);margin-inline:44px;display:grid; justify-items:center; min-width:0; max-width:100%; gap:.1rem; padding:.2rem .55rem; background:#11222ecc; border-radius:.7rem;}
+.spell__heading {position:relative;grid-row:1;inline-size:min(100%,52rem);max-inline-size:calc(100% - var(--game-gear-clearance,0px) - var(--game-gear-clearance,0px));display:grid;justify-items:center;min-width:0;gap:.1rem;}
+.spell__heading qst-question-strip {inline-size:100%;max-block-size:45cqh;overflow:auto;text-shadow:none;}
 h2,p {margin:0;}
 h2 {font-size:clamp(1rem,3cqw,1.35rem);line-height:1.15;}
 .spell__surface {
   grid-row:3;
   display:block;
-  width:100%;
-  height:100%;
+  width:min(100%,76cqh);
+  height:min(100%,76cqh);
   min-height:0;
   min-width:0;
   touch-action:none;
@@ -78,25 +79,9 @@ button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
 .spell__glow.miss { stroke:#f59169; }
 @keyframes spellStart { 0%,100% { opacity:1; } 50% { opacity:.5; } }
 @media (prefers-reduced-motion: reduce) { .spell__start { animation:none; } }
-@container (min-aspect-ratio: 5/4) {
-  .spell {grid-template-columns:minmax(0,1fr) minmax(124px,24cqw);grid-template-rows:auto auto minmax(0,1fr);gap:.2rem .5rem;align-items:center;}
-  .spell__surface {grid-column:1;grid-row:1 / -1;}
-  .spell__heading {grid-column:2;grid-row:1;margin-inline:0;inline-size:100%;}
-  .spell__steps {grid-column:2;grid-row:2;}
-
-}
-@container(max-height: 300px) and (min-aspect-ratio: 5/4) {
-  .spell {grid-template-columns:minmax(0,1fr) minmax(112px,28cqw);}
-
-
-}
-
 .spell__options {position:absolute;inset-block-start:0;inset-inline-start:100%;margin-inline-start:.35rem;z-index:5;}
-@container (min-aspect-ratio:5/4){.spell__options{position:relative;inset:auto;margin:0;justify-self:end;}}
 
 .spell__keyboard {fill:none;stroke:#fff2b0;stroke-width:1.6;filter:drop-shadow(0 0 2px #20252c);pointer-events:none;}
 .spell__surface:focus-visible {outline:3px solid #fff2b0;outline-offset:-3px;border-radius:.5rem;}
 
 /* The start point itself teaches the gesture; keep the picture visible. */
-.spell__hint:empty {display:none;}
-.spell__heading {background:#11222e66;}

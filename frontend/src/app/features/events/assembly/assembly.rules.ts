@@ -522,7 +522,24 @@ export function automaticBoard(config: BoardConfig, embedded = false): boolean {
     !!config.metrics?.some(m => m.min !== undefined || m.max !== undefined);
 }
 
+/** Grid placements (including a resumed journal) have one unique, correctly
+ * registered instance per slot. Reject stale or malformed solved snapshots. */
+export function validGridPlacements(config:BoardConfig, state:readonly Placement[]):boolean {
+  if(config.mode!=='grid')return true;
+  if(!Array.isArray(state)||!state.every(p=>p&&typeof p==='object'))return false;
+  const slots=slotsFor(config),parts=partsFor(config);
+  return state.length<=slots.length && new Set(state.map(p=>p.id)).size===state.length &&
+    new Set(state.map(p=>p.part)).size===state.length && new Set(state.map(p=>p.slot)).size===state.length &&
+    state.every(p=>{
+      const slot=slots.find(v=>v.id===p.slot),part=parts.find(v=>v.id===p.part);
+      return !!p.id && !!slot && !!part && matches(part,slot,p.angle) &&
+        Number.isFinite(p.x) && Number.isFinite(p.y) && Math.abs(p.x-slot.x)<1e-6 && Math.abs(p.y-slot.y)<1e-6 &&
+        p.angle%360===0 && p.scale===1 && p.mirror===false;
+    });
+}
+
 export function completedBoard(config: BoardConfig, placed: readonly Placement[], cuts: readonly number[]): boolean {
+  if(!validGridPlacements(config,placed))return false;
   return config.mode === 'segment' ? !!config.cuts?.some(row => row.length === cuts.length &&
     row.every((cut,i) => cut === cuts[i])) : checkBoard(config, placed);
 }
