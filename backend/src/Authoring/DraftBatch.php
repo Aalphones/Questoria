@@ -133,16 +133,23 @@ final readonly class DraftBatch
             if ($field === null) {
                 unset($definition['object_id']);
             }
+            if ($kind === 'world') {
+                // Die reservierte Welt-ID steht fest; theme_id aus Vorlagen oder Beispielen wird darauf gesetzt.
+                $existing = null;
+            }
             if ($fixed && is_string($existing) && ($this->aliases[$existing] ?? null) === $this->world) {
                 $existing = $alias ?? $this->world;
             }
+            $idField = $field ?? 'object_id';
             if ($existing !== null && (($fixed && $existing !== $this->world && $existing !== $alias)
-                || ($alias !== null && $existing !== $alias))) {
-                throw new DraftError('invalid_id', "$path/definition");
+                || (!$fixed && $alias !== null && $existing !== $alias))) {
+                throw new DraftError('invalid_id', "$path/definition/$idField", hint: $fixed
+                    ? 'Das Objekt trägt die Welt-ID; Feld weglassen oder gleich der Welt-ID setzen.'
+                    : 'ID bei Neuanlage weglassen oder mit local_id gleich halten.');
             }
             $id = $fixed ? $this->world : ($this->aliases[$alias ?? ''] ?? $existing ?? bin2hex(random_bytes(16)));
             if (!is_string($id) || !preg_match('/^[a-zA-Z0-9_-]{1,100}$/D', $id)) {
-                throw new DraftError('invalid_id', "$path/definition");
+                throw new DraftError('invalid_id', "$path/definition/$idField", hint: 'IDs bestehen aus Buchstaben, Ziffern, Unterstrich und Bindestrich, höchstens 100 Zeichen.');
             }
             if ($field !== null) {
                 $definition[$field] = $id;
