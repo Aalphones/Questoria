@@ -19,6 +19,8 @@ Mit der vorgeschlagenen Vorwelle aus zwei Einheiten zu je 70 LP erreicht M05 rec
 
 ## Umsetzung
 
+- [ ] [Gemeinsame Kerne und MCP-Vertrag](kerne-und-mcp.md) anwenden. Für Story und Training dieselben Kader-, Zug- und Vorschaufunktionen verwenden. Team, Aktionen, Wellen und Darstellung als MCP-Daten anbieten.
+
 - [ ] Alle fünf Grenzen auf sechs verschiedene Plätze anheben, zwölf Optionen insgesamt erhalten. Auswahl aus dem jeweiligen Katalog prüfen, Aus- und Umrüsten mit Rückgabe des alten Gegenstands in derselben Buchung. Im Hub sechs Plätze als zwei Reihen mit erreichbaren Detailwerten und Alternativbedienung zu Drag. Bestehende Vierplatzstände unverändert laden.
 - [ ] Optionale `squad_battle.config.tactics` mit geordneter `party`, je Figur erlaubten `abilities` und optionaler `once_per_encounter`-Liste. Bekannte eindeutige freigeschaltete Mitglieder, Größe bis Teamlimit, freie Grundattacke immer enthalten. Prolog bis M05 stufenweise Einführung durch Begegnungslisten, danach alle vier Aktionen. Trainingsbegegnungen gesondert kennzeichnen, freie Auswahl aus eigenem Kader, keine Pflichtvergütung. Der Storyeinsatz verändert nie das gespeicherte Wunschteam. `HeroRpgRules`, `services/catalog.rules.ts`, Hubvorschau, `squad.ts`, `world-actions.ts` und Wiederholung verwenden dieselbe Auswahl.
 - [ ] In `squad.rules.ts` eine gemeinsame Funktion `legalMoves` für Anzeige, KI, Ausführung und Nachspielen. Bei aktivem Profil wartet der Heldenzug ohne Timer auf Fähigkeit und Ziel. Basisschlag lädt wie bisher 50, Spezial ab 100, leert Ladung, beachtet Abklingzeit, Vorderreihe, Provokation, Gruppenziele und Verbrauch über Wellen hinweg. Vorschau zeigt tatsächlichen Schaden, Schild und Dauer. Unzulässiger Zug ändert nichts. Gegner und optionale automatische Hilfe verwenden dieselben legalen Züge. Im Bestandsmodus bisherige Semantik erhalten.
@@ -28,6 +30,8 @@ Mit der vorgeschlagenen Vorwelle aus zwei Einheiten zu je 70 LP erreicht M05 rec
 - [ ] Schema und Beispielkatalog für beide Modi dokumentieren. M03, M05, M10 und M18 mit den obigen Eingangswerten und zwei unterschiedlichen Entscheidungen nachspielen. Für M05 die Vorwelle nur bei inhaltlicher Bestätigung verwenden. Bei einer Welle zunächst höhere Haltbarkeit mit Schildphasen abstimmen. M18 mit und ohne Zustandsreinigung vergleichen. Keine zusätzlichen erfundenen Gegner.
 
 ## Abnahmekriterien
+
+- Die beiden Varianten aus [Phase 2 der MCP-Abnahme](kerne-und-mcp.md#abnahme-je-station) verwenden dieselbe Kernfunktion. Die zweite Variante lässt sich ausschließlich über die dokumentierten Daten verändern und in der Vorschau prüfen.
 
 - Der Pflichtweg trägt insgesamt 68 Trainings- und acht Rangmarken sowie zwölf Ausrüstungsgegenstände. Beide Figuren erreichen nach M18 Stufe 18 und Rang 3. Wiederholung, Training und verlorener Speicherdialog vervielfachen nichts. Ausrüstungsboni in der Reihenfolge LP, Angriff, Tempo, Schild sind 50/7/2/10 und 30/12/3/5.
 - Zwei sinnvolle Siegwege innerhalb der Zielkorridore für Normal- und Bosskämpfe, keine endlose Schwächung. Bei unterbrochener Zielwahl kehrt der Spieler zum selben Zug zurück. Eine gesperrte Figur oder ungeladene Spezialaktion wird auch beim Nachspielen abgewiesen.

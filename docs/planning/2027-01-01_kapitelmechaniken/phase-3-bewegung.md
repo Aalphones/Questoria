@@ -8,6 +8,8 @@ Heikel ist nur die Kopplung im selben Physikschritt. Die Bewegung eines tragende
 
 ## Umsetzung
 
+- [ ] [Gemeinsame Kerne und MCP-Vertrag](kerne-und-mcp.md) anwenden. Rapier, Bewegung und Kontakte gemeinsam halten. Klettern, Schwingen und Zug mit lokalen Ansatzpunkten aus denselben Daten konfigurieren.
+
 - [ ] `platformer.physics_profile.version: 2` neben Version 1. `world`, `art`, `contact_sounds` übernehmen. Ergänzen um `movement` mit erlaubten Aktionen, `grips`, `anchors`, `paths`, `switches` und `exits`. Eindeutige IDs, Positionen lokal am Körper oder in Weltmetern, halber Meter je Kachel, Y nach unten, feste Schritte mit 60 Hz. In `LevelRules.php`, `LevelReach.php`, `LevelRoutes.php`, `PlatformerPhysicsRules.php`, `dynamic-profile.ts` und `level.ts` Erreichbarkeit mit Griffkanten und Ein-/Ausstiegen prüfen. Lange Türme in verbundene Abschnitte innerhalb bestehender Kartenmaße teilen.
 - [ ] `platformer/controls.ts`, `physics.ts`, `platformer-game.ts` und neue `grapple.ts` um exklusive Zustände Boden, Luft, Hang, Klettern, Schwung und Zug erweitern. Griffe an Leitern, Flächen, Seilen und bewegten Körpern nur bei passender Richtung und freiem Übergang. Sprung übernimmt Bewegung des Trägers. Kein Ausdauerzwang. Sichtbare nächste Griffe und Landepunkte in `camera.ts` vertikal vorhalten, beim Richtungswechsel weich folgen. Keine erzwungene Vorwärtsfahrt.
 - [ ] Feste, mitfahrende und ziehbare Anker nur in Reichweite mit freier Sichtlinie. Aktuellen Kandidaten halten, solange erreichbar und in gleicher Eingaberichtung. Sonst Richtung vor Entfernung, dann stabile ID. Vor Eingabe genau einen markieren. Ein Druck verbindet, erneuter Druck löst. Beim Zuganker zieht Halten, Loslassen stoppt Zugkraft. Optionaler Schalter ersetzt Halten. Abseilen per unten am tragenden Seil. Zustandswechsel zuerst alte Bindung lösen. Bei blockiertem Seilweg, Bruch oder Zielverlust sicher freigeben.
@@ -16,6 +18,8 @@ Heikel ist nur die Kopplung im selben Physikschritt. Die Bewegung eines tragende
 - [ ] Profil und Eingabebeispiele dokumentieren. Zuerst ein kurzer Abstieg mit drei Ankern und Landung, danach Aufstieg ohne Seil, bewegter Träger und Zuglast. Freie Rückkehr auf beiden Wegen. Die Schwingprobe vor Ausbau der Verfolgung zeigen.
 
 ## Abnahmekriterien
+
+- Die beiden Varianten aus [Phase 3 der MCP-Abnahme](kerne-und-mcp.md#abnahme-je-station) verwenden dieselbe Kernfunktion. Die zweite Variante lässt sich ausschließlich über die dokumentierten Daten verändern und in der Vorschau prüfen.
 
 - Auch bei schnellem Doppeltipp oder Gerätewechsel höchstens eine Verbindung. Kein Wechsel durch eine Wand, keine zweite Beschleunigung beim Lösen. Ohne Eingabe wächst der Schwung an einem ruhenden Anker nicht von Umlauf zu Umlauf.
 - Ein beweglicher Griff trägt die Figur. Ein schwerer Körper folgt langsamer als ein leichter. Gleiches Verhalten nach Unterbrechung und gespeicherter Wiederaufnahme am sicheren Punkt. Alte Sprünge, Magielevel und das V1-Druckplattenrätsel funktionieren weiter.

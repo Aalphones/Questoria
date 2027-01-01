@@ -4,7 +4,7 @@ Plan freigegeben am 01.01.2027. Grundlage ist master `384b77ca`, abgeglichen mit
 
 | Phase | Ergebnis und erster spielbarer Ausschnitt | Nach | Aufwand | Status |
 |---|---|---|---|---|
-| [1](phase-1-kampagne.md) | Kampagne mit kampffreiem Einstieg, zwei Freischaltungen und freiwilligem Seitenweg | – | standard | pending |
+| [1](phase-1-kampagne.md) | Gemeinsame Bühne, Eingabe und MCP-Profile am kampffreien Einstieg mit Freischaltungen und Seitenweg | – | standard | pending |
 | [2](phase-2-taktik.md) | Gezielte Fähigkeiten, sechs Plätze und dauerhaft faire Kosten | 1 | standard | pending |
 | [3](phase-3-bewegung.md) | Turm auf und ab, Schwingen und Ziehen mit einer Verbindung | 1 | heikel | pending |
 | [4](phase-4-verfolgung.md) | Zwei Lösungswege, Verfolgung, Flut und Begleiter | 3 | standard | pending |
@@ -16,6 +16,8 @@ Plan freigegeben am 01.01.2027. Grundlage ist master `384b77ca`, abgeglichen mit
 
 ## Gemeinsamer Vertrag
 
+**[Gemeinsame Kerne und Gestaltung über MCP](kerne-und-mcp.md) gelten für jede Phase.** Gleiches Verhalten wird einmal im zuständigen Kern umgesetzt. Mechanikprofile verbinden diese Funktionen. Agenten wählen und gestalten Varianten über die von Questoria gelieferten Schemata. Die Bühne und die Aktionssteuerung beginnen mit Phase 1, weitere gemeinsame Funktionen entstehen beim ersten konkreten Einsatz.
+
 - Umfang sind generische Erweiterungen und kurze Laborlevel mit eigenen neutralen Motiven. Die Kapitelnummern bezeichnen Anforderungen. Produktion von Film- und Serieninhalten, Aufnahmen, Veröffentlichungen und Änderungen an Weltentwürfen sind eigene Aufträge. Vor solcher Produktion stehen die Prüfung der Quellen, der bereitgestellten Vorlagen und der Medienfreigaben.
 - Die vorhandenen V2-Ereignisse erhalten optionale, voneinander unabhängige Profile. Ohne Profil gilt der bisherige Pfad inklusive seiner Speicherform. Die Wahl treffen die jeweiligen Komponenten. Zuordnung über `features/episode/event-type-map.ts`, keine Sonderfälle für Weltnamen oder einzelne Level. Der Browser wertet Spielregeln aus. PHP prüft Struktur, Referenzen, Zugriffe und Speichergrenzen.
 - Pfade im Plan beziehen sich auf `frontend/src/app/`, Ereignisordner auf `features/events/`, PHP-Prüfer auf `backend/src/Authoring/`. Für jede Phase gelten `AGENTS.md`, `docs/conventions/{angular,typescript,css,php,testing}.md`, `docs/mechanics/polish/mobile-input.md` sowie die [Bedienregeln](bedienung.md). Zusätzliche externe Fehlerklassen waren nicht zugänglich. Konkrete Grenzfälle stehen in den Phasen.
@@ -24,6 +26,8 @@ Plan freigegeben am 01.01.2027. Grundlage ist master `384b77ca`, abgeglichen mit
 - Die erste spielbare Fassung jeder neuen Bedienweise früh in der geschützten Vorschau zeigen. Erst nach Rückmeldung die weiteren Varianten ausbauen. Kein automatischer Produktivdeploy. Phasen sind nacheinander ausführbar. Die Spalte „Nach“ nennt technische Voraussetzungen.
 
 ## Finale Abnahmekriterien
+
+- Für jeden ausgebauten Kern sind zwei spielbare Varianten mit gemeinsamer Implementierung belegt. Ein Agent kann die zweite Variante allein über MCP konfigurieren, gestalten, speichern, validieren und in der Vorschau prüfen. Kein neuer Programmcode pro Variante.
 
 - Die [Zuordnung](kapitel.md) deckt jede der 18 Stationen einschließlich beider Nebenmissionen und je 24 Abenteuerlevel ab. Für jede benötigte Kombination existiert eine gültige V2-Konfiguration oder eine belegte reine Inhaltslösung.
 - Jedes Kapitelprofil ist vom Einstieg bis zur Belohnung mit Touch hoch und quer, allein mit Tastatur und allein mit Standardcontroller bedienbar. Unterbrechung, Gerätewechsel, lokaler Neustart und Neuladen verlieren weder bestätigte Funde noch vervielfachen sie Belohnungen. Eine falsche Wissensantwort und ein fehlendes optionales Medium blockieren keinen Pflichtweg.

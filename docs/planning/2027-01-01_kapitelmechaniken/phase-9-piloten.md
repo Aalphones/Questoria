@@ -6,6 +6,8 @@
 
 ## Umsetzung
 
+- [ ] [Gemeinsame Kerne und MCP-Vertrag](kerne-und-mcp.md) anwenden. Zweitvarianten über den MCP-Autorenweg ohne Codeänderung belegen. Schema, Vorschau, Persistenz, Fehlerpfade und alte Profile vergleichen.
+
 - [ ] Drei kurze V2-Beispielketten unter `data/_authoring/examples/kapitelmechaniken/` in zwei Weltkonfigurationen für RPG und Abenteuer mit zwei Kapiteln führen. Platzhalter im Labor sind erlaubt, Vorschaufreigabe erst mit gültigen Medien. Alle Abschnitte über die echte Ereignisfolge und den normalen Speicherweg spielen. Einen fehlenden Profiltyp in einem alten Client als Versionskonflikt behandeln, kein stilles Umschalten auf einen anderen Spieltyp.
 - [ ] M01–05 durchspielen. Vor der ersten Freischaltung Hub verlassen und zurückkehren. Nach der ersten Aufwertung vor der nächsten Begegnung neu laden. M10, M14 → M16 ohne Nebenpfad und M18 mit den Pflichtressourcen einrichten. Die zwei freiwilligen Aufgaben später in umgekehrter Reihenfolge nachholen und den Endbestand vergleichen.
 - [ ] R06 → R11 → R02 → R12/13 → R20 → R18 ist die Reihenfolge der Laborproben, unabhängig von der späteren Erzählfolge. Ergänzend R05 ohne Seil, R07 ohne Verfolger und R22 mit Profilwechsel. Kontrolle am schwierigsten Übergang vom bewegten Griff ins Wasser mit laufender Begleiterbewegung und Pause. Erreichbarkeit beider Lösungen, Rückkehr aus dem Atelier und Wiederverwendung des Werks zeigen.
@@ -15,6 +17,8 @@
 - [ ] Bestehenden V1-Physikpilot, normales Kletterlevel, alte Fahrt, alten Heldenkampf und normale bewertete Frage mit Bestandsständen gegenprüfen. In `frontend/` die vorhandenen Befehle `npm run build` und `npm run lint`, in `backend/` `composer lint` verwenden. Autorenbeispiele gegen das tatsächliche Schema und in der Entwurfsvorschau prüfen. Kein neues Testgerüst. Befunde mit Gerät, Release und beobachtetem Ergebnis im Phasenbericht festhalten.
 
 ## Abnahmekriterien
+
+- Der Nachbau der Varianten aus den Phasen 1–8 gelingt allein mit den veröffentlichten MCP-Beschreibungen und den Medien der Laborwelt.
 
 - Zu jedem Eintrag der Kapitelzuordnung steht ein geprüfter Bestandsweg oder ein spielbarer Profilnachweis bereit. Die Zuordnung führt keine offene Pflichtmechanik mehr. Reihenfolge der Laborproben verändert die spätere Kapitelreihenfolge nicht.
 - Derselbe bestätigte Stand liefert bei Gerätewechsel dieselben Gegenstände, Freischaltungen, Bilder und Ergebnisse. Abbruch beim Speichern und doppelte Eingaben erzeugen keinen zweiten Abschluss. Bei fehlerhafter optionaler Darstellung kann weitergespielt werden.

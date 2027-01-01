@@ -6,6 +6,8 @@
 
 ## Umsetzung
 
+- [ ] [Gemeinsame Kerne und MCP-Vertrag](kerne-und-mcp.md) anwenden. Über denselben Ereignislader in die Szene zurückkehren. Werk und feste Motive als benannte Ebenen in Suche und Erzählung mit derselben Geometrie nutzen.
+
 - [ ] `platformer` erhält in Version 2 eine endliche Liste `hotspots` mit Position, Freigabe über Schalter oder Fund, erforderlichem Ergebnis und einer eingebetteten Aufgabe. Nur `creative`, `trace_path`, `interaction_scene`, `assembly_composer`, `image_search`, `puzzle` oder `light_sequence` im freien Modus. Über `MissionFlow.php` und `DataFlow.php` jeden Typ mit seinem echten Schema und Medienpfaden prüfen. Keine Verschachtelung, keine eigenen Belohnungen, Runden, Kaufaktionen oder Missionssprünge. Arbeiten dürfen innerhalb einer Szene in beliebiger Reihenfolge erledigt werden.
 - [ ] In `features/episode/episode-run.ts`, `episode.ts`, `event-type-map.ts` und `models/game-state.types.ts` einen einzigen untergeordneten Zustand in `cursor.interaction` definieren. Er enthält Versionsnummer, Elternschritt, Hotspot-ID, laufende Aufgabe und abgeschlossene IDs. Den Elternzustand samt `platformerPhysics` vor dem Öffnen sichern und pausieren. In `EpisodeRun.trackInteraction`, `commitInteraction` und `bindFinish` den Unterschritt in den Instanzschlüssel aufnehmen. Unterkomponente über denselben dynamischen Loader mit eigenem Speicherschlüssel und an ihre Instanz gebundenem Abschluss laden. Keine zweite globale Pause und kein neues Spiel.
 - [ ] Beim Abschluss Ergebnis und erledigte ID in einem bestätigten Schreibvorgang übernehmen, Elternindex halten und Fokus an den Hotspot zurückgeben. Beim Abbrechen bleibt die Aufgabe offen, ein zweiter verspäteter Abschluss ist wirkungslos. Erst am Ausgang erhöht sich der Missionsindex. Nach Neuladen aktive Unteraufgabe oder letzte bestätigte Szene wiederherstellen. Keine Positionsverschiebung, kein zweiter Fund. Übergänge in `services/world-actions.ts`, `services/savegame-codec.ts` und `backend/src/Validators/SavegameValidator.php` absichern. Größenbudget vor Eintritt prüfen. Keine Verdopplung von Elternzuständen.
@@ -15,6 +17,8 @@
 - [ ] Autorenbeispiele für R02 → R20 und R01 → Bühne ergänzen. Die bestehenden Werkzeugleisten um Tastatur- und Stickbedienung für Stift, Mischen, Radieren, Vorlagen, Rücknahme und Abschluss ergänzen. Keine Pflicht zum Freihandzeichnen bei einer motorischen Alternative.
 
 ## Abnahmekriterien
+
+- Die beiden Varianten aus [Phase 7 der MCP-Abnahme](kerne-und-mcp.md#abnahme-je-station) verwenden dieselbe Kernfunktion. Die zweite Variante lässt sich ausschließlich über die dokumentierten Daten verändern und in der Vorschau prüfen.
 
 - Bei Rückkehr vom Malen sind die Figur, gezogene Kiste, offene Tür und erledigten Arbeiten unverändert. Abbruch während der Speicherung, doppeltes Bestätigen und Neuladen führen höchstens zu einer erledigten Aufgabe. Ein noch offenes Werk lässt sich fortsetzen.
 - Das eigene Bild erscheint nach Gerätewechsel mit demselben Profil in R20. Nach Löschen oder bei leerer Leinwand sind alle festen Motive weiterhin auffindbar. Fremde Profilbilder erscheinen nie. Das Album und der alte Kreativmodus bleiben nutzbar.
