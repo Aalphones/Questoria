@@ -892,8 +892,18 @@ export interface LightSignal {
 export const LIGHT_SEQUENCE_MODES = ['repeat', 'continue', 'free_play', 'guided_melody', 'rhythm', 'count_taps'] as const;
 export type LightSequenceMode = (typeof LIGHT_SEQUENCE_MODES)[number];
 
+export interface MusicStudioConfig {
+  readonly black_keys: readonly string[];
+  readonly banks: readonly { readonly id: 'piano'|'guitar'|'synth'|'drums'; readonly samples: readonly {readonly signal_id:string;readonly sound_asset_id:string;readonly semitones?:number}[] }[];
+  readonly beats: readonly { readonly id: 'pop'|'edm'|'lofi'|'hiphop';readonly bpm:number;readonly lanes:readonly {readonly sound_asset_id:string;readonly hits:readonly number[]}[] }[];
+  readonly scratch: {readonly sprite:string;readonly sound_asset_id:string};
+  readonly volume?:number;
+  readonly bpm?:number;
+}
+
 /** Die aufgelöste Konfiguration einer Lichterfolge (Abschnitt 5.12). */
 export interface LightSequenceConfig {
+  music_studio?: MusicStudioConfig;
   instrument_background?: string;
   step_ms?: number;
   timing_tolerance_ms?: number;
@@ -1096,7 +1106,7 @@ export interface PlatformerConfig {
  */
 
 /** Eine Fassung innerhalb eines Pools — trägt zusätzlich zur Aufgabe ihre eigene id. */
-export type PoolItem = Record<string, unknown> & { readonly id: string };
+export type PoolItem = Record<string, unknown> & { readonly id: string; readonly repeat_group?: string };
 
 /** Numerischer Bereich für eine generierte Fassung — beide Grenzen eingeschlossen. */
 export interface NumberRange {

@@ -9,7 +9,15 @@ export interface MathQuestion {
   free_play?: boolean;
   show_values?: boolean;
 }
+export interface QuantityAreaArt {
+  sprite: string; aspect: number; inside: {x:number;y:number;w:number;h:number}; open_front?:boolean;
+}
+export interface QuantityFlash {
+  group:number;count:number;duration_ms?:number;
+  remember_question?:string;remember_audio_path?:string;recall_question?:string;recall_audio_path?:string;
+}
 export interface QuantityGroup {
+  area_art?:QuantityAreaArt;
   label: string;
   image?: string;
   initial: number;
@@ -26,7 +34,9 @@ export interface QuantityConfig extends MathQuestion {
   groups: readonly QuantityGroup[];
   number_space?: 5 | 10 | 20;
   partition?: {target:number;symmetry:'ordered'|'unordered';distinct:number};
-  quantity_flash?: {group:number;count:number;duration_ms?:number};
+  quantity_flash?: QuantityFlash;
+  stock_art?:QuantityAreaArt;
+  stock_label?:string;
   inventory?: number;
   weight_scale?: number;
   unit?: string;
@@ -194,6 +204,28 @@ export function instrumentSolved(config: InstrumentConfig, value: number): boole
   return instrumentValid(config, value) && config.target_value !== undefined &&
     Math.abs(value - config.target_value) <= (config.tolerance ?? 0);
 }
+export function picturedQuantity(q:QuantityConfig):boolean {
+  return q.groups.length<=3 && q.groups.every(g=>!!g.image&&g.image===q.groups[0].image&&g.capacity<=40&&(g.weight??1)===1)
+    && q.inventory!==undefined&&q.inventory<=40&&(q.weight_scale??1)===1;
+}
+export function fixedPicturedPartition(q:QuantityConfig):boolean {
+  if(!picturedQuantity(q)||q.groups.length!==2||q.free_play||q.groups.reduce((n,g)=>n+g.initial,0)!==q.inventory)return false;
+  for(let a=0;a<=q.groups[0].capacity;a++)for(let b=0;b<=q.groups[1].capacity;b++)
+    if(a+b<q.inventory!&&quantitySolved(q,[a,b]))return false;
+  return true;
+}
+export function validQuantityArea(a:QuantityAreaArt):boolean {
+  return !!a&&typeof a.sprite==='string'&&/^[a-zA-Z0-9._/-]+\.(png|webp)$/i.test(a.sprite)&&!a.sprite.includes('..')
+    &&Number.isFinite(a.aspect)&&a.aspect>=.65&&a.aspect<=3&&!!a.inside
+    &&[a.inside.x,a.inside.y,a.inside.w,a.inside.h].every(n=>Number.isFinite(n)&&n>=0&&n<=1)
+    &&a.inside.w>=.3&&a.inside.h>=.3&&a.inside.x+a.inside.w<=1&&a.inside.y+a.inside.h<=1
+    &&(a.open_front===undefined||typeof a.open_front==='boolean');
+}
+export function quantityPhaseInstruction(q:QuantityConfig,show:boolean):{text:string;audio?:string} {
+  const flash=q.quantity_flash;
+  return show?{text:flash?.remember_question??'Schau genau hin. Merke dir die Menge.',audio:flash?.remember_audio_path}
+    :{text:flash?.recall_question??'Stelle die gemerkte Menge nach.',audio:flash?.recall_audio_path};
+}
 export function isQuantityConfig(value: unknown): value is QuantityConfig {
   if (!hasQuestion(value) || !Array.isArray(value['groups']) || value['groups'].length < 1 || value['groups'].length > 8) return false;
   const config = value as unknown as QuantityConfig;
@@ -208,7 +240,9 @@ export function isQuantityConfig(value: unknown): value is QuantityConfig {
     !whole(partition.distinct,1,21)||Object.keys(partition).some(k=>!['target','symmetry','distinct'].includes(k))))return false;
   if(flash!==undefined&&(!objectish(flash)||!whole(flash.group,0,config.groups.length-1)||!whole(flash.count,0,config.number_space??20)||
     !whole(flash.duration_ms??1400,300,5000)||!config.groups[flash.group].image||
-    Object.keys(flash).some(k=>!['group','count','duration_ms'].includes(k))))return false;
+    Object.keys(flash).some(k=>!['group','count','duration_ms','remember_question','remember_audio_path','recall_question','recall_audio_path'].includes(k))))return false;
+  if((config.stock_art||config.groups.some(g=>g.area_art))&&(!picturedQuantity(config)||[config.stock_art,...config.groups.map(g=>g.area_art)].some(a=>a&&!validQuantityArea(a))))return false;
+  if(flash&&((flash.remember_audio_path&&!flash.remember_question)||(flash.recall_audio_path&&!flash.recall_question)||quantityPhaseInstruction(config,true).text===quantityPhaseInstruction(config,false).text))return false;
   if (config.inventory !== undefined && !whole(config.inventory, 0, 100000)) return false;
   if (!quantityValid(config, config.groups.map(group => group.initial))) return false;
   if (config.rules !== undefined && (!Array.isArray(config.rules) || config.rules.length === 0 ||

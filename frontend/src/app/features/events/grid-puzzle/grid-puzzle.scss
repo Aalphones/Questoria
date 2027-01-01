@@ -551,3 +551,10 @@
 }
 
 .cell.selected .tile {outline:none;filter:brightness(1.12) drop-shadow(0 0 .35rem var(--look-primary));}
+
+.authored-board{background-color:transparent;box-shadow:none}
+.authored-board .cell{background-color:#00000012;box-shadow:none}
+.authored-board .cell.occupied{background-color:transparent}
+.cell.rejected .tile{animation:recipe-reject .32s ease;filter:brightness(.85) drop-shadow(0 0 .4rem #ef7c62)}
+@keyframes recipe-reject{0%,100%{translate:0}25%{translate:-.14rem}75%{translate:.14rem}}
+@media(prefers-reduced-motion:reduce){.cell.rejected .tile{animation:none}}

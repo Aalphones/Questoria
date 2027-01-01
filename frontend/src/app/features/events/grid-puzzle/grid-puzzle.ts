@@ -32,7 +32,7 @@ import {
   restoreGrid,
   startGrid,
 } from './grid-puzzle.rules';
-import { assessedRecipe, assessedSubmission, recipeForSelection } from './grid-puzzle-recipes';
+import { assessedRecipe, assessedSubmission, recipeForSelection, recipeSelectionCanContinue } from './grid-puzzle-recipes';
 import {QuestionStrip} from '../../../ui/question-strip/question-strip';
 import { ReadAloudButton } from '../../../ui/read-aloud-button/read-aloud-button';
 import { questionAudioUrlOf } from '../question-audio';
@@ -161,6 +161,12 @@ export class GridPuzzle {
   private moves: readonly GridMove[] = [];
   private pointer: { id: number; x: number; y: number; cell: number; slot: number } | null = null;
   private suppressClick = 0;
+  protected readonly rejected=signal<readonly number[]>([]);
+  private rejectTimer?:ReturnType<typeof setTimeout>;
+  private rejectRecipe(input:readonly number[]):void {
+    this.selected.set([]);this.rejected.set(input);this.notice.set('Diese Steine passen nicht zusammen.');this.sound.play('gate_wrong');
+    clearTimeout(this.rejectTimer);this.rejectTimer=setTimeout(()=>this.rejected.set([]),360);
+  }
   private pulseTimer?: ReturnType<typeof setTimeout>;
   private padGate = new ActionPad();
   private previousPad: GridDirection | null = null;
@@ -221,6 +227,7 @@ export class GridPuzzle {
       this.narration.stop();
       clearInterval(this.padTimer);
       clearTimeout(this.pulseTimer);
+      clearTimeout(this.rejectTimer);
       this.interruptMotion();
     });
   }
@@ -396,9 +403,10 @@ export class GridPuzzle {
           const candidate = recipeForSelection(this.config(), s, recipe, sel, i);
           if (candidate) {
             void this.commit(candidate);
-            break;
+            return;
           }
         }
+        if(!this.config().assessment&&sel.length>=2&&!recipeSelectionCanContinue(this.config(),s,sel))this.rejectRecipe(sel);
         break;
       }
     }
@@ -540,8 +548,12 @@ export class GridPuzzle {
         const candidate = recipeForSelection(this.config(), s, recipe, [p.cell, target], target);
         if (candidate) {
           void this.commit(candidate);
-          break;
+          return;
         }
+      }
+      if(!this.config().assessment&&s.board[p.cell]&&s.board[target]){
+        if(recipeSelectionCanContinue(this.config(),s,[p.cell,target]))this.selected.set([p.cell,target]);
+        else this.rejectRecipe([p.cell,target]);
       }
     }
   }

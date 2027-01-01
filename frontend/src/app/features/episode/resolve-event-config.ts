@@ -122,6 +122,7 @@ function resolveSlot(
   if (Array.isArray(pool) && pool.length > 0) {
     const chosen = selectFromPool(pool as PoolItem[], random, recentPoolItemIds);
     const { id: usedPoolItemId, ...config } = chosen;
+    delete config.repeat_group;
 
     return { config, usedPoolItemId };
   }

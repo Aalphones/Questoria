@@ -10,6 +10,8 @@ import {
   input,
   signal,
   untracked,
+  afterNextRender,
+  viewChild,
 } from '@angular/core';
 
 import { DialogConfig, DialogueLine } from '../../../models/content.types';
@@ -19,23 +21,15 @@ import { NarrationService } from '../../../services/narration.service';
 import { bindGamepadFocus } from '../scene-media/gamepad-focus';
 import { StagePause } from '../../episode/stage-pause';
 import { Icon } from '../../../ui/icon/icon';
-import { ImageSlot } from '../../../ui/image-slot/image-slot';
+import { SceneLayerView } from '../scene-media/scene-layer';
+import { dialogSceneFrame,dialogActors,dialogActorPose,type DialogSceneSize } from './dialog-scene';
 import { ReadAloudButton } from '../../../ui/read-aloud-button/read-aloud-button';
 import { EpisodeRun } from '../../episode/episode-run';
-import { StageFigure } from './dialog.types';
 import { autoAdvanceDelay, VoiceStatus } from './dialog-playback';
 
-const MOTION_STYLE: Record<NonNullable<DialogueLine['motion']>,Readonly<Record<string,string>>> = {
-  still: {'--pose':'none'},
-  nod: {},
-  bright: {'--pose-period':'1.2s','--pose-tilt':'-1.6deg','--pose-rise':'-.13rem'},
-  thoughtful: {'--pose-period':'2.5s','--pose-tilt':'-1deg'},
-};
-
 /**
- * Eventtyp `dialog`: zwei Figuren reden, eine Zeile nach der anderen. Bühne mit
- * genau zwei Plätzen (`left`/`right`, Critical Rule 3), Textbox als
- * „Weiter"-Fläche.
+ * Eventtyp `dialog`: eine Zeile nach der anderen, Figuren auf der gemeinsamen
+ * 2.5D-Szenenbühne. Nur Dialogfortschritt und Sprache gehören in diesen Wrapper.
  *
  * Eine Event-Komponente wie jede andere: Sie bekommt ihre Konfiguration, spielt
  * sie und meldet über `EpisodeRun.finish()` Vollzug. Sie lädt nichts nach,
@@ -43,11 +37,11 @@ const MOTION_STYLE: Record<NonNullable<DialogueLine['motion']>,Readonly<Record<s
  */
 @Component({
   selector: 'qst-dialog',
-  imports: [ImageSlot, Icon, ReadAloudButton],
+  imports: [SceneLayerView, Icon, ReadAloudButton],
   templateUrl: './dialog.html',
   styleUrl: './dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'episode-stage-fill', '[class.cinematic]': 'cinematic()', '[class.caption-layout]': 'cinemaCaption()', '(window:keydown)': 'onKey($event)' },
+  host: { class: 'episode-stage-fill', '(window:keydown)': 'onKey($event)' },
 })
 export class Dialog {
   private readonly document = inject(DOCUMENT);
@@ -62,9 +56,40 @@ export class Dialog {
   readonly context = input.required<EventContext>();
 
   private readonly lineIndex = signal(0);
-  protected readonly cinematic = computed(() => this.config().presentation !== 'classic');
-  protected readonly cinemaCaption = computed(() => true);
   readonly sceneBackground=input<string|null>(null);
+  private readonly scene=viewChild<ElementRef<HTMLElement>>('stage');
+  private readonly sceneSize=signal<DialogSceneSize>({width:0,height:0});
+  private readonly natural=signal<{url:string;size:DialogSceneSize}|null>(null);
+  protected readonly frame=computed(()=>{
+    const source=this.natural(),url=this.sceneBackground();
+    return dialogSceneFrame(this.sceneSize(),source?.url===url?source.size:null);
+  });
+  private readonly reduced=signal(typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+  private readonly sceneClock=signal(0);
+  private readonly actors=computed(()=>dialogActors(this.config(),this.lineIndex(),this.frame(),this.sceneSize().height,this.isSpeaking(),this.reduced()));
+  protected readonly actorViews=computed(()=>this.actors().map(actor=>({actor,pose:dialogActorPose(actor,this.sceneClock(),this.reduced(),this.context().motionCatalog)})));
+  protected imageLoaded(event:Event,url:string):void {
+    const img=event.target as HTMLImageElement;
+    if(url===this.sceneBackground()&&img.naturalWidth>0&&img.naturalHeight>0)this.natural.set({url,size:{width:img.naturalWidth,height:img.naturalHeight}});
+  }
+  protected imageFailed(url:string):void {
+    if(url===this.sceneBackground())this.natural.set(null);
+  }
+  private readonly resetClock=effect(()=>{this.lineIndex();this.sceneClock.set(0);});
+  private readonly animateScene=effect(cleanup=>{
+    this.lineIndex();
+    const paused=this.isPaused(),speaking=this.isSpeaking(),reduced=this.reduced();
+    if(paused||reduced||!speaking&&untracked(this.sceneClock)>=260)return;
+    let previous=performance.now(),raf=0;
+    const tick=(now:number):void=>{
+      const delta=Math.max(0,Math.min(100,now-previous));
+      if(delta<30){raf=requestAnimationFrame(tick);return;}
+      previous=now;
+      this.sceneClock.update(t=>Math.min(86400000,t+delta));
+      if(speaking||this.sceneClock()<260)raf=requestAnimationFrame(tick);
+    };
+    raf=requestAnimationFrame(tick);cleanup(()=>cancelAnimationFrame(raf));
+  });
   // Player-owned preference for every dialog. Legacy author flags cannot disable it.
   protected readonly auto = signal(true);
   protected readonly paused = signal(false);
@@ -78,7 +103,16 @@ export class Dialog {
 
   constructor() {
     const detach=bindGamepadFocus(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,()=>this.menu.isOpen());
-    inject(DestroyRef).onDestroy(detach);
+    const owner=inject(DestroyRef);
+    owner.onDestroy(detach);
+    let resize:ResizeObserver|undefined;
+    afterNextRender(()=>{
+      const stage=this.scene()?.nativeElement;
+      if(!stage)return;
+      const measure=()=>{const {width,height}=stage.getBoundingClientRect();this.sceneSize.set({width,height});};
+      measure();resize=new ResizeObserver(measure);resize.observe(stage);
+    });
+    owner.onDestroy(()=>resize?.disconnect());
     this.run.trackInteraction({ lineIndex: this.lineIndex });
     effect(()=>{
       const previous=this.atStart()?[]:[{label:'Vorherige Zeile',icon:'previous' as const,run:()=>this.previous()}];
@@ -124,7 +158,6 @@ export class Dialog {
     return active !== null && !this.isPaused() && active.text === this.lineText() && active.audioUrl===this.audioUrl();
   });
 
-  protected readonly transition = computed(() => this.currentLine()?.transition ?? 'slide');
   // Every authored dialog always exposes the full text, regardless of old subtitle flags.
   protected readonly subtitleText = computed(() => this.currentLine()?.text ?? '');
 
@@ -132,20 +165,6 @@ export class Dialog {
     if (!this.menu.isOpen() && !this.finished && !this.atStart()) this.lineIndex.update(index => index - 1);
   }
 
-
-  protected readonly isSpeakingRight = computed<boolean>(
-    () => this.currentLine()?.position === 'right',
-  );
-
-  protected readonly leftFigure = computed<StageFigure | null>(() => this.figureAt('left'));
-  protected readonly rightFigure = computed<StageFigure | null>(() => this.figureAt('right'));
-
-  /** Wie viel niedriger als eine normale Figur die sprechende endet; die Sprechblase rückt entsprechend nach. */
-  protected readonly bubbleDrop = computed<number>(() => {
-    const figure = this.isSpeakingRight() ? this.rightFigure() : this.leftFigure();
-
-    return figure === null ? 0 : Math.min(0.4, Math.max(0, 1 - figure.lift - figure.scale));
-  });
 
   /** Aufnahme, falls die Zeile eine mitbringt — sonst spricht die Computerstimme. */
   protected readonly audioUrl = computed<string | undefined>(() => {
@@ -229,7 +248,6 @@ export class Dialog {
   }
 
   private preload(index:number):void {
-    if(!this.cinematic())return;
     const imageCtor=this.document.defaultView?.Image;
     if(!imageCtor)return;
     for(const line of this.lines().slice(index,index+3)){
@@ -275,36 +293,4 @@ export class Dialog {
     else this.next();
   }
 
-  /** Wer auf einem Platz steht: die zuletzt gespielte Zeile dieser Seite belegt ihn. */
-  private figureAt(position: DialogueLine['position']): StageFigure | null {
-    const lines = this.lines();
-
-    let index=this.lineIndex();
-    while(index>=0 && lines[index]?.position!==position)index--;
-    // Cinematic staging brings the other speaking figure on screen before
-    // their first utterance. Classic retains its original reveal behavior.
-    if(index<0 && this.config().presentation==='cinematic')index=lines.findIndex(line=>line.position===position);
-    if(index>=0) {
-      const line = lines[index];
-      if (line !== undefined && line.position === position) {
-        // Darstellungswerte der Figur: die jüngste Angabe auf diesem Platz gewinnt.
-        const own = lines.slice(0, index + 1).filter((other) => other.position === position && other.name === line.name).reverse();
-        const latest = <K extends 'sprite_scale' | 'flip_x' | 'offset_x' | 'offset_y'>(key: K): DialogueLine[K] =>
-          own.find((other) => other[key] !== undefined)?.[key];
-
-        return {
-          name: line.name,
-          sprite: line.sprite,
-          spriteUrl: this.content.assetUrl(this.context(), line.sprite),
-          scale: latest('sprite_scale') ?? 1,
-          isFlipped: latest('flip_x') ?? false,
-          shift: `${latest('offset_x') ?? 0}%`,
-          lift: (latest('offset_y') ?? 0) / 100,
-          motion: MOTION_STYLE[line.motion ?? 'nod'],
-        };
-      }
-    }
-
-    return null;
-  }
 }

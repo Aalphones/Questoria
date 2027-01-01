@@ -10,7 +10,7 @@ import { ContentService } from '../../../services/content.service';
     [style.top.%]="position()?.y ?? layer().y" [style.width.%]="layer().width" [style.height.%]="layer().height"
     [style.transform]="displayMotion()?.transform ?? null" [style.opacity]="displayMotion()?.opacity ?? null"
     [style.filter]="displayMotion()?.filter ?? null" [style.z-index]="zOrder() ?? null"
-    [style.transform-origin]="anchor() ? anchor()!.x*100+'% '+anchor()!.y*100+'%' : null">`,
+    [style.transform-origin]="anchor() ? anchor()!.x*100+'% '+anchor()!.y*100+'%' : null" [style.object-position]="objectPosition()">`,
   styles: [`:host{display:contents} img{position:absolute;object-fit:contain;pointer-events:none;transform:translate(-50%,-50%)}`],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -27,6 +27,7 @@ export class SceneLayerView {
   readonly zOrder = input<number>();
   readonly anchor = input<ScenePoint>();
   readonly spriteOverride = input<string>();
+  readonly objectPosition=input('center');
   private readonly content = inject(ContentService);
   protected readonly url = signal('');
   private readonly elapsed=signal(0);

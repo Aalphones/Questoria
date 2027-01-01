@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {applyGridTurn,gridAssessmentEvidence,gridReplay,isPlayableGridConfig,matchCells,placement,readGridReplay,restoreGrid,startGrid} from '../../frontend/src/app/features/events/grid-puzzle/grid-puzzle.rules';
 import {isGridPuzzleConfig,type GridMove,type GridPuzzleConfig,type GridState} from '../../frontend/src/app/features/events/grid-puzzle/grid-puzzle.types';
 import {quantityValue} from '../../frontend/src/app/models/learning/quantity-rules';
-import {assessedSubmission,recipeCandidate} from '../../frontend/src/app/features/events/grid-puzzle/grid-puzzle-recipes';
+import {assessedSubmission,recipeCandidate,recipeSelectionCanContinue} from '../../frontend/src/app/features/events/grid-puzzle/grid-puzzle-recipes';
 const examples=Object.values(JSON.parse(readFileSync('data/_authoring/schemas/v2/mechanics.json','utf8')).mechanics.grid_puzzle.examples).map((e:any)=>e.operations[0].definition.events[0].config as GridPuzzleConfig);
 for(const c of examples){assert(isPlayableGridConfig(c),c.title);assert.deepEqual(startGrid(c),startGrid(c));}
 const match={...examples[0],width:5,height:5,goal:{type:'score',target:100000} as const,palette:[{id:'a',label:'A'},{id:'b',label:'B'},{id:'c',label:'C'},{id:'d',label:'D'},{id:'bomb',label:'Bombe',match_kind:'a',special:'row' as const}],spawn:['a','b','c','d']};
@@ -65,3 +65,6 @@ for(const [world,file] of Object.entries(learningPools) as any){
   assert.equal(seen.size,10)
 }
 console.log('PASS 20 genuine lexical/quantitative learning boards, alternative recipe before target remains solvable, conserved quantities, unassessed replay and deterministic variant history.');
+
+const prefix:GridPuzzleConfig={...words,palette:[...words.palette,{id:'x',label:'X'}],initial:['ra','be','ra','x',null,null,null,null,null],recipes:[{id:'three',inputs:['ra','be','ra'],outputs:['rabe'],ordered:true}]};
+const ps=startGrid(prefix);assert(recipeSelectionCanContinue(prefix,ps,[0,1]));assert(!recipeSelectionCanContinue(prefix,ps,[1,0]));assert(!recipeSelectionCanContinue(prefix,ps,[0,3]));assert(!recipeSelectionCanContinue(prefix,ps,[0,0]));assert(recipeSelectionCanContinue({...prefix,recipes:[{...prefix.recipes![0],ordered:false}]},ps,[1,0]));assert(!recipeSelectionCanContinue({...prefix,assessment:{recipe_id:'three',question:'Test'}},ps,[0,1]));console.log('PASS casual recipe partial continuation versus impossible mixed pair; assessed recipes remain explicit.');

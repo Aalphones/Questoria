@@ -9,7 +9,7 @@ final class AssemblyRules
 {
     public const TYPES = ['puzzle', 'assembly_composer', 'arrangement'];
 
-    public static function check(string $type, array $config, string $path): void
+    public static function check(string $type, array $config, string $path, bool $resolved = false): void
     {
         $mode = $config['mode'];
         if (($config['shuffle_parts'] ?? false) && ($type !== 'arrangement' || $mode !== 'sequence')) {
@@ -97,8 +97,8 @@ final class AssemblyRules
         if ($config['labelled_pieces'] ?? false) {
             $number = count($parts);
             if ($number < 2 || $number > 6 || ($config['ratio'] ?? 0) < .5 || $config['ratio'] * $number > 5.400001 || count($slots) !== $number
-                || count(array_unique(array_column($parts, 'label'))) !== $number
-                || count(array_unique(array_column($slots, 'label'))) !== $number) {
+                || count(array_unique(array_map(static fn (array $part): ?string => self::stripLabel($part['label'] ?? null, 8, $resolved), $parts))) !== $number
+                || count(array_unique(array_map(static fn (array $slot): ?string => self::stripLabel($slot['label'] ?? null, 24, $resolved), $slots))) !== $number) {
                 throw new DraftError('invalid_value', "$path/labelled_pieces", hint: 'Zwei bis sechs Bildstreifen mit je einem Zielplatz.');
             }
             $sorted = array_values($slots);
@@ -108,8 +108,8 @@ final class AssemblyRules
                 $partId = $slot['accept'][0] ?? '';
                 $part = $parts[$partId] ?? null;
                 if ($part === null || isset($seen[$partId]) || count($slot['accept'] ?? []) !== 1
-                    || !is_string($slot['label'] ?? null) || trim($slot['label']) === '' || mb_strlen($slot['label']) > 24
-                    || !is_string($part['label'] ?? null) || trim($part['label']) === '' || mb_strlen($part['label']) > 8
+                    || self::stripLabel($slot['label'] ?? null, 24, $resolved) === null
+                    || self::stripLabel($part['label'] ?? null, 8, $resolved) === null
                     || (!isset($part['image']) && !isset($part['sprite'])) || isset($part['image'], $part['sprite'])
                     || ($part['quantity'] ?? 1) !== 1 || ($slot['capacity'] ?? 1) !== 1 || !($slot['required'] ?? true)
                     || isset($slot['parent']) || !empty($slot['after']) || !empty($slot['tags'])
@@ -399,6 +399,19 @@ final class AssemblyRules
         if (count($slots) > 24) {
             throw new DraftError('out_of_bounds', '/mission', hint: 'Höchstens 24 Projektplätze je Welt.');
         }
+    }
+
+    /** Authored labels may use the existing typed binding; resolved labels must be unique visible text. */
+    private static function stripLabel(mixed $label, int $max, bool $resolved): ?string
+    {
+        if (is_string($label)) {
+            return trim($label) !== '' && mb_strlen($label) <= $max ? 'text:' . $label : null;
+        }
+        if (!$resolved && is_array($label) && array_keys($label) === ['$bind']
+            && is_string($label['$bind']) && preg_match(DataValues::REFERENCE, $label['$bind'])) {
+            return 'binding:' . $label['$bind'];
+        }
+        return null;
     }
 
     private static function matches(array $part, array $slot): bool

@@ -1,0 +1,58 @@
+@use '../../../../styles/frame';
+.light-sequence.music-studio {
+  grid-template-rows: auto minmax(0,1fr);
+  align-content:center;
+  gap:.25rem;
+  .studio-controls {
+    display:grid;grid-template-columns:minmax(0,1fr) clamp(56px,17cqw,120px);
+    grid-template-areas:'bank platter' 'beat platter' 'sliders record';gap:.35rem .5rem;
+    align-items:center;justify-self:center;inline-size:min(100%,52rem);padding:.25rem;
+    button {
+      @include frame.control;
+      min-block-size:44px;min-inline-size:0;padding:.3rem .4rem;line-height:1.05;font:inherit;font-weight:650;
+      background:var(--look-ui-button,none) center/100% 100% no-repeat;
+      background-color:var(--look-ui-button-underlay,var(--look-paper));color:var(--look-ui-button-ink,var(--look-on-paper));
+      border:0;border-radius:var(--look-radius);touch-action:manipulation;
+      &[aria-pressed=true]{filter:brightness(1.14);outline:2px solid var(--look-focus-inner);outline-offset:-3px;scale:.96;}
+      &:focus-visible{outline:3px solid var(--look-focus-inner);}
+    }
+  }
+  .studio-bank{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.15rem;grid-area:bank;}
+  .studio-bank:nth-child(2){grid-area:beat;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(44px,.65fr);}
+  .studio-sliders{grid-area:sliders;display:grid;grid-template-columns:1fr 1fr;gap:.45rem;
+    label{display:grid;min-inline-size:0;font-size:clamp(.65rem,2cqw,.95rem);text-align:center;line-height:1.1;}
+    input{width:100%;margin:0;min-height:34px;accent-color:var(--look-primary);}
+  }
+  .studio-controls .studio-platter{grid-area:platter;aspect-ratio:1;align-self:center;touch-action:none;padding:0;background:none;color:inherit;}
+  .studio-platter img{inline-size:100%;block-size:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 .15rem .2rem #0005);}
+  .studio-aux{grid-area:record;display:flex;flex-wrap:wrap;gap:.2rem;justify-content:center;
+    button{flex:1 1 44px;min-width:44px;}
+  }
+  .sound-stage{min-height:0;display:grid;place-items:center;container-type:size;}
+  .light-sequence__signals.instrument{width:min(100cqw,calc(100cqh * var(--instrument-aspect,1.777778)));}
+  // Compact fallback keeps every one of the 13 samples on a separate full
+  // native button, without black/white overlap or tiny chromatic hit targets.
+  .light-sequence__signals.pad-bank {
+    display:grid;grid-template-columns:repeat(5,minmax(44px,1fr));grid-template-rows:repeat(3,minmax(44px,1fr));
+    gap:.3rem;padding:.2rem;align-content:stretch;justify-content:stretch;align-items:stretch;justify-items:stretch;
+    .light-sequence__signal {
+      display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.1rem;
+      width:100%;height:100%;min-width:44px;min-height:44px;max-width:none;align-self:stretch;
+      .light-sequence__light {width:min(90%,5rem);height:min(75%,5rem);aspect-ratio:auto;}
+      .light-sequence__label {font-size:clamp(.65rem,2cqw,1rem);line-height:1;}
+    }
+  }
+  .studio-black-key.positioned{z-index:2;}
+  .sound-stage .light-sequence__signal{touch-action:none;}
+}
+@container (min-aspect-ratio:2/1) and (max-height:420px) {
+  .light-sequence.music-studio {
+    grid-template-columns:minmax(0,40%) minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+    .studio-controls{grid-column:1;grid-row:1;align-self:center;grid-template-columns:minmax(0,1fr) 56px;font-size:.8rem;}
+    .sound-stage{grid-column:2;grid-row:1;}
+    .studio-controls button{min-block-size:40px;padding:.15rem;}
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  .light-sequence.music-studio .studio-controls button[aria-pressed=true]{scale:none;}
+}

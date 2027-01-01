@@ -70,6 +70,35 @@ final class MathWorkbenchRules
         if (isset($c['quantity_flash']) && (!isset($c['groups'][$c['quantity_flash']['group']]['image']) || $c['quantity_flash']['count'] > ($c['number_space'] ?? 20))) {
             self::invalid("$path/quantity_flash/group", 'Mengenblitz braucht eine echte gegenständliche Darstellung.');
         }
+        $areas = array_filter([$c['stock_art'] ?? null, ...array_column($c['groups'], 'area_art')]);
+        if ($areas !== []) {
+            $image = $c['groups'][0]['image'] ?? null;
+            if ($size > 3 || $image === null || !isset($c['inventory']) || $c['inventory'] > 40 || ($c['weight_scale'] ?? 1) !== 1) {
+                self::invalid("$path/groups", 'Bildgehege brauchen einen begrenzten gleichartigen Bestand.');
+            }
+            foreach ($c['groups'] as $group) {
+                if (($group['image'] ?? null) !== $image || ($group['weight'] ?? 1) !== 1 || $group['capacity'] > 40) {
+                    self::invalid("$path/groups", 'Bildgehege brauchen einen begrenzten gleichartigen Bestand.');
+                }
+            }
+            foreach ($areas as $area) {
+                $r = $area['inside'];
+                if ($r['x'] + $r['w'] > 1 || $r['y'] + $r['h'] > 1 || !preg_match('/\\.(png|webp)$/i', $area['sprite']) || str_contains($area['sprite'], '..')) {
+                    self::invalid("$path/groups", 'Bildgehege benötigen eine gültige transparente registrierte Spielfläche.');
+                }
+            }
+        }
+        if (isset($c['quantity_flash'])) {
+            $flash = $c['quantity_flash'];
+            foreach (['remember', 'recall'] as $phase) {
+                if (isset($flash[$phase.'_audio_path']) && !isset($flash[$phase.'_question'])) {
+                    self::invalid("$path/quantity_flash", 'Phasenaufnahme benötigt passenden gesprochenen Text.');
+                }
+            }
+            if (($flash['remember_question'] ?? 'Schau genau hin. Merke dir die Menge.') === ($flash['recall_question'] ?? 'Stelle die gemerkte Menge nach.')) {
+                self::invalid("$path/quantity_flash", 'Merk- und Nachstellphase brauchen unterschiedliche Anweisungen.');
+            }
+        }
         if ($c['free_play'] ?? false) {
             return;
         }

@@ -1,5 +1,5 @@
 import { LIGHT_SEQUENCE_MODES } from '../../../models/content.types';
-import type { LightSequenceConfig, LightSignal } from '../../../models/content.types';
+import type { LightSequenceConfig, LightSignal, MusicStudioConfig } from '../../../models/content.types';
 
 /** Form, Farbe und Ton hängen an der Stelle des Signals in `signals`. */
 const SHAPES = ['circle', 'triangle', 'square', 'diamond', 'hexagon'] as const;
@@ -56,6 +56,18 @@ export function isLightSequenceConfig(config: unknown): config is LightSequenceC
   const ids = new Set(signals.map((signal: LightSignal) => signal.id));
   if (ids.size !== signals.length || !sequence.every((id: string) => ids.has(id))) return false;
 
+  const studio=candidate.music_studio;
+  if(studio!==undefined){
+    if(!studio||candidate.mode!=='free_play'||sequence.length!==0||signals.length!==13||!candidate.instrument_background||
+       !signals.every(s=>s.hit_shape==='rectangle'&&s.height!==undefined&&!!s.key)||new Set(signals.map(s=>s.key?.toLowerCase())).size!==13||
+       !Array.isArray(studio.black_keys)||studio.black_keys.length!==5||new Set(studio.black_keys).size!==5||!studio.black_keys.every(id=>ids.has(id))||!validStudioGeometry(signals,studio.black_keys)||
+       !Array.isArray(studio.banks)||studio.banks.length!==4||new Set(studio.banks.map((b:MusicStudioConfig['banks'][number])=>b?.id)).size!==4||
+       !studio.banks.every((b:MusicStudioConfig['banks'][number])=>!!b&&['piano','guitar','synth','drums'].includes(b.id)&&Array.isArray(b.samples)&&b.samples.length===13&&new Set(b.samples.map((x:MusicStudioConfig['banks'][number]['samples'][number])=>x?.signal_id)).size===13&&b.samples.every((x:MusicStudioConfig['banks'][number]['samples'][number])=>!!x&&ids.has(x.signal_id)&&media(x.sound_asset_id)&&(x.semitones===undefined||integer(x.semitones,-12,12))))||
+       !Array.isArray(studio.beats)||studio.beats.length!==4||new Set(studio.beats.map((b:MusicStudioConfig['beats'][number])=>b?.id)).size!==4||
+       !studio.beats.every((b:MusicStudioConfig['beats'][number])=>!!b&&['pop','edm','lofi','hiphop'].includes(b.id)&&integer(b.bpm,60,180)&&Array.isArray(b.lanes)&&b.lanes.length>=1&&b.lanes.length<=4&&b.lanes.every((l:MusicStudioConfig['beats'][number]['lanes'][number])=>!!l&&media(l.sound_asset_id)&&Array.isArray(l.hits)&&l.hits.length>=1&&l.hits.length<=16&&new Set(l.hits).size===l.hits.length&&l.hits.every((h:unknown)=>integer(h,0,15))))||
+       !studio.scratch||!media(studio.scratch.sprite)||!media(studio.scratch.sound_asset_id)||
+       (studio.volume!==undefined&&!integer(studio.volume,0,100))||(studio.bpm!==undefined&&!integer(studio.bpm,60,180)))return false;
+  }
   const { mode, start_length, hidden } = candidate;
   if (mode === 'repeat') {
     return hidden === undefined &&
@@ -68,6 +80,9 @@ export function isLightSequenceConfig(config: unknown): config is LightSequenceC
       (!Array.isArray(candidate.timing_ms) || candidate.timing_ms.length !== sequence.length || candidate.timing_ms.some((v,i,a) => !Number.isInteger(v) || v < 0 || (i > 0 && v <= a[i-1])))) return false;
   return true;
 }
+
+const integer=(v:unknown,min:number,max:number):boolean=>typeof v==='number'&&Number.isInteger(v)&&v>=min&&v<=max;
+const media=(v:unknown):boolean=>typeof v==='string'&&/^[a-zA-Z0-9_-]+\.[a-zA-Z0-9]+$/.test(v);
 
 function isCount(value: unknown, max: number): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= max;
@@ -165,4 +180,51 @@ export function sweptInstrumentKeys(views:readonly LightSignalView[],from:Instru
   hits.sort((a,b)=>a.enter-b.enter);
   const current=hits.filter(hit=>hit.end).at(-1)?.view.id??null;
   return {entered:hits.filter(hit=>hit.view.id!==previous).map(hit=>hit.view),current};
+}
+
+/** In a chromatic keyboard the shorter black keys cover the white keys below.
+ * Follow actual visible topmost keys over a sweep, rather than sounding both
+ * overlapping rectangles. The legacy non-overlapping sweep remains untouched. */
+export function studioSweep(views:readonly LightSignalView[],from:InstrumentPoint,to:InstrumentPoint,previous:string|null,black:readonly string[]):{entered:LightSignalView[];current:string|null}{
+  const order=[...views.filter(v=>!black.includes(v.id)),...views.filter(v=>black.includes(v.id))];
+  const boundaries=[0,1];
+  for(const view of order){
+    if(view.x===undefined||view.y===undefined||view.size===undefined||view.height===undefined)continue;
+    for(const [axis,center,extent] of [[0,view.x,view.size],[1,view.y,view.height]] as const){
+      const delta=to[axis]-from[axis];if(Math.abs(delta)<1e-8)continue;
+      for(const edge of [center-extent/2,center+extent/2]){
+        const t=(edge-from[axis])/delta;if(t>0&&t<1)boundaries.push(t);
+      }
+    }
+  }
+  boundaries.sort((a,b)=>a-b);
+  const topmost=[...order].reverse();
+  const at=(t:number)=>topmost.find(v=>v.x!==undefined&&v.y!==undefined&&v.size!==undefined&&v.height!==undefined&&
+    Math.abs(from[0]+(to[0]-from[0])*t-v.x)<v.size/2+1e-8&&Math.abs(from[1]+(to[1]-from[1])*t-v.y)<v.height/2+1e-8);
+  const entered:LightSignalView[]=[];let last=previous;
+  for(let i=1;i<boundaries.length;i++){
+    if(boundaries[i]-boundaries[i-1]<1e-8)continue;
+    const v=at((boundaries[i]+boundaries[i-1])/2);if(v&&v.id!==last)entered.push(v);last=v?.id??null;
+  }
+  const end=at(1);if(end&&end.id!==last)entered.push(end);
+  return {entered,current:end?.id??null};
+}
+
+/** Black overlays may overlap neighbouring white keys, never each other.
+ * Reject authored rectangles with inaccessible/hidden playable regions. */
+export function validStudioGeometry(signals:readonly LightSignal[],blackKeys:readonly string[]):boolean{
+  const whites=signals.filter(s=>!blackKeys.includes(s.id)).sort((a,b)=>a.x!-b.x!);
+  const blacks=signals.filter(s=>blackKeys.includes(s.id)).sort((a,b)=>a.x!-b.x!);
+  const overlap=(a:LightSignal,b:LightSignal)=>Math.min(a.x!+a.size!/2,b.x!+b.size!/2)-Math.max(a.x!-a.size!/2,b.x!-b.size!/2);
+  if(whites.length!==8||blacks.length!==5||[...whites,...blacks].some(v=>[v.x,v.y,v.size,v.height].some(x=>!Number.isFinite(x))))return false;
+  for(const list of [whites,blacks])for(let i=1;i<list.length;i++)if(overlap(list[i-1],list[i])>.05)return false;
+  const gaps:number[]=[];
+  for(const b of blacks){
+    const covered=whites.map((w,i)=>({w,i})).filter(({w})=>overlap(w,b)>.05);
+    if(covered.length!==2||covered[1].i!==covered[0].i+1||covered.some(({w})=>b.height!>=w.height!||
+      b.y!+b.height!/2>=w.y!+w.height!/2||b.y!+b.height!/2<=w.y!-w.height!/2))return false;
+    gaps.push(covered[0].i);
+  }
+  // C# D# | F# G# A#: no black key between E/F or B/C.
+  return gaps.join(',')==='0,1,3,4,5';
 }

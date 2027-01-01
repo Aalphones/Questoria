@@ -118,6 +118,13 @@ final class SpokenEverything
         if (!in_array($kind, self::QUESTION_TYPES, true) || !array_key_exists('question', $config)) {
             return;
         }
+        if ($kind === 'quantity_board' && isset($config['quantity_flash'])) {
+            foreach (['remember', 'recall'] as $phase) {
+                if (self::hasText($config['quantity_flash'][$phase.'_question'] ?? null)) {
+                    self::requireVoice($config['quantity_flash'][$phase.'_audio_path'] ?? null, "$path/quantity_flash/{$phase}_audio_path");
+                }
+            }
+        }
         if (self::hasText($config['question'] ?? null)) {
             self::requireVoice($config['question_audio_path'] ?? null, "$path/question_audio_path");
         }

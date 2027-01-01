@@ -35,6 +35,7 @@ async function main(){
 const result=await esbuild.build({
   stdin:{contents:`export * from './features/events/dialog/dialog-playback';
      export * from './features/events/dialog/dialog.types';
+     export * from './features/events/dialog/dialog-scene';
      export * from './services/narration.service';
      export { DOCUMENT } from '@angular/common';
      export { AuthService } from './services/auth.service';
@@ -51,7 +52,7 @@ const result=await esbuild.build({
 });
 const bundled={exports:{}};
 new Function('module','exports',result.outputFiles[0].text)(bundled,bundled.exports);
-const {autoAdvanceDelay,mayAutoAdvance,visibleSubtitle,isDialogConfig,NarrationService,DOCUMENT,AuthService,DraftPreviewService}=bundled.exports;
+const {dialogSceneFrame,dialogActors,dialogActorPose,autoAdvanceDelay,mayAutoAdvance,visibleSubtitle,isDialogConfig,NarrationService,DOCUMENT,AuthService,DraftPreviewService}=bundled.exports;
 assert(isDialogConfig(classic.config));assert(isDialogConfig(cinema.config));
 assert(!isDialogConfig({...cinema.config,presentation:'hologram'}));
 assert(!isDialogConfig({...cinema.config,lines:[{...line,subtitle:'a'.repeat(281)}]}));
@@ -70,6 +71,72 @@ assert.equal(visibleSubtitle('hidden','ended',false,false,false,false),'full');
 assert.equal(visibleSubtitle('hidden','playing',true,true,false,false),'full');
 assert.equal(visibleSubtitle('hidden','playing',true,false,true,false),'full');
 assert.equal(visibleSubtitle('hidden','playing',true,false,false,true),'full');
+
+// Geometry-only snapshots of all 62 actual authored inline dialogs (155
+// lines across eight active worlds), anonymized names/text/asset IDs. Exact
+// source configs can be supplied locally via DIALOG_ACTUAL for further checks.
+const configs=JSON.parse(fs.readFileSync(process.env.DIALOG_ACTUAL||path.join(__dirname,'dialog-released-geometry.json'),'utf8'));
+assert.equal(configs.length,62);
+assert.equal(configs.reduce((sum,c)=>sum+c.config.lines.length,0),155);
+let cases=0,scaled=0,flipped=0,lifted=0;
+const stageSizes=[{width:320,height:220},{width:360,height:420},{width:430,height:680},{width:820,height:930},{width:640,height:130},{width:1024,height:540},{width:1600,height:700}];
+for(const fixture of configs){
+ const c=fixture.config;
+ assert(isDialogConfig(c),fixture.label||fixture.mission);
+ assert(v2({type:'dialog',config:c}),JSON.stringify(v2.errors));
+ const pristine=JSON.stringify(c);
+ for(let index=0;index<c.lines.length;index++){
+  const line=c.lines[index];
+  if(line.sprite_scale!==undefined)scaled++;
+  if(line.flip_x)flipped++;
+  if(line.offset_y!==undefined)lifted++;
+  for(const size of stageSizes)for(const natural of [null,{width:1536,height:1024},{width:1152,height:1536},{width:1920,height:1080}]){
+   const f=dialogSceneFrame(size,natural);
+   assert(f.width>0&&f.height>0&&f.x>=-1e-6&&f.y>=-1e-6&&f.x+f.width<=size.width+1e-6&&f.y+f.height<=size.height+1e-6);
+   if(natural)assert(Math.abs(f.width/f.height-natural.width/natural.height)<1e-7);
+   const actors=dialogActors(c,index,f,size.height,true,false);
+   const expected=[];
+   for(const side of ['left','right']){
+    let at=c.lines.slice(0,index+1).findLastIndex(row=>row.position===side);
+    if(at<0&&c.presentation==='cinematic')at=c.lines.findIndex(row=>row.position===side);
+    if(at>=0)expected.push({side,at});
+   }
+   assert.equal(actors.length,expected.length);
+   for(const {side,at} of expected){
+    const a=actors.find(a=>a.id===side),original=c.lines[at];
+    assert.equal(a.name,original.name);assert.equal(a.sprite,original.sprite);assert.equal(a.speaking,side===line.position);
+    const own=c.lines.slice(0,at+1).filter(l=>l.position===side&&l.name===original.name).reverse();
+    assert.equal(a.flipped,own.find(l=>l.flip_x!==undefined)?.flip_x??false);
+    assert.deepEqual(a.anchor,{x:.5,y:1});assert(a.width>0&&a.height>0);
+    assert(a.x-a.width/2>=-1e-6&&a.x+a.width/2<=100+1e-6&&a.y-a.height>=-1e-6&&a.y<=100+1e-6);
+    if(expected.length===2)assert(side==='left'?a.x<50:a.x>50);
+    if(original.motion==='still'||!a.speaking)assert.equal(a.motion_id,undefined);
+    for(const time of [0,130,260,850,1800,3900]){
+      const p=dialogActorPose(a,time,false);
+      assert(p.visible&&Number.isFinite(p.position.x)&&Number.isFinite(p.position.y));
+      assert(p.position.x-a.width/2>=-1e-6&&p.position.x+a.width/2<=100+1e-6);
+      assert.equal(p.motion.transform.includes('scaleX(-1)'),a.flipped);
+      const again=dialogActorPose(a,time,false);assert.deepEqual(again,p);
+      const quiet=dialogActorPose(a,time,true);assert.equal(quiet.position.x,a.x);assert.equal(quiet.position.y,a.y);
+    }
+    const explicit=own.find(l=>l.sprite_scale!==undefined)?.sprite_scale;
+    if(explicit&&explicit<.5)assert(a.width<45&&a.height<45);
+   }
+   assert.equal(actors.at(-1).speaking,true);
+   cases++;
+  }
+ }
+ assert.equal(JSON.stringify(c),pristine);
+}
+assert.equal(scaled,13);assert.equal(flipped,11);assert.equal(lifted,11);
+const template=fs.readFileSync(path.join(root,'frontend/src/app/features/events/dialog/dialog.html'),'utf8');
+const component=fs.readFileSync(path.join(root,'frontend/src/app/features/events/dialog/dialog.ts'),'utf8');
+const styles=fs.readFileSync(path.join(root,'frontend/src/app/features/events/dialog/dialog.scss'),'utf8');
+assert(template.includes('qst-scene-layer')&&!template.includes('qst-image-slot')&&!template.includes('dialog__figure'));
+assert(component.includes('trackInteraction({ lineIndex: this.lineIndex })'));
+assert(component.includes("this.finishStep({kind:'story'})"));
+assert(styles.includes('grid-template-rows:minmax(0,1fr) auto auto')&&styles.includes('object-fit:contain')&&styles.includes('filter:blur'));
+console.log('PASS '+cases+' deterministic actual-authoring/viewport dialog combinations (62/155), legacy side reveal, scales/lift/flip, shared stage anchors, visible full text and unchanged cursor/finish wiring.');
 
 const audios=[],utterances=[];
 let blockNext=false;
@@ -140,4 +207,4 @@ async function run(){
 }
 await run();
 }
-main().catch(error=>{console.error(error);process.exitCode=1;});
+main().then(()=>{const result=require('node:child_process').spawnSync(process.execPath,[path.join(__dirname,'dialog-scene-save.cjs')],{stdio:'inherit'});if(result.status!==0)process.exitCode=result.status??1;}).catch(error=>{console.error(error);process.exitCode=1;});

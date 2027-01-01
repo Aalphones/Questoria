@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict'),path=require('node:path');
 const esbuild=require('../../frontend/node_modules/esbuild');
 const mock={
-  core:`export const ChangeDetectionStrategy={OnPush:0};export const Component=()=>t=>t;export const Service=()=>t=>t;export const DestroyRef=Symbol('destroy');export const ElementRef=Symbol('element');export const signal=v=>{const f=()=>v;f.set=x=>v=x;f.update=g=>v=g(v);return f};export const input={required:()=>signal(undefined)};export const computed=f=>f;export const inject=t=>globalThis.____inject.get(t);export const effect=()=>{};export const afterNextRender=()=>{};export const untracked=f=>f();`,
+  core:`export const ChangeDetectionStrategy={OnPush:0};export const Component=()=>t=>t;export const Directive=()=>t=>t;export const viewChildren=()=>()=>[];export const Service=()=>t=>t;export const DestroyRef=Symbol('destroy');export const ElementRef=Symbol('element');export const signal=v=>{const f=()=>v;f.set=x=>v=x;f.update=g=>v=g(v);return f};export const input={required:()=>signal(undefined)};export const computed=f=>f;export const inject=t=>globalThis.____inject.get(t);export const effect=()=>{};export const afterNextRender=()=>{};export const untracked=f=>f();`,
   content:'export const ContentService=Symbol("content");', sound:'export const GameSound=Symbol("sound");',
   narration:'export const NarrationService=Symbol("narration");',task:'export const TaskCard=Symbol("task");',
   run:'export const EpisodeRun=Symbol("run");',log:'export const LearningLogService=Symbol("log");',
@@ -20,7 +20,7 @@ function harness(Component,type,cfg,saved={}){
   const doc=new EventTarget();doc.defaultView=new EventTarget();doc.defaultView.requestAnimationFrame=f=>setTimeout(f,0);doc.defaultView.cancelAnimationFrame=clearTimeout;const host={ownerDocument:doc,querySelector:()=>null};
   const run={runId:'probe-run',slot:()=> 'probe-run/0/0/playing',cursor:()=>cursor,eventIndex:()=>0,round:()=>0,attemptDuration:()=>200,gameProfile:()=>undefined,adaptation:()=>undefined,bindFinish:()=>outcome=>outcomes.push(outcome),
     trackInteraction(f){Object.assign(fields,f);for(const [key,value] of Object.entries(saved))f[key]?.set(value);}};
-  const narration={textFor:t=>t,taskHearingState:hearing,taskHearing:hearing,mode:()=> 'read',markAssisted(){hearing.update(h=>({...h,mode:'assisted'}))},stop(){},speak(){}};
+  const narration={spokenLine:()=>null,textFor:t=>t,taskHearingState:hearing,taskHearing:hearing,mode:()=> 'read',markAssisted(){hearing.update(h=>({...h,mode:'assisted'}))},stop(){},speak(){}};
   globalThis.____inject=new Map([[m.DestroyRef,{onDestroy:f=>cleanups.push(f)}],[m.ElementRef,{nativeElement:host}],[m.ContentService,{assetUrl:(_c,id)=>id}],[m.GameSound,{play(){}}],[m.NarrationService,narration],[m.EpisodeRun,run],[m.LearningLogService,{add:r=>reports.push(r)}]]);
   const tracker=new m.LearningTracker();globalThis.____inject.set(m.LearningTracker,tracker);
   const task={type,config:cfg,raw:cfg,episode:{},pools:[]};
@@ -56,6 +56,23 @@ const assisted=harness(m.MathWorkbench,'measuring_tool',helpFill,s);assisted.gam
 g=harness(m.MathWorkbench,'measuring_tool',{...fill,free_play:true});g.game.setAmount(7);g.game.confirm();g.persist();assert.equal(g.reports.length,0);assert.equal(g.finish().kind,'story');g.close();
 const partition={question:'Teile sieben Schafe.',groups:[{label:'A',initial:0,capacity:7},{label:'B',initial:0,capacity:7}],inventory:7,partition:{target:7,symmetry:'unordered',distinct:2}};
 g=harness(m.MathWorkbench,'quantity_board',partition);g.fields.mathValues.set([2,5]);g.game.confirm();assert.equal(g.game.partitionCount(),1);g.fields.mathValues.set([5,2]);g.game.confirm();assert.equal(g.game.partitionCount(),1);assert.equal(g.game.mistakes(),0);g.fields.mathValues.set([3,4]);g.game.confirm();g.persist();assert(g.game.solved());assert.equal(g.reports[0].results.length,3);assert.deepEqual(g.reports[0].results.map(r=>r.evidence),['answer','activity','activity']);g.close();
+// Actual released herd and partition; phase time starts only after narration, no auto evidence.
+const actual=require('../quantity/numeria-quantity-scene-fixtures.json').filter(x=>x.source==='live');
+const flash={...actual.find(x=>x.config.quantity_flash).config};
+flash.quantity_flash={...flash.quantity_flash,duration_ms:300,remember_question:'Merke dir die Lämmer.',recall_question:'Hole dieselbe Menge.'};
+g=harness(m.MathWorkbench,'quantity_board',flash);
+assert(g.game.flashVisible());assert.equal(g.game.questionText(),'Merke dir die Lämmer.');
+g.game.confirm();assert.equal(g.fields.learningAttempts().length,0);
+await new Promise(r=>setTimeout(r,330));assert(g.game.flashVisible(),'speech delay may never eat preview');
+g.game.flashQuestionFinished();await new Promise(r=>setTimeout(r,330));
+assert(!g.game.flashVisible());assert(g.fields.mathFlashSeen());assert.equal(g.game.questionText(),'Hole dieselbe Menge.');
+const recalled=harness(m.MathWorkbench,'quantity_board',flash,g.snapshot());assert(!recalled.game.flashVisible());
+for(let i=0;i<flash.quantity_flash.count;i++)recalled.game.tokenTap({button:0,detail:0},-1,0);
+assert.deepEqual(recalled.game.values(),flash.solution);assert.equal(recalled.fields.learningAttempts().length,0);
+recalled.game.confirm();assert(recalled.game.solved());g.close();recalled.close();
+const split=actual.find(x=>x.config.partition).config;g=harness(m.MathWorkbench,'quantity_board',split);
+g.game.tokenTap({button:0,detail:0},0,0);assert.deepEqual(g.game.values(),[split.inventory-1,1]);
+assert.equal(g.fields.learningAttempts().length,0);g.close();
 const robot={mode:'robot',question:'Steuere Nox zum Kristall.',board:['S#..','....','.#.G'],commands:['east','south','north','west'],max_commands:7,max_steps:12,solution:['south','east','east','east','south']};
 const alt=['south','east','east','south','east'];assert.equal(m.robotHint(robot,alt).kind,'ready');assert.deepEqual(m.robotHint(robot,alt.slice(0,-1)),{kind:'extend',command:'east'});
 g=harness(m.LogicPath,'logic_path',robot);alt.forEach(c=>g.game.add(c));g.game.help();assert.equal(g.game.mistakes(),0);assert.equal(g.game.notice(),'Starte deine Befehlskette.');g.close();

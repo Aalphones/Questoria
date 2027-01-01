@@ -1,69 +1,28 @@
-<div class="dialog__scene">
 @if(sceneBackground();as background){
   <img class="dialog__fill" [src]="background" alt="" aria-hidden="true" draggable="false">
-  <img class="dialog__background" [src]="background" alt="" aria-hidden="true" draggable="false">
 }
-
-@if (leftFigure(); as figure) {
-  <div
-    class="dialog__figure dialog__figure--left"
-    [class.dialog__figure--solo]="!rightFigure()"
-    [class.dialog__figure--flipped]="figure.isFlipped"
-    [style]="figure.motion"
-    [attr.data-transition]="transition()"
-    [class.dialog__figure--active]="!isSpeakingRight()"
-    [class.dialog__figure--talking]="!isSpeakingRight() && isSpeaking()"
-    [style.--figure-scale]="figure.scale"
-    [style.--figure-shift]="figure.shift"
-    [style.--figure-lift]="figure.lift"
-  >
-    <qst-image-slot [src]="figure.spriteUrl" [label]="figure.name" fit="contain" />
+<div #stage class="dialog__scene" aria-hidden="true">
+  <div class="dialog__world" [style.left.px]="frame().x" [style.top.px]="frame().y" [style.width.px]="frame().width" [style.height.px]="frame().height">
+    @if(sceneBackground();as background){
+      <img class="dialog__background" [src]="background" alt="" draggable="false" (load)="imageLoaded($event,background)" (error)="imageFailed(background)">
+    }
+    @for(view of actorViews();track view.actor.id){
+      <qst-scene-layer [layer]="view.actor" [context]="context()" [position]="view.pose.position" [motion]="view.pose.motion" [clock]="view.pose.clock" [anchor]="view.pose.anchor" [zOrder]="view.actor.z" objectPosition="center bottom"/>
+    }
   </div>
-}
-@if (rightFigure(); as figure) {
-  <div
-    class="dialog__figure dialog__figure--right"
-    [class.dialog__figure--solo]="!leftFigure()"
-    [class.dialog__figure--flipped]="figure.isFlipped"
-    [style]="figure.motion"
-    [attr.data-transition]="transition()"
-    [class.dialog__figure--active]="isSpeakingRight()"
-    [class.dialog__figure--talking]="isSpeakingRight() && isSpeaking()"
-    [style.--figure-scale]="figure.scale"
-    [style.--figure-shift]="figure.shift"
-    [style.--figure-lift]="figure.lift"
-  >
-    <qst-image-slot [src]="figure.spriteUrl" [label]="figure.name" fit="contain" />
-  </div>
-}
 </div>
-@if (cinemaCaption()) {
-  <span class="visually-hidden" aria-live="polite">{{ speakerName() }}: {{ currentLine()?.text }}</span>
-  <div class="dialog__cinema-caption" tabindex="0">
-      @for (step of [lineProgress().current]; track step) {
-        <div class="dialog__utterance">
-          <strong aria-hidden="true">{{ speakerName() }}</strong>
-          <p aria-hidden="true">{{ subtitleText() }}</p>
-        </div>
-      }
-      <qst-read-aloud-button [text]="lineText()" [audioUrl]="audioUrl()" [replay]="true" [externalReplay]="true" (replayRequested)="playVoice(false)" />
-    </div>
-} @else {
-  <div class="dialog__bubble" [class.dialog__bubble--right]="isSpeakingRight()" [style.--bubble-drop]="bubbleDrop()">
-    <div class="dialog__line" tabindex="0">
-      <span class="dialog__copy" aria-live="polite">
-        @for (step of [lineProgress().current]; track step) {
-          <span class="dialog__utterance">
-            <strong>{{ speakerName() }}</strong>
-            <span>{{ subtitleText() }}</span>
-          </span>
-        }
-      </span>
-      <qst-read-aloud-button [text]="lineText()" [audioUrl]="audioUrl()" [replay]="true" [externalReplay]="true" (replayRequested)="playVoice(false)" />
-    </div>
-  </div>
-}
 
-<nav class="dialog__controls dialog__controls--cinema" aria-label="Gespräch fortsetzen">
+<span class="visually-hidden" aria-live="polite">{{ speakerName() }}: {{ currentLine()?.text }}</span>
+<div class="dialog__cinema-caption" tabindex="0">
+  @for (step of [lineProgress().current]; track step) {
+    <div class="dialog__utterance">
+      <strong aria-hidden="true">{{ speakerName() }}</strong>
+      <p aria-hidden="true">{{ subtitleText() }}</p>
+    </div>
+  }
+  <qst-read-aloud-button [text]="lineText()" [audioUrl]="audioUrl()" [replay]="true" [externalReplay]="true" (replayRequested)="playVoice(false)" />
+</div>
+
+<nav class="dialog__controls" aria-label="Gespräch fortsetzen">
   <button type="button" class="dialog__nav dialog__nav--next" data-gamepad-default (click)="next()" [attr.aria-label]="atEnd() ? 'Gespräch abschließen' : 'Nächste Zeile'"><qst-icon name="next"/></button>
 </nav>

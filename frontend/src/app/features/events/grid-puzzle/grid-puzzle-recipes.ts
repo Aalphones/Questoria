@@ -103,6 +103,17 @@ export function recipeForSelection(
   if (output.length !== r.outputs.length || !checked(c, s, r, input, output)) return null;
   return { type: 'recipe', recipe: r.id, input: [...input], output };
 }
+/** A partially assembled casual recipe remains selected only if it can grow into a real recipe. */
+export function recipeSelectionCanContinue(c:GridPuzzleConfig,s:GridState,input:readonly number[]):boolean {
+  const kinds=input.map(i=>s.board[i]?.kind);
+  if(kinds.some(k=>!k)||new Set(input).size!==input.length)return false;
+  return (c.recipes??[]).some(r=>{
+    if(r.id===c.assessment?.recipe_id||r.inputs.length<=kinds.length)return false;
+    if(r.ordered)return kinds.every((kind,i)=>kind===r.inputs[i]);
+    const remaining=[...r.inputs];
+    return kinds.every(kind=>{const i=remaining.indexOf(kind!);if(i<0)return false;remaining.splice(i,1);return true;});
+  });
+}
 export function recipeLegal(c: GridPuzzleConfig, s: GridState): boolean {
   return c.recipes?.some((r) => recipeCandidate(c, s, r) !== null) ?? false;
 }

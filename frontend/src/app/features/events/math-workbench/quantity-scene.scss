@@ -1,0 +1,35 @@
+.workbench.pictured-stock,.workbench.quantity-mode.flashing{display:block;background:transparent;padding:.25rem;overflow:hidden}
+.collection{display:flex;flex-direction:column;gap:.25rem;width:min(100%,86rem);height:100%;margin:auto;min-height:0}
+.collection-zones{display:flex;flex-direction:column;flex:1;min-height:0;gap:.3rem}
+.collection-zone{flex:var(--scene-share,1) 1 0;display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;min-height:0}
+.collection-zone header{display:flex;align-items:center;justify-content:center;gap:.5rem;font-size:clamp(1rem,3cqw,1.35rem);font-weight:750;color:#fff4d8;text-shadow:0 1px 3px #152b25,0 1px 6px #152b25}
+.collection-zone header strong{font-size:1.35em}
+.collection-field{position:relative;min-width:0;min-height:0;width:100%;height:100%}
+.collection-art{position:absolute;object-fit:contain;pointer-events:none}
+.quantity-field-inner{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--piece-cols),var(--piece-size));grid-auto-rows:var(--piece-size);gap:4px;justify-content:safe center;align-content:safe center;min-height:0;min-width:0;overflow:visible}
+.quantity-field-inner.field-scroll{overflow:auto}
+.collection-target{filter:drop-shadow(0 0 .45rem #ffd875)}
+.collection-item{display:block;background:none;border:0;box-shadow:none;padding:0;width:var(--piece-size);height:var(--piece-size);touch-action:none;cursor:grab}
+.collection-item:disabled{opacity:1;cursor:default}
+.collection-item span,.collection-item img,.flash-piece{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.collection-item img,.flash-piece{filter:drop-shadow(0 .15rem .2rem #172a3d8c);animation:quantity-land .2s ease-out}
+.collection-item:active span{scale:.93}
+.collection-destination{position:absolute;align-self:center;justify-self:center;min-height:44px;background:var(--look-primary);color:var(--look-on-primary)}
+.collection-status{display:flex;align-items:center;justify-content:center;gap:.5rem;flex-wrap:wrap;font-weight:750}
+.collection-status .confirm{min-height:48px;min-width:7rem;padding:.45rem 1rem}
+.quantity-flash-repeat{min-height:44px;min-width:44px;background-image:var(--look-ui-button,none);background-size:100% 100%;color:var(--look-ui-button-ink,var(--look-on-primary));background-color:var(--look-ui-button-underlay,var(--look-primary))}
+.quantity-flash{position:relative;margin:auto;width:min(100%,60rem);height:100%;background:transparent}
+.tap-only .collection-item{touch-action:manipulation}
+@media(min-width:600px) and (orientation:landscape){.collection-zones{flex-direction:row}.collection-zone{flex:1 1 0}}
+@media(max-width:600px){.collection-zones--dense{flex-direction:row}.collection-zones--dense .collection-zone{min-width:4.5rem}}
+@keyframes quantity-land{from{opacity:.55;translate:0 -.35rem;scale:.85}to{opacity:1;translate:0 0;scale:1}}
+@media(prefers-reduced-motion:reduce){.collection-item img,.flash-piece{animation:none}.collection-item:active span{scale:1}}
+/* A short landscape stage spends horizontal room on actions, not a row of
+   unused vertical space. The registered back rail stays in view. */
+@media(orientation:landscape) and (max-height:480px){
+  .collection{flex-direction:row;align-items:stretch}
+  .collection-status{flex:0 0 min(8.5rem,24%);flex-direction:column;justify-content:center;align-content:center}
+  .collection-status .confirm{min-width:0;width:100%;padding:.4rem}
+  .collection-zone header{font-size:.9rem;line-height:1.2}
+  .collection-zone header strong{font-size:1.2em}
+}

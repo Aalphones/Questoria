@@ -72,6 +72,7 @@
     <div class="game-layout">
       <div
         class="board-wrap"
+        [class.authored-board]="!!config().frame_asset_id"
         [style.--cols]="config().width"
         [style.--rows]="config().height"
         [style.background-image]="background(config().frame_asset_id)"
@@ -89,6 +90,7 @@
                 class="cell"
                 [attr.data-grid-cell]="i"
                 [class.selected]="selected().includes(i)"
+                [class.rejected]="rejected().includes(i)"
                 [class.preview]="preview().includes(i)"
                 [class.affected]="!motionFrame() && affected().includes(i)"
                 [class.occupied]="tile"

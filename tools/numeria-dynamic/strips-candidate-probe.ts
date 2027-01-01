@@ -1,0 +1,8 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {EMPTY_CONTEXT,resolveBindings,writeOutput} from '../../frontend/src/app/services/data-context';
+import {validBoardConfig,checkBoard,matches,completedBoard,partsFor,slotsFor,type Placement} from '../../frontend/src/app/features/events/assembly/assembly.rules';
+const d=JSON.parse(readFileSync('tools/numeria-dynamic/strips-candidate.json','utf8')), config=d.mission.events[1].config, output=d.mission.events[0].outputs[0];
+assert(validBoardConfig(d.original.events[0].config));assert(!validBoardConfig(config));let total=0, wrong=0;
+for(const entry of d.pool.entries){const ctx=writeOutput(EMPTY_CONTEXT,output,[entry.value]);const c=resolveBindings(config,ctx);assert(validBoardConfig(c));const parts=partsFor(c),slots=slotsFor(c);const state:Placement[]=[];for(const slot of slots){const compatible=parts.filter(p=>matches(p,slot,0));assert.equal(compatible.length,1);const p=compatible[0];const [a,b]=slot.label!.split(' + ').map(Number);assert.equal(Number(p.label),a+b);for(const wrongPart of parts.filter(p=>p.id!==compatible[0].id)){assert(!matches(wrongPart,slot,0));wrong++;}state.push({id:`piece_${p.id}`,part:p.id,slot:slot.id,x:slot.x,y:slot.y,angle:0,scale:1,mirror:false});}assert(checkBoard(c,state));assert(completedBoard(c,state,[]));assert(!checkBoard(c,state.slice(0,4)));assert.deepEqual(resolveBindings(config,JSON.parse(JSON.stringify(ctx))),c);total++;}
+console.log(`Dynamic Rechenbild: ${total} actual five-strip boards with all sums correct, ${wrong} wrong piece mappings rejected, complete and restored typed context exact.`);

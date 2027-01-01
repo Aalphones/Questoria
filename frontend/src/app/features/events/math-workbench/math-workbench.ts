@@ -1,7 +1,7 @@
 import { learningControls } from '../learning-controls';
 import {frameImage,skinInk} from '../../../ui/learning-skin/learning-skin';
 import { learningHaptic } from '../learning-haptic';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, signal, viewChildren } from '@angular/core';
 import { EventContext } from '../../../models/event-runtime.types';
 import { GameSound } from '../../../services/game-sound.service';
 import { ContentService } from '../../../services/content.service';
@@ -11,17 +11,19 @@ import { TaskCard } from '../../../ui/task-card/task-card';
 import { EpisodeRun } from '../../episode/episode-run';
 import { LearningTracker } from '../../episode/learning-tracker';
 import { appendLearningAttempt, type LearningAttempt } from '../../../services/learning-attempt';
+import { StagePause } from '../../episode/stage-pause';
+import { QuantityField } from './quantity-field';
 import { questionAudioUrlOf } from '../question-audio';
 import {
   GridConfig, InstrumentConfig, MathConfig, QuantityConfig, gridSolved, gridValid, instrumentSolved,
-  instrumentValid, measuredPour, isGrid, isInstrument, isQuantity, quantitySolved, quantityValid, total, pieceAmount, piecesValid, strokeCells, clockDragMinute, clockPoint, transferQuantity, distinctPartitions,
+  picturedQuantity, fixedPicturedPartition, quantityPhaseInstruction, QuantityAreaArt, instrumentValid, measuredPour, isGrid, isInstrument, isQuantity, quantitySolved, quantityValid, total, pieceAmount, piecesValid, strokeCells, clockDragMinute, clockPoint, transferQuantity, distinctPartitions,
 } from './math-workbench.types';
 
 @Component({
   selector: 'qst-math-workbench',
-  imports: [TaskCard],
+  imports: [TaskCard, QuantityField],
   templateUrl: './math-workbench.html',
-  styleUrls: ['./math-workbench.scss', './math-instruments.scss', './math-instrument-art.scss'],
+  styleUrls: ['./math-workbench.scss', './math-instruments.scss', './math-instrument-art.scss', './quantity-scene.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MathWorkbench {
@@ -38,26 +40,49 @@ export class MathWorkbench {
   readonly config = input.required<MathConfig>();
   readonly context = input.required<EventContext>();
   protected readonly quantity = computed(() => isQuantity(this.config()) ? this.config() as QuantityConfig : null);
-  /** A finite stock of identical pictured objects is a collection scene, not an empty worksheet. */
-  protected readonly picturedStock = computed(() => {
-    const q=this.quantity();
-    return !!q && q.groups.length===1 && !!q.groups[0].image && q.inventory!==undefined && q.inventory<=40 && q.groups[0].capacity<=40 && (q.groups[0].weight??1)===1 && (q.weight_scale??1)===1;
+  private readonly quantityFields=viewChildren(QuantityField);
+  /** A large and a small flock use the same physical-sized animals. */
+  protected readonly scenePieceSize=computed(()=>Math.min(200,...this.quantityFields().filter(f=>f.count()>0).map(f=>f.layout().cell)));
+  protected readonly picturedScene=computed(()=>{const q=this.quantity();return !!q&&picturedQuantity(q);});
+  protected readonly picturedStock=computed(()=>this.picturedScene()&&this.quantity()?.groups.length===1);
+  protected readonly picturedPartition=computed(()=>{const q=this.quantity();return !!q&&fixedPicturedPartition(q)&&this.reserve()===0;});
+  protected readonly sceneZones=computed(()=>{
+    const q=this.quantity();if(!q||!this.picturedScene())return [];
+    const zones:{index:number;label:string;count:number;image:string;columns:number;art?:QuantityAreaArt}[]=q.groups.map((g,index)=>({index,label:g.label,count:this.values()[index],image:g.image!,columns:g.columns??5,art:g.area_art}));
+    if(!this.picturedPartition())zones.unshift({index:-1,label:q.stock_label??'Vorrat',count:this.reserve()??0,image:q.groups[0].image!,columns:q.groups[0].columns??5,art:q.stock_art});
+    return zones;
   });
+  protected readonly denseScene=computed(()=>this.sceneZones().length===2&&this.sceneZones().reduce((n,z)=>n+z.count,0)>10);
+  protected readonly sceneConfirm=computed(()=>this.config().free_play?'Fertig':this.quantity()?.partition?'Aufteilung prüfen':'So viele!');
   protected readonly grid = computed(() => isGrid(this.config()) ? this.config() as GridConfig : null);
   protected readonly tool = computed(() => isInstrument(this.config()) ? this.config() as InstrumentConfig : null);
   private readonly saved = signal<readonly number[] | null>(null);
   private readonly previous = signal<readonly (readonly number[])[]>([]);
   private readonly partitions=signal<readonly (readonly number[])[]>([]);
   protected readonly partitionCount=computed(()=>{const q=this.quantity();return q?distinctPartitions(q,this.partitions()).length:0;});
-  protected readonly flashVisible=signal(false);
+  private readonly flashSeen=signal(false);
+  private readonly flashReplay=signal(false);
+  protected readonly flashVisible=computed(()=>!!this.quantity()?.quantity_flash&&!this.solved()&&(this.flashReplay()||(!this.flashSeen()&&this.saved()===null)));
+  private readonly pause=inject(StagePause,{optional:true});
   private flashTimer:ReturnType<typeof setTimeout>|null=null;
-  protected replayFlash(automatic=false):void {
-    const flash=this.quantity()?.quantity_flash;
-    if(!flash||this.solved()||this.gestureBusy)return;
-    if(!automatic)this.learning.markAnswerHelp('shown');
-    if(this.flashTimer!==null)clearTimeout(this.flashTimer);
-    this.flashVisible.set(true);
-    this.flashTimer=setTimeout(()=>{this.flashTimer=null;this.flashVisible.set(false);},flash.duration_ms??1400);
+  private flashRemaining=0;
+  private flashStarted=0;
+  private flashSpoken=false;
+  private suspendFlash():void {
+    if(this.flashTimer!==null){clearTimeout(this.flashTimer);this.flashRemaining=Math.max(0,this.flashRemaining-(Date.now()-this.flashStarted));this.flashTimer=null;}
+  }
+  private resumeFlash():void {
+    if(!this.flashVisible()||!this.flashSpoken||this.flashTimer!==null||this.pause?.isOpen()||this.narration.spokenLine()!==null||this.host.ownerDocument.hidden)return;
+    this.flashStarted=Date.now();
+    this.flashTimer=setTimeout(()=>{this.flashTimer=null;this.flashSpoken=false;this.flashSeen.set(true);this.flashReplay.set(false);},this.flashRemaining);
+  }
+  protected flashQuestionFinished():void {
+    if(!this.flashVisible()||this.flashSpoken)return;
+    this.flashRemaining=this.quantity()?.quantity_flash?.duration_ms??1400;this.flashSpoken=true;this.resumeFlash();
+  }
+  protected replayFlash():void {
+    if(!this.quantity()?.quantity_flash||this.solved()||this.gestureBusy)return;
+    this.learning.markAnswerHelp('shown');this.flashSpoken=false;this.flashReplay.set(true);
   }
   protected readonly selectedGroup = signal<number | null>(null);
   protected readonly selectedOption = signal(0);
@@ -99,8 +124,8 @@ export class MathWorkbench {
   protected readonly notice = signal<string | null>(null);
 
   protected readonly values = computed(() => this.saved() ?? this.initial());
-  protected readonly questionText = computed(() => this.narration.textFor(this.config().question, this.config().question_simple));
-  protected readonly questionAudioUrl = computed(() => questionAudioUrlOf(this.content, this.context(), this.config().question_audio_path));
+  protected readonly questionText = computed(() => this.quantity()?.quantity_flash?quantityPhaseInstruction(this.quantity()!,this.flashVisible()).text:this.narration.textFor(this.config().question, this.config().question_simple));
+  protected readonly questionAudioUrl = computed(() => questionAudioUrlOf(this.content, this.context(), this.quantity()?.quantity_flash?quantityPhaseInstruction(this.quantity()!,this.flashVisible()).audio:this.config().question_audio_path));
   protected readonly tag = computed(() => this.quantity() ? 'Mengenwerkstatt' : this.grid() ? 'Steinewerkstatt' : 'Messstation');
   protected readonly canUndo = computed(() => this.previous().length > 0);
   protected readonly amount = computed(() => {
@@ -165,10 +190,14 @@ export class MathWorkbench {
     inject(DestroyRef).onDestroy(()=>{this.host.ownerDocument.removeEventListener('pointerup',finishSlider);this.host.ownerDocument.removeEventListener('pointercancel',finishSlider);});
     this.run.trackInteraction({
       mathValues: this.saved, mathUndo: this.previous, mathFirst: this.firstAnswer,
-      mathMistakes: this.mistakes, mathSolved: this.solved, mathPartitions:this.partitions,
+      mathMistakes: this.mistakes, mathSolved: this.solved, mathFlashSeen:this.flashSeen, mathPartitions:this.partitions,
       learningAttempts:this.attempts,learningHelp:this.learning.answerHelp, learningHearing:this.narration.taskHearingState,
     });
-    afterNextRender(() => { if(this.quantity()?.quantity_flash&&!this.solved())this.replayFlash(true); });
+    const visibility=()=>{if(this.host.ownerDocument.hidden)this.suspendFlash();else this.resumeFlash();};
+    this.host.ownerDocument.addEventListener('visibilitychange',visibility);
+    inject(DestroyRef).onDestroy(()=>this.host.ownerDocument.removeEventListener('visibilitychange',visibility));
+    effect(()=>{if(this.pause?.isOpen()||this.narration.spokenLine()!==null)this.suspendFlash();else this.resumeFlash();});
+
   }
 
   private initial(): readonly number[] {
@@ -314,8 +343,11 @@ export class MathWorkbench {
     if(p){this.dragScroll.stop();releasePointer(p.element,p.id);}
   }
   protected tokenTap(event: MouseEvent, index: number, slot: number): void {
+    if(this.solved()||this.flashVisible())return;
     if (this.physicalClickBlocked(event)||event.detail>0&&this.suppressTokenClick) { this.suppressTokenClick = false; return; }
-    if(this.picturedStock()){this.adjustGroup(0,index===-1 ? 1 : -1);return;}
+    if(this.picturedStock()){this.transfer(index,index===-1?0:-1);return;}
+    if(this.picturedPartition()){this.transfer(index,1-index);return;}
+    if(this.picturedScene()){this.chooseGroup(index);return;}
     if(index===-1 || this.selectedGroup()!==null){this.chooseGroup(index);return;}
     this.adjustGroup(index, slot < this.values()[index] ? -1 : 1);
   }

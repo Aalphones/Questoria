@@ -1,0 +1,1650 @@
+[
+  {
+    "label": "Aktive Definition 1",
+    "config": {
+      "lines": [
+        {
+          "name": "Figur 1",
+          "position": "left",
+          "sprite": "actor-1.png",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 2",
+    "config": {
+      "lines": [
+        {
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "position": "right",
+          "sprite": "actor-1.png",
+          "audio_path": "voice-1.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 3",
+    "config": {
+      "lines": [
+        {
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "position": "right",
+          "sprite": "actor-1.png",
+          "sprite_scale": 0.3,
+          "flip_x": true,
+          "offset_y": 45,
+          "audio_path": "voice-1.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 4",
+    "config": {
+      "lines": [
+        {
+          "name": "Figur 1",
+          "position": "right",
+          "sprite": "actor-1.png",
+          "sprite_scale": 0.3,
+          "flip_x": true,
+          "offset_y": 45,
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 5",
+    "config": {
+      "lines": [
+        {
+          "name": "Figur 1",
+          "position": "left",
+          "sprite": "actor-1.png",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 6",
+    "config": {
+      "lines": [
+        {
+          "name": "Figur 1",
+          "position": "right",
+          "sprite": "actor-1.png",
+          "sprite_scale": 0.3,
+          "flip_x": true,
+          "offset_y": 45,
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 7",
+    "config": {
+      "lines": [
+        {
+          "name": "Figur 1",
+          "position": "left",
+          "sprite": "actor-1.png",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 8",
+    "config": {
+      "lines": [
+        {
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "position": "right",
+          "sprite": "actor-1.png",
+          "sprite_scale": 0.3,
+          "flip_x": true,
+          "offset_y": 45,
+          "audio_path": "voice-1.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 9",
+    "config": {
+      "lines": [
+        {
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "position": "right",
+          "sprite": "actor-1.png",
+          "sprite_scale": 0.3,
+          "flip_x": true,
+          "offset_y": 45,
+          "audio_path": "voice-1.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 10",
+    "config": {
+      "lines": [
+        {
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "position": "right",
+          "sprite": "actor-1.png",
+          "sprite_scale": 0.3,
+          "flip_x": true,
+          "offset_y": 45,
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 2",
+          "position": "right",
+          "sprite": "actor-2.png",
+          "audio_path": "voice-2.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 11",
+    "config": {
+      "lines": [
+        {
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "position": "right",
+          "sprite": "actor-1.png",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 2",
+          "position": "right",
+          "sprite": "actor-2.png",
+          "sprite_scale": 0.3,
+          "flip_x": true,
+          "offset_y": 45,
+          "audio_path": "voice-2.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 12",
+    "config": {
+      "lines": [
+        {
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "position": "left",
+          "sprite": "actor-1.png",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-2.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3",
+          "sprite_scale": 0.88
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 13",
+    "config": {
+      "lines": [
+        {
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "position": "left",
+          "sprite": "actor-1.png",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-2.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3",
+          "sprite_scale": 0.88
+        },
+        {
+          "name": "Figur 3",
+          "text": "Vorhandene Zeile 3",
+          "position": "right",
+          "sprite": "actor-3.png",
+          "sprite_scale": 0.3,
+          "flip_x": true,
+          "offset_y": 45,
+          "audio_path": "voice-3.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 14",
+    "config": {
+      "lines": [
+        {
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "position": "left",
+          "sprite": "actor-1.png",
+          "audio_path": "voice-1.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 15",
+    "config": {
+      "lines": [
+        {
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "position": "right",
+          "sprite": "actor-1.png",
+          "audio_path": "voice-1.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 16",
+    "config": {
+      "lines": [
+        {
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "position": "left",
+          "sprite": "actor-1.png",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 2",
+          "position": "right",
+          "sprite": "actor-2.png",
+          "sprite_scale": 0.3,
+          "flip_x": true,
+          "offset_y": 45,
+          "audio_path": "voice-2.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 17",
+    "config": {
+      "lines": [
+        {
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "position": "right",
+          "sprite": "actor-1.png",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 2",
+          "position": "left",
+          "sprite": "actor-2.png",
+          "audio_path": "voice-2.mp3"
+        },
+        {
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 3",
+          "position": "right",
+          "sprite": "actor-3.png",
+          "audio_path": "voice-3.mp3"
+        },
+        {
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 4",
+          "position": "left",
+          "sprite": "actor-2.png",
+          "audio_path": "voice-4.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 18",
+    "config": {
+      "lines": [
+        {
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "position": "left",
+          "sprite": "actor-1.png",
+          "audio_path": "voice-1.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 19",
+    "config": {
+      "lines": [
+        {
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "position": "right",
+          "sprite": "actor-1.png",
+          "audio_path": "voice-1.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 20",
+    "config": {
+      "lines": [
+        {
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "position": "left",
+          "sprite": "actor-1.png",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 2",
+          "position": "right",
+          "sprite": "actor-2.png",
+          "audio_path": "voice-2.mp3",
+          "sprite_scale": 0.3,
+          "flip_x": true,
+          "offset_y": 45
+        },
+        {
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 3",
+          "position": "right",
+          "sprite": "actor-2.png",
+          "audio_path": "voice-3.mp3",
+          "sprite_scale": 0.3,
+          "flip_x": true,
+          "offset_y": 45
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 21",
+    "config": {
+      "lines": [
+        {
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "position": "right",
+          "sprite": "actor-1.png",
+          "audio_path": "voice-1.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 22",
+    "config": {
+      "lines": [
+        {
+          "position": "right",
+          "sprite": "actor-1.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-2.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        },
+        {
+          "position": "left",
+          "sprite": "actor-3.png",
+          "name": "Figur 3",
+          "text": "Vorhandene Zeile 3",
+          "audio_path": "voice-3.mp3"
+        },
+        {
+          "position": "left",
+          "sprite": "actor-4.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 4",
+          "audio_path": "voice-4.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-2.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 5",
+          "text_simple": "Kurze Zeile 5",
+          "audio_path": "voice-5.mp3"
+        },
+        {
+          "position": "left",
+          "sprite": "actor-5.png",
+          "name": "Figur 3",
+          "text": "Vorhandene Zeile 6",
+          "audio_path": "voice-6.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-6.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 7",
+          "audio_path": "voice-7.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 23",
+    "config": {
+      "lines": [
+        {
+          "position": "right",
+          "sprite": "actor-1.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "left",
+          "sprite": "actor-2.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-3.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 3",
+          "text_simple": "Kurze Zeile 3",
+          "audio_path": "voice-3.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-4.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 4",
+          "audio_path": "voice-4.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 24",
+    "config": {
+      "lines": [
+        {
+          "position": "left",
+          "sprite": "actor-1.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-2.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        },
+        {
+          "position": "left",
+          "sprite": "actor-3.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 3",
+          "audio_path": "voice-3.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-4.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 4",
+          "audio_path": "voice-4.mp3"
+        },
+        {
+          "position": "left",
+          "sprite": "actor-5.png",
+          "name": "Figur 3",
+          "text": "Vorhandene Zeile 5",
+          "audio_path": "voice-5.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-4.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 6",
+          "audio_path": "voice-6.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 25",
+    "config": {
+      "lines": [
+        {
+          "position": "right",
+          "sprite": "actor-1.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "left",
+          "sprite": "actor-2.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-3.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 3",
+          "text_simple": "Kurze Zeile 3",
+          "audio_path": "voice-3.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-4.png",
+          "name": "Figur 3",
+          "text": "Vorhandene Zeile 4",
+          "text_simple": "Kurze Zeile 4",
+          "audio_path": "voice-4.mp3"
+        },
+        {
+          "position": "left",
+          "sprite": "actor-5.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 5",
+          "audio_path": "voice-5.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 26",
+    "config": {
+      "lines": [
+        {
+          "position": "right",
+          "sprite": "actor-1.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "left",
+          "sprite": "actor-2.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-3.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 3",
+          "audio_path": "voice-3.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-4.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 4",
+          "text_simple": "Kurze Zeile 4",
+          "audio_path": "voice-4.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-5.png",
+          "name": "Figur 3",
+          "text": "Vorhandene Zeile 5",
+          "audio_path": "voice-5.mp3"
+        },
+        {
+          "position": "left",
+          "sprite": "actor-6.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 6",
+          "text_simple": "Kurze Zeile 6",
+          "audio_path": "voice-6.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-3.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 7",
+          "audio_path": "voice-7.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 27",
+    "config": {
+      "lines": [
+        {
+          "position": "left",
+          "sprite": "actor-1.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-2.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        },
+        {
+          "position": "left",
+          "sprite": "actor-3.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 3",
+          "audio_path": "voice-3.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 28",
+    "config": {
+      "lines": [
+        {
+          "position": "left",
+          "sprite": "actor-1.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-2.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        },
+        {
+          "position": "left",
+          "sprite": "actor-3.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 3",
+          "audio_path": "voice-3.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-4.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 4",
+          "audio_path": "voice-4.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 29",
+    "config": {
+      "lines": [
+        {
+          "position": "right",
+          "sprite": "actor-1.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-2.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 30",
+    "config": {
+      "lines": [
+        {
+          "position": "left",
+          "sprite": "actor-1.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-2.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        },
+        {
+          "position": "left",
+          "sprite": "actor-3.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 3",
+          "audio_path": "voice-3.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-4.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 4",
+          "audio_path": "voice-4.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 31",
+    "config": {
+      "lines": [
+        {
+          "position": "left",
+          "sprite": "actor-1.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-2.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        },
+        {
+          "position": "left",
+          "sprite": "actor-3.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 3",
+          "audio_path": "voice-3.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-4.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 4",
+          "audio_path": "voice-4.mp3"
+        },
+        {
+          "position": "left",
+          "sprite": "actor-3.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 5",
+          "audio_path": "voice-5.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-5.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 6",
+          "audio_path": "voice-6.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-4.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 7",
+          "audio_path": "voice-7.mp3"
+        },
+        {
+          "position": "left",
+          "sprite": "actor-3.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 8",
+          "audio_path": "voice-8.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 32",
+    "config": {
+      "lines": [
+        {
+          "position": "right",
+          "sprite": "actor-1.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "text_simple": "Kurze Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "left",
+          "sprite": "actor-2.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-3.png",
+          "name": "Figur 3",
+          "text": "Vorhandene Zeile 3",
+          "audio_path": "voice-3.mp3"
+        },
+        {
+          "position": "left",
+          "sprite": "actor-2.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 4",
+          "audio_path": "voice-4.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-4.png",
+          "name": "Figur 4",
+          "text": "Vorhandene Zeile 5",
+          "audio_path": "voice-5.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-5.png",
+          "name": "Figur 3",
+          "text": "Vorhandene Zeile 6",
+          "text_simple": "Kurze Zeile 6",
+          "audio_path": "voice-6.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 33",
+    "config": {
+      "lines": [
+        {
+          "position": "left",
+          "sprite": "actor-1.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-2.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        },
+        {
+          "position": "left",
+          "sprite": "actor-3.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 3",
+          "text_simple": "Kurze Zeile 3",
+          "audio_path": "voice-3.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-2.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 4",
+          "text_simple": "Kurze Zeile 4",
+          "audio_path": "voice-4.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 34",
+    "config": {
+      "lines": [
+        {
+          "position": "right",
+          "sprite": "actor-1.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "left",
+          "sprite": "actor-2.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 2",
+          "text_simple": "Kurze Zeile 2",
+          "audio_path": "voice-2.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-3.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 3",
+          "text_simple": "Kurze Zeile 3",
+          "audio_path": "voice-3.mp3"
+        },
+        {
+          "position": "left",
+          "sprite": "actor-4.png",
+          "name": "Figur 3",
+          "text": "Vorhandene Zeile 4",
+          "text_simple": "Kurze Zeile 4",
+          "audio_path": "voice-4.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 35",
+    "config": {
+      "lines": [
+        {
+          "position": "left",
+          "sprite": "actor-1.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "text_simple": "Kurze Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-2.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 2",
+          "text_simple": "Kurze Zeile 2",
+          "audio_path": "voice-2.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-3.png",
+          "name": "Figur 3",
+          "text": "Vorhandene Zeile 3",
+          "text_simple": "Kurze Zeile 3",
+          "audio_path": "voice-3.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 36",
+    "config": {
+      "lines": [
+        {
+          "position": "right",
+          "sprite": "actor-1.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "left",
+          "sprite": "actor-2.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-3.png",
+          "name": "Figur 3",
+          "text": "Vorhandene Zeile 3",
+          "audio_path": "voice-3.mp3"
+        },
+        {
+          "position": "left",
+          "sprite": "actor-4.png",
+          "name": "Figur 4",
+          "text": "Vorhandene Zeile 4",
+          "audio_path": "voice-4.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-5.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 5",
+          "audio_path": "voice-5.mp3"
+        },
+        {
+          "position": "left",
+          "sprite": "actor-6.png",
+          "name": "Figur 4",
+          "text": "Vorhandene Zeile 6",
+          "audio_path": "voice-6.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 37",
+    "config": {
+      "lines": [
+        {
+          "position": "right",
+          "sprite": "actor-1.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 38",
+    "config": {
+      "background": "scene-37.webp",
+      "lines": [
+        {
+          "position": "right",
+          "sprite": "actor-1.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-2.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        },
+        {
+          "position": "left",
+          "sprite": "actor-3.png",
+          "name": "Figur 3",
+          "text": "Vorhandene Zeile 3",
+          "audio_path": "voice-3.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-4.png",
+          "name": "Figur 4",
+          "text": "Vorhandene Zeile 4",
+          "audio_path": "voice-4.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 39",
+    "config": {
+      "background": "scene-38.webp",
+      "lines": [
+        {
+          "position": "right",
+          "sprite": "actor-1.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "text_simple": "Kurze Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "left",
+          "sprite": "actor-2.png",
+          "name": "Figur 2",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        },
+        {
+          "position": "right",
+          "sprite": "actor-3.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 3",
+          "audio_path": "voice-3.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 40",
+    "config": {
+      "background": "scene-39.webp",
+      "lines": [
+        {
+          "position": "right",
+          "sprite": "actor-1.png",
+          "name": "Figur 1",
+          "text": "Vorhandene Zeile 1",
+          "text_simple": "Kurze Zeile 1",
+          "audio_path": "voice-1.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 41",
+    "config": {
+      "lines": [
+        {
+          "name": "Figur 1",
+          "position": "left",
+          "sprite": "actor-1.png",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Aktive Definition 42",
+    "config": {
+      "background": "scene-41.webp",
+      "lines": [
+        {
+          "position": "left",
+          "name": "Figur 1",
+          "sprite": "actor-1.png",
+          "text": "Vorhandene Zeile 1",
+          "subtitle": "Untertitel 1",
+          "motion": "thoughtful",
+          "transition": "fade",
+          "linger_ms": 400
+        },
+        {
+          "position": "right",
+          "name": "Figur 2",
+          "sprite": "actor-2.png",
+          "text": "Vorhandene Zeile 2",
+          "subtitle": "Untertitel 2",
+          "motion": "bright",
+          "transition": "slide",
+          "linger_ms": 450
+        },
+        {
+          "position": "left",
+          "name": "Figur 1",
+          "sprite": "actor-1.png",
+          "text": "Vorhandene Zeile 3",
+          "subtitle": "Untertitel 3",
+          "motion": "nod",
+          "transition": "slide",
+          "linger_ms": 450
+        }
+      ],
+      "presentation": "cinematic",
+      "auto_advance": true,
+      "subtitles": "brief"
+    }
+  },
+  {
+    "label": "Aktive Definition 43",
+    "config": {
+      "background": "scene-42.webp",
+      "lines": [
+        {
+          "position": "left",
+          "name": "Figur 1",
+          "sprite": "actor-1.png",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "right",
+          "name": "Figur 2",
+          "sprite": "actor-2.png",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        }
+      ],
+      "subtitles": "full",
+      "auto_advance": true
+    }
+  },
+  {
+    "label": "Aktive Definition 44",
+    "config": {
+      "background": "scene-43.webp",
+      "lines": [
+        {
+          "position": "right",
+          "name": "Figur 1",
+          "sprite": "actor-1.png",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "left",
+          "name": "Figur 2",
+          "sprite": "actor-2.png",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        }
+      ],
+      "subtitles": "full",
+      "auto_advance": true
+    }
+  },
+  {
+    "label": "Aktive Definition 45",
+    "config": {
+      "background": "scene-44.webp",
+      "lines": [
+        {
+          "position": "left",
+          "name": "Figur 1",
+          "sprite": "actor-1.png",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "right",
+          "name": "Figur 2",
+          "sprite": "actor-2.png",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        }
+      ],
+      "subtitles": "full",
+      "auto_advance": true
+    }
+  },
+  {
+    "label": "Aktive Definition 46",
+    "config": {
+      "background": "scene-45.webp",
+      "lines": [
+        {
+          "position": "right",
+          "name": "Figur 1",
+          "sprite": "actor-1.png",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "left",
+          "name": "Figur 2",
+          "sprite": "actor-2.png",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        }
+      ],
+      "subtitles": "full",
+      "auto_advance": true
+    }
+  },
+  {
+    "label": "Aktive Definition 47",
+    "config": {
+      "background": "scene-46.webp",
+      "lines": [
+        {
+          "position": "left",
+          "name": "Figur 1",
+          "sprite": "actor-1.png",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        }
+      ],
+      "subtitles": "full",
+      "auto_advance": true
+    }
+  },
+  {
+    "label": "Aktive Definition 48",
+    "config": {
+      "background": "scene-47.webp",
+      "lines": [
+        {
+          "position": "right",
+          "name": "Figur 1",
+          "sprite": "actor-1.png",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "left",
+          "name": "Figur 2",
+          "sprite": "actor-2.png",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        }
+      ],
+      "subtitles": "full",
+      "auto_advance": true
+    }
+  },
+  {
+    "label": "Aktive Definition 49",
+    "config": {
+      "background": "scene-48.webp",
+      "lines": [
+        {
+          "position": "left",
+          "name": "Figur 1",
+          "sprite": "actor-1.png",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "right",
+          "name": "Figur 2",
+          "sprite": "actor-2.png",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        }
+      ],
+      "subtitles": "full",
+      "auto_advance": true
+    }
+  },
+  {
+    "label": "Aktive Definition 50",
+    "config": {
+      "background": "scene-49.webp",
+      "lines": [
+        {
+          "position": "left",
+          "name": "Figur 1",
+          "sprite": "actor-1.png",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "right",
+          "name": "Figur 2",
+          "sprite": "actor-2.png",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        }
+      ],
+      "subtitles": "full",
+      "auto_advance": true
+    }
+  },
+  {
+    "label": "Aktive Definition 51",
+    "config": {
+      "background": "scene-50.webp",
+      "lines": [
+        {
+          "position": "left",
+          "name": "Figur 1",
+          "sprite": "actor-1.png",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "right",
+          "name": "Figur 2",
+          "sprite": "actor-2.png",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        }
+      ],
+      "subtitles": "full",
+      "auto_advance": true
+    }
+  },
+  {
+    "label": "Aktive Definition 52",
+    "config": {
+      "background": "scene-51.webp",
+      "lines": [
+        {
+          "position": "left",
+          "name": "Figur 1",
+          "sprite": "actor-1.png",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "right",
+          "name": "Figur 2",
+          "sprite": "actor-2.png",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        }
+      ],
+      "subtitles": "full",
+      "auto_advance": true
+    }
+  },
+  {
+    "label": "Aktive Definition 53",
+    "config": {
+      "background": "scene-52.webp",
+      "lines": [
+        {
+          "position": "left",
+          "name": "Figur 1",
+          "sprite": "actor-1.png",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "right",
+          "name": "Figur 2",
+          "sprite": "actor-2.png",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        }
+      ],
+      "subtitles": "full",
+      "auto_advance": true
+    }
+  },
+  {
+    "label": "Aktive Definition 54",
+    "config": {
+      "background": "scene-53.webp",
+      "lines": [
+        {
+          "position": "left",
+          "name": "Figur 1",
+          "sprite": "actor-1.png",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "right",
+          "name": "Figur 2",
+          "sprite": "actor-2.png",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        }
+      ],
+      "subtitles": "full",
+      "auto_advance": true
+    }
+  },
+  {
+    "label": "Aktive Definition 55",
+    "config": {
+      "background": "scene-54.webp",
+      "lines": [
+        {
+          "position": "left",
+          "name": "Figur 1",
+          "sprite": "actor-1.png",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "right",
+          "name": "Figur 2",
+          "sprite": "actor-2.png",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        }
+      ],
+      "subtitles": "full",
+      "auto_advance": true
+    }
+  },
+  {
+    "label": "Aktive Definition 56",
+    "config": {
+      "background": "scene-55.webp",
+      "lines": [
+        {
+          "position": "right",
+          "name": "Figur 1",
+          "sprite": "actor-1.png",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "left",
+          "name": "Figur 2",
+          "sprite": "actor-2.png",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        }
+      ],
+      "subtitles": "full",
+      "auto_advance": true
+    }
+  },
+  {
+    "label": "Aktive Definition 57",
+    "config": {
+      "background": "scene-56.webp",
+      "lines": [
+        {
+          "position": "right",
+          "name": "Figur 1",
+          "sprite": "actor-1.png",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "left",
+          "name": "Figur 2",
+          "sprite": "actor-2.png",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        }
+      ],
+      "subtitles": "full",
+      "auto_advance": true
+    }
+  },
+  {
+    "label": "Aktive Definition 58",
+    "config": {
+      "background": "scene-57.webp",
+      "lines": [
+        {
+          "position": "left",
+          "name": "Figur 1",
+          "sprite": "actor-1.png",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "right",
+          "name": "Figur 2",
+          "sprite": "actor-2.png",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        }
+      ],
+      "subtitles": "full",
+      "auto_advance": true
+    }
+  },
+  {
+    "label": "Aktive Definition 59",
+    "config": {
+      "background": "scene-58.webp",
+      "lines": [
+        {
+          "position": "left",
+          "name": "Figur 1",
+          "sprite": "actor-1.png",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "right",
+          "name": "Figur 2",
+          "sprite": "actor-2.png",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        }
+      ],
+      "subtitles": "full",
+      "auto_advance": true
+    }
+  },
+  {
+    "label": "Aktive Definition 60",
+    "config": {
+      "background": "scene-59.webp",
+      "lines": [
+        {
+          "position": "left",
+          "name": "Figur 1",
+          "sprite": "actor-1.png",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        }
+      ],
+      "subtitles": "full",
+      "auto_advance": true
+    }
+  },
+  {
+    "label": "Aktive Definition 61",
+    "config": {
+      "background": "scene-60.webp",
+      "lines": [
+        {
+          "position": "right",
+          "name": "Figur 1",
+          "sprite": "actor-1.png",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        },
+        {
+          "position": "left",
+          "name": "Figur 2",
+          "sprite": "actor-2.png",
+          "text": "Vorhandene Zeile 2",
+          "audio_path": "voice-2.mp3"
+        }
+      ],
+      "subtitles": "full",
+      "auto_advance": true
+    }
+  },
+  {
+    "label": "Aktive Definition 62",
+    "config": {
+      "background": "scene-61.webp",
+      "lines": [
+        {
+          "position": "left",
+          "name": "Figur 1",
+          "sprite": "actor-1.png",
+          "text": "Vorhandene Zeile 1",
+          "audio_path": "voice-1.mp3"
+        }
+      ],
+      "subtitles": "full",
+      "auto_advance": true
+    }
+  }
+]

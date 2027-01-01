@@ -59,12 +59,17 @@ jobs:
           node tools/m3/semantic-save-probe.cjs
           node tools/m3/phoneme-runtime-probe.cjs
           node tools/adventure/dialog-cinematic.cjs
+          node tools/adventure/dialog-scene-layout.cjs
           node tools/reward/visible-delay-probe.cjs
           node tools/m3/p0-audio-instrument-probe.cjs
+          node tools/m3/music-studio-probe.cjs
           node tools/ui/instruction-replay-probe.cjs
           node tools/grid-puzzle/probe.cjs
+          node tools/repeat-group/probe.cjs
           node tools/action-input/platformer-startup-probe.cjs
           node tools/action-input/platformer-mobile-probe.cjs
+          node tools/quantity/quantity-probe.cjs
+          node tools/quantity/quantity-scene-browser.cjs
           node tools/m3/learning-attempt-probe.cjs
           node tools/m3/learning-attempt-save-probe.cjs
           node tools/m3/tactile-atelier-probe.cjs
@@ -75,6 +80,7 @@ jobs:
           node tools/number-memory/run.mjs
           node tools/number-memory/component-probe.cjs
           node tools/number-memory/save-probe.cjs
+          node tools/numeria-dynamic/probe.cjs
           node tools/image-search/contain-probe.mjs
           node tools/image-search/save-probe.cjs
       - name: Physics profiles and replay contracts
@@ -133,17 +139,21 @@ jobs:
         run: |
           php tools/m3/semantic-save-probe.php
           php tools/m3/robot-blocks-probe.php
+          php tools/quantity/quantity-recipe-probe.php
           php tools/m3/learning-attempt-save-probe.php
           php tools/m3/light-swing-media-probe.php
+          php tools/m3/music-studio-probe.php
           php tools/m3/tactile-atelier-probe.php
           php tools/adventure/dress-up-atelier.php
           php tools/image-search/stage-interactive-probe.php
           php tools/m3/artwork-archive-probe.php
           php tools/ui/labelled-puzzle-probe.php
+          php tools/numeria-dynamic/strips-candidate-probe.php
           php tools/trace-story/probe.php
           php tools/motion/cinematic-stage-probe.php
           php tools/number-memory/probe.php
           php tools/grid-puzzle/probe.php
+          php tools/repeat-group/probe.php
       - name: Physics authoring and replay validation
         if: steps.check.outputs.exists == 'true'
         run: |

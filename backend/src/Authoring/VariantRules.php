@@ -35,7 +35,7 @@ final class VariantRules
         }
     }
 
-    public static function config(string $kind, array $c, string $path): void
+    public static function config(string $kind, array $c, string $path, bool $resolved = false): void
     {
         if (isset($c['ui_skin']) && in_array($kind, ['number_line', 'text_input', 'measuring_tool'], true)) {
             if (!is_array($c['ui_skin'])) {
@@ -145,7 +145,7 @@ final class VariantRules
             InteractionRules::config($c, $path);
         }
         if (in_array($kind, AssemblyRules::TYPES, true)) {
-            AssemblyRules::check($kind, $c, $path);
+            AssemblyRules::check($kind, $c, $path, $resolved);
         }
         if (in_array($kind, MathWorkbenchRules::TYPES, true)) {
             MathWorkbenchRules::check($kind, $c, $path);
@@ -316,6 +316,63 @@ final class VariantRules
         }
         if ($legacy && count($c['signals']) > 5) {
             throw new DraftError('invalid_count', "$path/signals", hint: 'Alte Lichterfolgen nutzen höchstens fünf Signale.');
+        }
+        if (isset($c['music_studio'])) {
+            $studio = $c['music_studio'];
+            if ($c['mode'] !== 'free_play' || count($ids) !== 13 || !isset($c['instrument_background']) || $c['sequence'] !== []) {
+                throw new DraftError('invalid_value', "$path/music_studio");
+            }
+            foreach ($c['signals'] as $i => $signal) {
+                if (($signal['hit_shape'] ?? '') !== 'rectangle' || !isset($signal['height'], $signal['key'])) {
+                    throw new DraftError('invalid_value', "$path/signals/$i");
+                }
+            }
+            foreach ($studio['black_keys'] as $i => $id) {
+                if (!isset($ids[$id])) {
+                    throw new DraftError('missing_reference', "$path/music_studio/black_keys/$i");
+                }
+            }
+            $white = array_values(array_filter($c['signals'], static fn (array $s): bool => !in_array($s['id'], $studio['black_keys'], true)));
+            $black = array_values(array_filter($c['signals'], static fn (array $s): bool => in_array($s['id'], $studio['black_keys'], true)));
+            $byX = static fn (array $a, array $b): int => $a['x'] <=> $b['x'];
+            usort($white, $byX);
+            usort($black, $byX);
+            $overlap = static fn (array $a, array $b): float => min($a['x'] + $a['size'] / 2, $b['x'] + $b['size'] / 2) - max($a['x'] - $a['size'] / 2, $b['x'] - $b['size'] / 2);
+            foreach ([$white, $black] as $keysAtLevel) {
+                for ($i = 1; $i < count($keysAtLevel); ++$i) {
+                    if ($overlap($keysAtLevel[$i - 1], $keysAtLevel[$i]) > .05) {
+                        throw new DraftError('invalid_value', "$path/music_studio/black_keys");
+                    }
+                }
+            }
+            $gaps = [];
+            foreach ($black as $b) {
+                $covered = [];
+                foreach ($white as $i => $w) {
+                    if ($overlap($w, $b) <= .05) {
+                        continue;
+                    }
+                    if ($b['height'] >= $w['height'] || $b['y'] + $b['height'] / 2 >= $w['y'] + $w['height'] / 2 || $b['y'] + $b['height'] / 2 <= $w['y'] - $w['height'] / 2) {
+                        throw new DraftError('invalid_value', "$path/music_studio/black_keys");
+                    }
+                    $covered[] = $i;
+                }
+                if (count($covered) !== 2 || $covered[1] !== $covered[0] + 1) {
+                    throw new DraftError('invalid_value', "$path/music_studio/black_keys");
+                }
+                $gaps[] = $covered[0];
+            }
+            if ($gaps !== [0, 1, 3, 4, 5]) {
+                throw new DraftError('invalid_value', "$path/music_studio/black_keys");
+            }
+            self::unique($studio['banks'], 'id', "$path/music_studio/banks");
+            self::unique($studio['beats'], 'id', "$path/music_studio/beats");
+            foreach ($studio['banks'] as $i => $bank) {
+                $samples = self::unique($bank['samples'], 'signal_id', "$path/music_studio/banks/$i/samples");
+                if (array_diff_key($ids, $samples) || array_diff_key($samples, $ids)) {
+                    throw new DraftError('missing_reference', "$path/music_studio/banks/$i/samples");
+                }
+            }
         }
         if (isset($c['sequence']['$bind'])) {
             return;

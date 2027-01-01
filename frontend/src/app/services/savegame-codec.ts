@@ -347,6 +347,7 @@ function readInteraction(value: unknown) {
         return [key, listOf(field, 10, readMathVector)] as const;
       case 'mathPartitions':
         return [key, listOf(field, 21, readMathVector)] as const;
+      case 'mathFlashSeen':
       case 'mathSolved':
         check(typeof field === 'boolean');
         return [key, field] as const;

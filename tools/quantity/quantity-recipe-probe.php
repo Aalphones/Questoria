@@ -50,3 +50,25 @@ $assembly=['mode'=>'configuration','question'=>'join','parts'=>[['id'=>'one','la
 AssemblyRules::check('assembly_composer',$assembly,'/a');
 rejects(static fn()=>AssemblyRules::check('assembly_composer',array_replace($assembly,['recipe_output_slots'=>['s1']]),'/a'));
 echo "PASS quantity/recipe authoring witness, partition limits, scene reachable/blocked and assembly output-slot guards\n";
+
+$quantityFixtures = json_decode(file_get_contents(__DIR__.'/numeria-quantity-scene-fixtures.json'), true, 512, JSON_THROW_ON_ERROR);
+expect(count($quantityFixtures) === 100, 'actual live/draft configs');
+$area = ['sprite' => '326035a80b21ab0f8d65c235c42c77d5.png', 'aspect' => 1.5, 'inside' => ['x' => .11458, 'y' => .25977, 'w' => .76042, 'h' => .72461], 'open_front' => true];
+foreach ($quantityFixtures as $fixture) {
+    $q = $fixture['config'];
+    unset($q['id']);
+    $defs = json_decode(file_get_contents(__DIR__.'/../../data/_authoring/schemas/v2/content.schema.json'), false, 512, JSON_THROW_ON_ERROR)->{'$defs'};
+    \App\Authoring\DefinitionSchema::validate($defs, 'quantity_board_config', $q, '/q');
+    MathWorkbenchRules::check('quantity_board', $q, '/q');
+    $q['groups'][0]['area_art'] = $area;
+    if (isset($q['quantity_flash'])) {
+        $q['quantity_flash']['remember_question'] = 'Merke dir die Lämmer.';
+        $q['quantity_flash']['recall_question'] = 'Hole dieselbe Menge.';
+    }
+    \App\Authoring\DefinitionSchema::validate($defs, 'quantity_board_config', $q, '/q');
+    \App\Authoring\DefinitionSchema::validate($defs, 'quantity_board_variant', ['pool'=>[array_merge($q,['id'=>'scene_test'])]], '/q');
+    MathWorkbenchRules::check('quantity_board', $q, '/q');
+    $q['groups'][0]['area_art']['inside']['x'] = .8;
+    rejects(static fn () => MathWorkbenchRules::check('quantity_board', $q, '/q'));
+}
+echo "PASS 100 exact Numeria configurations and genuine measured area registration, outside-area rejection.\n";

@@ -24,7 +24,7 @@ TAIL_LIMIT_SECONDS = 0.5
 SOUND_THRESHOLD_DB = -40
 CUT_PAUSE_SECONDS = 0.1
 NUMBERS = {word: str(value) for value, word in enumerate(
-    "null eins zwei drei vier fünf sechs sieben acht neun zehn elf zwölf".split())}
+    "null eins zwei drei vier fünf sechs sieben acht neun zehn elf zwölf dreizehn vierzehn fünfzehn sechzehn siebzehn achtzehn neunzehn zwanzig".split())}
 # Gleich klingende Schreibungen. Andere Lautfolgen wie "der Punze" bleiben Fehler.
 EQUIVALENT_SPELLINGS = {"dass": "das", "rappunzel": "rapunzel"}
 
@@ -39,7 +39,10 @@ def differences(expected: str, heard: str) -> list[str]:
     found = []
     for tag, a, b, c, d in SequenceMatcher(None, wanted, got, autojunk=False).get_opcodes():
         # "Schatz truhe" statt "Schatztruhe" ist dieselbe Ansage.
-        if tag == "equal" or "".join(wanted[a:b]) == "".join(got[c:d]):
+        # Zahlwörter werden oben exakt normalisiert; getrennte Zahlentokens dürfen
+        # dagegen nicht zusammengeklebt werden ("eins drei" ist nicht "dreizehn").
+        if tag == "equal" or (not any(word.isdecimal() for word in wanted[a:b] + got[c:d])
+                              and "".join(wanted[a:b]) == "".join(got[c:d])):
             continue
         if tag == "insert":
             found.append("zusätzlich: " + " ".join(got[c:d]))

@@ -186,6 +186,9 @@ final class SavegameValidator
             }
         }
 
+        if (is_array($interaction) && array_key_exists('mathFlashSeen', $interaction) && !is_bool($interaction['mathFlashSeen'])) {
+            throw new ApiException(422, 'Ungültiger Mengenblitz-Spielstand');
+        }
         if (is_array($interaction) && array_key_exists('memoryGroups', $interaction)
             && !\App\Authoring\NumberMemoryRules::validReplay($interaction['memoryGroups'])) {
             throw new ApiException(422, 'Ungültiger Zahlen-Memory-Spielstand');

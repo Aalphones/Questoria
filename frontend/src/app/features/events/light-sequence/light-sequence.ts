@@ -18,12 +18,14 @@ import type { LightSequenceConfig } from '../../../models/content.types';
 import type { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { GameSound } from '../../../services/game-sound.service';
+import { AudioOutputService } from '../../../services/audio-output.service';
+import type { MusicSession } from '../../../services/music-session';
 import { NarrationService } from '../../../services/narration.service';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { StagePause } from '../../episode/stage-pause';
 import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
-import { DEFAULT_START_LENGTH, hitPad, lightPlaces, signalViews, sweptInstrumentKeys } from './light-sequence.types';
+import { DEFAULT_START_LENGTH, hitPad, lightPlaces, signalViews, sweptInstrumentKeys, studioSweep } from './light-sequence.types';
 import type { InstrumentPoint, LightSignalView } from './light-sequence.types';
 
 const LIGHT_ON_MS = 600;
@@ -48,9 +50,9 @@ interface LitSignal {
   selector: 'qst-light-sequence',
   imports: [TaskCard],
   templateUrl: './light-sequence.html',
-  styleUrls: ['./light-sequence.scss', './light-sequence-instrument.scss'],
+  styleUrls: ['./light-sequence.scss', './light-sequence-instrument.scss', './light-sequence-studio.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {'[class.episode-stage-fill]': 'scenePads() && !instrumentFailed()'},
+  host: {'[class.episode-stage-fill]': 'scenePads() && !instrumentFailed()', '(window:keyup)':'releaseKey($event)', '(window:blur)':'releaseStudioInput()'},
 })
 export class LightSequence {
   private readonly haptic=learningHaptic();
@@ -88,9 +90,111 @@ export class LightSequence {
   private pressTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private timingStart: number | null = null;
   private readonly speed = signal(1);
-  private readonly recorded = signal<readonly { id:string; at:number }[]>([]);
+  private readonly recorded = signal<readonly { id:string; at:number; bank?:string }[]>([]);
   private recordingStart: number | null = null;
   private sampleStops: (()=>void)[] = [];
+  private readonly audioOutput=inject(AudioOutputService);
+  protected readonly studio=computed(()=>this.config().music_studio);
+  protected readonly studioBank=signal('piano');
+  protected readonly studioBeat=signal('pop');
+  protected readonly studioPlaying=signal(false);
+  protected readonly studioVolume=signal(100);
+  protected readonly studioBpm=signal(100);
+  protected readonly platterAngle=signal(0);
+  private studioSession:MusicSession|null=null;
+  private studioGeneration=0;
+  private pendingNotes:{url:string;at:number;owner?:number|string;token:number;semitones:number}[]=[];
+  private noteToken=0;
+  private heldNotes=new Map<number|string,{key:string;token:number;release?: (cancel?:boolean)=>void}>();
+  private studioOwners=new Map<number,HTMLElement>();
+  protected readonly heldStudioKeys=signal<readonly string[]>([]);
+  private beatRequested=false;
+  private resumeBeat=false;
+  private scratchPointer:{id:number;x:number;y:number;at:number;element:HTMLElement}|null=null;
+  protected studioBankName(id:string):string{return ({piano:'Klavier',guitar:'Gitarre',synth:'Synth',drums:'Drums'} as Record<string,string>)[id]??id;}
+  protected studioBeatName(id:string):string{return ({pop:'Pop',edm:'EDM',lofi:'Lo-Fi',hiphop:'Hip-Hop'} as Record<string,string>)[id]??id;}
+  private ensureStudio():MusicSession|null{
+    if(!this.studio()||this.menu?.isOpen()||this.document.hidden||!this.narration.soundOn())return null;
+    if(this.studioSession?.active)return this.studioSession;
+    const session=this.sound.musicSession();if(!session)return null;
+    this.studioSession=session;session.setVolume(this.studioVolume());session.setTempo(this.studioBpm());
+    this.prepareBank();session.prepare([this.imageUrl(this.studio()!.scratch.sound_asset_id)]);
+    return session;
+  }
+  private prepareBank():void{
+    const bank=this.studio()?.banks.find(b=>b.id===this.studioBank());
+    if(bank)this.studioSession?.prepare(bank.samples.map(x=>this.imageUrl(x.sound_asset_id)));
+  }
+  protected selectBank(id:string):void{
+    if(!this.studio()?.banks.some(b=>b.id===id))return;
+    this.studioBank.set(id);this.ensureStudio();this.prepareBank();this.haptic(10);
+  }
+  protected selectBeat(id:string):void{
+    const beat=this.studio()?.beats.find(b=>b.id===id);if(!beat)return;
+    const running=this.beatRequested||this.studioPlaying();
+    this.stopStudioBeat();this.studioBeat.set(id);this.studioBpm.set(beat.bpm);
+    if(running)this.startStudioBeat();this.haptic(10);
+  }
+  protected setStudioVolume(event:Event):void{
+    this.studioVolume.set(Number((event.target as HTMLInputElement).value));this.ensureStudio()?.setVolume(this.studioVolume());
+  }
+  protected setStudioBpm(event:Event):void{
+    this.studioBpm.set(Number((event.target as HTMLInputElement).value));this.ensureStudio()?.setTempo(this.studioBpm());
+  }
+  protected toggleStudioBeat():void{if(this.studioPlaying()||this.beatRequested)this.stopStudioBeat();else this.startStudioBeat();this.haptic(10);}
+  private startStudioBeat():void{
+    this.beatRequested=true;const session=this.ensureStudio(),beat=this.studio()?.beats.find(b=>b.id===this.studioBeat());
+    if(!session||!beat)return;
+    this.beatRequested=false;this.studioPlaying.set(true);
+    const generation=++this.studioGeneration;
+    void session.startBeat({bpm:this.studioBpm(),lanes:beat.lanes.map(l=>({url:this.imageUrl(l.sound_asset_id),hits:l.hits}))}).then(ok=>{
+      if(generation===this.studioGeneration&&!ok)this.studioPlaying.set(false);
+    });
+  }
+  private stopStudioBeat():void{this.studioGeneration++;this.beatRequested=false;this.studioPlaying.set(false);this.studioSession?.stopBeat();}
+  private syncHeld():void{this.heldStudioKeys.set([...new Set([...this.heldNotes.values()].map(v=>v.key))]);}
+  private releaseStudioNote(owner:number|string,cancel=false):void{
+    const note=this.heldNotes.get(owner);if(!note)return;note.release?.(cancel);this.heldNotes.delete(owner);this.syncHeld();
+    if(cancel)this.pendingNotes=this.pendingNotes.filter(n=>n.owner!==owner);
+  }
+  private studioNote(view:LightSignalView,bankId=this.studioBank(),owner?:number|string):void{
+    const sample=this.studio()?.banks.find(b=>b.id===bankId)?.samples.find(x=>x.signal_id===view.id);
+    if(!sample)return;const url=this.imageUrl(sample.sound_asset_id),semitones=sample.semitones??0,session=this.ensureStudio();
+    const token=++this.noteToken;if(owner!==undefined){this.releaseStudioNote(owner);this.heldNotes.set(owner,{key:view.id,token});this.syncHeld();}
+    if(session){const release=session.note(url,semitones);if(owner!==undefined)this.heldNotes.set(owner,{key:view.id,token,release});}
+    else if(this.narration.soundOn()&&!this.document.hidden&&!this.menu?.isOpen())this.pendingNotes=[...this.pendingNotes.slice(-15),{url,at:performance.now(),owner,token,semitones}];
+  }
+  protected scratchDown(event:PointerEvent):void{
+    if(event.button!==0||this.scratchPointer||this.menu?.isOpen())return;
+    const element=event.currentTarget as HTMLElement;
+    this.scratchPointer={id:event.pointerId,x:event.clientX,y:event.clientY,at:performance.now(),element};
+    try{element.setPointerCapture(event.pointerId);}catch{/* pointer ended */}
+    this.ensureStudio();if(event.cancelable)event.preventDefault();
+  }
+  protected scratchMove(event:PointerEvent):void{
+    const p=this.scratchPointer,studio=this.studio();if(!p||p.id!==event.pointerId||!studio||this.menu?.isOpen())return;
+    const rect=p.element.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+    const before=Math.atan2(p.y-cy,p.x-cx),after=Math.atan2(event.clientY-cy,event.clientX-cx);
+    const angle=Math.atan2(Math.sin(after-before),Math.cos(after-before));
+    const delta=angle*Math.max(1,rect.width/2),now=performance.now();
+    this.platterAngle.update(n=>(n+angle*180/Math.PI)%360);
+    this.ensureStudio()?.scratch(this.imageUrl(studio.scratch.sound_asset_id),delta,Math.max(1,now-p.at));
+    this.scratchPointer={...p,x:event.clientX,y:event.clientY,at:now};
+  }
+  protected scratchEnd(event:PointerEvent):void{
+    if(this.scratchPointer?.id!==event.pointerId)return;this.cancelScratch();
+  }
+  protected scratchKey(event:KeyboardEvent):void{
+    if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
+    const studio=this.studio();if(!studio)return;event.preventDefault();event.stopPropagation();
+    const delta=event.key==='ArrowLeft'?-40:40;
+    this.platterAngle.update(n=>(n+delta)%360);this.ensureStudio()?.scratch(this.imageUrl(studio.scratch.sound_asset_id),delta,80);
+  }
+  private cancelScratch():void{
+    const p=this.scratchPointer;this.scratchPointer=null;
+    if(p){try{if(p.element.hasPointerCapture(p.id))p.element.releasePointerCapture(p.id);}catch{/* detached owner */}}
+    this.studioSession?.stopScratch();
+  }
   protected readonly free = computed(() => this.config().mode === 'free_play');
   protected readonly countMode = computed(()=>this.config().mode==='count_taps');
   protected readonly taps = signal(0);
@@ -192,7 +296,19 @@ export class LightSequence {
   });
 
   constructor() {
-    effect(()=>{if(this.free()&&this.menu?.isOpen())untracked(()=>this.halt());});
+    effect(()=>{const studio=this.studio();if(!studio)return;const context=this.audioOutput.running(),enabled=this.narration.soundOn(),paused=this.menu?.isOpen();
+      untracked(()=>{
+        if(!enabled){this.resumeBeat=false;this.stopStudio();return;}
+        if(paused){this.resumeBeat=this.resumeBeat||this.studioPlaying()||this.beatRequested;this.halt();return;}
+        if(context&&!this.document.hidden){
+          const session=this.ensureStudio();if(session){for(const note of this.pendingNotes)if(performance.now()-note.at<450){const release=session.note(note.url,note.semitones);if(note.owner!==undefined){const held=this.heldNotes.get(note.owner);if(held&&held.token===note.token)this.heldNotes.set(note.owner,{...held,release});else release();}}this.pendingNotes=[];}
+          if(this.resumeBeat){this.resumeBeat=false;this.startStudioBeat();}else if(this.beatRequested)this.startStudioBeat();
+        }else if(!context&&this.studioSession?.active){this.resumeBeat=this.resumeBeat||this.studioPlaying()||this.beatRequested;this.stopStudio();}
+      });
+    });
+    effect(()=>{if(this.free()&&!this.studio()&&this.menu?.isOpen())untracked(()=>this.halt());});
+    effect(()=>{const studio=this.studio();if(studio)untracked(()=>{this.studioVolume.set(studio.volume??100);this.studioBpm.set(studio.bpm??studio.beats.find(b=>b.id===this.studioBeat())?.bpm??100);});});
+
     learningControls(()=>{if(!this.playingRecording())return false;this.halt();this.playingRecording.set(false);return true;});
     const resize=(event:MediaQueryListEvent):void=>{this.compactTouchState.set(event.matches);};
     this.compactTouch?.addEventListener('change',resize);
@@ -269,7 +385,10 @@ export class LightSequence {
         if(event.cancelable)event.preventDefault();
       }
     }
-    this.tap(view);
+    if(this.studio()){
+      if(!this.sweeps.has(event.pointerId)){const owner=event.currentTarget as HTMLElement;this.studioOwners.set(event.pointerId,owner);try{owner.setPointerCapture(event.pointerId);}catch{/* pointer ended */}}
+      this.tap(view,event.pointerId);
+    }else this.tap(view);
   }
   private instrumentPoint(stage:HTMLElement,event:PointerEvent):InstrumentPoint|null{
     const rect=stage.getBoundingClientRect();return rect.width&&rect.height
@@ -278,27 +397,32 @@ export class LightSequence {
   protected sweepPad(event:PointerEvent):void{
     const sweep=this.sweeps.get(event.pointerId);if(!sweep||this.menu?.isOpen())return;
     const point=this.instrumentPoint(sweep.stage,event);if(!point||Math.hypot(point[0]-sweep.point[0],point[1]-sweep.point[1])<.001)return;
-    const crossed=sweptInstrumentKeys(this.signals(),sweep.point,point,sweep.last);
+    const studio=this.studio();
+    const crossed=studio?studioSweep(this.signals(),sweep.point,point,sweep.last,studio.black_keys):sweptInstrumentKeys(this.signals(),sweep.point,point,sweep.last);
     this.sweeps.set(event.pointerId,{...sweep,point,last:crossed.current});
-    for(const view of crossed.entered)this.tap(view);
+    for(const view of crossed.entered)this.tap(view,studio?event.pointerId:undefined);
+    if(studio&&!crossed.current)this.releaseStudioNote(event.pointerId);
   }
   protected endSweep(event:PointerEvent):void{
     if(event.type==='pointerup')this.sweepPad(event);this.sweeps.delete(event.pointerId);
+    if(this.studio()){this.releaseStudioNote(event.pointerId,event.type!=='pointerup');this.studioOwners.delete(event.pointerId);}
   }
   private cancelSweeps():void{
     for(const [id,sweep] of this.sweeps){try{if(sweep.owner.hasPointerCapture(id))sweep.owner.releasePointerCapture(id);}catch{/* detached owner */}}
     this.sweeps.clear();
+    for(const [id,owner] of this.studioOwners){try{if(owner.hasPointerCapture(id))owner.releasePointerCapture(id);}catch{/* detached owner */}}this.studioOwners.clear();
+    for(const owner of [...this.heldNotes.keys()])this.releaseStudioNote(owner,true);
   }
 
   protected keyboardPad(event: MouseEvent, view: LightSignalView): void {
     if (event.detail === 0 || (this.countMode() && this.withinPad(event, view))) this.tap(view);
   }
 
-  protected tap(view: LightSignalView): void {
+  protected tap(view: LightSignalView,owner?:number|string): void {
     if (this.locked()||this.menu?.isOpen()) return;
     if(this.playingRecording()) { clearTimeout(this.timer); this.playingRecording.set(false); }
-    this.playPad(view);this.haptic(10);
-    if(this.free()) {if(this.recordingStart===null)this.recordingStart=performance.now(); if(this.recorded().length<64) this.recorded.update(r=>[...r,{id:view.id,at:performance.now()-(this.recordingStart??0)}]);return;}
+    this.playPad(view,undefined,owner);this.haptic(10);
+    if(this.free()) {if(this.recordingStart===null)this.recordingStart=performance.now(); if(this.recorded().length<64) this.recorded.update(r=>[...r,{id:view.id,at:performance.now()-(this.recordingStart??0),...(this.studio()?{bank:this.studioBank()}: {})}]);return;}
     if(this.countMode()) {this.feedback.set(null);this.taps.update(n=>Math.min(64,n+1));return;}
     if (this.isRepeat()) this.repeat(view.id);
     else if(this.guided()) this.guide(view.id);
@@ -327,9 +451,13 @@ export class LightSequence {
   }
   protected tapKey(event: KeyboardEvent): void {
     if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.isComposing || event.key==='Enter'||event.key===' ') return;
+    if((event.target as HTMLElement|null)?.matches("input,textarea,select"))return;
     const view = this.signals().find(v => v.key?.toLowerCase() === event.key.toLowerCase());
-    if(view) {event.preventDefault();this.tap(view);}
+    if(view) {event.preventDefault();this.tap(view,this.studio()?event.key.toLowerCase():undefined);}
   }
+
+  protected releaseKey(event:KeyboardEvent):void{if(this.studio())this.releaseStudioNote(event.key.toLowerCase());}
+  protected releaseStudioInput():void{if(this.studio()){this.cancelSweeps();this.cancelScratch();}}
 
   protected slower():void {this.speed.update(s => s===1 ? 1.5 : 1); this.show();}
   protected clearRecording():void {this.halt();this.recorded.set([]);this.recordingStart=null;}
@@ -339,16 +467,16 @@ export class LightSequence {
     clearTimeout(this.timer);
     this.playingRecording.set(true);
     const step=(i:number):void=>{
-      const view=this.signals().find(s=>s.id===pads[i]?.id);
-      if(!view) return;
-      this.playPad(view);
-      if(i+1<pads.length)this.timer=setTimeout(()=>step(i+1),Math.min(5000,Math.max(30,pads[i+1].at-pads[i].at)));
+      const start=i;
+      do{const view=this.signals().find(s=>s.id===pads[i]?.id);if(view)this.playPad(view,pads[i].bank);i++;}while(this.studio()&&i<pads.length&&pads[i].at-pads[start].at<12);
+      if(i<pads.length)this.timer=setTimeout(()=>step(i),Math.min(5000,Math.max(this.studio()?0:30,pads[i].at-pads[start].at)));
       else this.timer=setTimeout(() => this.playingRecording.set(false), PRESS_MS);
     };
     step(0);
   }
-  private playPad(view: LightSignalView):void {
-    if(view.sound_asset_id) {this.sampleStops.push(this.sound.playFile(this.imageUrl(view.sound_asset_id),true));if(this.sampleStops.length>24)this.sampleStops.shift()?.();}
+  private playPad(view: LightSignalView,bankId?:string,owner?:number|string):void {
+    if(this.studio())this.studioNote(view,bankId,owner);
+    else if(view.sound_asset_id) {this.sampleStops.push(this.sound.playFile(this.imageUrl(view.sound_asset_id),true));if(this.sampleStops.length>24)this.sampleStops.shift()?.();}
     else this.sound.tone(view.toneStep);
     this.flash(view);
     if(this.free())this.emitNote(view.id);
@@ -460,7 +588,10 @@ export class LightSequence {
     }
   }
 
+  private stopStudio():void{this.stopStudioBeat();this.cancelScratch();this.cancelSweeps();this.pendingNotes=[];this.studioSession?.stop();this.studioSession=null;}
+
   private halt(): void {
+    this.stopStudio();
     clearTimeout(this.timer);
     this.playingRecording.set(false);
     for(const timer of this.pressTimers.values()) clearTimeout(timer);
@@ -478,8 +609,11 @@ export class LightSequence {
   /** Verdeckt steht alles still, bei der Rückkehr beginnt das Zeigen von vorn. */
   private followVisibility(): void {
     if (this.document.hidden) {
+      this.resumeBeat=this.resumeBeat||this.studioPlaying()||this.beatRequested;
       this.halt();
       if (!this.isRepeat()) this.feedback.set(null);
+    } else if(this.studio()&&this.resumeBeat){
+      this.resumeBeat=false;this.startStudioBeat();
     } else if (this.stage() !== 'answering') {
       this.show();
     }

@@ -344,7 +344,7 @@ final class MissionFlow
         $base = "/$type/$ref/variants/$level";
         if (isset($variant['pool'])) {
             foreach ($variant['pool'] as $index => $item) {
-                yield "$base/pool/$index" => $type === 'trace_path' ? $item : array_diff_key($item, ['id' => true]);
+                yield "$base/pool/$index" => $type === 'trace_path' ? $item : array_diff_key($item, ['id' => true, 'repeat_group' => true]);
             }
         } elseif (isset($variant['generated'])) {
             foreach (['min', 'max'] as $edge) {
@@ -441,7 +441,7 @@ final class MissionFlow
             }
             DefinitionSchema::validate($defs, $rule, $probe, $path);
         }
-        VariantRules::config($type, $config, $path);
+        VariantRules::config($type, $config, $path, true);
         if ($type === 'reward') {
             AwardRules::check($config, $path, $this->cards, array_filter($this->objects['reward'] ?? [], static fn (array $row): bool => isset($row['package'])));
         }

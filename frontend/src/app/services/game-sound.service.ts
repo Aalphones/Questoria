@@ -10,6 +10,7 @@ import { DraftPreviewService } from './draft-preview.service';
 import { NarrationService } from './narration.service';
 import {materialTimbre,type PhysicsCue} from './physics/contact-feedback';
 import { RouteSceneService } from './route-scene.service';
+import { MusicSession } from './music-session';
 
 const PITCHES_HZ = [262, 294, 330, 392, 440] as const;
 const TONE_SECONDS = 0.25;
@@ -47,6 +48,7 @@ export class GameSound {
   private readonly preview = inject(DraftPreviewService);
   /** Klingende Stimmen mit ihrem Ausgang, die älteste zuerst. */
   private readonly dynamicVoices = new Set<DynamicSoundVoice>();
+  private readonly musicSessions = new Set<MusicSession>();
   private readonly contactRequested = new Set<string>();
   private readonly voices = new Map<AudioScheduledSourceNode, AudioNode>();
   private readonly buffers = new Map<string, AudioBuffer>();
@@ -201,7 +203,17 @@ export class GameSound {
     }catch{voice.stop();return null;}
     return voice;
   }
+  /** Music studio is scoped to the current event, sharing the existing master and decoded cache. */
+  musicSession(): MusicSession|null {
+    const context=this.output.running();
+    if(!context||!this.narration.soundOn())return null;
+    if(this.master===null){this.master=context.createGain();this.master.gain.value=this.speakingLevel();this.master.connect(context.destination);}
+    const session=new MusicSession(context,this.master,url=>this.buffers.has(url)?Promise.resolve(this.buffers.get(url)!):this.load(context,url,false),()=>this.output.running()===context&&this.narration.soundOn(),()=>this.musicSessions.delete(session));
+    this.musicSessions.add(session);return session;
+  }
+
   stop(): void {
+    for(const session of [...this.musicSessions])session.stop();
     for(const voice of [...this.dynamicVoices])voice.stop();
     for (const source of [...this.voices.keys()]) this.end(source);
   }
@@ -256,13 +268,13 @@ export class GameSound {
     return this.narration.spokenLine() === null ? 1 : SPEAKING_LEVEL;
   }
 
-  private load(context: AudioContext, url: string): Promise<AudioBuffer | null> {
+  private load(context: AudioContext, url: string, cache = true): Promise<AudioBuffer | null> {
     const pending =
       this.loading.get(url) ??
       firstValueFrom(this.http.get(url, { responseType: 'arraybuffer' }))
         .then((data) => context.decodeAudioData(data))
         .then((buffer) => {
-          this.buffers.set(url, buffer);
+          if(cache)this.buffers.set(url, buffer);
           return buffer;
         })
         .catch(() => {

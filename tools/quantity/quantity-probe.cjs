@@ -38,4 +38,22 @@ assert(work.gridSolved(grid,[0,1]));
 assert(!work.gridSolved({...grid,rules:[{cells:[0,1],operator:'same'}]},[0,1]));
 assert(work.gridSolved({...grid,rules:[{cells:[0,1],operator:'same'}]},[0,0]));
 console.log('PASS shared quantities, all ordered/unordered partitions, overflow/transfer, legacy grid identity and actual quantity witness/restore signatures.');
+const fields=require('../../frontend/src/app/features/events/math-workbench/quantity-field-layout.ts');
+const cases=require('./numeria-quantity-scene-fixtures.json');
+assert.equal(cases.length,100);
+for(const {config} of cases){
+ assert(work.isQuantityConfig(config));assert(work.picturedQuantity(config));assert(work.quantitySolved(config,config.solution));
+ if(config.groups.length===2)assert(work.fixedPicturedPartition(config));
+ if(config.quantity_flash){
+   const remembered=work.quantityPhaseInstruction(config,true),recalled=work.quantityPhaseInstruction(config,false);
+   assert.notEqual(remembered.text,recalled.text);assert.equal(remembered.audio,undefined);
+ }
+}
+const art={sprite:'pen.png',aspect:1.5,inside:{x:.11458,y:.25977,w:.76042,h:.72461},open_front:true};
+assert(work.validQuantityArea(art));assert(!work.validQuantityArea({...art,inside:{...art.inside,x:.5}}));
+for(const [w,h] of [[292,360],[360,500],[640,560],[960,660]])for(let n=0;n<=20;n++){
+ const f=fields.quantityFieldLayout(n,w,h,5,art);assert(f.cell>=44);assert(f.art.w<=w&&f.art.h<=h);
+ assert(!f.scroll,JSON.stringify({w,h,n,f}));
+}
+console.log('PASS 100 exact live/draft configs; phase labels and measured geometry, 84 count/viewport layouts.');
 if(old)Module._extensions['.ts']=old;

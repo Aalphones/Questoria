@@ -78,13 +78,18 @@ export function shuffle<T>(list: readonly T[], random: () => number): readonly T
  * Ist der ganze Pool auf der Meidungsliste (z. B. nur zwei Fassungen, beide
  * zuletzt benutzt), zählt die Meidung nicht — sonst gäbe es nichts zu wählen.
  */
-export function selectFromPool<T extends { readonly id: string }>(
+export function selectFromPool<T extends { readonly id: string; readonly repeat_group?: string }>(
   items: readonly T[],
   random: () => number,
   avoidRecent: readonly string[],
 ): T {
   const eligible = items.filter((item: T) => !avoidRecent.includes(item.id));
-  const pool = eligible.length > 0 ? eligible : items;
+  // Optional author-assigned group: variants may share a target but have different
+  // distractors. Reuse the existing saved list of variant IDs, not a new history.
+  const recentGroups = new Set(items.flatMap(item =>
+    item.repeat_group && avoidRecent.includes(item.id) ? [item.repeat_group] : []));
+  const differentGroups = eligible.filter(item => !item.repeat_group || !recentGroups.has(item.repeat_group));
+  const pool = differentGroups.length > 0 ? differentGroups : eligible.length > 0 ? eligible : items;
   const index = Math.floor(random() * pool.length);
 
   return pool[index];
