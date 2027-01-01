@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const esbuild=require('../../frontend/node_modules/esbuild'),sass=require('../../frontend/node_modules/sass');
 const root=path.resolve(__dirname,'../../frontend/src');
 const source=f=>fs.readFileSync(path.join(root,f),'utf8');
-const built=esbuild.buildSync({stdin:{contents:`import '@angular/compiler';export {TaskCard} from './app/ui/task-card/task-card';export {ReadAloudButton} from './app/ui/read-aloud-button/read-aloud-button';export {narrationAvailable} from './app/services/narration.service';export {InteractionScene} from './app/features/events/interaction-scene/interaction-scene';export {Storybook} from './app/features/events/storybook/storybook';`,resolveDir:root,loader:'ts'},bundle:true,format:'cjs',platform:'node',write:false}).outputFiles[0].text;
+const built=esbuild.buildSync({stdin:{contents:`import '@angular/compiler';export {TaskCard} from './app/ui/task-card/task-card';export {ReadAloudButton} from './app/ui/read-aloud-button/read-aloud-button';export {narrationAvailable} from './app/services/narration.service';export {InteractionScene} from './app/features/events/interaction-scene/interaction-scene';export {Storybook} from './app/features/events/storybook/storybook';export {GridPuzzle} from './app/features/events/grid-puzzle/grid-puzzle';export {sequenceTrayOrder,completedBoard,validBoardConfig} from './app/features/events/assembly/assembly.rules';export {resolveData} from './app/features/episode/resolve-data';`,resolveDir:root,loader:'ts'},bundle:true,format:'cjs',platform:'node',write:false}).outputFiles[0].text;
 const mod={exports:{}};new Function('module','exports',built)(mod,mod.exports);const m=mod.exports;
 const signal=v=>Object.assign(()=>v,{set:x=>{v=x},update:f=>{v=f(v)}});
 assert(m.narrationAvailable('','voice.mp3',true,false));assert(m.narrationAvailable('Text',undefined,false,true));
@@ -62,3 +62,24 @@ for(const [w,h] of [[320,568],[360,740],[390,700],[800,360],[1914,906]]){
  console.log(`Calculated ${w}×${h}: unique speaker ${size}px, centred readable prompt width ≥${Math.round(textWidth)}px, safe gear retained`);
 }
 console.log('PASS actual authored Rap prompt replay, read/listen mode, first/repeat, stale callback cancel, mute, no-source, TTS, no assistance, direct scene and narrative playback paths; deterministic, no physical playtest.');
+
+const grid=Object.create(m.GridPuzzle.prototype),calls=[],heard=signal(0),soundOn=signal(true),hasSource=signal(true);
+const gridPrompt='Ziehe passende Silbensteine zusammen, bis das Zielwort entsteht.';
+Object.assign(grid,{config:()=>({question:gridPrompt}),instructionAudio:()=> 'voice.mp3',narration:{soundOn,canSpeak:()=>hasSource(),markHeard:()=>heard.update(x=>x+1),speak:(t,u)=>calls.push([t,u])}});
+grid.replayInstruction();grid.replayInstruction();assert.deepEqual(calls,[[gridPrompt,'voice.mp3'],[gridPrompt,'voice.mp3']]);assert.equal(heard(),2);
+soundOn.set(false);grid.replayInstruction();soundOn.set(true);hasSource.set(false);grid.replayInstruction();assert.equal(calls.length,2);
+const templateGrid=source('app/features/events/grid-puzzle/grid-puzzle.html');assert(templateGrid.includes('(instructionReplayRequested)="replayInstruction()"')&&templateGrid.includes('[assistance]="false"'));
+const p=[{id:'a',label:'HA'},{id:'b',label:'SE'},{id:'c',label:'NE'}],config={mode:'sequence',question:'Silben',shuffle_parts:true,parts:p,slots:[{id:'s1',x:.2,y:.5,w:.2,h:.3,accept:['a']},{id:'s2',x:.5,y:.5,w:.2,h:.3,accept:['b']},{id:'s3',x:.8,y:.5,w:.2,h:.3,accept:['c']}],solutions:[['a','b','c']]};
+assert(m.validBoardConfig(config));assert(!m.validBoardConfig({...config,mode:'slots'}));let positions=new Set();
+for(let seed=0;seed<60;seed++){
+ const full=m.sequenceTrayOrder(config,p,seed);assert.deepEqual(full,m.sequenceTrayOrder(config,p,seed));assert.deepEqual(full.filter(x=>x.id!=='b').map(x=>x.id),m.sequenceTrayOrder(config,p,seed).filter(x=>x.id!=='b').map(x=>x.id));positions.add(full.map(x=>x.id).join(''));
+ assert(m.completedBoard(config,[{part:'a',slot:'s1'},{part:'b',slot:'s2'},{part:'c',slot:'s3'}],[]));
+}
+assert(positions.size>3);assert.equal(m.sequenceTrayOrder({...config,shuffle_parts:false},p,2),p);
+const raw={mode:'sequence',question:'Silben',feedback_correct_audio_path:{$bind:'${mission.pick.0.voice}'}};
+const data={context:{mission:{pick:[{voice:{$asset:{role:'voice',id:'hase.mp3'}}}]},round:{}},draws:{}};
+const resolved=m.resolveData({type:'arrangement',config:raw},raw,[],1,1,data);
+assert.equal(resolved.feedback_correct_audio_path,'hase.mp3');
+assert.throws(()=>m.resolveData({type:'arrangement',config:raw},raw,[],1,1,{...data,context:{mission:{pick:[{voice:{$asset:{role:'answer',id:'not-voice.png'}}}]},round:{}}}));
+const assembly=source('app/features/events/assembly/assembly.ts');assert(assembly.includes('this.config().feedback_correct_audio_path??this.config().audio_path'));
+console.log('PASS actual Grid manual replay no extra evidence, seeded sequence all positions and stable filtered tray, old order and correct IDs preserved, typed feedback rejects wrong role.');

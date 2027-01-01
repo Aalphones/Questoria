@@ -190,6 +190,7 @@ final class VariantRules
         }
         if ($kind === 'storybook') {
             self::unique($c['pages'], 'id', "$path/pages");
+            CinematicStageRules::check($c, $path);
         }
         if ($kind === 'gesture') {
             GestureRules::shape($c, $path);

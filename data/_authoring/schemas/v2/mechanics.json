@@ -3,12 +3,13 @@
   "mechanics": {
     "grid_puzzle": {
       "since": 2,
-      "placement": "inline",
+      "placement": "inline|ref",
       "summary": "Gemeinsamer deterministischer Rasterkern mit unabhängigen Match-3-, Block-Platzierungs-, Merge/Split- und Schiebe-Adaptern.",
       "combines": [
         "Missionsbelohnung über vorhandene Ergebnisverarbeitung; won, grid_score, turns, completed. Bei explizit bewerteter Rezeptaufgabe zusätzlich korrekte Antwort/Versuche, kein Schluss aus zufälligen Erfolgen."
       ],
       "notes": [
+        "Unbewertete Grid-Spiele können eine sichtbare question und question_audio_path tragen sowie als vollständige Praxis-Pools ausgelagert werden. Bestehende assessment-Aufgaben bleiben inline.",
         "3–10 Spalten/Zeilen, max_turns 1–200, Seed uint32, optionale Maske # und .; stabile Spielzüge werden lokal atomar gebucht und als begrenzter Replay-Verlauf serverseitig gespeichert. Kein Creator-Code.",
         "Match-3 orthogonaler Tausch, gleiche Art, Gruppenüberschneidung zählt einmal; Spezialsteine lösen Reihe/Spalte/Umfeld, max. 12 Kaskaden, Schwerkraft nicht durch maskierte Zellen. Keine legale Bewegung beendet den Versuch.",
         "Block: 1–3 Vorratsplätze, definierte mehrzellige Formen; optionale Vierteldrehungen, simultanes Räumen von Reihen und Spalten, keine Überlappung/Randüberschreitung.",
@@ -7844,6 +7845,7 @@
         "Als sichtbare Mission vor reward, dialog oder reveal."
       ],
       "notes": [
+        "shuffle_parts mischt nur in mode sequence die Ablage einmal pro gespeichertem Lauf-Seed, ohne Lösungs-IDs zu ändern; alte explizite Reihenfolge bleibt Standard.",
         "Alle Teile, Zielplätze und Regeln sind lokal deklariert. Koordinaten normalisiert 0–1. Bedienung antippen oder ziehen; Rückgängig und Hilfe jederzeit.",
         "semantic_path: chain.nodes, topology free/grid/graph, min_length/max_length, rule sequence/relation/sum. Vorab geprüfte Tokenfolgen und echte Lösungszeugen. Wiederverwendung je Knoten, Rückwärtsziehen/Undo, Tap-Alternative und ausdrückliche Prüfung; Wischfehler zählen nicht. Audio am freigegebenen Ergebnis wird erst beim Treffer abgespielt.",
         "phoneme_blend (nur semantic_path): phase guided/practice/independent, known_tokens, result_sprite, optional chunks mit echten separaten Präfixaufnahmen und reaction als sprite. Genau ein freigegebenes Wort, 2–8 eindeutige Stein-Instanzen, echte Laut- und verbundene Wortaufnahmen, keine Buchstabennamen oder synthetisches Aneinanderkleben. Guided zeigt den nächsten Stein; Übung löst automatisch; nur ausdrückliche unabhängige Bestätigung liefert Lernbelege. Mehrere kurze Runden als normale Missionsevents, danach optional reveal/interaction_scene.",
@@ -8333,11 +8335,12 @@
     "storybook": {
       "since": 2,
       "placement": "inline",
-      "summary": "Bilderbuch oder bildschirmfüllende Cinematic-Slideshow mit Stimme, optionaler Musik, Kamera-Presets, Sprite-Animationen, Flugpfade mit Ankunftseffekten und Sound-Cues, Mehr-Ebenen-Parallax; Auto, Pause, Zurück, Weiter, Überspringen.",
+      "summary": "Bilderbuch oder bildschirmfüllende Cinematic-Sequenz mit Stimme, optionaler Musik, Kamera, Sprite-Animationen, Flugpfaden und datengetriebener 2.5D-Theaterbühne; Auto, Pause, Zurück, Weiter, Überspringen.",
       "combines": [
         "Vor oder nach jeder Missionseinheit; eigene Spielereignisse bleiben getrennt."
       ],
       "notes": [
+        "Optional pages[].stage nur mit presentation:cinematic und duration_ms; keine parallelen alten layers. objects: 1–12 Sprite-Objekte, x/y in Bühnenprozent (auch -50 bis150), width/height, z, depth, anchor, optionale frames/motion_id und keys (zeitlich geordnete at_ms,x,y, optional scale/rotation/opacity/easing/sprite). Absoluter Shot-Zeitstrahl; cues [{at_ms,sound_asset_id}] (max24); segments[].at_ms ist frühester Sprachbeginn, wartet auf vorherige Sprache. background_asset_id füllt die Fläche unabhängig von vollständig enthaltener Illustration. Keine beliebigen Skripte oder URLs; docs/mechanics/cinematic-stage.md.",
         "Auto standardmäßig wahr. Bei Tonwechsel endet vorherige Stimme; Text bleibt sichtbar. Reduzierte Bewegung ersetzt Drehen durch Einblendung.",
         "presentation: cinematic = bildschirmfüllende Bildfolge, mitlesbarer Text ab Beginn jeder gesprochenen Zeile (captions standardmäßig wahr; ausdrücklich false blendet ihn während funktionierender Sprache aus), integrierte Sprecherstimme, optionale music_asset_id mit music_volume 0–1 (Musik wird während Sprache leiser). Kamera pro Seite: start/end jeweils normierter Bildfokus x/y 0–1, zoom 1–3, duration_ms 500–120000 als Mindestdauer; bei längerer Stimme wartet der Film. transition cut/fade/dissolve, transition_ms 100–5000. Reduzierte Bewegung deaktiviert Kamerafahrt und Übergang. Bestehende Buchseiten bleiben unverändert.",
         "Einfache Kamera-Presets: camera_preset static, slow_pan_left/right/up/down, gentle_zoom_in/out. Explizites camera.start/end hat Vorrang. Pro Sprite-Layer optional motion_preset static/float/bob/sway/slide_in_left/slide_in_right/fade_in/gentle_glow, motion_ms (200–20000), motion_delay_ms (0–60000); parallax_depth -1 bis 1 (0 Bildplane, positive Vordergrund, negative Ferne). Keine Skalierung des Sprites; Bewegungen an Shot-Zeit gebunden, Pause und reduzierte Bewegung respektiert.",

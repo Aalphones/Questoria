@@ -15,7 +15,7 @@ import { photoTrayLayout } from './photo-tray-layout';
 import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { BoardConfig, BoardPart, BoardSlot, Placement, arrangementAnswer, assemblyResult, availableCount, automaticBoard, completedBoard, validGridPlacements, fullBoard, cropClip, initialState, restoredBoard, projectDefinition, assemblyProjectBytes, MAX_ASSEMBLY_PROJECT_BYTES, MAX_ASSEMBLY_RESULT_BYTES, MAX_ASSEMBLY_PROJECTS,
-  isAvailable, isSequence, matches, metricValue, nearestSlot, compactSequenceLayout, assemblyOutputParts, assemblyRecipeFinished, assemblyRecipeTransform, rearrangePlacement, clampFreePlacement, compositionFits, compositionState, parentOf, partsFor, mixedPictureOrder, removeTree, slotPosition, slotsFor } from './assembly.rules';
+  isAvailable, isSequence, matches, metricValue, nearestSlot, compactSequenceLayout, assemblyOutputParts, assemblyRecipeFinished, assemblyRecipeTransform, rearrangePlacement, clampFreePlacement, compositionFits, compositionState, parentOf, partsFor, mixedPictureOrder, sequenceTrayOrder, removeTree, slotPosition, slotsFor } from './assembly.rules';
 
 /** Embedded product workbench uses the same board without claiming the episode cursor. */
 export const ASSEMBLY_EMBEDDED=new InjectionToken<boolean>('assemblyEmbedded');
@@ -66,6 +66,8 @@ export class Assembly {
   protected readonly tray = computed(() => {
     const parts = this.partList().filter(part => availableCount(part, this.placed()) > 0&&!assemblyOutputParts(this.config()).includes(part.id));
     // Do not lay out the puzzle in solution order. Keep the order stable as pieces disappear.
+    if(this.config().mode==='sequence' && this.config().shuffle_parts)
+      return sequenceTrayOrder(this.config(),this.partList(),this.run.eventSeed()??0).filter(part=>parts.includes(part));
     if (this.config().mode !== 'grid' && !this.labelledPieces()) return parts;
     return mixedPictureOrder(this.config(),[...this.partList()].sort((a,b) => this.pieceOrder(a.id) - this.pieceOrder(b.id)))
       .filter(part => parts.includes(part));
@@ -506,8 +508,9 @@ export class Assembly {
     this.notice.set(this.config().success ?? (this.photoGrid() ? null : 'Geschafft!'));
     // A picture has its own visible completion and sound. Do not start generic
     // browser TTS on a solved puzzle: it can never hold the next step hostage.
-    if(this.photoGrid() && !this.config().audio_path) this.narration.stop();
-    else if(this.narration.autoSpeaks())this.narration.speak(this.config().success ?? 'Geschafft!',this.audio(this.config().audio_path));
+    const feedback=this.config().feedback_correct_audio_path??this.config().audio_path;
+    if(this.photoGrid() && !feedback) this.narration.stop();
+    else if(this.narration.autoSpeaks())this.narration.speak(this.config().success ?? 'Geschafft!',this.audio(feedback));
     this.sound.play('gate_right');pulseHaptic(24);
   }
   protected saveDraft(): void {

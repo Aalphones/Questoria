@@ -273,9 +273,14 @@ export function nextEpisodeStep(
   });
   const current=sequence.findIndex(({node})=>node.episode_ref===episodeId);
   if(current<0)return null;
-  // Optional branches are not the continuous main route. Return to the next
-  // numbered node after a branch; all-optional maps are themselves linear.
-  const successor=sequence.slice(current+1).find(entry=>entry.main);
+  // Follow an authored forward route first. A directly connected optional
+  // game is a legitimate continuation if there is no direct main-route successor.
+  // Never skip the selected locked successor just to find an unlocked branch.
+  const from=sequence[current];
+  const later=sequence.slice(current+1);
+  const direct=later.filter(entry=>entry.map.id===from.map.id &&
+    (from.map.routes??[]).some(([a,b])=>(a===from.node.id&&b===entry.node.id)||(b===from.node.id&&a===entry.node.id)));
+  const successor=direct.find(entry=>entry.main)??direct[0]??later.find(entry=>entry.main);
   if(!successor)return null;
   const {map,node}=successor,id=node.episode_ref!;
   const unlocked=rules?.progression

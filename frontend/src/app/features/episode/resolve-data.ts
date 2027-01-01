@@ -50,7 +50,7 @@ const calculators: Partial<Record<EventType, (config: unknown, step: Step) => Mi
   compose: combine,
 };
 
-const QUESTION = ['question', 'question_simple', 'question_audio_path'] as const;
+const QUESTION = ['question', 'question_simple', 'question_audio_path', 'feedback_correct_audio_path', 'feedback_wrong_audio_path'] as const;
 
 const fields: Partial<Record<EventType, readonly string[]>> = {
   dialog: ['lines'],
@@ -111,7 +111,7 @@ function playableValue(type: EventType, key: string, value: unknown, original: u
   if (key === 'question_image' && typeof original !== 'string') {
     return assetId(value, 'illustration', key, 'Illustration verwenden.');
   }
-  if (key === 'question_audio_path' && typeof original !== 'string') {
+  if (['question_audio_path','feedback_correct_audio_path','feedback_wrong_audio_path'].includes(key) && typeof original !== 'string') {
     return assetId(value, 'voice', key, 'Aufnahme verwenden.');
   }
   if (type === 'image_search' && key === 'image' && typeof original !== 'string') {

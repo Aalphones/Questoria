@@ -12,6 +12,7 @@ import { MusicService } from '../../../services/music.service';
 import { cinemaCamera, layerMotion, shotCamera, parallaxPan, flightTiming, flightImpact, crossesCue } from './cinema-camera';
 import { CinemaImpact } from './cinema-impact';
 import { SceneLayerView } from '../scene-media/scene-layer';
+import { sampleStageActor, stageOrder, stageCues, validStagePage } from './cinematic-stage';
 import { ReadAloudButton } from '../../../ui/read-aloud-button/read-aloud-button';
 
 function validPoint(point: StorybookCameraPoint | undefined): boolean {
@@ -25,7 +26,7 @@ export function isStorybookConfig(value: unknown): value is StorybookConfig {
     book.pages.every(p => typeof p.id === 'string' && typeof p.illustration === 'string' &&
       (!p.camera || validPoint(p.camera.start)&&validPoint(p.camera.end)) &&
       (p.duration_ms===undefined || Number.isFinite(p.duration_ms)&&p.duration_ms>=500&&p.duration_ms<=120000) &&
-      Array.isArray(p.segments) && p.segments.length > 0 && p.segments.every((s: StorybookSegment) => typeof s.text === 'string'));
+      Array.isArray(p.segments) && p.segments.length > 0 && p.segments.every((s: StorybookSegment) => typeof s.text === 'string') && validStagePage(p,book.presentation==='cinematic'));
 }
 @Component({
   selector: 'qst-storybook',
@@ -53,6 +54,12 @@ export class Storybook {
   protected readonly imageSize = signal({width:0,height:0});
   protected readonly oldShot=signal<StorybookPage|null>(null);
   protected readonly oldElapsed=signal(0);
+  /** Persisted coarse cursor, separate from the animation frame rate. */
+  private readonly stageResume=signal(0);
+  private initialPage=true;
+  protected readonly actors=computed(()=>stageOrder(this.page().stage?.objects??[]));
+  protected readonly oldActors=computed(()=>stageOrder(this.oldShot()?.stage?.objects??[]));
+  protected readonly actorPose=(actor:Parameters<typeof sampleStageActor>[0],time:number,duration:number,pan:{x:number;y:number})=>sampleStageActor(actor,time,duration,this.reduced(),pan,this.context().motionCatalog);
   protected readonly oldParallax=signal({x:0,y:0});
   protected readonly motionOf=(layer:Parameters<typeof layerMotion>[0],elapsed:number,reduced=false,pan={x:0,y:0})=>layerMotion(layer,elapsed,reduced,pan,this.context().motionCatalog);
   protected readonly impactOf=flightImpact;
@@ -62,8 +69,9 @@ export class Storybook {
     for(const stop of this.cueStops)stop();
     this.cueStops=[];
   }
-  private resetCues():void {
-    this.clearCues();this.cueTime=-1;
+  private resetCues(resume=-1):void {
+    this.clearCues();this.cueTime=resume;
+    for(const cue of this.page().stage?.cues??[])this.sound.preload(this.url(cue.sound_asset_id));
     for(const layer of this.page().layers??[]){
       for(const id of [layer.flight?.sound_asset_id,layer.flight?.impact?.sound_asset_id]){
         if(id)this.sound.preload(this.url(id));
@@ -77,6 +85,10 @@ export class Storybook {
       for(const [at,id] of [[timing.start,layer.flight?.sound_asset_id],[timing.arrival,layer.flight?.impact?.sound_asset_id]] as const){
         if(id&&crossesCue(this.cueTime,next,at)&&this.voice.soundOn())this.cueStops.push(this.sound.playFile(this.url(id)));
       }
+    }
+    for(const cue of stageCues(this.page(),this.cueTime,next)){
+      this.stageResume.update(saved=>Math.max(saved,Math.floor(next)));
+      if(this.voice.soundOn())this.cueStops.push(this.sound.playFile(this.url(cue.id)));
     }
     this.cueTime=next;
   }
@@ -95,7 +107,10 @@ export class Storybook {
     const {width,height}=this.viewport(), image=this.imageSize();
     const camera=shotCamera(this.page(),this.reduced());
     const initial=cinemaCamera(width,height,image.width||width,image.height||height,camera.start);
-    return parallaxPan(width,height,initial,this.frame());
+    const physical=parallaxPan(width,height,initial,this.frame());
+    if(!this.page().stage||this.reduced())return physical;
+    const t=this.shotFraction(),smooth=t*t*(3-2*t);
+    return {x:(camera.end.x-camera.start.x)*smooth,y:(camera.end.y-camera.start.y)*smooth};
   });
   protected readonly bookFrame=computed(()=>{const {width,height}=this.viewport(),image=this.imageSize();return cinemaCamera(width,height,image.width||width,image.height||height);});
   protected readonly oldFrame = computed(() => {
@@ -103,6 +118,7 @@ export class Storybook {
     return cinemaCamera(width,height,image.width||width,image.height||height,this.oldPoint());
   });
   private shotFrame=0;
+  private shotAccumulator=0;
   private hidden=signal(false);
   private readonly sizes=new Map<string,{width:number;height:number}>();
   private awaitingImageUntil=0;
@@ -111,11 +127,22 @@ export class Storybook {
     if(image.naturalWidth) { const size={width:image.naturalWidth,height:image.naturalHeight};this.imageSize.set(size);this.sizes.set(this.page().illustration,size); }
   }
   private startShotClock():void {
-    cancelAnimationFrame(this.shotFrame); let previous=performance.now();
+    cancelAnimationFrame(this.shotFrame); let previous=performance.now();this.shotAccumulator=0;
     const tick=(now:number)=>{
       if(this.finished)return;
       if(!this.isPaused()&&!this.turning()&&!document.hidden&&!this.voice.autoplayBlocked()&&(this.imageSize().width>0||now>=this.awaitingImageUntil))
-        {this.shotMs.update(ms=>ms+Math.max(0,Math.min(100,now-previous)));this.fireCues(this.shotMs());}
+        {
+          this.shotAccumulator+=Math.max(0,Math.min(100,now-previous));
+          // Existing cinematic shots retain their frame cadence, optional theatre limits visual work to ~30fps.
+          if(!this.page().stage||this.shotAccumulator>=1000/30){
+            this.shotMs.update(ms=>this.page().stage?Math.min(this.page().duration_ms??0,ms+this.shotAccumulator):ms+this.shotAccumulator);this.shotAccumulator=0;this.fireCues(this.shotMs());
+            if(this.page().stage){
+              const coarse=Math.floor(Math.min(this.shotMs(),this.page().duration_ms??0)/2000)*2000;
+              if(coarse>this.stageResume())this.stageResume.set(coarse);
+              if(this.awaitingStart&&this.shotMs()>=(this.segment().at_ms??0))this.playSegment();
+            }
+          }
+        }else this.shotAccumulator=0;
       previous=now;
       if(this.reachedEnd&&!this.swiping&&!this.isPaused()&&!document.hidden&&this.auto()&&this.shotFraction()>=1){this.turn(1);return;}
       this.shotFrame=requestAnimationFrame(tick);
@@ -156,10 +183,10 @@ export class Storybook {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const gamepad = bindGamepadFocus(host,()=>this.menu.isOpen());
     inject(DestroyRef).onDestroy(gamepad);
-    this.run.trackInteraction({ pageIndex: this.pageIndex, segmentIndex: this.segmentIndex });
+    this.run.trackInteraction({ pageIndex: this.pageIndex, segmentIndex: this.segmentIndex, stageResume: this.stageResume });
     effect(()=>{
       const previous=this.pageIndex()>0?[{label:'Vorheriges Bild',icon:'previous' as const,run:()=>this.turn(-1)}]:[];
-      this.menu.ways.set([...previous,...(this.voice.soundOn()&&this.voice.canSpeak(this.segment().text,this.segmentAudioUrl())?[{label:'Bildtext noch einmal anhören',icon:'sound' as const,run:()=>this.playSegment()}]:[]),{label:this.voice.autoplayBlocked()?'Ton starten':this.auto()?'Auto ausschalten':'Auto einschalten',icon:'sound',run:()=>this.autoControl()}]);
+      this.menu.ways.set([...previous,...(this.voice.soundOn()&&this.voice.canSpeak(this.segment().text,this.segmentAudioUrl())?[{label:'Bildtext noch einmal anhören',icon:'sound' as const,run:()=>this.playSegment()}]:[]),{label:this.voice.autoplayBlocked()?'Ton starten':this.auto()?'Auto ausschalten':'Auto einschalten',icon:'sound',run:()=>this.autoControl()},...(this.page().stage?[{label:'Szene wiederholen',icon:'previous' as const,run:()=>this.replay()}]:[])]);
     });
     this.destroy.onDestroy(()=>this.menu.ways.set([]));
     afterNextRender(() => {
@@ -198,7 +225,7 @@ export class Storybook {
         }
       });
     });
-    effect(()=>{const paused=this.isPaused(); if(this.cinematic())untracked(()=>{this.music.pauseCinematic(paused);if(paused)this.clearCues();});});
+    effect(()=>{const paused=this.isPaused(); if(this.cinematic())untracked(()=>{this.music.pauseCinematic(paused);if(paused){this.clearCues();if(this.page().stage){this.stopSound?.();this.stopSound=undefined;this.stageResume.set(Math.floor(Math.min(this.shotMs(),this.page().duration_ms??0)));}}});});
     const hide=()=>{
       this.hidden.set(document.hidden);
       if(document.hidden){this.clearSwipe();if(this.cinematic()){clearTimeout(this.timer);this.voice.pause();}}
@@ -286,7 +313,7 @@ export class Storybook {
   }
   protected replay(): void {
     if(this.turning()||this.menu.isOpen())return;
-    if(this.cinematic()){this.shotMs.set(0);this.resetCues();this.startShotClock();}
+    if(this.cinematic()){this.shotMs.set(0);this.stageResume.set(0);this.resetCues();this.startShotClock();}
     this.seek(0);
   }
   protected turn(direction: number): void {
@@ -301,7 +328,7 @@ export class Storybook {
       const {start,end}=shotCamera(this.page(),this.reduced());
       const t=this.reduced()?0:this.shotFraction(), smooth=t*t*(3-2*t);
       this.oldPoint.set({x:start.x+(end.x-start.x)*smooth,y:start.y+(end.y-start.y)*smooth,zoom:start.zoom+(end.zoom-start.zoom)*smooth});
-      this.clearCues();this.oldShot.set(this.page()); this.oldElapsed.set(this.shotMs()); this.oldParallax.set(this.pan()); this.oldSize.set(this.imageSize()); this.imageSize.set({width:0,height:0}); this.shotMs.set(0); cancelAnimationFrame(this.shotFrame);
+      this.clearCues();this.oldShot.set(this.page()); this.oldElapsed.set(this.shotMs()); this.oldParallax.set(this.pan()); this.oldSize.set(this.imageSize()); this.imageSize.set({width:0,height:0}); this.shotMs.set(0); this.stageResume.set(0); cancelAnimationFrame(this.shotFrame);
     }
     this.reachedEnd=false; this.awaitingStart=true; this.dragOffset.set(0);
     this.pageIndex.update(i => i + direction); this.segmentIndex.set(0);
@@ -336,8 +363,15 @@ export class Storybook {
     if (reset) this.segmentIndex.set(0);
     this.reachedEnd=false; this.awaitingStart=true;
     const page = this.page();
-    if(this.cinematic()){this.shotMs.set(0);this.awaitingImageUntil=performance.now()+2000;this.resetCues();this.startShotClock();}
-    if (page.sound_asset_id && this.voice.soundOn()) this.stopSound = this.sound.playFile(this.url(page.sound_asset_id));
+    if(this.cinematic()){
+      const saved=this.initialPage&&page.stage&&Number.isFinite(this.stageResume())?Math.max(0,Math.min(page.duration_ms??0,this.stageResume())):0;
+      this.shotMs.set(saved);this.stageResume.set(saved);this.awaitingImageUntil=performance.now()+2000;this.resetCues(saved>0?saved:-1);this.startShotClock();
+    }
+    this.initialPage=false;
+    if (page.sound_asset_id && this.voice.soundOn() && (!page.stage||this.stageResume()===0)) this.stopSound = this.sound.playFile(this.url(page.sound_asset_id));
+    for(const actor of page.stage?.objects??[]){
+      for(const id of new Set([actor.sprite,actor.frames?.[0]?.sprite,actor.keys[0]?.sprite]))if(id){const image=new Image();image.src=this.url(id);}
+    }
     const next = this.config().pages[this.pageIndex() + 1];
     if (next) { const image = new Image(); image.onload=()=>this.sizes.set(next.illustration,{width:image.naturalWidth,height:image.naturalHeight}); image.src = this.url(next.illustration); }
     if (!this.isPaused()) this.playSegment();
@@ -350,6 +384,7 @@ export class Storybook {
   private playSegment():void {
     const generation=++this.segmentGeneration;
     clearTimeout(this.timer);
+    if(this.page().stage&&this.shotMs()<(this.segment().at_ms??0)){this.awaitingStart=true;this.running.set(false);this.reachedEnd=false;return;}
     this.running.set(false); this.reachedEnd=false; this.awaitingStart=false;
     const segment = this.segment();
     if (this.voice.soundOn()) {

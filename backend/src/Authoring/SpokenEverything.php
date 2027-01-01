@@ -71,6 +71,9 @@ final class SpokenEverything
     private static function config(string $kind, array $config, string $path): void
     {
         if ($kind === 'grid_puzzle') {
+            if (self::hasText($config['question'] ?? null)) {
+                self::requireVoice($config['question_audio_path'] ?? null, "$path/question_audio_path");
+            }
             $assessment = $config['assessment'] ?? null;
             if (is_array($assessment) && self::hasText($assessment['question'] ?? null)) {
                 self::requireVoice($assessment['question_audio_path'] ?? null, "$path/assessment/question_audio_path");

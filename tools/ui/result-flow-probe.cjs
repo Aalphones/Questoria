@@ -18,6 +18,18 @@ const rules={buildings:{},progression};
 assert.equal(next('a',rules,{...empty,completedMissions:['a','c']}),'c');
 completed.delete('d');const locked={...rules,progression:{...progression,missions:{...progression.missions,d:{mission_completed:'x'}}}};
 assert.equal(next('c',locked,{...empty,completedMissions:['a','c']}),null,'never jump across a locked actual successor');
+// Actual Lexoria authored route ends at a reachable optional word merge.
+const lex={world_id:'lex',arc_overview:{stages:[{map_id:'flusterwald'}]},maps:[{id:'flusterwald',nodes:[{id:'reime',name:'Reime',episode_ref:'reime'},{id:'silben',name:'Silben',episode_ref:'silben'},{id:'wort',name:'Wortweben',episode_ref:'wort'},{id:'wortzauber',name:'Wortzauber',episode_ref:'wortzauber'}],routes:[['reime','silben'],['silben','wort'],['wort','wortzauber']]}],economy:{mission:{wortzauber:{optional:true}}}};
+const lexDone=new Set(['reime','silben','wort']);
+assert.equal(m.nextEpisodeStep(lex,undefined,empty,'wort',id=>lexDone.has(id))?.link.at(-1),'wortzauber');
+lexDone.add('wortzauber');assert.equal(m.nextEpisodeStep(lex,undefined,empty,'wort',id=>lexDone.has(id))?.link.at(-1),'wortzauber');
+assert.equal(m.nextEpisodeStep(lex,undefined,empty,'wortzauber',id=>lexDone.has(id)),null);
+const branched={...lex,maps:[{...lex.maps[0],nodes:[...lex.maps[0].nodes,{id:'nextmain',name:'Main',episode_ref:'nextmain'}],routes:[...lex.maps[0].routes,['wort','nextmain']]}]};
+assert.equal(m.nextEpisodeStep(branched,undefined,empty,'wort',id=>lexDone.has(id))?.link.at(-1),'nextmain','prefer authored main branch over optional branch');
+const lexRules={buildings:{},progression:{areas:{flusterwald:true},missions:{reime:true,silben:true,wort:true,wortzauber:{mission_completed:'locked_required'},nextmain:true},missionAreas:{reime:'flusterwald',silben:'flusterwald',wort:'flusterwald',wortzauber:'flusterwald',nextmain:'flusterwald'},predecessors:{},transitions:[]}};
+assert.equal(m.nextEpisodeStep(lex,lexRules,{...empty,completedMissions:['reime','silben','wort']},'wort',id=>id==='wort'),null,'never jump locked optional direct successor');
+console.log('PASS actual authored Lexoria optional direct route, replay already-completed successor, main-first branch and locked direct guard.');
+
 // Real journal run-start and reward reducer: finished token cannot be reused.
 const release='fixture-release',episode='a';
 const payout={buildings:{},missions:{[episode]:{eventCount:1,eventTypes:['number_line'],objectives:[{type:'completed'}],first_clear_reward_ids:['first'],repeat_reward_ids:['repeat']}},rewards:{first:{resources:{coin:5}},repeat:{resources:{coin:1}}}};

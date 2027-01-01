@@ -27,8 +27,10 @@
 <section class="grid-game" [style.background-image]="background(config().background_asset_id)">
   @if (state(); as s) {
     <header class="grid-hud">
-      <h2>{{ config().title }}</h2>
-      @if (spokenEverything()) {
+      @if(config().question;as instruction){
+        <qst-question-strip class="grid-instruction" [question]="instruction" [audioUrl]="instructionAudio()" [externalInstructionReplay]="true" (instructionReplayRequested)="replayInstruction()"/>
+      }@else{<h2>{{ config().title }}</h2>}
+      @if (canListenTiles()) {
         <button
           class="round listen"
           type="button"
@@ -56,7 +58,9 @@
         } @else {
           <b aria-hidden="true">★</b>
         }
-        <strong>{{ progress() }} / {{ target() }}</strong></span
+        <strong>{{ progress() }} / {{ target() }}</strong>
+        @if(config().question && goalAudio() && goalKind();as kind){<qst-read-aloud-button [text]="kind.label" [audioUrl]="goalAudio()" [replay]="true" [assistance]="false"/>}
+      </span
       ><span class="moves" aria-label="Verbleibende Züge">↻ {{ config().max_turns - s.turn }}</span>
     </header>
     @if (config().assessment; as assessment) {

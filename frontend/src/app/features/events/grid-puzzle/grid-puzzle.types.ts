@@ -43,6 +43,8 @@ export interface GridRecipe {
 }
 export interface GridPuzzleConfig {
   readonly title: string;
+  readonly question?: string;
+  readonly question_audio_path?: string;
   readonly mode: GridMode;
   readonly width: number;
   readonly height: number;
@@ -162,6 +164,8 @@ export function isGridPuzzleConfig(value: unknown): value is GridPuzzleConfig {
   if (!record(value)) return false;
   const c = value as unknown as GridPuzzleConfig;
   if (
+    (c.question!==undefined&&(typeof c.question!=='string'||!c.question.trim()||c.question.length>500||!!c.assessment)) ||
+    (c.question_audio_path!==undefined&&(!c.question||typeof c.question_audio_path!=='string'||!c.question_audio_path)) ||
     typeof c.title !== 'string' ||
     !c.title.length ||
     c.title.length > 100 ||

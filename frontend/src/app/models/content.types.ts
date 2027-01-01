@@ -1112,6 +1112,21 @@ export interface StorybookSegment {
   text: string;
   audio_path?: string;
   reading_ms?: number;
+  /** Optional earliest spoken start on the absolute stage clock. */
+  at_ms?: number;
+}
+export interface StorybookStageKey {
+  at_ms:number; x:number; y:number; scale?:number; rotation?:number; opacity?:number;
+  easing?:'linear'|'ease_in'|'ease_out'|'ease_in_out';
+  sprite?:string;
+}
+export interface StorybookStageObject extends SceneLayer {
+  id:string; z:number; depth?:number; anchor?:ScenePoint;
+  start_ms?:number; end_ms?:number; keys:readonly StorybookStageKey[];
+}
+export interface StorybookStage {
+  background_asset_id?:string; objects:readonly StorybookStageObject[];
+  cues?:readonly {at_ms:number;sound_asset_id:string}[];
 }
 export interface StorybookCameraPoint {
   /** Normalized focal point in the source image, centered where crop permits. */
@@ -1142,6 +1157,7 @@ export interface StorybookLayer extends SceneLayer {
   motion_delay_ms?: number;
 }
 export interface StorybookPage {
+  stage?:StorybookStage;
   camera_preset?: StorybookCameraPreset;
   camera?: { start: StorybookCameraPoint; end: StorybookCameraPoint };
   duration_ms?: number;

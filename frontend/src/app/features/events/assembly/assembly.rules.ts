@@ -1,3 +1,4 @@
+import {seededRandom,shuffle} from '../../../services/variation';
 import {applyRecipe,previewRecipe,validRecipe,type RecipeSpec,type RecipeItem} from '../../../models/learning/recipe-rules';
 /** Shared logical board for puzzle, assembly and arrangement. Coordinates are fractions of the board. */
 export type BoardMode = 'grid' | 'contour' | 'free_mount' | 'assembly' | 'guided_assembly' |
@@ -80,6 +81,8 @@ export interface BoardConfig {
   readonly question: string;
   readonly question_simple?: string;
   readonly question_audio_path?: string;
+  readonly feedback_correct_audio_path?: string;
+  readonly shuffle_parts?: boolean;
   readonly audio_path?: string;
   readonly success?: string;
   readonly background?: string;
@@ -145,6 +148,12 @@ export function isAvailable(slot: BoardSlot, state: readonly Placement[]): boole
 }
 
 /** Keep a ranked strip order mixed even if its rank equals the solution. */
+/** Full sequence tray order is derived before filtering placed pieces, so
+ * interrupted/resumed or repeated pointer interactions never move other cards. */
+export function sequenceTrayOrder(config:BoardConfig,parts:readonly BoardPart[],seed:number):readonly BoardPart[]{
+  return config.mode==='sequence'&&config.shuffle_parts?shuffle([...parts],seededRandom(seed)):parts;
+}
+
 export function mixedPictureOrder(config:BoardConfig,ranked:readonly BoardPart[]):readonly BoardPart[] {
   if(!config.labelled_pieces||ranked.length<2)return ranked;
   const answer=[...slotsFor(config)].sort((a,b)=>a.y-b.y).map(slot=>slot.accept?.[0]);
@@ -441,7 +450,7 @@ function validLabelledPieces(config:BoardConfig):boolean {
 export function validBoardConfig(value: unknown): value is BoardConfig {
   if (typeof value !== 'object' || value === null) return false;
   const conf = value as BoardConfig;
-  if (!validLabelledPieces(conf) || typeof conf.question !== 'string' || !['grid','contour','free_mount','assembly','guided_assembly',
+  if ((conf.shuffle_parts!==undefined && (typeof conf.shuffle_parts!=='boolean'||conf.shuffle_parts&&conf.mode!=='sequence')) || !validLabelledPieces(conf) || typeof conf.question !== 'string' || !['grid','contour','free_mount','assembly','guided_assembly',
     'configuration','free_design','sequence','slots','repair','segment'].includes(conf.mode)) return false;
   if (conf.mode === 'segment') return Array.isArray(conf.segments) && conf.segments.length > 1 &&
     Array.isArray(conf.cuts) && conf.cuts.length > 0;

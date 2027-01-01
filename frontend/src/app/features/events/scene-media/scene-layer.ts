@@ -9,7 +9,8 @@ import { ContentService } from '../../../services/content.service';
   template: `<img alt="" draggable="false" [src]="url()" [style.left.%]="position()?.x ?? layer().x"
     [style.top.%]="position()?.y ?? layer().y" [style.width.%]="layer().width" [style.height.%]="layer().height"
     [style.transform]="displayMotion()?.transform ?? null" [style.opacity]="displayMotion()?.opacity ?? null"
-    [style.filter]="displayMotion()?.filter ?? null">`,
+    [style.filter]="displayMotion()?.filter ?? null" [style.z-index]="zOrder() ?? null"
+    [style.transform-origin]="anchor() ? anchor()!.x*100+'% '+anchor()!.y*100+'%' : null">`,
   styles: [`:host{display:contents} img{position:absolute;object-fit:contain;pointer-events:none;transform:translate(-50%,-50%)}`],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -23,6 +24,9 @@ export class SceneLayerView {
   /** Optional absolute shot clock. Existing scene timers are unchanged without it. */
   readonly clock = input<number>();
   readonly motion = input<{transform:string;opacity:number;filter:string}>();
+  readonly zOrder = input<number>();
+  readonly anchor = input<ScenePoint>();
+  readonly spriteOverride = input<string>();
   private readonly content = inject(ContentService);
   protected readonly url = signal('');
   private readonly elapsed=signal(0);
@@ -45,6 +49,8 @@ export class SceneLayerView {
     effect((cleanup) => {
       const layer = this.layer(), context = this.context();
       this.activation();
+      const override=this.spriteOverride();
+      if(override){this.url.set(this.content.assetUrl(context,override));return;}
       const frames = this.active() ? layer.frames ?? [] : [];
       const loop = this.loop();
       const elapsed=this.clock();

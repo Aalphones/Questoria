@@ -583,6 +583,13 @@
         "/variants/*/pool/*/story/pages/*/rows/*/words/*/audio_path": "Exakte vollständige Wortaufnahme (voice), erst nach vollständig nachgezeichnetem Wort."
       }
     },
+    "grid_puzzle": {
+      "reference_rules": {
+        "/variants": "Ausgelagerte Varianten ausschließlich für unbewertete Grid-Spiele: Pool vollständiger, lösbarer Bretter mit stabilen IDs und Seeds.",
+        "/variants/*/pool/*/question": "Optionale, sichtbare unbewertete Spielanweisung.",
+        "/variants/*/pool/*/question_audio_path": "Passende reale Sprachaufnahme (voice), optional."
+      }
+    },
     "quantity_board": {
       "reference_rules": {
         "/partition": "Optional zwei Gruppen, number_space 5/10/20, target gewichtete Summe; symmetry ordered oder unordered, distinct verschiedene bestätigte gültige Aufteilungen.",

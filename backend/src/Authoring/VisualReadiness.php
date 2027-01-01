@@ -231,6 +231,10 @@ final class VisualReadiness
                     $list($c['pages'] ?? [], 'pages', 'illustration', 'Illustrierte Bildergeschichte.');
                     foreach ($c['pages'] ?? [] as $i => $page) {
                         $list($page['layers'] ?? [], "pages/$i/layers", 'sprite', 'Freigestellte animierte Bildebene.');
+                        $list($page['stage']['objects'] ?? [], "pages/$i/stage/objects", 'sprite', 'Freigestelltes Schauspielobjekt.');
+                        if (isset($page['stage']['background_asset_id'])) {
+                            $need($a($page['stage']['background_asset_id']), "pages/$i/stage/background_asset_id", 'Separater atmosphärischer Hintergrund.');
+                        }
                     }
                     break;
                 case 'image_search':

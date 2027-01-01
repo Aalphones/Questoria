@@ -7855,6 +7855,7 @@
     "arrangement_config": {
       "type": "object",
       "properties": {
+        "shuffle_parts": {"type": "boolean"},
         "question": {
           "$ref": "#/$defs/dynamic_text"
         },
@@ -10049,7 +10050,15 @@
           "then": {
             "properties": {
               "config": {
-                "$ref": "#/$defs/grid_puzzle_config"
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {"ref": {"$ref": "#/$defs/id"}},
+                    "required": ["ref"],
+                    "additionalProperties": false
+                  },
+                  {"$ref": "#/$defs/grid_puzzle_config"}
+                ]
               }
             }
           }
@@ -16604,9 +16613,182 @@
         "else": {"not":{"required":["step_asset_id"]}}
       }
     },
+    "grid_puzzle_practice_variant": {
+      "type": "object",
+      "properties": {
+        "pool": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 100,
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/grid_puzzle_config"
+              },
+              {
+                "required": [
+                  "id"
+                ],
+                "not": {
+                  "required": [
+                    "assessment"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "pool"
+      ],
+      "additionalProperties": false
+    },
+    "grid_puzzle": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "grid_puzzle"
+        },
+        "variants": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/grid_puzzle_practice_variant"
+          }
+        }
+      },
+      "required": [
+        "event_id",
+        "type",
+        "variants"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "event_id": "zahlensteine",
+          "type": "grid_puzzle",
+          "variants": {
+            "basis": {
+              "pool": [
+                {
+                  "title": "Zahlensteine",
+                  "mode": "merge",
+                  "width": 3,
+                  "height": 3,
+                  "seed": 101,
+                  "palette": [
+                    {
+                      "id": "one",
+                      "label": "1",
+                      "value": 1
+                    },
+                    {
+                      "id": "two",
+                      "label": "2",
+                      "value": 2
+                    }
+                  ],
+                  "initial": [
+                    "one",
+                    "one",
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null
+                  ],
+                  "recipes": [
+                    {
+                      "id": "one_pair",
+                      "inputs": [
+                        "one",
+                        "one"
+                      ],
+                      "outputs": [
+                        "two"
+                      ],
+                      "conserve_value": true
+                    }
+                  ],
+                  "goal": {
+                    "type": "reach",
+                    "kind": "two"
+                  },
+                  "max_turns": 20,
+                  "question": "Verbinde passende Zahlensteine.",
+                  "id": "first"
+                },
+                {
+                  "title": "Zahlensteine",
+                  "mode": "merge",
+                  "width": 3,
+                  "height": 3,
+                  "seed": 102,
+                  "palette": [
+                    {
+                      "id": "one",
+                      "label": "1",
+                      "value": 1
+                    },
+                    {
+                      "id": "two",
+                      "label": "2",
+                      "value": 2
+                    }
+                  ],
+                  "initial": [
+                    "one",
+                    null,
+                    null,
+                    "one",
+                    null,
+                    null,
+                    null,
+                    null,
+                    null
+                  ],
+                  "recipes": [
+                    {
+                      "id": "one_pair",
+                      "inputs": [
+                        "one",
+                        "one"
+                      ],
+                      "outputs": [
+                        "two"
+                      ],
+                      "conserve_value": true
+                    }
+                  ],
+                  "goal": {
+                    "type": "reach",
+                    "kind": "two"
+                  },
+                  "max_turns": 20,
+                  "question": "Verbinde passende Zahlensteine.",
+                  "id": "other"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
     "grid_puzzle_config": {
       "type": "object",
       "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "question": {"type": "string", "minLength": 1, "maxLength": 500},
+        "question_audio_path": {"$ref": "#/$defs/relativeMedia"},
         "title": {
           "type": "string",
           "minLength": 1,
@@ -17089,6 +17271,8 @@
       ],
       "additionalProperties": false,
       "allOf": [
+        {"if": {"required": ["question_audio_path"]}, "then": {"required": ["question"]}},
+        {"not": {"required": ["assessment", "question"]}},
         {
           "if": {
             "properties": {
@@ -22602,6 +22786,222 @@
       ],
       "additionalProperties": false
     },
+    "storybook_stage": {
+      "type": "object",
+      "properties": {
+        "background_asset_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif)$",
+          "maxLength": 180
+        },
+        "objects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$"
+              },
+              "sprite": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif)$",
+                "maxLength": 180
+              },
+              "x": {
+                "type": "number",
+                "minimum": -50,
+                "maximum": 150
+              },
+              "y": {
+                "type": "number",
+                "minimum": -50,
+                "maximum": 150
+              },
+              "width": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "height": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "z": {
+                "type": "integer",
+                "minimum": -100,
+                "maximum": 100
+              },
+              "depth": {
+                "type": "number",
+                "minimum": -1,
+                "maximum": 1
+              },
+              "anchor": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "additionalProperties": false
+              },
+              "motion_id": {
+                "$ref": "#/$defs/motionId"
+              },
+              "start_ms": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 120000
+              },
+              "end_ms": {
+                "type": "integer",
+                "minimum": 80,
+                "maximum": 120000
+              },
+              "frames": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "sprite": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif)$",
+                      "maxLength": 180
+                    },
+                    "duration_ms": {
+                      "type": "integer",
+                      "minimum": 50,
+                      "maximum": 5000
+                    }
+                  },
+                  "required": [
+                    "sprite",
+                    "duration_ms"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 32
+              },
+              "keys": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at_ms": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 120000
+                    },
+                    "x": {
+                      "type": "number",
+                      "minimum": -50,
+                      "maximum": 150
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": -50,
+                      "maximum": 150
+                    },
+                    "scale": {
+                      "type": "number",
+                      "minimum": 0.25,
+                      "maximum": 3
+                    },
+                    "rotation": {
+                      "type": "number",
+                      "minimum": -360,
+                      "maximum": 360
+                    },
+                    "opacity": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "easing": {
+                      "enum": [
+                        "linear",
+                        "ease_in",
+                        "ease_out",
+                        "ease_in_out"
+                      ]
+                    },
+                    "sprite": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|avif)$",
+                      "maxLength": 180
+                    }
+                  },
+                  "required": [
+                    "at_ms",
+                    "x",
+                    "y"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 12
+              }
+            },
+            "required": [
+              "id",
+              "sprite",
+              "x",
+              "y",
+              "width",
+              "height",
+              "z",
+              "keys"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 12
+        },
+        "cues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at_ms": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 120000
+              },
+              "sound_asset_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:mp3|ogg|wav|m4a)$",
+                "maxLength": 180
+              }
+            },
+            "required": [
+              "at_ms",
+              "sound_asset_id"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 24
+        }
+      },
+      "required": [
+        "objects"
+      ],
+      "additionalProperties": false
+    },
     "storybook_config": {
       "type": "object",
       "properties": {
@@ -22625,6 +23025,9 @@
               "alt": {
                 "type": "string"
               },
+              "stage": {
+                "$ref": "#/$defs/storybook_stage"
+              },
               "segments": {
                 "type": "array",
                 "items": {
@@ -22635,6 +23038,11 @@
                     },
                     "audio_path": {
                       "$ref": "#/$defs/relativeMedia"
+                    },
+                    "at_ms": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 120000
                     },
                     "reading_ms": {
                       "type": "integer",

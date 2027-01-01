@@ -41,3 +41,27 @@ const audibleGrid={...assessed,palette:assessed.palette.map(k=>({...k,audio_path
 assert(isGridPuzzleConfig(audibleGrid));assert.deepEqual(startGrid(audibleGrid),startGrid(assessed));
 assert(!isGridPuzzleConfig({...audibleGrid,palette:audibleGrid.palette.map(k=>({...k,audio_path:'wrong.png'}))}));
 console.log('PASS optional spoken tile label metadata has no effect on game state and rejects non-audio.');
+
+import {resolveEventConfig} from '../../frontend/src/app/features/episode/resolve-event-config';
+import {deriveRunSeed,deriveEventSeed,seededRandom} from '../../frontend/src/app/services/variation';
+const learningPools=JSON.parse(readFileSync('tools/grid-puzzle/learning-pools-test-fixture.json','utf8'));
+for(const [world,file] of Object.entries(learningPools) as any){
+  const pool=file.variants.start.pool,goals=new Set(pool.map((c:any)=>c.goal.kind));
+  assert.equal(pool.length,10);assert(goals.size>=8);
+  for(const raw of pool){const {id,...c}=raw as GridPuzzleConfig&{id:string};assert(isPlayableGridConfig(c),id);assert(c.question&&!c.assessment);
+    const original=startGrid(c);let state=original,moves:GridMove[]=[];
+    const order=world==='lexoria'?[c.recipes![1],c.recipes![0]]:c.recipes!;
+    for(const recipe of order){const move=recipeCandidate(c,state,recipe);assert(move,id+' '+recipe.id);const r=applyGridTurn(c,state,move!);assert.notStrictEqual(r.state,state);state=r.state;moves.push(move!);}
+    assert.equal(state.result,'won',id);
+    assert.deepEqual(restoreGrid(c,gridReplay(moves))?.state,state);
+    assert.deepEqual(gridAssessmentEvidence(c,moves,0),[]);
+    if(world==='lexoria'){const foil=applyGridTurn(c,original,recipeCandidate(c,original,c.recipes![1])!);assert.notEqual(foil.state.result,'won');}
+  }
+  let recent:string[]=[],seen=new Set();
+  for(let attempt=1;attempt<=200;attempt++){
+    const seed=deriveEventSeed(deriveRunSeed(1,file.event_id,attempt),0),pick=()=>resolveEventConfig({ref:file.event_id},file,'grid_puzzle','start',seededRandom(seed),recent);
+    const r=pick();assert.deepEqual(pick(),r);assert(!recent.includes(r.usedPoolItemId!));assert(isPlayableGridConfig(r.config));seen.add(r.usedPoolItemId);recent=[...recent,r.usedPoolItemId!].slice(-3);
+  }
+  assert.equal(seen.size,10)
+}
+console.log('PASS 20 genuine lexical/quantitative learning boards, alternative recipe before target remains solvable, conserved quantities, unassessed replay and deterministic variant history.');

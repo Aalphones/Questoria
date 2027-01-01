@@ -31,6 +31,8 @@
   flex: none;
   text-shadow: 0 2px 3px #000b;
 }
+.grid-hud:has(.grid-instruction){width:min(100%,48rem);gap:.35rem .65rem;}
+.grid-instruction {flex:1 0 100%;max-inline-size:min(40rem,calc(100% - min(72px,var(--game-gear-clearance,64px))));margin-inline:auto;padding:.35rem .65rem;text-shadow:none;}
 .grid-hud h2 {
   margin: 0;
   font: 700 clamp(1.05rem, 3vmin, 1.7rem) var(--look-title-font, inherit);

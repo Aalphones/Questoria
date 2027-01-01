@@ -1,0 +1,89 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Authoring;
+
+/** Cross-field constraints beyond the closed Storybook v2 schema. */
+final class CinematicStageRules
+{
+    private static function media(string $id, string $path): void
+    {
+        if (strlen($id) > 180 || str_contains($id, '..')) {
+            throw new DraftError('invalid_value', $path);
+        }
+    }
+
+    public static function check(array $config, string $path): void
+    {
+        foreach ($config['pages'] as $i => $page) {
+            $p = "$path/pages/$i";
+            $stage = $page['stage'] ?? null;
+            if ($stage === null) {
+                foreach ($page['segments'] as $j => $segment) {
+                    if (isset($segment['at_ms'])) {
+                        throw new DraftError('invalid_value', "$p/segments/$j/at_ms", hint: 'Zeitmarken erfordern eine Cinematic-Bühne.');
+                    }
+                }
+                continue;
+            }
+            $duration = $page['duration_ms'] ?? null;
+            if (($config['presentation'] ?? null) !== 'cinematic' || $duration === null || isset($page['layers'])) {
+                throw new DraftError('invalid_value', "$p/stage", hint: 'Cinematic mit duration_ms und ohne parallele Legacy-Layer verwenden.');
+            }
+            if (isset($stage['background_asset_id'])) {
+                self::media($stage['background_asset_id'], "$p/stage/background_asset_id");
+            }
+            VariantRules::unique($stage['objects'], 'id', "$p/stage/objects");
+            $mediaCount = 0;
+            foreach ($stage['objects'] as $j => $actor) {
+                $a = "$p/stage/objects/$j";
+                self::media($actor['sprite'], "$a/sprite");
+                foreach ($actor['frames'] ?? [] as $k => $frame) {
+                    self::media($frame['sprite'], "$a/frames/$k/sprite");
+                }
+                $start = $actor['start_ms'] ?? 0;
+                $end = $actor['end_ms'] ?? $duration;
+                if ($start < 0 || $end < $start + 80 || $end > $duration) {
+                    throw new DraftError('invalid_value', "$a/end_ms");
+                }
+                $previous = $start - 80;
+                $opacity = 1;
+                $mediaCount += 1 + count($actor['frames'] ?? []);
+                foreach ($actor['keys'] as $k => $key) {
+                    $at = $key['at_ms'];
+                    if ($at < $start || $at > $end || $at - $previous < 80) {
+                        throw new DraftError('invalid_value', "$a/keys/$k/at_ms", hint: 'Aufsteigende absolute Marken, mindestens 80ms auseinander.');
+                    }
+                    if (isset($key['opacity']) && $key['opacity'] != $opacity && $previous >= $start && $at - $previous < 170) {
+                        throw new DraftError('invalid_value', "$a/keys/$k/opacity", hint: 'Schnelle optische Wechsel vermeiden.');
+                    }
+                    $opacity = $key['opacity'] ?? $opacity;
+                    $previous = $at;
+                    if (isset($key['sprite'])) {
+                        self::media($key['sprite'], "$a/keys/$k/sprite");
+                        ++$mediaCount;
+                    }
+                }
+            }
+            if ($mediaCount > 144) {
+                throw new DraftError('invalid_value', "$p/stage/objects", hint: 'Maximal 144 Bildreferenzen pro Shot.');
+            }
+            foreach ($stage['cues'] ?? [] as $j => $cue) {
+                self::media($cue['sound_asset_id'], "$p/stage/cues/$j/sound_asset_id");
+                if ($cue['at_ms'] > $duration - 500) {
+                    throw new DraftError('invalid_value', "$p/stage/cues/$j/at_ms");
+                }
+            }
+            $previous = 0;
+            foreach ($page['segments'] as $j => $segment) {
+                if (isset($segment['at_ms'])) {
+                    if ($segment['at_ms'] < $previous || $segment['at_ms'] > $duration) {
+                        throw new DraftError('invalid_value', "$p/segments/$j/at_ms", hint: 'Sprachmarken müssen aufsteigen und im Shot liegen.');
+                    }
+                    $previous = $segment['at_ms'];
+                }
+            }
+        }
+    }
+}

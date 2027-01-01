@@ -44,6 +44,9 @@ jobs:
           node tools/m3/multiple-choice-layout-probe.cjs
           node tools/ui/galaxy-real-layout-probe.cjs
           node tools/ui/story-caption-layout-probe.cjs
+          node tools/motion/cinematic-stage-probe.cjs
+          node tools/motion/cinematic-stage-lifecycle-probe.cjs
+          node tools/motion/cinematic-stage-layout-probe.cjs
           node tools/ui/number-line-layout-probe.cjs
           node tools/ui/game-chrome-probe.cjs
           node tools/ui/direct-game-menu-probe.cjs
@@ -57,6 +60,7 @@ jobs:
           node tools/reward/visible-delay-probe.cjs
           node tools/m3/p0-audio-instrument-probe.cjs
           node tools/ui/instruction-replay-probe.cjs
+          node tools/grid-puzzle/probe.cjs
           node tools/action-input/platformer-startup-probe.cjs
           node tools/action-input/platformer-mobile-probe.cjs
           node tools/m3/learning-attempt-probe.cjs
@@ -133,7 +137,9 @@ jobs:
           php tools/m3/artwork-archive-probe.php
           php tools/ui/labelled-puzzle-probe.php
           php tools/trace-story/probe.php
+          php tools/motion/cinematic-stage-probe.php
           php tools/number-memory/probe.php
+          php tools/grid-puzzle/probe.php
       - name: Physics authoring and replay validation
         if: steps.check.outputs.exists == 'true'
         run: |

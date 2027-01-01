@@ -12,6 +12,9 @@ final class AssemblyRules
     public static function check(string $type, array $config, string $path): void
     {
         $mode = $config['mode'];
+        if (($config['shuffle_parts'] ?? false) && ($type !== 'arrangement' || $mode !== 'sequence')) {
+            throw new DraftError('invalid_value', "$path/shuffle_parts");
+        }
         if ($mode === 'semantic_path') {
             if ($type !== 'arrangement') {
                 throw new DraftError('invalid_value', "$path/mode");

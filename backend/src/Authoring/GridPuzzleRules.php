@@ -12,6 +12,12 @@ final class GridPuzzleRules
         $fail = static function (string $field) use ($path): never {
             throw new DraftError('invalid_value', "$path/$field", hint: 'Grid-Konfiguration: Raster, erlaubte Steine und Regeln müssen zusammenpassen.');
         };
+        if (array_key_exists('question', $c) && (!is_string($c['question']) || trim($c['question']) === '' || mb_strlen($c['question']) > 500 || isset($c['assessment']))) {
+            $fail('question');
+        }
+        if (isset($c['question_audio_path']) && !isset($c['question'])) {
+            $fail('question_audio_path');
+        }
         $w = $c['width'];
         $h = $c['height'];
         $n = $w * $h;

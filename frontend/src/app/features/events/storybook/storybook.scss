@@ -127,3 +127,9 @@ nav {display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.
 .cinema-caption:has(qst-read-aloud-button button),.overlay:has(qst-read-aloud-button button) {display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:.3rem;align-items:start;}
 .cinema-caption:has(qst-read-aloud-button button)::before,.overlay:has(qst-read-aloud-button button)::before {content:'';}
 .cinema-caption qst-read-aloud-button,.overlay qst-read-aloud-button {--size-frame-touch:44px;--size-spoken-touch:44px;justify-self:end;}
+
+/* The new theatre uses the entire safe viewport behind the caption, including padding. */
+.cinema--theatre .cinema-screen{grid-row:auto}
+
+/* A separately authored atmospheric backdrop is full bleed, not an enlarged duplicate portrait. */
+.cinema-shot .stage-fill{filter:none;opacity:1;object-fit:cover;transform:none;scale:1}

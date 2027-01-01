@@ -1,0 +1,13 @@
+{
+  "title":"Bühnenprobe",
+  "presentation":"cinematic",
+  "pages":[{"id":"flug","illustration":"landscape.png","duration_ms":6000,
+    "camera":{"start":{"x":0.4,"y":0.5,"zoom":1},"end":{"x":0.6,"y":0.5,"zoom":1.2}},
+    "segments":[{"text":"Ein Bote fliegt über die Berge.","audio_path":"line.wav","at_ms":400},{"text":"Da wartet schon jemand.","at_ms":2500}],
+    "stage":{"background_asset_id":"sky.webp","objects":[
+      {"id":"hero","sprite":"hero.png","x":28,"y":76,"width":24,"height":45,"z":20,"depth":0.6,"anchor":{"x":0.5,"y":1},"frames":[{"sprite":"hero_walk.png","duration_ms":180},{"sprite":"hero_walk2.png","duration_ms":180}],"keys":[{"at_ms":1000,"x":35,"y":76},{"at_ms":2000,"x":48,"y":76,"easing":"ease_in_out"},{"at_ms":4000,"x":48,"y":76,"sprite":"hero_wave.png","scale":1.12}]},
+      {"id":"mountains","sprite":"mountains.png","x":50,"y":38,"width":96,"height":42,"z":-3,"depth":-0.8,"keys":[{"at_ms":0,"x":50,"y":38}]},
+      {"id":"plane","sprite":"plane.png","x":-15,"y":22,"width":23,"height":12,"z":1,"depth":0.1,"start_ms":300,"end_ms":5400,"motion_id":"builtin_float","keys":[{"at_ms":300,"x":-15,"y":22},{"at_ms":1800,"x":45,"y":18,"rotation":-8},{"at_ms":4900,"x":95,"y":23,"rotation":12}]}
+    ],"cues":[{"at_ms":2500,"sound_asset_id":"second.wav"},{"at_ms":0,"sound_asset_id":"ambient.wav"},{"at_ms":2500,"sound_asset_id":"third.wav"},{"at_ms":1200,"sound_asset_id":"plane.wav"}]}
+  }]
+}
