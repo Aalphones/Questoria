@@ -156,6 +156,9 @@ final class VariantRules
         if ($kind === 'trace_path' && (isset($c['story']) || !self::dynamic($c['strokes']))) {
             CreativeRules::trace($c, $path);
         }
+        if ($kind === 'image_search') {
+            SearchSceneRules::check($c, $path);
+        }
         if ($kind === 'image_search' && !isset($c['targets']['$bind'])) {
             $required = array_filter($c['targets'], static fn (array $target): bool => ($target['required'] ?? true) !== false);
             if ((($c['mode'] ?? 'search') !== 'explore' && count($required) < 1) || (is_int($c['find_count'] ?? null) && $c['find_count'] > count($required))) {

@@ -1,4 +1,4 @@
-<section class="dress-stage" [style.--ratio]="config().ratio ?? .65" [style.background-image]="config().background ? 'url('+url(config().background ?? '')+')' : null">
+<section class="dress-stage" [class.dress-stage--furniture]="!!config().wardrobe_sprite" [style.--ratio]="config().ratio ?? .65" [style.background-image]="config().background ? 'url('+url(config().background ?? '')+')' : null">
   <header>
     @if (config().question || config().question_audio_path) {<qst-read-aloud-button [text]="config().question ?? ''" [audioUrl]="config().question_audio_path ? url(config().question_audio_path!) : undefined" [replay]="true" [assistance]="false" />}
     @if (config().goal) {
@@ -45,7 +45,11 @@
       </div>
 
     </div>
-    <aside class="wardrobe" [class.authored]="!!config().wardrobe_background" [style.background-image]="config().wardrobe_background ? 'url('+url(config().wardrobe_background ?? '')+')' : null">
+    <aside class="wardrobe" [class.authored]="!!config().wardrobe_background" [class.foreground]="!!config().wardrobe_sprite"
+      [style.background-image]="!config().wardrobe_sprite && config().wardrobe_background ? 'url('+url(config().wardrobe_background ?? '')+')' : null">
+      @if (config().wardrobe_sprite; as furniture) {
+        <div class="wardrobe-art" aria-hidden="true" [style.border-image-source]="'url('+url(furniture)+')'"></div>
+      }
       <nav class="categories" aria-label="Kleidungskategorien">
         <button type="button" [attr.aria-pressed]="category()===''" aria-label="Alle Kleidungsstücke" title="Alle" (click)="selectCategory('')"><span aria-hidden="true">▦</span></button>
         @for (name of categories(); track name) {
@@ -53,8 +57,7 @@
         }
       </nav>
       <div class="clothes-shell">
-        @if (tray().length>4) { <button type="button" class="rail-scroll" (click)="scrollClothes(clothesRail,-1)" aria-label="Kleidung zurück">‹</button> }
-      <div #clothesRail class="clothes" aria-label="Kleidung">
+      <div #clothesRail class="clothes" aria-label="Kleidung" [style.--visible-items]="visibleClothing()">
         @for (item of tray(); track item.id) {
           <div class="item">
             <button type="button" class="garment-choice" [class.selected]="selected()===item.id" [class.worn]="worn().includes(item.id)"
@@ -68,7 +71,6 @@
           </div>
         }
       </div>
-        @if (tray().length>4) { <button type="button" class="rail-scroll" (click)="scrollClothes(clothesRail,1)" aria-label="Kleidung vor">›</button> }
       </div>
     </aside>
   </div>

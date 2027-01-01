@@ -36,6 +36,13 @@ export function shotCamera(page: Pick<StorybookPage,'camera'|'camera_preset'>, r
   return reduced ? {start:chosen.start,end:chosen.start} : chosen;
 }
 
+/** A lone illustration is a page, not a moving stage. Keep it centered and
+ * fully visible; authored camera motion still applies to actual layered scenes. */
+export function storySceneCamera(page: Pick<StorybookPage,'camera'|'camera_preset'|'stage'|'layers'>, reduced=false) {
+  return reduced || (!page.stage && !page.layers?.length)
+    ? {start:CENTER,end:CENTER} : shotCamera(page);
+}
+
 /** Motion local to the anchored sprite, not the screen. No scaling, frame resets or flicker.
  * One-shot entrance settles to the authored anchor. Looping motion shares the shot clock. */
 export function layerMotion(layer: StorybookLayer, elapsed: number, reduced=false, parallax={x:0,y:0}, catalog?:MotionCatalog) {

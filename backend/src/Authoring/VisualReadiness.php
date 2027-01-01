@@ -160,7 +160,7 @@ final class VisualReadiness
                     break;
                 case 'dress_up':
                     $need($a($c['figure']['sprite'] ?? null), 'figure/sprite', 'Zusammenhängende Figur.');
-                    $need($a($c['wardrobe_background'] ?? null), 'wardrobe_background', 'Gestaltete Garderobe.');
+                    $need($a($c['wardrobe_sprite'] ?? null) || $a($c['wardrobe_background'] ?? null), 'wardrobe_sprite', 'Gestaltete, vorzugsweise freigestellte Garderobe als Vordergrundebene.');
                     $list($c['items'] ?? [], 'items', 'sprite', 'Freigestellte Kleidung.');
                     break;
                 case 'hill_climb':

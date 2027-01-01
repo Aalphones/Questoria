@@ -1,0 +1,349 @@
+[
+  {
+    "label": "Actual Lab media – technical moving portal fixture",
+    "config": {
+      "question": "Nox sucht ein entlaufenes Lichtwesen. Tippe auf beide und beobachte, was sie machen.",
+      "image": "f02d210a0dd54196a371795294ddde62.webp",
+      "mode": "search",
+      "max_zoom": 3,
+      "image_aspect": 1.5,
+      "find_all": true,
+      "targets": [
+        {
+          "id": "labor_bot",
+          "label": "Nox",
+          "x": 50,
+          "y": 80,
+          "radius": 8,
+          "layer": {
+            "sprite": "5716da0fdd224d788a77669e6643e689.png",
+            "x": 50,
+            "y": 80,
+            "width": 12,
+            "height": 24
+          },
+          "shape": "rectangle",
+          "width": 12,
+          "height": 24
+        },
+        {
+          "id": "lichtwesen",
+          "label": "Lichtwesen",
+          "x": 82,
+          "y": 40,
+          "radius": 6,
+          "layer": {
+            "sprite": "5a4aa9edfd1644b696a588f8b36089d0.png",
+            "x": 82,
+            "y": 40,
+            "width": 11,
+            "height": 19
+          },
+          "shape": "rectangle",
+          "width": 11,
+          "height": 19
+        }
+      ],
+      "wimmel": {
+        "layers": [
+          {
+            "id": "portal",
+            "sprite": "316ffdb4e6c280dd83e2816279d46d07.webp",
+            "x": 55,
+            "y": 45,
+            "width": 14,
+            "height": 26,
+            "z": 10
+          }
+        ],
+        "layouts": [
+          {
+            "id": "garden_a",
+            "placements": [
+              {
+                "target_id": "labor_bot",
+                "x": 50,
+                "y": 81
+              },
+              {
+                "target_id": "lichtwesen",
+                "x": 80,
+                "y": 40,
+                "cycle": [
+                  {
+                    "x": 68.5,
+                    "y": 40,
+                    "duration_ms": 2000
+                  },
+                  {
+                    "x": 41.5,
+                    "y": 40,
+                    "duration_ms": 2000,
+                    "hidden": true,
+                    "cover_id": "portal"
+                  },
+                  {
+                    "x": 32,
+                    "y": 40,
+                    "duration_ms": 2000
+                  },
+                  {
+                    "x": 41.5,
+                    "y": 40,
+                    "duration_ms": 2000
+                  },
+                  {
+                    "x": 68.5,
+                    "y": 40,
+                    "duration_ms": 2000,
+                    "hidden": true,
+                    "cover_id": "portal"
+                  },
+                  {
+                    "x": 80,
+                    "y": 40,
+                    "duration_ms": 2000
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "garden_b",
+            "placements": [
+              {
+                "target_id": "labor_bot",
+                "x": 30,
+                "y": 81
+              },
+              {
+                "target_id": "lichtwesen",
+                "x": 83,
+                "y": 42,
+                "cycle": [
+                  {
+                    "x": 68.5,
+                    "y": 42,
+                    "duration_ms": 2000
+                  },
+                  {
+                    "x": 41.5,
+                    "y": 42,
+                    "duration_ms": 2000,
+                    "hidden": true,
+                    "cover_id": "portal"
+                  },
+                  {
+                    "x": 32,
+                    "y": 42,
+                    "duration_ms": 2000
+                  },
+                  {
+                    "x": 41.5,
+                    "y": 42,
+                    "duration_ms": 2000
+                  },
+                  {
+                    "x": 68.5,
+                    "y": 42,
+                    "duration_ms": 2000,
+                    "hidden": true,
+                    "cover_id": "portal"
+                  },
+                  {
+                    "x": 83,
+                    "y": 42,
+                    "duration_ms": 2000
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "label": "Actual school media – technical rotating flags fixture",
+    "config": {
+      "question": "Vier Wimpel warten auf dem Schulhof. Finde sie alle!",
+      "question_audio_path": "e0032df4987471bfd02f5e71bea9a649.mp3",
+      "image": "22bc96a97c9349ca99e663a097e23199.webp",
+      "image_aspect": 1.3333333333,
+      "mode": "search",
+      "find_all": true,
+      "max_zoom": 2,
+      "targets": [
+        {
+          "id": "wimpel1",
+          "label": "Festwimpel",
+          "x": 17,
+          "y": 65,
+          "radius": 8.5,
+          "layer": {
+            "sprite": "54ac759e35df1eb531b51a84dae19c77.webp",
+            "x": 17,
+            "y": 65,
+            "width": 13,
+            "height": 17
+          },
+          "hide_after": true,
+          "sound_asset_id": "2cd241b14bd14feeb0a112d8e1171195.mp3",
+          "shape": "rectangle",
+          "width": 13,
+          "height": 17
+        },
+        {
+          "id": "wimpel2",
+          "label": "Festwimpel",
+          "x": 46,
+          "y": 61,
+          "radius": 8.5,
+          "layer": {
+            "sprite": "54ac759e35df1eb531b51a84dae19c77.webp",
+            "x": 46,
+            "y": 61,
+            "width": 13,
+            "height": 17
+          },
+          "hide_after": true,
+          "sound_asset_id": "2cd241b14bd14feeb0a112d8e1171195.mp3",
+          "shape": "rectangle",
+          "width": 13,
+          "height": 17
+        },
+        {
+          "id": "wimpel3",
+          "label": "Festwimpel",
+          "x": 77,
+          "y": 68,
+          "radius": 8.5,
+          "layer": {
+            "sprite": "54ac759e35df1eb531b51a84dae19c77.webp",
+            "x": 77,
+            "y": 68,
+            "width": 13,
+            "height": 17
+          },
+          "hide_after": true,
+          "sound_asset_id": "2cd241b14bd14feeb0a112d8e1171195.mp3",
+          "shape": "rectangle",
+          "width": 13,
+          "height": 17
+        },
+        {
+          "id": "wimpel4",
+          "label": "Festwimpel",
+          "x": 52,
+          "y": 83,
+          "radius": 8.5,
+          "layer": {
+            "sprite": "54ac759e35df1eb531b51a84dae19c77.webp",
+            "x": 52,
+            "y": 83,
+            "width": 13,
+            "height": 17
+          },
+          "hide_after": true,
+          "sound_asset_id": "2cd241b14bd14feeb0a112d8e1171195.mp3",
+          "shape": "rectangle",
+          "width": 13,
+          "height": 17
+        },
+        {
+          "id": "wimpel5",
+          "label": "Festwimpel",
+          "x": 17,
+          "y": 65,
+          "radius": 8.5,
+          "layer": {
+            "sprite": "54ac759e35df1eb531b51a84dae19c77.webp",
+            "x": 17,
+            "y": 65,
+            "width": 13,
+            "height": 17
+          },
+          "hide_after": true,
+          "sound_asset_id": "2cd241b14bd14feeb0a112d8e1171195.mp3",
+          "shape": "rectangle",
+          "width": 13,
+          "height": 17
+        },
+        {
+          "id": "wimpel6",
+          "label": "Festwimpel",
+          "x": 17,
+          "y": 65,
+          "radius": 8.5,
+          "layer": {
+            "sprite": "54ac759e35df1eb531b51a84dae19c77.webp",
+            "x": 17,
+            "y": 65,
+            "width": 13,
+            "height": 17
+          },
+          "hide_after": true,
+          "sound_asset_id": "2cd241b14bd14feeb0a112d8e1171195.mp3",
+          "shape": "rectangle",
+          "width": 13,
+          "height": 17
+        }
+      ],
+      "find_count": 4,
+      "wimmel": {
+        "layouts": [
+          {
+            "id": "yard_a",
+            "placements": [
+              {
+                "target_id": "wimpel1",
+                "x": 17,
+                "y": 65
+              },
+              {
+                "target_id": "wimpel2",
+                "x": 46,
+                "y": 61
+              },
+              {
+                "target_id": "wimpel3",
+                "x": 77,
+                "y": 68
+              },
+              {
+                "target_id": "wimpel4",
+                "x": 52,
+                "y": 85
+              }
+            ]
+          },
+          {
+            "id": "yard_b",
+            "placements": [
+              {
+                "target_id": "wimpel2",
+                "x": 19,
+                "y": 79
+              },
+              {
+                "target_id": "wimpel3",
+                "x": 39,
+                "y": 57
+              },
+              {
+                "target_id": "wimpel5",
+                "x": 68,
+                "y": 56
+              },
+              {
+                "target_id": "wimpel6",
+                "x": 84,
+                "y": 82
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+]

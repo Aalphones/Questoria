@@ -6,6 +6,12 @@ const {DressUp,wardrobeIntent,dressFigureFrame,isDressUpConfig,restoreOutfit,Poi
 const item=(id,sprite,slots,x,y,w,h,category)=>({id,label:id,sprite,slots,x,y,w,h,category,preview_scale:.8});
 const config={figure:{sprite:'base.webp',rest_frames:['rest.webp','base.webp'],blink_frames:['blink.webp','base.webp'],react_frames:['smile.webp','base.webp'],frame_ms:140},ratio:.65,wardrobe_background:'wardrobe.webp',slots:[{id:'body',label:'Kleid',x:.5,y:.55,w:.5,h:.4},{id:'hat',label:'Hut',x:.5,y:.15,w:.4,h:.2}],items:[item('dress','dress.webp',['body'],.5,.55,.5,.5,'Kleider'),item('coat','coat.webp',['body'],.5,.55,.5,.5,'Kleider'),item('hat','hat.webp',['hat'],.5,.15,.4,.2,'Hüte')]};
 assert(isDressUpConfig(config));
+const live=require('./dress-up-live-fixture.json').config;
+assert(isDressUpConfig(live));
+assert.equal(live.ratio,2/3);assert.equal(live.items.length,6);
+assert(live.items.every(i=>i.x===.5&&i.y===.5&&i.w===1&&i.h===1));
+assert(isDressUpConfig({...live,wardrobe_sprite:'freigestellte-garderobe.png'}));
+for(const bad of ['', 'https://remote.test/wardrobe.png','wardrobe.mp3','../wardrobe.png'])assert(!isDressUpConfig({...live,wardrobe_sprite:bad}));
 assert(isDressUpConfig({figure:{sprite:'old.webp'},slots:config.slots,items:config.items}));
 assert(!isDressUpConfig({...config,figure:{...config.figure,frame_ms:10}}));
 assert(!isDressUpConfig({...config,figure:{...config.figure,blink_frames:[]}}));
@@ -46,6 +52,13 @@ assert(!tpl.includes('<span>+</span>'));assert(tpl.includes('garment-preview')&&
 assert(/\.body-slot\s*\{[^}]*border:0;background:transparent/.test(css));
 assert(/\.garment-choice\s*\{[^}]*background:transparent;border:0/.test(css));
 assert(tpl.includes('wardrobe_background')&&tpl.includes('item.thumbnail?.sprite ?? item.sprite'));
+assert(tpl.includes('wardrobe-art')&&tpl.includes('[style.border-image-source]')&&tpl.includes('!config().wardrobe_sprite && config().wardrobe_background'));
+assert(!tpl.includes('rail-scroll')&&!tpl.includes('scrollClothes'));
+assert(css.includes('border-image-slice:0 12% fill')&&css.includes('border-image-repeat:stretch'));
+assert(/\.wardrobe-art\s*\{[^}]*pointer-events:none/.test(css));
+assert(css.includes('min(var(--card-size),calc((100cqw')&&css.includes('justify-content:safe center'));
+assert(css.includes('.base {position:absolute;inset:0;width:100%;height:100%;object-fit:contain')&&css.includes('.garment {position:absolute;transform:translate(-50%,-50%);object-fit:contain'));
+assert(tpl.includes('[style.z-index]="item.layer??0"'));
 state.start(event(200,460),config.items[0]);state.move(event(80,240));assert.equal(state.snap(),null);
 state.release(event(80,240));assert.deepEqual(state.worn(),['coat']);assert(!capt.size);
 const full={...config.items[2],x:.5,y:.5,w:1,h:1};

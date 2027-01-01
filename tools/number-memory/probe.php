@@ -52,6 +52,57 @@ DataFlow::check(['/events/0'=>$generate,'/events/1'=>['type'=>'memory','config'=
 VariantRules::config('memory',$generated,'/config');
 $invalidGenerate=$generate;$invalidGenerate['outputs'][0]['type']['items']['type']='text';
 try {DataFlow::check(['/events/0'=>$invalidGenerate,'/events/1'=>['type'=>'memory','config'=>$generated]],[],['number-pool']);throw new RuntimeException('wrong generated type accepted');}catch(DraftError){}
+// The full authoring validator resolves actual pool draws, not merely the static schema.
+// A number group has no `pairs`; PHP production promotes missing-key warnings to errors.
+$flowMission = $mission;
+$flowObjects = ['data_pool' => []];
+$flowEvents = [];
+$forms = [['digit','quantity'],['digit','fingers'],['quantity','fingers'],['digit','quantity','fingers']];
+foreach ($forms as $index => $form) {
+    $count = count($form) === 3 ? 4 : 3;
+    $poolId = 'flow-pool-' . $index;
+    $name = 'memory_set_' . $index;
+    $flowObjects['data_pool'][$poolId] = ['id'=>$poolId,'name'=>$poolId,'entries'=>[
+        ['id'=>'low','value'=>range(1,$count)],
+        ['id'=>'high','value'=>range(11-$count,10)],
+    ]];
+    $draw = ['type'=>'generate','config'=>['mode'=>'shuffle','count'=>1,'sources'=>[['pool'=>$poolId]],'avoid_previous'=>true],
+        'outputs'=>[['scope'=>'round','name'=>$name,'type'=>['type'=>'list','items'=>['type'=>'list','items'=>['type'=>'number'],'min_items'=>$count],'min_items'=>1]]]];
+    $number = $cfg;
+    $number['number_groups']['forms'] = $form;
+    $number['number_groups']['values'] = ['$bind'=>'${round.'.$name.'.0}'];
+    if (!in_array('quantity',$form,true)) { unset($number['number_groups']['quantity_asset_id']); }
+    if (!in_array('fingers',$form,true)) { unset($number['number_groups']['finger_assets']); }
+    $flowEvents[]=$draw;
+    $flowEvents[]=['type'=>'memory','config'=>$number];
+}
+// Preserve the legacy dynamic image conversion rather than bypassing all memory configs.
+$flowObjects['data_pool']['legacy-image-pool']=['id'=>'legacy-image-pool','name'=>'Legacy images','entries'=>[
+    ['id'=>'image','value'=>'legacy','image_asset_id'=>$legacy['pairs'][0]['first_image']],
+]];
+$flowEvents[]=['type'=>'generate','config'=>['mode'=>'shuffle','count'=>1,'field'=>'image_asset_id','sources'=>[['pool'=>'legacy-image-pool']]],
+    'outputs'=>[['scope'=>'round','name'=>'legacy_image','type'=>['type'=>'list','items'=>['type'=>'asset','role'=>'answer'],'min_items'=>1]]]];
+$legacyDynamic=$legacy;
+$legacyDynamic['pairs'][0]['first_image']=['$bind'=>'${round.legacy_image.0}'];
+$legacyDynamic['pairs'][0]['second_image']=['$bind'=>'${round.legacy_image.0}'];
+$flowEvents[]=['type'=>'memory','config'=>$legacyDynamic];
+$flowMission['events']=$flowEvents;
+$flowMission['data_pool_ids']=array_keys($flowObjects['data_pool']);
+DefinitionSchema::check('mission',$flowMission,'/flow_mission',2);
+DataFlow::check(array_combine(array_map(static fn(int $i):string=>"/events/$i",array_keys($flowEvents)),$flowEvents),[],$flowMission['data_pool_ids']);
+set_error_handler(static function(int $severity,string $message,string $file,int $line):never {throw new ErrorException($message,0,$severity,$file,$line);});
+try {
+    $flowWarnings = \App\Authoring\MissionFlow::check($flowMission,'/flow_mission',$flowObjects,['start'],[]);
+    if ($flowWarnings !== []) { throw new RuntimeException('Unexpected limited coverage in dynamic memory regression'); }
+    // The full simulator must still reject an invalid value drawn from an otherwise valid pool.
+    $invalidObjects=$flowObjects;
+    $invalidObjects['data_pool']['flow-pool-0']['entries'][1]['value']=[1,1,3];
+    try {
+        \App\Authoring\MissionFlow::check($flowMission,'/flow_mission',$invalidObjects,['start'],[]);
+        throw new RuntimeException('Invalid generated number group accepted by MissionFlow');
+    } catch (DraftError) {}
+} finally { restore_error_handler(); }
+echo "PASS full MissionFlow: four bound number-group modes, legacy bound image pair, invalid drawn group rejected.\n";
 $state=['version'=>1,'key'=>'13|2,5,8,10|digit,quantity,fingers','matched'=>[1],'seen'=>[0,1,2,3,4],'open'=>[3,4],'mistakes'=>1];
 $validator = new SavegameValidator();
 $release = new ReflectionMethod($validator,'release');

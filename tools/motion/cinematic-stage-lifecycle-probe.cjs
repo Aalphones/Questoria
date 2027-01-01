@@ -13,3 +13,17 @@ Storybook.prototype.clearCues.call(stage);assert.deepEqual(stopped,played);Story
 Storybook.prototype.resetCues.call(stage,2500);Storybook.prototype.fireCues.call(stage,4500);assert.equal(played.length,4);Storybook.prototype.resetCues.call(stage);Storybook.prototype.fireCues.call(stage,25);assert.equal(played.at(-1),'ambient.wav');
 Storybook.prototype.playSegment.call(stage);assert.equal(speech.length,0);assert(stage.awaitingStart);stage.shotMs.set(400);Storybook.prototype.playSegment.call(stage);assert.equal(speech.length,1);assert.equal(speech[0].url,'line.wav');assert.equal(stage.awaitingStart,false);Storybook.prototype.playSegment.call(stage);assert.equal(speech.length,2);speech[0].cb('ended');assert.equal(scheduled.length,0);speech[1].cb('ended');assert.deepEqual(scheduled,[true]);
 console.log('PASS actual Storybook cue preload/fire/cancel/resume/replay once, earliest audio start and stale voice callback cancellation.');
+
+// Passive film completes naturally only after the last spoken segment AND shot time.
+let finishes=0,stops=0,timerCallback,autoAttempts=0;
+const oldTimer=global.setTimeout,oldClear=global.clearTimeout;
+const film={finished:false,menu:{isOpen:()=>false},turning:()=>0,pageIndex:()=>0,config:()=>({pages:[page],playback:'cutscene'}),page:()=>page,segment:()=>page.segments[0],segmentIndex:signal(page.segments.length-1),auto:signal(true),cutscene:()=>true,cinematic:()=>true,shotFraction:()=>.6,swiping:undefined,isPaused:()=>false,running:signal(false),reachedEnd:false,stop:()=>stops++,end:x=>{assert.deepEqual(x,{kind:'story'});finishes++},finish:Storybook.prototype.finish,turn:Storybook.prototype.turn};
+try {
+ global.setTimeout=fn=>{timerCallback=fn;return 99};global.clearTimeout=()=>{};
+ Storybook.prototype.scheduleSegment.call(film,true);timerCallback();assert(film.reachedEnd);assert.equal(finishes,0);
+ film.shotFraction=()=>1;film.isPaused=()=>true;Storybook.prototype.resumeDeferred.call(film);assert.equal(finishes,0);
+ film.isPaused=()=>false;Storybook.prototype.resumeDeferred.call(film);assert.equal(finishes,1);assert.equal(stops,1);
+ Storybook.prototype.resumeDeferred.call(film);Storybook.prototype.finish.call(film);assert.equal(finishes,1);
+ film.auto={update:()=>autoAttempts++};Storybook.prototype.toggleAuto.call(film);assert.equal(autoAttempts,0);
+}finally{global.setTimeout=oldTimer;global.clearTimeout=oldClear;}
+console.log('PASS passive film natural completion waits for narration and scene, pause retains it, repeated finish/skip emits one story outcome.');

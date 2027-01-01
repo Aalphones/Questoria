@@ -116,6 +116,11 @@ export class EpisodeRun {
     return this.round() ? deriveEventSeed(seed, this.round()) : seed;
   });
 
+  readonly layoutOrdinal=computed(()=>{
+    const r=this.current();
+    return r?this.runStore.attemptOrdinal(r.themeId,r.episodeId)+this.round():0;
+  });
+
   get runId(): string {
     return this.current()?.runId ?? '';
   }

@@ -1,3 +1,4 @@
+import { cinemaCamera } from '../storybook/cinema-camera';
 export interface ViewPoint {x:number;y:number;}
 
 /** Transform so the same world point stays under the midpoint as both fingers
@@ -24,8 +25,8 @@ export function sceneAspect(natural:SceneSize|null,authored?:number,fallback=16/
 /** Contain without distorting the authored search coordinates. */
 export function fitScene(view:SceneSize,aspect:number):SceneSize {
   if(!Number.isFinite(aspect)||aspect<=0||!Number.isFinite(view.width)||!Number.isFinite(view.height)||view.width<=0||view.height<=0)return {width:0,height:0};
-  const width=Math.min(view.width,view.height*aspect);
-  return {width,height:width/aspect};
+  const frame=cinemaCamera(view.width,view.height,aspect*1000,1000);
+  return {width:frame.width,height:frame.height};
 }
 
 /** Cover zoom is optional; the overview remains exactly 1. */

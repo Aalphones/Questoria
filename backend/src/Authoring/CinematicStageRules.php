@@ -16,6 +16,10 @@ final class CinematicStageRules
 
     public static function check(array $config, string $path): void
     {
+        if (($config['playback'] ?? 'interactive') === 'cutscene'
+            && (($config['presentation'] ?? null) !== 'cinematic' || ($config['auto'] ?? true) === false)) {
+            throw new DraftError('invalid_value', "$path/playback", hint: 'Ein Film läuft automatisch in Cinematic-Darstellung.');
+        }
         foreach ($config['pages'] as $i => $page) {
             $p = "$path/pages/$i";
             $stage = $page['stage'] ?? null;

@@ -3195,6 +3195,76 @@
       ],
       "additionalProperties": false
     },
+    "wimmel_search_scene": {
+      "type": "object",
+      "properties": {
+        "layers": {
+          "type": "array", "maxItems": 24,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {"$ref": "#/$defs/id"},
+              "sprite": {"$ref": "#/$defs/file"},
+              "x": {"type": "number", "minimum": 0, "maximum": 100},
+              "y": {"type": "number", "minimum": 0, "maximum": 100},
+              "width": {"type": "number", "minimum": 1, "maximum": 100},
+              "height": {"type": "number", "minimum": 1, "maximum": 100},
+              "z": {"type": "integer", "minimum": -32, "maximum": 32},
+              "motion_id": {"$ref": "#/$defs/motionId"},
+              "frames": {
+                "type": "array", "minItems": 1, "maxItems": 80,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "sprite": {"$ref": "#/$defs/file"},
+                    "duration_ms": {"type": "integer", "minimum": 30, "maximum": 5000}
+                  },
+                  "required": ["sprite", "duration_ms"], "additionalProperties": false
+                }
+              }
+            },
+            "required": ["id", "sprite", "x", "y", "width", "height", "z"], "additionalProperties": false
+          }
+        },
+        "layouts": {
+          "type": "array", "minItems": 2, "maxItems": 24,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {"$ref": "#/$defs/id"},
+              "placements": {
+                "type": "array", "minItems": 1, "maxItems": 12,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "target_id": {"$ref": "#/$defs/id"},
+                    "x": {"type": "number", "minimum": 0, "maximum": 100},
+                    "y": {"type": "number", "minimum": 0, "maximum": 100},
+                    "cycle": {
+                      "type": "array", "minItems": 3, "maxItems": 12,
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "x": {"type": "number", "minimum": 0, "maximum": 100},
+                          "y": {"type": "number", "minimum": 0, "maximum": 100},
+                          "duration_ms": {"type": "integer", "minimum": 1400, "maximum": 6000},
+                          "hidden": {"type": "boolean"},
+                          "cover_id": {"$ref": "#/$defs/id"}
+                        },
+                        "required": ["x", "y", "duration_ms"], "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["target_id", "x", "y"], "additionalProperties": false
+                }
+              }
+            },
+            "required": ["id", "placements"], "additionalProperties": false
+          }
+        }
+      },
+      "required": ["layouts"], "additionalProperties": false
+    },
     "image_search_config": {
       "type": "object",
       "properties": {
@@ -3440,6 +3510,7 @@
           "minimum": 0.4,
           "maximum": 3
         },
+        "wimmel": {"$ref": "#/$defs/wimmel_search_scene"},
         "prompt_sound_asset_id": {
           "$ref": "#/$defs/file"
         }
@@ -3643,6 +3714,7 @@
                   "minimum": 0.4,
                   "maximum": 3
                 },
+                "wimmel": {"$ref": "#/$defs/wimmel_search_scene"},
                 "prompt_sound_asset_id": {
                   "$ref": "#/$defs/file"
                 }
@@ -22279,6 +22351,7 @@
     "scene_media_layer": {
       "type": "object",
       "properties": {
+        "motion_id": {"$ref": "#/$defs/motionId"},
         "sprite": {
           "$ref": "#/$defs/file"
         },
@@ -22601,6 +22674,7 @@
           "$ref": "#/$defs/file"
         },
         "wardrobe_background": {"$ref": "#/$defs/file"},
+        "wardrobe_sprite": {"type": "string", "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp)$"},
         "question": {
           "type": "string",
           "maxLength": 400
@@ -23218,6 +23292,12 @@
           "enum": [
             "book",
             "cinematic"
+          ]
+        },
+        "playback": {
+          "enum": [
+            "interactive",
+            "cutscene"
           ]
         },
         "captions": {

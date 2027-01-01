@@ -29,6 +29,27 @@ foreach (['rest_frames','blink_frames','react_frames','frame_ms','motion_id'] as
 }
 unset($old['config']['wardrobe_background']);
 DefinitionSchema::validate($defs,'event',$old,'/dress_up');
+$live = json_decode(file_get_contents(__DIR__.'/dress-up-live-fixture.json'), true, flags: JSON_THROW_ON_ERROR);
+$foreground = ['type' => 'dress_up', 'config' => $live['config']];
+$foreground['config']['wardrobe_sprite'] = 'freigestellter-schrank.png';
+DefinitionSchema::validate($defs, 'event', $foreground, '/dress_up');
+DressUpRules::check($foreground['config'], '/dress_up/config');
+$foregroundMedia = [];
+foreach (DraftValidator::media($foreground, '/mission', 'mission') as [$path, $id, $role]) {
+    $foregroundMedia[$id] = $role;
+}
+if (($foregroundMedia['freigestellter-schrank.png'] ?? null) !== 'sprite' || ($foregroundMedia[$live['config']['wardrobe_background']] ?? null) !== 'background') {
+    throw new RuntimeException('Wardrobe sprite/legacy media role incorrectly typed.');
+}
+foreach (['', '../wardrobe.png', 'https://remote.test/wardrobe.png', 'wardrobe.mp3'] as $value) {
+    $bad = $foreground;
+    $bad['config']['wardrobe_sprite'] = $value;
+    try {
+        DefinitionSchema::validate($defs, 'event', $bad, '/dress_up');
+        throw new RuntimeException('Invalid foreground wardrobe accepted.');
+    } catch (DraftError) {}
+}
+
 foreach (['rest_frames'=>[], 'blink_frames'=>array_fill(0,13,'x.png'), 'frame_ms'=>10] as $field=>$value) {
     $bad=$event;$bad['config']['figure'][$field]=$value;
     try {

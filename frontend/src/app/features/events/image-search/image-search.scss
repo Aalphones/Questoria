@@ -165,3 +165,9 @@
 }
 
 .image-search__key-cursor{position:absolute;z-index:90;transform:translate(-50%,-50%);pointer-events:none;color:#fff4af;font-size:2rem;text-shadow:0 0 4px #112c33,0 1px 3px #12222c;}
+
+.image-search__world:has(qst-scene-layer) .image-search__point {z-index:350;}
+.image-search__world:has(qst-scene-layer) .image-search__key-cursor {z-index:351;}
+
+.image-search__world--wimmel .image-search__mark {transform:translateY(calc(-0.5 * var(--point-size, 30px)));}
+.image-search__world--wimmel .image-search__mark-ring {inline-size:clamp(22px,6cqw,38px);block-size:clamp(22px,6cqw,38px);}

@@ -18,6 +18,16 @@ $config=json_decode(file_get_contents(__DIR__.'/cinematic-stage-fixture.json'), 
 function mission(array $c):array {return ['episode_id'=>'probe','active_map_id'=>'dock','node_id'=>'start','background'=>'background.png','events'=>[['type'=>'storybook','config'=>$c]]];}
 function valid(array $c):void {DefinitionSchema::check('mission', mission($c), '/mission', 2);VariantRules::config('storybook',$c,'/config');}
 valid($config);
+$film=$config;$film['playback']='cutscene';valid($film);
+$film['auto']=false;reject(static fn()=>valid($film));
+$film['auto']=true;$film['presentation']='book';reject(static fn()=>valid($film));
+$saveValidator=new \App\Validators\SavegameValidator();
+$checkRelease=new ReflectionMethod($saveValidator,'release');
+$checkCursor=static fn(array $interaction)=>$checkRelease->invoke($saveValidator,['worldProgress'=>['version'=>5,'releaseId'=>'lab-release'],'run'=>['cursor'=>['interaction'=>$interaction]]],5);
+foreach ([['pageIndex'=>0,'segmentIndex'=>1,'stageResume'=>0],['pageIndex'=>1,'segmentIndex'=>1,'stageResume'=>8456],['pageIndex'=>1,'segmentIndex'=>0],['pageIndex'=>59,'segmentIndex'=>31,'stageResume'=>120000]] as $cursor)check($checkCursor($cursor)==='lab-release','valid story cursor');
+foreach ([['stageResume'=>0],['pageIndex'=>0,'stageResume'=>0],['pageIndex'=>0,'segmentIndex'=>0,'stageResume'=>-1],['pageIndex'=>0,'segmentIndex'=>0,'stageResume'=>120001],['pageIndex'=>0,'segmentIndex'=>0,'stageResume'=>1.5],['pageIndex'=>0,'segmentIndex'=>0,'stageResume'=>'1000'],['pageIndex'=>60,'segmentIndex'=>0,'stageResume'=>0],['pageIndex'=>0,'segmentIndex'=>32,'stageResume'=>0],['pageIndex'=>0,'segmentIndex'=>0,'stageResume'=>0,'matched'=>[1]]] as $cursor) {
+    try {$checkCursor($cursor);throw new RuntimeException('Invalid story resume accepted');} catch (\App\Exceptions\ApiException) {}
+}
 $refs=iterator_to_array(DraftValidator::media(mission($config),'/mission','mission'),false);
 $roles=[];foreach($refs as [$pointer,$id,$role])$roles[$id]=$role;
 foreach(['sky.webp'=>'background','hero.png'=>'sprite','hero_walk.png'=>'sprite','hero_wave.png'=>'sprite','mountains.png'=>'sprite','plane.png'=>'sprite','second.wav'=>'sfx','line.wav'=>'voice','landscape.png'=>'illustration'] as $id=>$role)check(($roles[$id]??null)===$role,"incorrect reference role: $id");

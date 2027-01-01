@@ -18,6 +18,7 @@
           <button type="button" [disabled]="zoom()<=1" (click)="changeZoom(.8, area); options.open=false">Bild verkleinern</button>
           <button type="button" (click)="resetView(); options.open=false">Ganzes Bild anzeigen</button>
         }
+        @if(config().wimmel){<button type="button" (click)="toggleCalm(); options.open=false">{{ calm() ? "Bewegungen einschalten" : "Ruhiges Suchbild" }}</button>}
         @if (explore()) { <button type="button" (click)="restart(); options.open=false">Neue Entdeckung starten</button> }
         @if (config().prompt_sound_asset_id) { <button type="button" (click)="replayPrompt(); options.open=false">Geräusch erneut hören</button> }
       </div>
@@ -28,19 +29,23 @@
   <button #area type="button" class="image-search__area" data-board-canvas data-gamepad-default aria-label="Suchbild. Pfeile bewegen Suchzeiger, Enter oder A sucht. Umschalt und Pfeile verschieben das vergrößerte Bild." (blur)="hideKeyCursor()" [class.zoomable]="advanced()" [attr.aria-busy]="!imageReady() && !imageFailed()"
     (wheel)="wheel($event)" (pointerdown)="down($event)"
     (lostpointercapture)="up($event)" (keydown)="moveKey($event)">
-    <span class="image-search__world" [style.width.px]="fitted().width" [style.height.px]="fitted().height"
+    <span class="image-search__world" [class.image-search__world--wimmel]="!!config().wimmel" [style.width.px]="fitted().width" [style.height.px]="fitted().height"
       [style.transform]="'translate('+pan().x+'px,'+pan().y+'px) scale('+zoom()+')'">
     @if (imageUrl(); as url) {
       <img class="image-search__foreground" [class.image-search__foreground--loading]="!imageReady()" [src]="url" alt="" draggable="false"
         (load)="imageLoaded($event,url)" (error)="imageError(url)" />
     }
     @if(imageReady()){
+    @for(layer of decor();track layer.id){
+      <qst-scene-layer [layer]="layer" [context]="context()" [clock]="calm()?0:clock()" [active]="!calm()" [loop]="true" [zOrder]="layer.z<0?layer.z+101:200+layer.z"/>
+    }
     @for(view of targetViews(); track view.index) {
-      @if(view.target.layer; as layer) {
-        @if(!hidden().includes(view.index)) { <qst-scene-layer [layer]="layer" [context]="context()" [position]="targetPosition(view.index)" [active]="!!activations()[view.index]" [activation]="activations()[view.index] ?? 0"/> }
+      @if(view.target.layer) {
+        @if(sceneVisible(view.index)) { <qst-scene-layer [layer]="actorLayer(view.index)" [context]="context()" [position]="targetPosition(view.index)" [active]="!!activations()[view.index]" [activation]="activations()[view.index] ?? 0" [clock]="actorClock(view.index)" [zOrder]="config().wimmel?150:undefined"/> }
       }
     }
     @for (view of targetViews(); track view.index) {
+      @if(sceneVisible(view.index)){
       <span
         class="image-search__point"
         [style.left.%]="view.target.x"
@@ -61,6 +66,7 @@
           <span class="image-search__hit-floor" aria-hidden="true"></span>
         }
       </span>
+      }
     }
 
     @if (missMarker(); as marker) {
@@ -98,4 +104,4 @@
   }
 </footer>
 
-<qst-solved-transition [solved]="solved() && (!explore() || config().find_count !== undefined)" (completed)="finish()" />
+<qst-solved-transition [delayMs]="successDelay()" [badge]="!config().wimmel" [solved]="solved() && (!explore() || config().find_count !== undefined)" (completed)="finish()" />

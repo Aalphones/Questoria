@@ -55,6 +55,10 @@ export class RunStoreService {
     this.actions.notifyPending(themeId);
   }
 
+  attemptOrdinal(themeId:string,episodeId:string):number {
+    return Math.max(0,(this.savegame.stateFor(themeId).attempts[episodeId]??1)-1);
+  }
+
   /** Der Reducer zieht den Seed zusammen mit Lauf und Versuch in einem Journalzug. */
   async startSeedFor(
     themeId: string,

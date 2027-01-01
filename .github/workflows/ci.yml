@@ -46,12 +46,14 @@ jobs:
           node tools/ui/story-caption-layout-probe.cjs
           node tools/motion/cinematic-stage-probe.cjs
           node tools/motion/cinematic-stage-lifecycle-probe.cjs
+          node tools/motion/cinematic-stage-save-probe.cjs
           node tools/motion/cinematic-stage-layout-probe.cjs
           node tools/ui/number-line-layout-probe.cjs
           node tools/ui/game-chrome-probe.cjs
           node tools/ui/direct-game-menu-probe.cjs
           node tools/m3/robot-blocks-probe.cjs
           node tools/adventure/dress-up-atelier.cjs
+          node tools/adventure/dress-up-wardrobe-layout.cjs
           node tools/m3/learning-layout-probe.cjs
           node tools/m3/learning-touch-probe.mjs
           node tools/m3/semantic-save-probe.cjs
@@ -134,6 +136,8 @@ jobs:
           php tools/m3/learning-attempt-save-probe.php
           php tools/m3/light-swing-media-probe.php
           php tools/m3/tactile-atelier-probe.php
+          php tools/adventure/dress-up-atelier.php
+          php tools/image-search/stage-interactive-probe.php
           php tools/m3/artwork-archive-probe.php
           php tools/ui/labelled-puzzle-probe.php
           php tools/trace-story/probe.php

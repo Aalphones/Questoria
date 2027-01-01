@@ -1,0 +1,161 @@
+{
+  "release": "4b48952b43b5f1582cb0af0a6cc6f6e8",
+  "mission": "4ce93c56ab4b0d20b8f75d1b01d67fd7",
+  "config": {
+    "figure": {
+      "sprite": "b9291fe8c49341e88b116843aa5c5eec.png",
+      "alt": "Laborfigur",
+      "blink_frames": [
+        "6cc027de8d414800499a804fb8433cb2.png"
+      ],
+      "react_frames": [
+        "6cc027de8d414800499a804fb8433cb2.png",
+        "b9291fe8c49341e88b116843aa5c5eec.png"
+      ],
+      "frame_ms": 140,
+      "motion_id": "builtin_wobble"
+    },
+    "ratio": 0.6666666666666666,
+    "slots": [
+      {
+        "id": "head",
+        "label": "Kopf",
+        "x": 0.5,
+        "y": 0.15,
+        "w": 0.54,
+        "h": 0.27
+      },
+      {
+        "id": "top",
+        "label": "Oberkörper",
+        "x": 0.5,
+        "y": 0.435,
+        "w": 0.6,
+        "h": 0.27
+      },
+      {
+        "id": "bottom",
+        "label": "Beine",
+        "x": 0.5,
+        "y": 0.69,
+        "w": 0.58,
+        "h": 0.26
+      },
+      {
+        "id": "feet",
+        "label": "Füße",
+        "x": 0.5,
+        "y": 0.9,
+        "w": 0.55,
+        "h": 0.13
+      }
+    ],
+    "items": [
+      {
+        "id": "gown",
+        "label": "Goldkleid",
+        "category": "Kleider",
+        "slots": [
+          "top",
+          "bottom"
+        ],
+        "layer": 20,
+        "sprite": "f0310f31aaad4aab82d868f5b2b17960.png",
+        "thumbnail": {
+          "sprite": "fe61a7c54cb634c669b02d1c4801c711.png"
+        },
+        "x": 0.5,
+        "y": 0.5,
+        "w": 1,
+        "h": 1
+      },
+      {
+        "id": "jacket",
+        "label": "Entdeckerjacke",
+        "category": "Oberteile",
+        "slots": [
+          "top"
+        ],
+        "layer": 20,
+        "sprite": "1220d2d916954262dafb9254128594bd.webp",
+        "thumbnail": {
+          "sprite": "4189bb54bfff247294237484190ca5fb.png"
+        },
+        "x": 0.5,
+        "y": 0.5,
+        "w": 1,
+        "h": 1
+      },
+      {
+        "id": "jeans",
+        "label": "Jeans",
+        "category": "Hosen und Röcke",
+        "slots": [
+          "bottom"
+        ],
+        "layer": 10,
+        "sprite": "fa7c545978835cdbd872dc145ff1a8cf.png",
+        "thumbnail": {
+          "sprite": "3dc545a45e70b3f05e716c6ed44a3257.png"
+        },
+        "x": 0.5,
+        "y": 0.5,
+        "w": 1,
+        "h": 1
+      },
+      {
+        "id": "skirt",
+        "label": "Rosa Rock",
+        "category": "Hosen und Röcke",
+        "slots": [
+          "bottom"
+        ],
+        "layer": 10,
+        "sprite": "c683769b341f000171a93600009670ad.webp",
+        "thumbnail": {
+          "sprite": "4052ccf8e241b492840dd13cc9001b69.png"
+        },
+        "x": 0.5,
+        "y": 0.5,
+        "w": 1,
+        "h": 1
+      },
+      {
+        "id": "shoes",
+        "label": "Sternenschuhe",
+        "category": "Schuhe",
+        "slots": [
+          "feet"
+        ],
+        "layer": 5,
+        "sprite": "e9979ff48cfcb5098d42617c09ef0cc3.png",
+        "thumbnail": {
+          "sprite": "9a117d6822338d9eeac4362af4565e10.png"
+        },
+        "x": 0.5,
+        "y": 0.5,
+        "w": 1,
+        "h": 1
+      },
+      {
+        "id": "starband",
+        "label": "Sternenreif",
+        "category": "Accessoires",
+        "slots": [
+          "head"
+        ],
+        "layer": 30,
+        "sprite": "77a619f4f014cfab8e91312495a23db9.webp",
+        "thumbnail": {
+          "sprite": "94458e0dc03e2868c47a337b633abaac.png"
+        },
+        "x": 0.5,
+        "y": 0.5,
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "background": "b0c8b92dd103954744fa06ef21d85cd0.webp",
+    "wardrobe_background": "c65e04b1134d4f1aba2fe8de39843ea5.webp"
+  }
+}

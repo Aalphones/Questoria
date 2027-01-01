@@ -1,3 +1,4 @@
+import {VisibleDelay} from '../../../ui/reward-stage/visible-delay';
 import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { StagePause } from '../../episode/stage-pause';
 import { pulseHaptic } from '../../../services/haptics';
@@ -12,6 +13,9 @@ import {
   untracked,
   computed,
   inject,
+  Injector,
+  runInInjectionContext,
+  OnInit,
   input,
   signal,
   viewChild,
@@ -29,6 +33,9 @@ import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
 import { GameSound } from '../../../services/game-sound.service';
 import { SceneLayerView } from '../scene-media/scene-layer';
+import {resolveSearchScene,searchPose,readSearchCheckpoint,searchCovered,type SearchCheckpoint} from './search-scene';
+import {resolveMotion} from '../../../services/motion/motion';
+import {stageOrder} from '../storybook/cinematic-stage';
 import { hitTarget, motionPosition, translatedTarget } from './image-search.types';
 import { clampScenePan, fitScene, isPointerTap, panAtFocalPoint, sceneAspect, scenePercent, sceneScreenPoint, touchRadiusPercent, type SceneSize } from './pointer-geometry';
 
@@ -59,7 +66,8 @@ interface TargetView {
   styleUrl: './image-search.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ImageSearch {
+export class ImageSearch implements OnInit {
+  private readonly injector=inject(Injector);
   private readonly sound = inject(GameSound);
   private readonly pause=inject(StagePause,{optional:true});
   private stopSound?: () => void;
@@ -86,8 +94,8 @@ export class ImageSearch {
     return sceneAspect(actual&&actual.url===this.imageUrl()?actual.size:null,this.config().image_aspect,IMAGE_ASPECT_RATIO);
   });
   protected readonly fitted = computed(()=>fitScene(this.viewport(),this.aspect()));
-  protected readonly imageReady = computed(()=>this.intrinsic()?.url===this.imageUrl()&&this.failedImage()!==this.imageUrl());
-  protected readonly imageFailed = computed(()=>this.failedImage()===this.imageUrl()||!this.imageUrl());
+  protected readonly imageReady = computed(()=>this.intrinsic()?.url===this.imageUrl()&&this.failedImage()!==this.imageUrl()&&this.sceneMedia()==='ready');
+  protected readonly imageFailed = computed(()=>this.failedImage()===this.imageUrl()||!this.imageUrl()||this.sceneMedia()==='failed');
   protected readonly sharedMenu = this.pause!==null;
   protected readonly activations = signal<Readonly<Record<number, number>>>({});
   protected readonly activated = signal<readonly number[]>([]);
@@ -101,7 +109,7 @@ export class ImageSearch {
   private dragged = false;
   private pinchDistance = 0;
   private origin = {x:0,y:0};
-  private animationTimers = new Map<number,ReturnType<typeof setTimeout>>();
+  private animationTimers = new Map<number,VisibleDelay>();
   private motionFrames = new Map<number,number>();
   private readonly position = signal<Readonly<Record<number,ScenePoint>>>({});
   protected readonly moving = signal<readonly number[]>([]);
@@ -129,13 +137,36 @@ export class ImageSearch {
     this.content.assetUrl(this.context(), this.config().image),
   );
 
+  protected readonly placed=computed(()=>resolveSearchScene(this.config(),this.run.layoutOrdinal()));
+  private readonly sceneClock=signal(0);
+  protected readonly calm=signal(typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+  private readonly caught=signal<Record<string,ScenePoint>>({});
+  private readonly reactionStart=signal<Record<number,number>>({});
+  private readonly savedScene=signal('');
+  private readonly sceneMedia=signal<'loading'|'ready'|'failed'>('ready');
+  private clockFrame=0;
+  private pointerTarget:{index:number;position:ScenePoint}|null=null;
+  protected readonly decor=computed(()=>{
+    const layers=this.config().wimmel?.layers??[];
+    return stageOrder(layers.map(l=>({...l,keys:[]}))).map(a=>layers.find(l=>l.id===a.id)!);
+  });
+  protected readonly clock=this.sceneClock.asReadonly();
+  private readonly timeline=computed(()=>!!this.config().wimmel&&(this.placed().some(p=>!!p.placement?.cycle?.length)||this.decor().some(l=>!!l.frames?.length||!!l.motion_id)));
+  private readonly mediaPreload=effect(cleanup=>{
+    if(!this.config().wimmel){this.sceneMedia.set('ready');return;}
+    const layers=[...this.decor(),...this.placed().flatMap(p=>p.target.layer?[p.target.layer]:[])];
+    const urls=[...new Set(layers.flatMap(l=>[l.sprite,...(l.frames??[]).map(f=>f.sprite)]).map(id=>this.url(id)))];
+    if(urls.length>144||urls.some(x=>!x)){this.sceneMedia.set('failed');return;}
+    if(!urls.length){this.sceneMedia.set('ready');return;}
+    this.sceneMedia.set('loading');let live=true,pending=urls.length;
+    const loads=urls.map(url=>{const img=new Image();img.onload=()=>{if(live&&--pending===0&&this.sceneMedia()!=='failed')this.sceneMedia.set('ready');};img.onerror=()=>{if(live)this.sceneMedia.set('failed');};img.src=url;return img;});
+    cleanup(()=>{live=false;for(const img of loads){img.onload=null;img.onerror=null;}});
+  });
   protected readonly targetViews = computed<readonly TargetView[]>(() => {
     const found = this.foundIndexes();
 
-    return this.config().targets.map((target: SearchTarget, index: number) => ({
-      target: translatedTarget(target,this.targetPosition(index)),
-      index,
-      found: found.includes(index),
+    return this.placed().map(({target,index})=>({
+      target:translatedTarget(target,this.targetPosition(index)),index,found:found.includes(index),
     }));
   });
 
@@ -151,7 +182,7 @@ export class ImageSearch {
   protected readonly requiredFinds = computed<number>(() => {
     const config = this.config();
 
-    return config.find_count ?? (config.find_all ? config.targets.filter(t => t.required !== false).length : 1);
+    return config.find_count ?? (config.find_all ? this.placed().filter(t=>t.target.required!==false).length : 1);
   });
 
   protected readonly solved = computed<boolean>(
@@ -186,17 +217,18 @@ export class ImageSearch {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const gamepad=new BoardNavigation(host,true,()=>this.pause?.isOpen()??false).attach();
     inject(DestroyRef).onDestroy(gamepad);
-    this.run.trackInteraction({ foundIndexes: this.foundIndexes, missCount: this.missCount, exploredTargets: this.activated, hiddenTargets: this.hidden, motionCompletedTargets:this.motionCompleted });
+
     const fallbackUp=(event:PointerEvent):void=>this.up(event);
     const fallbackMove=(event:PointerEvent):void=>this.move(event);
     const cancelInput=():void=>{
       const area=this.area()?.nativeElement;
       const owned=[...this.pointers.keys()];
-      this.dragged=true;this.pointers.clear();this.pinchDistance=0;this.cancelPan();
+      this.dragged=true;this.pointers.clear();this.pointerTarget=null;this.pinchDistance=0;this.cancelPan();
       for(const id of owned)if(area?.hasPointerCapture(id)){try{area.releasePointerCapture(id);}catch{/* already released */}}
     };
-    const visibility=():void=>{if(document.hidden)cancelInput();};
-    effect(()=>{if(this.pause?.isOpen())untracked(cancelInput);});
+    const updateTimers=():void=>{for(const t of this.animationTimers.values()){if(document.hidden||this.pause?.isOpen())t.pause();else t.resume();}};
+    const visibility=():void=>{if(document.hidden){cancelInput();this.checkpoint();}updateTimers();};
+    effect(()=>{const paused=this.pause?.isOpen();untracked(()=>{if(paused){cancelInput();this.checkpoint();}updateTimers();});});
     window.addEventListener('pointermove',fallbackMove,{passive:false});
     window.addEventListener('pointerup',fallbackUp);
     window.addEventListener('pointercancel',fallbackUp);
@@ -236,12 +268,91 @@ export class ImageSearch {
         if(this.zoom()>1)ways.push({label:'Bild verkleinern',icon:'search',run:()=>{const el=this.area()?.nativeElement;if(el)this.changeZoom(.8,el);}});
         if(this.zoom()>1)ways.push({label:'Ganzes Bild anzeigen',icon:'replay',run:()=>this.resetView()});
       }
+      if(this.config().wimmel)ways.push({label:this.calm()?'Bewegungen einschalten':'Ruhiges Suchbild',icon:'replay',run:()=>this.toggleCalm()});
       if(this.explore())ways.push({label:'Neue Entdeckung starten',icon:'replay',run:()=>this.restart()});
       if(this.config().prompt_sound_asset_id)ways.push({label:'Geräusch erneut hören',icon:'sound',run:()=>this.replayPrompt()});
       untracked(()=>this.pause?.ways.update(current=>[...current,...ways]));
       cleanup(()=>this.pause?.ways.update(current=>current.filter(w=>!ways.includes(w))));
     });
-    this.destroyRef.onDestroy(() => {resize?.disconnect();cancelInput();window.removeEventListener('pointermove',fallbackMove);window.removeEventListener('pointerup',fallbackUp);window.removeEventListener('pointercancel',fallbackUp);window.removeEventListener('blur',cancelInput);document.removeEventListener('visibilitychange',visibility);clearTimeout(this.missMarkerTimeout); this.cancelPan(); this.cancelMotion(); this.stopSound?.(); this.narration.stop();});
+    this.destroyRef.onDestroy(() => {resize?.disconnect();cancelInput();window.removeEventListener('pointermove',fallbackMove);window.removeEventListener('pointerup',fallbackUp);window.removeEventListener('pointercancel',fallbackUp);window.removeEventListener('blur',cancelInput);document.removeEventListener('visibilitychange',visibility);clearTimeout(this.missMarkerTimeout); this.cancelPan(); this.cancelMotion();cancelAnimationFrame(this.clockFrame); this.stopSound?.(); this.narration.stop();});
+  }
+
+  ngOnInit():void {
+    const fields={foundIndexes:this.foundIndexes,missCount:this.missCount,exploredTargets:this.activated,hiddenTargets:this.hidden,motionCompletedTargets:this.motionCompleted};
+    if(this.config().wimmel)this.savedScene.set(JSON.stringify({clock_ms:0,calm:this.calm(),caught:{}}));
+    runInInjectionContext(this.injector,()=>this.run.trackInteraction(this.config().wimmel?{...fields,searchSceneState:this.savedScene}:fields));
+    if(!this.config().wimmel)return;
+    const selected=new Set(this.placed().map(p=>p.index));
+    for(const f of [this.foundIndexes,this.activated,this.hidden])f.update(v=>v.filter(i=>selected.has(i)));
+    try {
+      const c=readSearchCheckpoint(this.savedScene());
+      this.sceneClock.set(c.clock_ms);this.calm.set(this.calm()||c.calm);
+      const caught:Record<string,ScenePoint>={};
+      for(const [key,p] of Object.entries(c.caught)){
+        const index=Number(key),layer=this.config().targets[index]?.layer;
+        if(selected.has(index)&&this.foundIndexes().includes(index)&&layer&&p.x>=layer.width/2&&p.x<=100-layer.width/2&&p.y>=layer.height/2&&p.y<=100-layer.height/2)caught[key]=p;
+      }
+      this.caught.set(caught);
+      // A completed reaction from a prior session remains at its actual captured point.
+      this.hidden.update(v=>[...new Set([...v,...this.foundIndexes().filter(i=>this.config().targets[i].hide_after)])]);
+    }catch{/* malformed checkpoints are rejected by the codec */}
+    this.checkpoint();
+    let previous=performance.now(),saved=this.sceneClock();
+    const tick=(now:number):void=>{
+      const delta=Math.min(100,Math.max(0,now-previous));
+      if(delta<30){this.clockFrame=requestAnimationFrame(tick);return;}
+      previous=now;
+      const active=Object.keys(this.reactionStart()).length>0;
+      if(!document.hidden&&!this.pause?.isOpen()&&this.imageReady()&&(active||this.timeline()&&!this.calm()&&!this.solved())){
+        if(delta>=0){
+          this.sceneClock.update(t=>Math.min(86400000,t+delta));
+          for(const [key,start] of Object.entries(this.reactionStart())){
+            const idx=Number(key);
+            if(this.sceneClock()-start>=this.reactionDuration(idx)){
+              this.reactionStart.update(r=>{const next={...r};delete next[idx];return next;});
+              if(this.config().targets[idx].hide_after&&!this.hidden().includes(idx))this.hidden.update(v=>[...v,idx]);
+              this.checkpoint();
+            }
+          }
+          if(this.sceneClock()-saved>=2000){saved=this.sceneClock();this.checkpoint();}
+          if(this.sceneClock()>=86400000)this.calm.set(true);
+        }
+      }
+      this.clockFrame=requestAnimationFrame(tick);
+    };
+    this.clockFrame=requestAnimationFrame(tick);
+  }
+  private checkpoint():void {
+    if(!this.config().wimmel)return;
+    const c:SearchCheckpoint={clock_ms:Math.floor(this.sceneClock()),calm:this.calm(),caught:this.caught()};
+    this.savedScene.set(JSON.stringify(c));
+  }
+  protected toggleCalm():void {this.calm.update(v=>!v);this.checkpoint();}
+  protected sceneVisible(index:number):boolean {
+    const item=this.placed().find(p=>p.index===index);
+    return !!item&&!this.hidden().includes(index)&&searchPose(item,this.sceneClock(),this.calm(),this.caught()[index]).visible;
+  }
+  private reactionDuration(index:number):number {
+    const layer=this.config().targets[index].layer;
+    const frames=layer?.frames?.reduce((sum,f)=>sum+f.duration_ms,0)??0;
+    const recipe=resolveMotion(layer?.motion_id??'builtin_wobble',this.context().motionCatalog);
+    return Math.max(850,frames,recipe?recipe.duration_ms*(recipe.iterations==='infinite'?1:recipe.iterations)+(recipe.delay_ms??0):0);
+  }
+  protected readonly successDelay=computed(()=>this.config().wimmel?Math.max(850,...Object.keys(this.reactionStart()).map(i=>this.reactionDuration(Number(i)))):850);
+  protected actorClock(index:number):number|undefined {
+    if(!this.config().wimmel)return undefined;
+    const start=this.reactionStart()[index];
+    return start===undefined?(this.activations()[index]?this.reactionDuration(index):0):Math.min(this.reactionDuration(index),this.sceneClock()-start);
+  }
+  private readonly actorLayers=computed(()=>this.config().targets.map((target,index)=>{
+    const layer=target.layer;
+    if(!layer||!this.config().wimmel)return layer;
+    // A reaction recipe can fade in/out or move artwork. It must never
+    // transform a not-yet-found clickable target away from its hit geometry.
+    return {...layer,motion_id:this.reactionStart()[index]===undefined?undefined:layer.motion_id??'builtin_wobble'};
+  }));
+  protected actorLayer(index:number):import('../../../models/content.types').SceneLayer {
+    return this.actorLayers()[index]!;
   }
 
   protected imageLoaded(event:Event,url:string):void {
@@ -293,6 +404,7 @@ export class ImageSearch {
   }
 
   private registerTap(xPercent: number, yPercent: number, renderedWidth: number, renderedHeight: number): void {
+    if(searchCovered(this.config(),xPercent,yPercent))return;
     const visible = this.targetViews().filter(view=>this.available(view.index));
     // Bereits gesammelte Motive verdecken keinen weiteren Treffer. Exploren
     // erlaubt dagegen Wiederholungen, auch für Ton und Animationsobjekte.
@@ -320,7 +432,7 @@ export class ImageSearch {
     if (sound) {this.stopSound?.(); this.stopSound = this.sound.playFile(this.url(sound),true);}
   }
   protected resetView(): void {this.cancelPan();this.zoom.set(1); this.pan.set({x:0,y:0});}
-  protected restart():void {this.resetView();this.activated.set([]);this.hidden.set([]);this.foundIndexes.set([]);this.activations.set({});this.motionCompleted.set([]);this.position.set({});this.moving.set([]);this.info.set('');this.pulse.set(null);this.cancelMotion();this.stopSound?.();this.narration.stop();}
+  protected restart():void {this.resetView();this.activated.set([]);this.hidden.set([]);this.foundIndexes.set([]);this.activations.set({});this.motionCompleted.set([]);this.position.set({});this.moving.set([]);this.info.set('');this.pulse.set(null);this.cancelMotion();this.caught.set({});this.reactionStart.set({});this.sceneClock.set(0);this.checkpoint();this.stopSound?.();this.narration.stop();}
   protected changeZoom(multiplier:number, element: HTMLElement, x?: number,y?: number, oldX?:number,oldY?:number): void {
     this.cancelPan();
     const before = this.zoom();
@@ -368,7 +480,20 @@ export class ImageSearch {
     this.lastPanTime=event.timeStamp;
     try{el.setPointerCapture(event.pointerId);}catch{/* Window fallback releases input. */}
     this.pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
-    if (this.pointers.size===1){ this.dragged=false;this.origin={x:event.clientX,y:event.clientY};this.pinchDistance=0; }
+    if (this.pointers.size===1){ this.dragged=false;this.origin={x:event.clientX,y:event.clientY};this.pinchDistance=0;
+      this.pointerTarget=null;
+      if(this.config().wimmel){
+        const rect=el.querySelector('.image-search__world')?.getBoundingClientRect();
+        const q=rect?scenePercent(rect,event.clientX,event.clientY):null;
+        if(q&&rect&&!searchCovered(this.config(),q.x,q.y)){
+          const views=this.targetViews().filter(v=>this.available(v.index)&&(!v.found||this.explore()));
+          const hit=hitTarget(views.map(v=>v.target),q.x,q.y,rect.height/rect.width,touchRadiusPercent(rect.width));
+          const view=views.find(v=>v.target===hit);
+          const position=view?this.targetPosition(view.index):undefined;
+          if(view&&position)this.pointerTarget={index:view.index,position};
+        }
+      }
+    }
     if (this.pointers.size===2) {this.dragged=true;this.pinchDistance=this.distance();}
   }
   protected move(event:PointerEvent):void {
@@ -403,7 +528,16 @@ export class ImageSearch {
     const area=this.area()?.nativeElement;
     if(this.pointers.size===0) {
       this.pinchDistance=0;
-      if(tap&&area)this.tapAt(point.x,point.y,area);
+      if(tap&&area){
+        const saved=this.pointerTarget;
+        if(saved&&this.config().wimmel&&!this.solved()&&!this.pause?.isOpen()){
+          if(this.config().mode==='listen_find'&&this.config().targets[saved.index].required===false){
+            const rect=area.querySelector('.image-search__world')?.getBoundingClientRect();
+            const p=rect?scenePercent(rect,point.x,point.y):null;if(p)this.registerMiss(p.x,p.y);
+          }
+          this.activate(saved.index,saved.position);
+        }else this.tapAt(point.x,point.y,area);
+      }
       else if (!cancelled && area && this.dragged && !wasPinching && this.zoom()>1 &&
           event.timeStamp-this.lastPanTime<70) this.glide(area);
     }
@@ -435,6 +569,8 @@ export class ImageSearch {
     this.pan.set(clampScenePan({x,y},{width:el.clientWidth,height:el.clientHeight},this.aspect(),this.zoom()));
   }
   protected targetPosition(index:number):ScenePoint|undefined {
+    const item=this.placed().find(p=>p.index===index);
+    if(item?.placement)return searchPose(item,this.sceneClock(),this.calm(),this.caught()[index]).position;
     const current=this.position()[index];
     if(current) return current;
     const points=this.config().targets[index].motion?.waypoints;
@@ -443,7 +579,7 @@ export class ImageSearch {
   }
 
   protected available(index:number):boolean {
-    if(this.hidden().includes(index))return false;
+    if(!this.sceneVisible(index))return false;
     const target=this.config().targets[index];
     // Ein gänzlich verschwundenes Objekt hat weder Pointer- noch Tastatur-Treffer.
     // Ohne Bewegungspfad behält hide_after das bisherige Verhalten.
@@ -454,7 +590,7 @@ export class ImageSearch {
 
   private cancelMotion():void {
     for(const frame of this.motionFrames.values()) cancelAnimationFrame(frame);
-    for(const timer of this.animationTimers.values()) clearTimeout(timer);
+    for(const timer of this.animationTimers.values()) timer.destroy();
     this.motionFrames.clear();
     this.animationTimers.clear();
   }
@@ -464,11 +600,13 @@ export class ImageSearch {
     if(!target.layer || !target.motion || this.motionCompleted().includes(index)||this.moving().includes(index))return 0;
     const {waypoints}=target.motion;
     const duration=waypoints.reduce((sum,point)=>sum+point.duration_ms,0);
-    const start=performance.now();
+    const start=performance.now();let previous=start,activeTime=0;
     const reduce=typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.moving.update(items=>[...items,index]);
     const tick=(now:number):void=>{
-      const elapsed=reduce?duration:Math.min(duration,Math.max(0,now-start));
+      if(!document.hidden&&!this.pause?.isOpen())activeTime+=Math.max(0,Math.min(100,now-previous));
+      previous=now;
+      const elapsed=reduce?duration:Math.min(duration,activeTime);
       const position=motionPosition(target.layer!,waypoints,elapsed);
       this.position.update(positions=>({...positions,[index]:position}));
       if(elapsed>=duration){
@@ -481,25 +619,34 @@ export class ImageSearch {
     return reduce?0:duration;
   }
 
-  private activate(index:number):void {
+  private activate(index:number,at?:ScenePoint):void {
     const target=this.config().targets[index];
+    if(this.config().wimmel){
+      const p=at??this.targetPosition(index);
+      if(p&&target.required!==false)this.caught.update(v=>({...v,[index]:p}));
+      this.reactionStart.update(v=>({...v,[index]:this.sceneClock()}));
+      if(target.required===false&&target.hide_after)this.caught.update(v=>({...v,[index]:p??{x:target.x,y:target.y}}));
+    }
     if(!this.foundIndexes().includes(index) && target.required !== false) this.markFound(index);
     const count=(this.activations()[index]??0)+1;
     this.activations.update(a=>({...a,[index]:count}));
     pulseHaptic();
     this.pulse.set({index,count});
     if (!this.activated().includes(index)) this.activated.update(items=>[...items,index]);
-    this.info.set(target.description ?? target.label);
+    this.info.set(target.description??(this.config().wimmel?'':target.label));
     this.stopSound?.();
     if(target.description || target.audio_path) this.narration.speak(target.description ?? target.label,target.audio_path ? this.url(target.audio_path):undefined);
     if(target.sound_asset_id) this.stopSound=this.sound.playFile(this.url(target.sound_asset_id),true);
     else if (!target.description && !target.audio_path && target.required !== false) this.sound.play('collect');
+    if(this.config().wimmel){this.checkpoint();return;}
     const durationMotion=this.startMotion(index);
     // Während einer laufenden, sichtbaren Bewegung kann erneut gehört werden,
     // ohne den Weg oder die Ausblendzeit springen zu lassen.
     if(target.hide_after && !this.animationTimers.has(index)){
       const duration=Math.max(durationMotion,target.layer?.frames?.reduce((sum,f)=>sum+f.duration_ms,0) ?? 0);
-      this.animationTimers.set(index,setTimeout(()=>{this.hidden.update(items=>[...items,index]);this.animationTimers.delete(index);},duration));
+      const timer=new VisibleDelay(()=>{this.hidden.update(items=>[...items,index]);this.animationTimers.delete(index);});
+      this.animationTimers.set(index,timer);timer.reset(duration);
+      if(!document.hidden&&!this.pause?.isOpen())timer.resume();
     }
   }
   private registerMiss(xPercent: number, yPercent: number): void {

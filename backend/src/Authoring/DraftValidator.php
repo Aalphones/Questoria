@@ -381,7 +381,7 @@ final readonly class DraftValidator
                 'ground_asset_id', 'road_asset_id', 'paving_asset_id', 'water_asset_id', 'shore_asset_id', 'surface_asset_id' => 'texture',
                 'texture_asset_id' => preg_match('~/(?:ground_texture|road_texture|edge_texture|ramp_texture|side_texture|terrain_texture)$~D', $path) && ($data['role'] ?? null) === 'background' ? 'background' : 'texture',
                 'music_asset_id' => 'music',
-                'coin_sprite_asset_id', 'goal_sprite_asset_id', 'container_image', 'container_front', 'frame_asset_id', 'ruin_sprite_asset_id', 'still_asset_id', 'detail_asset_id', 'player_sprite', 'projectile_sprite_asset_id', 'impact_sprite_asset_id', 'vehicle_asset_id', 'carrier_sprite_asset_id' => 'sprite',
+                'wardrobe_sprite', 'coin_sprite_asset_id', 'goal_sprite_asset_id', 'container_image', 'container_front', 'frame_asset_id', 'ruin_sprite_asset_id', 'still_asset_id', 'detail_asset_id', 'player_sprite', 'projectile_sprite_asset_id', 'impact_sprite_asset_id', 'vehicle_asset_id', 'carrier_sprite_asset_id' => 'sprite',
                 'sound_asset_id', 'prompt_sound_asset_id', 'turn_sound_asset_id', 'stimulus_sound_asset_id', 'first_sound_asset_id', 'second_sound_asset_id', 'loop_asset_id', 'step_asset_id', 'brake_asset_id', 'landing_asset_id', 'crash_asset_id', 'impact_sound_asset_id', 'slide_sound_asset_id', 'joint_sound_asset_id' => 'sfx',
                 'instrument_background' => 'background',
                 'audio_path', 'intro_audio_path', 'question_audio_path', 'description_audio_path', 'feedback_correct_audio_path', 'feedback_wrong_audio_path' => 'voice',

@@ -11,13 +11,14 @@ export interface Garment extends DressAnchor {
 export interface DressUpConfig {
   readonly figure:{readonly sprite:string;readonly alt?:string;readonly rest_frames?:readonly string[];
     readonly blink_frames?:readonly string[];readonly react_frames?:readonly string[];readonly frame_ms?:number;readonly motion_id?:string};
-  readonly ratio?:number;readonly background?:string;readonly wardrobe_background?:string;readonly question?:string;
+  readonly ratio?:number;readonly background?:string;readonly wardrobe_background?:string;readonly wardrobe_sprite?:string;readonly question?:string;
   readonly question_audio_path?:string;readonly slots:readonly DressSlot[];readonly items:readonly Garment[];
   readonly initial_items?:readonly string[];
   readonly goal?: {readonly required_items?:readonly string[];readonly required_slots?:readonly string[]};
 }
 const id=(s:unknown):s is string=>typeof s==='string'&&/^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$/.test(s)&&!['__proto__','constructor','prototype'].includes(s);
 const nonempty=(s:unknown)=>typeof s==='string'&&s.trim().length>0;
+const wardrobeSprite=(s:unknown)=>typeof s==='string'&&/^[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:png|webp)$/.test(s);
 const unit=(n:unknown,min=0)=>typeof n==='number'&&Number.isFinite(n)&&n>=min&&n<=1;
 const anchor=(v:DressAnchor)=>!!v&&unit(v.x)&&unit(v.y)&&unit(v.w,.015)&&unit(v.h,.015);
 const frames=(v:unknown)=>v===undefined||Array.isArray(v)&&v.length>=1&&v.length<=12&&v.every(nonempty);
@@ -61,7 +62,7 @@ export function isDressUpConfig(value:unknown):value is DressUpConfig {
   const c=value as DressUpConfig|null;
   if(!c||typeof c!=='object'||!c.figure||!nonempty(c.figure.sprite)||!frames(c.figure.rest_frames)||!frames(c.figure.blink_frames)||!frames(c.figure.react_frames)||
     (c.figure.frame_ms!==undefined&&(!Number.isInteger(c.figure.frame_ms)||c.figure.frame_ms<80||c.figure.frame_ms>600))||
-    (c.figure.motion_id!==undefined&&!motionId(c.figure.motion_id))||(c.wardrobe_background!==undefined&&!nonempty(c.wardrobe_background))||!Number.isFinite(c.ratio??.65)||(c.ratio??.65)<.35||(c.ratio??.65)>1.5||
+    (c.figure.motion_id!==undefined&&!motionId(c.figure.motion_id))||(c.wardrobe_background!==undefined&&!nonempty(c.wardrobe_background))||(c.wardrobe_sprite!==undefined&&!wardrobeSprite(c.wardrobe_sprite))||!Number.isFinite(c.ratio??.65)||(c.ratio??.65)<.35||(c.ratio??.65)>1.5||
     !Array.isArray(c.slots)||c.slots.length<1||c.slots.length>16||!c.slots.every(s=>anchor(s)&&id(s.id)&&nonempty(s.label))||!unique(c.slots.map(s=>s.id))||
     !Array.isArray(c.items)||c.items.length<1||c.items.length>48||!c.items.every(i=>anchor(i)&&id(i.id)&&nonempty(i.label)&&nonempty(i.sprite)&&
       list(i.slots,16)&&i.slots.length>0&&i.slots.every((slot:string)=>c.slots.some(s=>s.id===slot))&&

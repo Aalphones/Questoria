@@ -11,7 +11,7 @@ const esbuild=require('../../frontend/node_modules/esbuild');
  let entry={format:1,account:1,profile:1,world:'schoolyard',base,actions:[],local:{state:base.state,episodeId:null,nodeId:null},packet:null,conflicts:[],touchedAt:''};
  const go=input=>{const out=m.append(entry,[input],getRules,1000);assert(out.result.ok,JSON.stringify(out.result));entry=out.entry;};
  go({type:'run_started',profileId:'profile',episodeId:episode,releaseId:release,eventCount:2,resume:false,expected:null,runId:'probe-schoolyard',attempt:1});
- const interaction={foundIndexes:[0,2],missCount:1,exploredTargets:[0,2],hiddenTargets:[0,2],motionCompletedTargets:[]};
+ const interaction={foundIndexes:[0,2],missCount:1,exploredTargets:[0,2],hiddenTargets:[0,2],motionCompletedTargets:[],searchSceneState:JSON.stringify({clock_ms:3720,calm:false,caught:{'0':{x:14,y:22},'2':{x:70,y:50}}})};
  const run=entry.local.state.run;
  go({type:'run_saved',expected:m.tokenOf(run),run:{...run,cursor:{version:1,phase:'playing',round:0,interaction}}});
  const wire=m.encodeState(entry.local.state);

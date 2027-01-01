@@ -1,0 +1,492 @@
+[
+  {
+    "label": "Mechanik-Labor basis 0",
+    "config": {
+      "question": "Finde beide Sterne.",
+      "image": "afad30ecbd076d621f0ff47a00000007.svg",
+      "targets": [
+        {
+          "label": "Stern",
+          "x": 83,
+          "y": 25,
+          "radius": 12
+        },
+        {
+          "label": "Stern",
+          "x": 51.5,
+          "y": 71.4,
+          "radius": 12
+        }
+      ],
+      "find_all": true
+    }
+  },
+  {
+    "label": "Mechanik-Labor basis 1",
+    "config": {
+      "question": "Nox sucht ein entlaufenes Lichtwesen. Tippe auf beide und beobachte, was sie machen.",
+      "image": "f02d210a0dd54196a371795294ddde62.webp",
+      "mode": "search",
+      "max_zoom": 3,
+      "image_aspect": 1.5,
+      "find_all": true,
+      "targets": [
+        {
+          "id": "labor_bot",
+          "label": "Nox",
+          "x": 50,
+          "y": 80,
+          "radius": 8,
+          "layer": {
+            "sprite": "5716da0fdd224d788a77669e6643e689.png",
+            "x": 50,
+            "y": 80,
+            "width": 12,
+            "height": 24
+          },
+          "motion": {
+            "during": "follow",
+            "waypoints": [
+              {
+                "x": 50,
+                "y": 72,
+                "duration_ms": 480
+              },
+              {
+                "x": 50,
+                "y": 64,
+                "duration_ms": 480
+              },
+              {
+                "x": 50,
+                "y": 60,
+                "duration_ms": 480
+              }
+            ]
+          }
+        },
+        {
+          "id": "lichtwesen",
+          "label": "Lichtwesen",
+          "x": 82,
+          "y": 40,
+          "radius": 6,
+          "layer": {
+            "sprite": "5a4aa9edfd1644b696a588f8b36089d0.png",
+            "x": 82,
+            "y": 40,
+            "width": 11,
+            "height": 19
+          },
+          "motion": {
+            "during": "follow",
+            "waypoints": [
+              {
+                "x": 78,
+                "y": 31,
+                "duration_ms": 450
+              },
+              {
+                "x": 68,
+                "y": 40,
+                "duration_ms": 450
+              },
+              {
+                "x": 69,
+                "y": 58,
+                "duration_ms": 550
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "label": "Peyton & Sam – Heimatabenteuer inline 0",
+    "config": {
+      "question": "Vier Wimpel warten auf dem Schulhof. Finde sie alle!",
+      "question_audio_path": "e0032df4987471bfd02f5e71bea9a649.mp3",
+      "image": "22bc96a97c9349ca99e663a097e23199.webp",
+      "image_aspect": 1.3333333333,
+      "mode": "search",
+      "find_all": true,
+      "max_zoom": 2,
+      "targets": [
+        {
+          "id": "wimpel1",
+          "label": "Festwimpel",
+          "x": 17,
+          "y": 65,
+          "radius": 8.5,
+          "layer": {
+            "sprite": "54ac759e35df1eb531b51a84dae19c77.webp",
+            "x": 17,
+            "y": 65,
+            "width": 13,
+            "height": 17
+          },
+          "hide_after": true,
+          "sound_asset_id": "2cd241b14bd14feeb0a112d8e1171195.mp3"
+        },
+        {
+          "id": "wimpel2",
+          "label": "Festwimpel",
+          "x": 46,
+          "y": 61,
+          "radius": 8.5,
+          "layer": {
+            "sprite": "54ac759e35df1eb531b51a84dae19c77.webp",
+            "x": 46,
+            "y": 61,
+            "width": 13,
+            "height": 17
+          },
+          "hide_after": true,
+          "sound_asset_id": "2cd241b14bd14feeb0a112d8e1171195.mp3"
+        },
+        {
+          "id": "wimpel3",
+          "label": "Festwimpel",
+          "x": 77,
+          "y": 68,
+          "radius": 8.5,
+          "layer": {
+            "sprite": "54ac759e35df1eb531b51a84dae19c77.webp",
+            "x": 77,
+            "y": 68,
+            "width": 13,
+            "height": 17
+          },
+          "hide_after": true,
+          "sound_asset_id": "2cd241b14bd14feeb0a112d8e1171195.mp3"
+        },
+        {
+          "id": "wimpel4",
+          "label": "Festwimpel",
+          "x": 52,
+          "y": 83,
+          "radius": 8.5,
+          "layer": {
+            "sprite": "54ac759e35df1eb531b51a84dae19c77.webp",
+            "x": 52,
+            "y": 83,
+            "width": 13,
+            "height": 17
+          },
+          "hide_after": true,
+          "sound_asset_id": "2cd241b14bd14feeb0a112d8e1171195.mp3"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Dormant 1f1b730670efd9063e5c4a1e794f0a3b basis",
+    "config": {
+      "question": "Finde den Spatz und alle drei Spuren aus goldenem Garn!",
+      "question_audio_path": "7916948fb8fce0a3df9add4647b3bcaa.mp3",
+      "image": "de7fa8b1e08fe7a4b8b30c798e06e89f.webp",
+      "find_all": true,
+      "targets": [
+        {
+          "label": "Langes Garnknäuel am Ufer",
+          "x": 43.4,
+          "y": 81.1,
+          "radius": 9.1
+        },
+        {
+          "label": "Garnknäuel am Kanalrand",
+          "x": 64.1,
+          "y": 52.2,
+          "radius": 5.2
+        },
+        {
+          "label": "Aufgerollter Faden",
+          "x": 56.2,
+          "y": 89.6,
+          "radius": 3.6
+        },
+        {
+          "label": "Spatz",
+          "x": 54.7,
+          "y": 59.1,
+          "radius": 4.1
+        }
+      ]
+    }
+  },
+  {
+    "label": "Dormant 5a294fd9f1c47000f4960748f5066c33 basis",
+    "config": {
+      "question": "Noch eine Bestellung! Tippe alle roten und blauen Garnknäuel an.",
+      "question_audio_path": "50f6d746938deab12c8a8670b6d1f5ed.mp3",
+      "image": "bd1bb7148710ba42f6ecf920399d0d07.webp",
+      "find_all": true,
+      "targets": [
+        {
+          "label": "Rotes Knäuel 1",
+          "x": 9.2,
+          "y": 36.6,
+          "radius": 4.3
+        },
+        {
+          "label": "Rotes Knäuel 2",
+          "x": 18.2,
+          "y": 36.6,
+          "radius": 4.3
+        },
+        {
+          "label": "Rotes Knäuel 3",
+          "x": 27.3,
+          "y": 36.6,
+          "radius": 4.3
+        },
+        {
+          "label": "Rotes Knäuel 4",
+          "x": 36.4,
+          "y": 36.6,
+          "radius": 4.3
+        },
+        {
+          "label": "Rotes Knäuel 5",
+          "x": 45.4,
+          "y": 36.6,
+          "radius": 4.3
+        },
+        {
+          "label": "Rotes Knäuel 6",
+          "x": 55.3,
+          "y": 36.6,
+          "radius": 4.3
+        },
+        {
+          "label": "Rotes Knäuel 7",
+          "x": 64.3,
+          "y": 36.6,
+          "radius": 4.3
+        },
+        {
+          "label": "Rotes Knäuel 8",
+          "x": 73.4,
+          "y": 36.6,
+          "radius": 4.3
+        },
+        {
+          "label": "Blaues Knäuel 1",
+          "x": 9.2,
+          "y": 62.5,
+          "radius": 4.3
+        },
+        {
+          "label": "Blaues Knäuel 2",
+          "x": 18.2,
+          "y": 62.5,
+          "radius": 4.3
+        },
+        {
+          "label": "Blaues Knäuel 3",
+          "x": 27.3,
+          "y": 62.5,
+          "radius": 4.3
+        },
+        {
+          "label": "Blaues Knäuel 4",
+          "x": 36.4,
+          "y": 62.5,
+          "radius": 4.3
+        },
+        {
+          "label": "Blaues Knäuel 5",
+          "x": 45.4,
+          "y": 62.5,
+          "radius": 4.3
+        },
+        {
+          "label": "Blaues Knäuel 6",
+          "x": 55.3,
+          "y": 62.5,
+          "radius": 4.3
+        },
+        {
+          "label": "Blaues Knäuel 7",
+          "x": 64.3,
+          "y": 62.5,
+          "radius": 4.3
+        }
+      ]
+    }
+  },
+  {
+    "label": "Dormant ac54ce3d0af03cc5b541634f213659c5 basis",
+    "config": {
+      "question": "Finde sechs Knöpfe im Nähzimmer!",
+      "question_audio_path": "877c9935a7ccc439099c1bf8a9f1eb3d.mp3",
+      "image": "2e4e8502ac0600173ce161409114aa66.webp",
+      "find_all": false,
+      "find_count": 6,
+      "targets": [
+        {
+          "label": "Blauer Knopf im Regal",
+          "x": 47,
+          "y": 16.2,
+          "radius": 4.3
+        },
+        {
+          "label": "Gelber Knopf im Regal",
+          "x": 56.5,
+          "y": 17.9,
+          "radius": 3.8
+        },
+        {
+          "label": "Holzknopf am Haken",
+          "x": 35.8,
+          "y": 25.7,
+          "radius": 2.7
+        },
+        {
+          "label": "Knopf an der Tür",
+          "x": 75.6,
+          "y": 26.6,
+          "radius": 3.4
+        },
+        {
+          "label": "Knopf auf den Tüchern",
+          "x": 60.4,
+          "y": 44.4,
+          "radius": 3.3
+        },
+        {
+          "label": "Gelber Knopf auf dem Tisch",
+          "x": 40.2,
+          "y": 55.3,
+          "radius": 3.7
+        },
+        {
+          "label": "Blauer Knopf auf dem Tisch",
+          "x": 32.2,
+          "y": 60.3,
+          "radius": 4.1
+        },
+        {
+          "label": "Knopf am Korb",
+          "x": 65.4,
+          "y": 66.9,
+          "radius": 3.8
+        },
+        {
+          "label": "Großer Knopf am Hocker",
+          "x": 46.2,
+          "y": 84.4,
+          "radius": 4.8
+        },
+        {
+          "label": "Knopf auf der Decke links",
+          "x": 26.5,
+          "y": 77.6,
+          "radius": 3.8
+        },
+        {
+          "label": "Knopf auf dem Stapel rechts",
+          "x": 75.7,
+          "y": 78.9,
+          "radius": 3.4
+        },
+        {
+          "label": "Knopf unten an der Tür",
+          "x": 76.7,
+          "y": 68.6,
+          "radius": 3
+        },
+        {
+          "label": "Blauer Knopf am Boden",
+          "x": 39.3,
+          "y": 97.7,
+          "radius": 3.3
+        }
+      ]
+    }
+  },
+  {
+    "label": "Dormant b98f35af4d43e05800e98d6e74ab6b27 basis",
+    "config": {
+      "question": "Tippe alle zwölf Garnknäuel an und zähle mit!",
+      "question_audio_path": "a407a9f99ea06bf04c2ee5afa6541a32.mp3",
+      "image": "3d0c680be0c6a464c714e7acec1f8063.webp",
+      "find_all": true,
+      "targets": [
+        {
+          "label": "Knäuel 1",
+          "x": 9.2,
+          "y": 36.6,
+          "radius": 4.3
+        },
+        {
+          "label": "Knäuel 2",
+          "x": 18.2,
+          "y": 36.6,
+          "radius": 4.3
+        },
+        {
+          "label": "Knäuel 3",
+          "x": 27.3,
+          "y": 36.6,
+          "radius": 4.3
+        },
+        {
+          "label": "Knäuel 4",
+          "x": 36.4,
+          "y": 36.6,
+          "radius": 4.3
+        },
+        {
+          "label": "Knäuel 5",
+          "x": 45.4,
+          "y": 36.6,
+          "radius": 4.3
+        },
+        {
+          "label": "Knäuel 6",
+          "x": 55.3,
+          "y": 36.6,
+          "radius": 4.3
+        },
+        {
+          "label": "Knäuel 7",
+          "x": 64.3,
+          "y": 36.6,
+          "radius": 4.3
+        },
+        {
+          "label": "Knäuel 8",
+          "x": 73.4,
+          "y": 36.6,
+          "radius": 4.3
+        },
+        {
+          "label": "Knäuel 9",
+          "x": 82.5,
+          "y": 36.6,
+          "radius": 4.3
+        },
+        {
+          "label": "Knäuel 10",
+          "x": 91.5,
+          "y": 36.6,
+          "radius": 4.3
+        },
+        {
+          "label": "Knäuel 11",
+          "x": 9.2,
+          "y": 62.5,
+          "radius": 4.3
+        },
+        {
+          "label": "Knäuel 12",
+          "x": 18.2,
+          "y": 62.5,
+          "radius": 4.3
+        }
+      ]
+    }
+  }
+]

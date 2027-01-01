@@ -411,7 +411,7 @@ final class MissionFlow
                 }
             }
         }
-        if ($type === 'memory') {
+        if ($type === 'memory' && isset($config['pairs'])) {
             foreach ($config['pairs'] as $index => $pair) {
                 foreach (['first_image', 'second_image'] as $field) {
                     if (!isset($pair[$field]) || is_string($authored['pairs'][$index][$field] ?? null)) {

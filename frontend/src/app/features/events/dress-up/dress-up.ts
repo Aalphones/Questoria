@@ -11,7 +11,6 @@ import { NarrationService } from '../../../services/narration.service';
 import { EpisodeRun } from '../../episode/episode-run';
 import { StagePause } from '../../episode/stage-pause';
 import { PointerInput, inRect, touchSlop } from '../assembly/pointer-input';
-import { scrollRail } from '../assembly/palette-drag';
 import { MotionPresenter } from '../../../services/motion/motion-presenter';
 import { resolveMotion } from '../../../services/motion/motion';
 import { BoardNavigation } from '../assembly/board-navigation';
@@ -42,6 +41,7 @@ export class DressUp {
   protected readonly category=signal('');
   protected readonly categories=computed(()=>[...new Set(this.config().items.map(i=>i.category??i.slots[0]))]);
   protected readonly tray=computed(()=>this.config().items.filter(i=>!this.category()||(i.category??i.slots[0])===this.category()));
+  protected readonly visibleClothing=computed(()=>Math.max(1,Math.min(6,this.tray().length)));
   protected readonly canFinish=computed(()=>goalMet(this.config(),this.worn()));
   protected readonly goals=computed(()=>this.config().items.filter(i=>this.config().goal?.required_items?.includes(i.id)));
   protected readonly goalSlots=computed(()=>this.config().slots.filter(s=>this.config().goal?.required_slots?.includes(s.id)));
@@ -134,7 +134,6 @@ export class DressUp {
   private pulse(ms:number):void{pulseHaptic(ms,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);}
   protected remove(id:string):void {if(this.pause.isOpen()||this.done||!this.worn().includes(id))return;this.stored.set(this.worn().filter(i=>i!==id));this.selected.set(null);this.sound.play('tap');this.pulse(10);}
   protected reset():void {if(this.pause.isOpen()||this.done)return;this.cancel();this.selected.set(null);this.stored.set([...restoreOutfit(this.config(),null)]);}
-  protected scrollClothes=scrollRail;
   protected start(event:PointerEvent,item:Garment):void{
     this.swallow=false;
     if(this.pause.isOpen()||this.done||!this.pointer.start(event))return;

@@ -702,8 +702,27 @@ export interface SearchTarget {
   radius: number;
 }
 
+/** One authored search scene, shared with the cinematic actor primitives. */
+export interface SearchScenePhase extends SceneMotionPoint {
+  hidden?: boolean;
+  cover_id?: string;
+}
+export interface SearchScenePlacement extends ScenePoint {
+  target_id: string;
+  cycle?: readonly SearchScenePhase[];
+}
+export interface SearchSceneLayer extends SceneLayer {
+  id: string;
+  z: number;
+}
+export interface SearchScene {
+  layers?: readonly SearchSceneLayer[];
+  layouts: readonly {id:string; placements:readonly SearchScenePlacement[]}[];
+}
+
 /** Die aufgelöste Konfiguration eines `image_search`-Events (Abschnitt 5.5, ausgelagert). */
 export interface ImageSearchConfig {
+  wimmel?: SearchScene;
   mode?: 'search' | 'explore' | 'listen_find';
   max_zoom?: number;
   image_aspect?: number;
@@ -1174,6 +1193,8 @@ export interface StorybookPage {
 }
 export interface StorybookConfig {
   presentation?: 'book' | 'cinematic';
+  /** Optional passive film; interactive playback remains the legacy default. */
+  playback?: 'interactive' | 'cutscene';
   captions?: boolean;
   music_asset_id?: string;
   music_volume?: number;

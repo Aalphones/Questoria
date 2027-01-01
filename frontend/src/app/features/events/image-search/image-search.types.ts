@@ -1,3 +1,5 @@
+import { validSearchScene } from './search-scene';
+import { sampleStageActor } from '../storybook/cinematic-stage';
 import { ImageSearchConfig, SceneMotionPoint, ScenePoint, SearchTarget } from '../../../models/content.types';
 
 /**
@@ -24,6 +26,7 @@ export function isImageSearchConfig(config: unknown): config is ImageSearchConfi
   if (candidate.mode !== undefined && !['search','explore','listen_find'].includes(candidate.mode)) return false;
   const required = targets.filter(t => t.required !== false);
   if (candidate.mode !== 'explore' && required.length === 0) return false;
+  if(!validSearchScene(candidate as ImageSearchConfig))return false;
   const findCount = candidate.find_count;
 
   if (findCount === undefined) {
@@ -91,17 +94,9 @@ export function hitTarget(
 
 /** Bewegung und Treffermitte teilen sich dieselben Bildprozent-Koordinaten. */
 export function motionPosition(start: ScenePoint, points: readonly SceneMotionPoint[], elapsed: number): ScenePoint {
-  let from = start;
-  let left = Math.max(0,elapsed);
-  for (const point of points) {
-    if (left <= point.duration_ms) {
-      const t = left / point.duration_ms;
-      return {x:from.x+(point.x-from.x)*t,y:from.y+(point.y-from.y)*t};
-    }
-    left -= point.duration_ms;
-    from = point;
-  }
-  return {x:from.x,y:from.y};
+  let at=0;
+  const keys=points.map(point=>({at_ms:at+=point.duration_ms,x:point.x,y:point.y,easing:'linear' as const}));
+  return sampleStageActor({id:'search',sprite:'unused.png',x:start.x,y:start.y,width:1,height:1,z:0,keys},elapsed,at).position;
 }
 
 /** Polygonpunkte sind absolute Bildkoordinaten, der Mittelpunkt bewegt sich relativ zur Sprite-Mitte. */

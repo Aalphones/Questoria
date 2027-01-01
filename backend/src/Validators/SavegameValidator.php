@@ -190,6 +190,19 @@ final class SavegameValidator
             && !\App\Authoring\NumberMemoryRules::validReplay($interaction['memoryGroups'])) {
             throw new ApiException(422, 'Ungültiger Zahlen-Memory-Spielstand');
         }
+        if (is_array($interaction) && array_key_exists('stageResume', $interaction)) {
+            if (array_diff(array_keys($interaction), ['pageIndex', 'segmentIndex', 'stageResume']) !== []
+                || !is_int($interaction['pageIndex'] ?? null) || $interaction['pageIndex'] < 0 || $interaction['pageIndex'] > 59
+                || !is_int($interaction['segmentIndex'] ?? null) || $interaction['segmentIndex'] < 0 || $interaction['segmentIndex'] > 31
+                || !is_int($interaction['stageResume']) || $interaction['stageResume'] < 0 || $interaction['stageResume'] > 120000) {
+                throw new ApiException(422, 'Ungültiger Bilderbuch-Spielstand');
+            }
+        }
+
+        if (is_array($interaction) && array_key_exists('searchSceneState', $interaction)
+            && !\App\Authoring\SearchSceneRules::validReplay($interaction['searchSceneState'])) {
+            throw new ApiException(422, 'Ungültiger Wimmelbild-Spielstand');
+        }
         if (is_array($interaction) && array_key_exists('traceStory', $interaction)
             && !\App\Authoring\TraceStoryRules::validReplay($interaction['traceStory'])) {
             throw new ApiException(422, 'Ungültiger Schreibgeschichten-Spielstand');

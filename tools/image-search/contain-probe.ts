@@ -96,3 +96,41 @@ assert(html.includes('image-search__blur')&&html.includes('image-search__foregro
 assert(css.includes('object-fit:contain')&&css.includes('filter:blur(24px)')&&css.includes('background:var(--color-stage-bg'));
 assert(css.includes('grid-template-rows:auto auto')&&css.includes('justify-items:center')&&css.includes('padding-inline:max(calc(var(--size-frame-round,44px) + 1rem)'));
 console.log('PASS shared natural fit, four actual schoolyard flags, motion, exact target precedence, explicit zoom and safe HUD geometry; no browser/device play.');
+
+// Current active and historical dormant authored definitions use the same runtime adapter.
+import { resolveSearchScene, searchPose,searchTargetAt,validSearchScene,readSearchCheckpoint,searchCovered } from '../../frontend/src/app/features/events/image-search/search-scene';
+const currentFixtures=JSON.parse(readFileSync(new URL('./active-stage-fixtures.json',import.meta.url),'utf8')) as {label:string;config:ImageSearchConfig}[];
+for(const f of currentFixtures){
+  assert(isImageSearchConfig(f.config),f.label);
+  assert.deepEqual(resolveSearchScene(f.config,81),f.config.targets.map((target,index)=>({target,index})));
+}
+const modern=JSON.parse(readFileSync(new URL('./stage-interactive-fixtures.json',import.meta.url),'utf8')) as {label:string;config:ImageSearchConfig}[];
+for(const f of modern){
+  assert(validSearchScene(f.config),f.label);
+  assert(isImageSearchConfig(f.config),f.label);
+  const a=resolveSearchScene(f.config,0),b=resolveSearchScene(f.config,1);
+  assert.notDeepEqual(a,b);assert.deepEqual(a,resolveSearchScene(f.config,2));
+  for(const view of stages){
+    const rect=fittedSceneRect(view,sceneAspect(null,f.config.image_aspect));
+    for(const clock of [0,500,1999,2000,3999,4000,5999,6000,7999,8000,9999,10000,11999,12000]){
+      const visible=a.filter(t=>searchPose(t,clock,false).visible),targets=visible.map(t=>searchTargetAt(t,clock,false));
+      for(const t of targets){
+        const p=sceneScreenPoint(rect,t),q=scenePercent(rect,p.x,p.y)!;
+        assert(q&&!searchCovered(f.config,q.x,q.y));
+        assert.equal(hitTarget(targets,q.x,q.y,rect.height/rect.width,touchRadiusPercent(rect.width)),t);
+      }
+    }
+  }
+  for(const t of a){const calm=searchPose(t,7000,true);assert(calm.visible);assert.deepEqual(calm.position,{x:t.placement!.x,y:t.placement!.y});}
+  const bad=structuredClone(f.config);bad.wimmel!.layouts[1].placements[0].x=-1;assert(!validSearchScene(bad));
+}
+const moving=resolveSearchScene(modern[0].config,0)[1];
+assert(searchPose(moving,1500,false).visible);
+assert(!searchPose(moving,3000,false).visible);
+assert(searchPose(moving,4500,false).visible);
+const caught=searchPose(moving,1500,false).position!;
+assert.deepEqual(searchPose(moving,3800,false,caught),{position:caught,visible:true});
+const save={clock_ms:3000,calm:false,caught:{'1':caught}};
+assert.deepEqual(readSearchCheckpoint(JSON.stringify(save)),save);
+for(const value of [{...save,caught:[]},{...save,clock_ms:-1},{...save,caught:{'32':caught}},{...save,caught:{'1':{x:101,y:0}}}])assert.throws(()=>readSearchCheckpoint(value));
+console.log('PASS '+currentFixtures.length+' actual configurations through the single adapter, both real-art fixtures across seven viewport sizes, moving/hidden/calm/caught geometry and strict scene checkpoints.');

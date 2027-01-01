@@ -1,3 +1,4 @@
+import {readSearchCheckpoint} from '../features/events/image-search/search-scene';
 import { readNumberMemorySave } from '../features/events/memory/memory.types';
 import { decodePhysicsReplay } from './physics/physics-validation';
 import {isAttemptHelp,isAttemptHearing,readLearningAttempts} from './learning-attempt';
@@ -182,6 +183,11 @@ function readSemanticChain(value: unknown): DataValue {
 /** Sortier-IDs sind Content-IDs und dürfen etwa Bindestriche enthalten. */
 function readInteraction(value: unknown) {
   const interaction = record(value);
+  // The theatre checkpoint belongs only to a story page/segment cursor.
+  if (Object.hasOwn(interaction, 'stageResume')) {
+    check(Object.hasOwn(interaction, 'pageIndex') && Object.hasOwn(interaction, 'segmentIndex') &&
+      Object.keys(interaction).every(key => ['pageIndex', 'segmentIndex', 'stageResume'].includes(key)));
+  }
   return Object.fromEntries<DataValue>(
     Object.entries(interaction).map(([key, field]) => {
     switch (key) {
@@ -310,6 +316,8 @@ function readInteraction(value: unknown) {
         return [key,field.map(count)] as const;
       case 'matchedPairs':
       case 'pickedIndexes':
+      case 'searchSceneState':
+        return [key,JSON.stringify(readSearchCheckpoint(field))] as const;
       case 'foundIndexes':
       case 'exploredTargets':
       case 'hiddenTargets':
@@ -369,6 +377,9 @@ function readInteraction(value: unknown) {
         return [key,count(field)] as const;
       case 'segmentIndex':
         check(typeof field === 'number' && field <= 31);
+        return [key,count(field)] as const;
+      case 'stageResume':
+        check(typeof field === 'number' && field <= 120000);
         return [key,count(field)] as const;
       case 'multiAttempts':
         return [key,count(field)] as const;
