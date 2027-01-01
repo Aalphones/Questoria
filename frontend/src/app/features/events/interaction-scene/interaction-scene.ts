@@ -69,7 +69,9 @@ export class InteractionScene {
   protected readonly cursor = signal<{ x: number; y: number } | null>(null);
   protected readonly touching = signal<Action | null>(null);
   protected readonly reaction = signal<{ action: Action; time: number } | null>(null);
-  protected readonly time = signal(0);
+  protected readonly time=signal(0);
+  private activeTime=0;
+  private feedbackSerial=0;
   protected readonly feedback = signal<{ x:number; y:number; label:string; stamp:number; motion?:string } | null>(null);
   protected readonly holdingProgress = computed(() => {
     const action = this.touching();
@@ -135,7 +137,7 @@ export class InteractionScene {
       const feedback=this.feedback(),paused=this.presentationPaused();
       if(!feedback)return;
       if(feedback.stamp!==this.feedbackStamp){this.feedbackStamp=feedback.stamp;this.feedbackRemaining=1400;}
-      if(paused)return;
+      if(paused||this.feedbackActive()&&this.narration.spokenLine())return;
       const start=performance.now(),timer=setTimeout(()=>{this.feedback.set(null);this.notice.set('');},this.feedbackRemaining);
       cleanup(()=>{clearTimeout(timer);this.feedbackRemaining=Math.max(0,this.feedbackRemaining-(performance.now()-start));});
     });
@@ -159,19 +161,20 @@ export class InteractionScene {
       const measure=()=>this.size.set({width:view.clientWidth,height:view.clientHeight});
       const observer=new ResizeObserver(measure);observer.observe(view);measure();
       this.destroy.onDestroy(()=>observer.disconnect());
-      let frame = 0, last = 0;
+      let frame=0,last=0,previous=0;
       const tick = (now:number) => {
-        if (!this.pause.isOpen() && !document.hidden) {
-          const wall = Date.now();
+        const delta=previous?Math.min(100,now-previous):0;previous=now;
+        if(!this.pause.isOpen()&&!document.hidden){
+          this.activeTime+=delta;const wall=this.activeTime;
           if (this.reaction() && wall >= this.reactionTimeout) this.reaction.set(null);
           if (this.particles().some(p=>wall-p.born>650)) this.particles.update(list=>list.filter(p=>wall-p.born<=650));
-          if (!this.reduceMotion && now-last >= 30 && (this.visibleLayers().some(layer => layer.idle) || this.touching() || this.reaction())) {
+          if(now-last>=30&&(this.touching()||this.reaction()||this.particles().length||this.visibleLayers().some(layer=>layer.idle))){
             this.time.set(wall); last = now;
           }
         }
         frame = requestAnimationFrame(tick);
       };
-      this.time.set(Date.now());
+      this.time.set(0);
       frame = requestAnimationFrame(tick);
       this.destroy.onDestroy(() => cancelAnimationFrame(frame));
     });
@@ -245,7 +248,7 @@ export class InteractionScene {
     if (!clip?.frames.length) return undefined;
     const elapsed = active ? this.time() - this.touchStart : finished && reaction ? this.time() - reaction.time : this.time();
     const index = Math.max(0, Math.floor(elapsed / (clip.frame_ms ?? 140)));
-    if (finished && !active && index >= clip.frames.length && !clip.loop) return undefined;
+    if (!this.reduceMotion && finished && !active && index >= clip.frames.length && !clip.loop) return undefined;
     return clip.frames[this.reduceMotion ? (finished && !active ? clip.frames.length - 1 : 0) : clip.loop || active || layer.idle === clip ?
       index % clip.frames.length : Math.min(index, clip.frames.length - 1)];
   }
@@ -270,7 +273,7 @@ export class InteractionScene {
     this.notice.set('');
   }
   private beginAction(action:Action,point:{x:number;y:number}):void {
-    this.touching.set(action);this.touchStart=Date.now();this.time.set(this.touchStart);
+    this.touching.set(action);this.touchStart=this.activeTime;this.time.set(this.touchStart);
     if(action.gesture==='stroke')this.strokeAnchor=point;
     else this.emitParticle(point,action);
     if(action.gesture==='hold'){
@@ -322,7 +325,7 @@ export class InteractionScene {
       inRect(event.clientX,event.clientY,this.stageView().nativeElement.getBoundingClientRect());
   }
   private emitParticle(point:{x:number;y:number},action:Action):void {
-    const now=Date.now();
+    const now=this.activeTime;
     if (this.reduceMotion || !action.effect || now-this.lastParticle<45) return;
     this.lastParticle=now;
     this.particles.update(list=>[...list.slice(-12),{id:++this.particleSerial,x:point.x,y:point.y,effect:action.effect!,born:now}]);
@@ -381,7 +384,7 @@ export class InteractionScene {
   protected undo(): void {
     this.stopTouch();
     const previous = this.history.pop();
-    if (previous) this.save(previous);
+    if(previous){this.narration.stop();this.feedbackActive.set(false);this.lastPrompt='';this.save(previous);}
     this.canUndo.set(this.history.length > 0);
     this.reaction.set(null); this.particles.set([]);this.feedback.set(null);
     this.notice.set('Ein Schritt zurück.');
@@ -431,16 +434,16 @@ export class InteractionScene {
     const finished = next.completed.length > prev.completed.length ||
       (action.repeatable && !next.progress[action.id]?.length);
     if (!finished) return;
-    const now = Date.now();
+    const now=this.activeTime;
     const point = this.cursor() ?? { x:action.zone.x + action.zone.width/2, y:action.zone.y + action.zone.height/2 };
     this.time.set(now);
     this.reaction.set({ action, time: now });
     const clip = action.reaction;
     this.reactionTimeout = now + Math.max(850, (clip?.frame_ms ?? 140)*(clip?.frames.length ?? 1));
-    this.feedback.set({x:point.x,y:point.y,label:action.label,stamp:now,motion:action.motion_id});
+    this.feedback.set({x:point.x,y:point.y,label:action.label,stamp:++this.feedbackSerial,motion:action.motion_id});
     this.notice.set(action.success ?? '');
     this.stopSound?.();
-    if (action.success && this.narration.mode() === 'listen' && this.narration.soundOn()) {
+    if (action.success && this.narration.autoSpeaks() && this.narration.soundOn()) {
       this.feedbackActive.set(true);
       this.narration.speak(action.success, this.audio(action.feedback_asset_id));
     }

@@ -159,7 +159,7 @@ export class Storybook {
     this.run.trackInteraction({ pageIndex: this.pageIndex, segmentIndex: this.segmentIndex });
     effect(()=>{
       const previous=this.pageIndex()>0?[{label:'Vorheriges Bild',icon:'previous' as const,run:()=>this.turn(-1)}]:[];
-      this.menu.ways.set([...previous,{label:this.voice.autoplayBlocked()?'Ton starten':this.auto()?'Auto ausschalten':'Auto einschalten',icon:'sound',run:()=>this.autoControl()}]);
+      this.menu.ways.set([...previous,...(this.voice.soundOn()?[{label:'Bildtext noch einmal anhören',icon:'sound' as const,run:()=>this.playSegment()}]:[]),{label:this.voice.autoplayBlocked()?'Ton starten':this.auto()?'Auto ausschalten':'Auto einschalten',icon:'sound',run:()=>this.autoControl()}]);
     });
     this.destroy.onDestroy(()=>this.menu.ways.set([]));
     afterNextRender(() => {
@@ -342,29 +342,34 @@ export class Storybook {
     if (next) { const image = new Image(); image.onload=()=>this.sizes.set(next.illustration,{width:image.naturalWidth,height:image.naturalHeight}); image.src = this.url(next.illustration); }
     if (!this.isPaused()) this.playSegment();
   }
-  private playSegment(): void {
+  private segmentGeneration=0;
+  private playSegment():void {
+    const generation=++this.segmentGeneration;
     clearTimeout(this.timer);
     this.running.set(false); this.reachedEnd=false; this.awaitingStart=false;
     const segment = this.segment();
     if (this.voice.soundOn()) {
-      this.voice.speak(segment.text, segment.audio_path ? this.url(segment.audio_path) : undefined);
-      if (this.voice.spokenLine()) { this.running.set(true); return; }
+      this.running.set(true);
+      this.voice.speak(segment.text,segment.audio_path?this.url(segment.audio_path):undefined,event=>{
+        if(generation!==this.segmentGeneration||this.finished||segment!==this.segment())return;
+        if(event==='ended')this.scheduleSegment(true);else if(event==='error')this.scheduleSegment();
+      });
+      return;
     }
     this.scheduleSegment();
   }
-  private scheduleSegment(): void {
+  private scheduleSegment(spoken=false):void {
     this.running.set(false);
     clearTimeout(this.timer);
     if (this.isPaused() || this.finished) return;
-    const silent = !this.voice.soundOn() || this.voice.taskHearing().audioFailed;
     const segment = this.segment();
-    const delay = silent ? (segment.reading_ms ?? Math.max(1800, segment.text.length * 52)) : 300;
+    const delay=spoken?300:(segment.reading_ms??Math.max(1800,segment.text.length*52));
     this.timer = setTimeout(() => {
       if (this.segmentIndex() + 1 < this.page().segments.length) {
         this.segmentIndex.update(i => i + 1); this.playSegment();
       } else { this.reachedEnd=true; if (this.auto()&&!this.swiping&&(!this.cinematic()||this.shotFraction()>=1)) this.turn(1); }
     }, delay);
   }
-  private stopSegment(): void { clearTimeout(this.timer); this.running.set(false); this.voice.stop(); }
+  private stopSegment():void {++this.segmentGeneration;clearTimeout(this.timer); this.running.set(false); this.voice.stop(); }
   private stop(): void { this.clearCues(); this.stopSegment(); cancelAnimationFrame(this.turnFrame); cancelAnimationFrame(this.shotFrame); if(this.cinematic())this.music.leaveCinematic(); this.stopSound?.(); this.stopTurn?.(); }
 }

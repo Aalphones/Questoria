@@ -115,6 +115,64 @@ export function insertionBoundary(x:number,y:number,rects:readonly {left:number;
   }
   return best+(x>=(rects[best].left+rects[best].right)/2?1:0);
 }
+/**
+ * A witness is only proof that the author supplied a solvable board, never
+ * the sole correct program. Search the actual bounded interpreter state.
+ * If the search budget is exhausted the hint stays neutral.
+ */
+export function robotHint(c:RobotConfig, program:readonly Command[],budget=30000):{kind:'ready'|'extend'|'neutral';command?:Command}{
+  if(program.length>c.max_commands||program.some(cmd=>!c.commands.includes(cmd)))return {kind:'neutral'};
+  const primitive=c.commands.filter((cmd):cmd is Move=>cmd!=='twice'&&cmd!=='if_blocked');
+  const pending=program.at(-1), modifier=pending==='twice'||pending==='if_blocked'?pending:null;
+  const prefix=modifier?program.slice(0,-1):program;
+  if(!executable(prefix))return {kind:'neutral'};
+  const base=traceRobot(c,prefix).at(-1)!;
+  if(!modifier&&robotSolved(c,base))return {kind:'ready'};
+  interface Candidate{state:RobotState;left:number;first:Command|null}
+  const queue:Candidate[]=[];const seen=new Set<string>();
+  const append=(state:RobotState,left:number,first:Command|null)=>{
+    if(left<0||state.steps>c.max_steps)return;
+    const key=[state.position,state.heading,Number(state.keys),Number(state.blocked),state.steps,left,[...state.visited].sort((a,b)=>a-b).join(','),[...state.switched].sort((a,b)=>a-b).join(',')].join('|');
+    if(seen.has(key)||queue.length>=budget)return;seen.add(key);queue.push({state,left,first});
+  };
+  if(modifier){
+    for(const cmd of primitive){
+      let next=base;
+      if(modifier!=='if_blocked'||base.blocked)next=robotStep(c,base,cmd);
+      if(modifier==='twice'&&next.steps<c.max_steps)next=robotStep(c,next,cmd);
+      append(next,c.max_commands-program.length-1,cmd);
+    }
+  }else append(base,c.max_commands-program.length,null);
+  for(const row of queue){
+    if(row.first&&robotSolved(c,row.state))return {kind:'extend',command:row.first};
+    if(row.left<=0||row.state.steps>=c.max_steps)continue;
+    for(const cmd of primitive){
+      append(robotStep(c,row.state,cmd),row.left-1,row.first??cmd);
+      if(row.left>=2&&c.commands.includes('twice')){
+        const once=robotStep(c,row.state,cmd);
+        if(once.steps<c.max_steps)append(robotStep(c,once,cmd),row.left-2,row.first??'twice');
+      }
+      // A conditional on a blocked state is equivalent to its primitive; an
+      // untriggered conditional is a no-op, never needed in a shortest extension.
+    }
+  }
+  return {kind:'neutral'};
+}
+export function networkHint(c:NetworkConfig,turns:readonly number[]):number|null{
+  if(networkSolved(c,turns))return null;
+  let best:number|null=null,bestGain=0;
+  const flow=poweredCells(c,turns).length;
+  for(let i=0;i<c.cells.length;i++){
+    if(c.cells[i].fixed)continue;
+    const next=[...turns];next[i]=(next[i]+1)%(c.cells[i].switch?2:4);
+    if(networkSolved(c,next))return i;
+    const gain=poweredCells(c,next).length-flow;
+    if(gain>bestGain){best=i;bestGain=gain;}
+  }
+  // An authored witness remains a possible route, not a proof of wrongness.
+  return best??(c.solution.findIndex((v,i)=>!c.cells[i].fixed&&v!==turns[i])>=0
+    ?c.solution.findIndex((v,i)=>!c.cells[i].fixed&&v!==turns[i]):null);
+}
 export function executable(program: readonly Command[]): boolean {
   return program.every((cmd, i) => cmd !== 'twice' && cmd !== 'if_blocked' ||
     (!!program[i + 1] && program[i + 1] !== 'twice' && program[i + 1] !== 'if_blocked'));

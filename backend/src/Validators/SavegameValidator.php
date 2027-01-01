@@ -156,6 +156,24 @@ final class SavegameValidator
             }
         }
 
+        if (is_array($interaction)) {
+            if (array_key_exists('learningAttempts', $interaction)) {
+                $this->learningAttempts($interaction['learningAttempts']);
+            }
+            if (array_key_exists('learningHearing', $interaction)) {
+                $hearing = $interaction['learningHearing'];
+                if (!is_array($hearing) || count($hearing) !== 2
+                    || !in_array($hearing['mode'] ?? null, ['read', 'heard', 'assisted'], true)
+                    || !is_bool($hearing['audioFailed'] ?? null)) {
+                    throw new ApiException(422, 'Ungültiger Hörstatus im Spielstand');
+                }
+            }
+            if (array_key_exists('learningHelp', $interaction)
+                && !in_array($interaction['learningHelp'], ['none', 'orientation', 'shown', 'read_aloud'], true)) {
+                throw new ApiException(422, 'Ungültige Lernhilfe im Spielstand');
+            }
+        }
+
         if (is_array($interaction) && array_key_exists('gridAssessmentRetries', $interaction)) {
             $retries = $interaction['gridAssessmentRetries'];
             if (!is_int($retries) || $retries < 0 || $retries > 1000 || !isset($interaction['gridReplay'])) {
@@ -173,6 +191,32 @@ final class SavegameValidator
         }
 
         return $release;
+    }
+
+    /** Strict, bounded actual answer history; mirrors the browser codec. */
+    private function learningAttempts(mixed $value): void
+    {
+        if (!is_array($value) || !array_is_list($value) || count($value) > 50) {
+            throw new ApiException(422, 'Ungültige Lernantworten im Spielstand');
+        }
+        $previous = -1;
+        foreach ($value as $row) {
+            $keys = is_array($row) ? array_keys($row) : [];
+            sort($keys);
+            if ($keys !== ['audioFailed', 'correct', 'durationMs', 'expected', 'given', 'help', 'item', 'mode', 'occurredAt']
+                || !is_int($row['item']) || $row['item'] <= $previous || $row['item'] > 1000
+                || !is_string($row['given']) || mb_strlen($row['given']) > 1000
+                || ($row['expected'] !== null && (!is_string($row['expected']) || mb_strlen($row['expected']) > 1000))
+                || !is_bool($row['correct']) || !is_bool($row['audioFailed'])
+                || !in_array($row['help'], ['none', 'orientation', 'shown', 'read_aloud'], true)
+                || !in_array($row['mode'], ['read', 'assisted', 'heard'], true)
+                || !is_int($row['durationMs']) || $row['durationMs'] < 0 || $row['durationMs'] > 600000
+                || !is_string($row['occurredAt']) || preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/D', $row['occurredAt']) !== 1
+                || strtotime($row['occurredAt']) === false) {
+                throw new ApiException(422, 'Ungültige Lernantwort im Spielstand');
+            }
+            $previous = $row['item'];
+        }
     }
 
     /** Shape and bounds mirror the browser codec; release-specific path validity is restored by the mechanic. */

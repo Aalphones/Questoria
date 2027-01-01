@@ -1,3 +1,4 @@
+import {isAttemptHelp,isAttemptHearing,readLearningAttempts} from './learning-attempt';
 import { readGridReplay } from '../features/events/grid-puzzle/grid-puzzle.rules';
 import { validAdaptation, validGameProfile } from './learning-adapt';
 import { validTaskSets } from './personal-task-sets';
@@ -330,6 +331,16 @@ function readInteraction(value: unknown) {
         return [key, field] as const;
       case 'mathMistakes':
         return [key, count(field)] as const;
+      case 'learningAttempts': {
+        const attempts=readLearningAttempts(field);check(attempts!==null);
+        return [key,attempts!] as const;
+      }
+      case 'learningHearing':
+        check(isAttemptHearing(field));
+        return [key,{mode:field.mode,audioFailed:field.audioFailed}] as const;
+      case 'learningHelp':
+        check(isAttemptHelp(field));
+        return [key,field] as const;
       case 'foundValue':
         check(field === null || (typeof field === 'number' && Number.isFinite(field)));
         return [key, field] as const;

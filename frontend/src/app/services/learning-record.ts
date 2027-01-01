@@ -68,8 +68,9 @@ function textInput(config: unknown, outcome: ScoredOutcome): Answers {
   };
 }
 
-function numberLine(config: unknown): Answers {
-  return { given: null, expected: String((config as NumberLineConfig).target) };
+function numberLine(config: unknown,outcome:ScoredOutcome): Answers {
+  const value=Array.isArray(outcome.answer)?outcome.answer[0]:outcome.answer;
+  return {given:typeof value==='number'&&Number.isFinite(value)?String(value):null,expected:String((config as NumberLineConfig).target)};
 }
 
 function climb(config: unknown, outcome: ScoredOutcome): readonly LearningRecord[] {
@@ -95,7 +96,7 @@ function climb(config: unknown, outcome: ScoredOutcome): readonly LearningRecord
 const RECORDERS: Readonly<Partial<Record<EventType, Recorder>>> = {
   multiple_choice: single(multipleChoice, 'answer'),
   text_input: single(textInput, 'answer'),
-  number_line: single(numberLine, 'answer'),
+  number_line: (config,outcome)=>single(numberLine,numberLine(config,outcome).given===null?'activity':'answer')(config,outcome),
   puzzle: single(),
   logic_path: single(),
   attention: single(),
@@ -105,15 +106,15 @@ const RECORDERS: Readonly<Partial<Record<EventType, Recorder>>> = {
   quantity_board: single((config, outcome) => ({
     given: Array.isArray(outcome.answer) ? outcome.answer.join(' / ') : null,
     expected: (config as { solution?: readonly number[] }).solution?.join(' / ') ?? null,
-  }), 'answer'),
+  }), 'activity'),
   cell_grid: single((config, outcome) => ({
     given: Array.isArray(outcome.answer) ? outcome.answer.join(' / ') : null,
     expected: (config as { solution?: readonly number[] }).solution?.join(' / ') ?? null,
-  }), 'answer'),
+  }), 'activity'),
   measuring_tool: single((config, outcome) => ({
     given: Array.isArray(outcome.answer) ? String(outcome.answer[0] ?? '') : null,
     expected: String((config as { target_value?: number }).target_value ?? ''),
-  }), 'answer'),
+  }), 'activity'),
   image_search: single(),
   sorting: single(),
   word_match: single(),

@@ -23,7 +23,7 @@
               [disabled]="tile.locked"
               [attr.data-word-target]="tile.pairIndex"
               [class.drop-hover]="drag()?.hover === tile.pairIndex"
-              (click)="pickImage($event,tile.pairIndex)"
+              (click)="pickImage(tile.pairIndex)"
             >
               <span class="word-match__frame">
                 <qst-image-slot

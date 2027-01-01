@@ -21,6 +21,8 @@ import { EdgeDragScroll, DragPoint, startPointer, capturePointer, releasePointer
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { MISS_NOTICE } from '../../../ui/task-card/task-card.types';
 import { EpisodeRun } from '../../episode/episode-run';
+import { LearningTracker } from '../../episode/learning-tracker';
+import { appendLearningAttempt, type LearningAttempt } from '../../../services/learning-attempt';
 import { questionAudioUrlOf } from '../question-audio';
 import { FieldState, NumberFieldView, fieldValues, isLabelled, numberLineLayout } from './number-line.types';
 
@@ -56,6 +58,8 @@ export class NumberLine {
   private readonly narration = inject(NarrationService);
   private readonly run = inject(EpisodeRun);
   private readonly finishStep = this.run.bindFinish();
+  private readonly learning=inject(LearningTracker);
+  private readonly attempts=signal<readonly LearningAttempt[]>([]);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly config = input.required<NumberLineConfig>();
@@ -124,7 +128,7 @@ export class NumberLine {
 
   constructor() {
     learningControls(()=>{if(!this.railPointer)return false;this.cursor.set(this.railPointer.original);this.endRail();return true;});
-    this.run.trackInteraction({ foundValue: this.foundValue, mistakeCount: this.mistakeCount });
+    this.run.trackInteraction({ foundValue: this.foundValue, mistakeCount: this.mistakeCount, learningAttempts:this.attempts, learningHelp:this.learning.answerHelp, learningHearing:this.narration.taskHearingState });
     this.destroyRef.onDestroy(() => {clearTimeout(this.wrongTimeout);this.endRail();});
   }
 
@@ -190,10 +194,14 @@ export class NumberLine {
     this.pickField(this.fields()[this.cursorIndex()].value);
   }
   protected pickField(value: number,event?:MouseEvent): void {
-    if (this.solved()||this.railPointer!==null||event&&event.detail>0&&'isPrimary' in event&&!(event as PointerEvent).isPrimary) {
+    if (this.solved()||this.railPointer!==null||(typeof event?.button==='number'&&event.button!==0)) {
       return;
     }
 
+    if(!fieldValues(this.config()).includes(value))return; // ignore non-field and cancelled gestures
+    this.attempts.update(history=>appendLearningAttempt(history,{given:String(value),expected:String(this.config().target),
+      correct:value===this.config().target,help:this.learning.answerHelp(),...this.narration.taskHearing(),
+      occurredAt:new Date().toISOString(),durationMs:this.run.attemptDuration()},this.mistakeCount()));
     clearTimeout(this.wrongTimeout);
     this.wrongValue.set(null);
     this.cursor.set(value);
@@ -218,7 +226,8 @@ export class NumberLine {
     }
 
     this.narration.stop();
-    this.finishStep({ kind: 'scored', correctFirstTry: this.mistakeCount() === 0, retries: this.mistakeCount() });
+    this.finishStep({ kind: 'scored', correctFirstTry: this.mistakeCount() === 0, retries: this.mistakeCount(),
+      answer:[this.foundValue()!],learningEvidence:[],learningAttempts:this.attempts() });
   }
 }
 

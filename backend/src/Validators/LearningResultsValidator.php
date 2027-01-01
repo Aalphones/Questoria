@@ -31,7 +31,7 @@ final class LearningResultsValidator
 
     private const MAXIMUM_QUESTION_LENGTH = 500;
 
-    private const MAXIMUM_ANSWER_LENGTH = 200;
+    private const MAXIMUM_ANSWER_LENGTH = 1000;
 
     private const MAXIMUM_POSITION = 65535;
 

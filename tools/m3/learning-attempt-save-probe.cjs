@@ -1,0 +1,34 @@
+const assert=require('node:assert/strict'),path=require('node:path');
+const esbuild=require('../../frontend/node_modules/esbuild');
+(async()=>{
+const root=path.join(__dirname,'../../frontend/src/app');
+const bundle=await esbuild.build({stdin:{contents:`export * from './services/world-actions';export * from './services/savegame-codec';export {EMPTY_SAVEGAME_STATE} from './models/savegame.types';export * from './services/learning-attempt';export * from './services/learning-adapt';`,resolveDir:root,loader:'ts'},bundle:true,format:'cjs',platform:'node',write:false,plugins:[{name:'stubs',setup(b){b.onResolve({filter:/^@angular\//},()=>({path:path.join(__dirname,'ng-stub.ts')}));b.onResolve({filter:/save-journal$/},()=>({path:path.join(__dirname,'journal-stub.ts')}));}}]});
+const exp={exports:{}};new Function('module','exports',bundle.outputFiles[0].text)(exp,exp.exports);const m=exp.exports;
+const release='55cdc93e044f5b88a5d5ff3e21746c19',episode='375e0c0904801d61fbbfaec7350462d9';
+const rules={buildings:{},missions:{[episode]:{eventCount:2,eventTypes:['number_line','number_line'],objectives:[{type:'completed'}],optional:true}}};
+const getRules=id=>id===release?rules:null;
+const base={state:{...m.EMPTY_SAVEGAME_STATE,worldProgress:{...m.EMPTY_SAVEGAME_STATE.worldProgress,releaseId:release}},episodeId:null,nodeId:null,revision:0,updatedAt:''};
+let entry={format:1,account:1,profile:1,world:'lab',base,actions:[],local:{state:base.state,episodeId:null,nodeId:null},packet:null,conflicts:[],touchedAt:''};
+const go=input=>{const out=m.append(entry,[input],getRules,1000);assert(out.result.ok,JSON.stringify(out.result));entry=out.entry;};
+go({type:'run_started',profileId:'profile',episodeId:episode,releaseId:release,eventCount:2,resume:false,expected:null,runId:'probe-learning-attempt',attempt:1});
+let history=[];const a={given:'3',expected:'4',correct:false,help:'none',mode:'read',audioFailed:false,occurredAt:'2026-12-31T23:59:00.000Z',durationMs:120};
+const write=(h,help,count,found,hearing={mode:'read',audioFailed:false})=>{const run=entry.local.state.run;go({type:'run_saved',expected:m.tokenOf(run),run:{...run,cursor:{version:1,phase:'playing',round:0,interaction:{learningAttempts:h,learningHelp:help,learningHearing:hearing,mistakeCount:count,foundValue:found}}}});};
+write([],'none',0,null,{mode:'assisted',audioFailed:true});
+assert.deepEqual(m.decodeState(m.encodeState(entry.local.state)).run.cursor.interaction.learningHearing,{mode:'assisted',audioFailed:true});
+history=m.appendLearningAttempt(history,a);write(history,'none',1,null);
+assert.equal(entry.local.state.run.eventIndex,0);assert.equal(entry.local.state.run.scoredCount,0);assert.equal(entry.local.state.run.correctFirstTryCount,0);assert.deepEqual(entry.local.state.run.pendingRewards??[],[]);
+let wire=m.encodeState(entry.local.state);let reload=m.decodeState(JSON.parse(JSON.stringify(wire)));assert.deepEqual(reload.run.cursor.interaction.learningAttempts,history);
+history=m.appendLearningAttempt(reload.run.cursor.interaction.learningAttempts,{...a,given:'2',help:'shown'});write(history,'shown',2,null);
+history=m.appendLearningAttempt(history,{...a,given:'4',correct:true,help:'shown'});write(history,'shown',2,4);
+wire=m.encodeState(entry.local.state);reload=m.decodeState(JSON.parse(JSON.stringify(wire)));assert.deepEqual(reload.run.cursor.interaction.learningAttempts.map(a=>[a.item,a.given,a.correct,a.help]),[[0,'3',false,'none'],[1,'2',false,'shown'],[2,'4',true,'shown']]);
+assert.deepEqual(m.replay(base,entry.actions,getRules).local,entry.local);
+const bad=interaction=>({...wire,run:{...wire.run,cursor:{...wire.run.cursor,interaction}}});
+for(const attempts of [[history[0],history[0]],[{...history[0],item:1001}],[{...history[0],mode:'bogus'}],[{...history[0],help:'bogus'}],[{...history[0],occurredAt:'today'}],[{...history[0],given:'x'.repeat(1001)}],[{...history[0],extra:true}],Array(51).fill(history[0])])assert.throws(()=>m.decodeState(bad({learningAttempts:attempts})));
+assert.throws(()=>m.decodeState(bad({learningHelp:'false'})));
+for(const hearing of [{mode:'bad',audioFailed:true},{mode:'heard',audioFailed:'yes'},{mode:'read',audioFailed:false,extra:1}])assert.throws(()=>m.decodeState(bad({learningHearing:hearing})));
+assert.deepEqual(m.decodeState(bad({foundValue:4,mistakeCount:2})).run.cursor.interaction,{foundValue:4,mistakeCount:2});
+const vector=JSON.stringify(Array.from({length:100},(_,i)=>999900+i));assert(vector.length>200);assert(m.readLearningAttempts([{...a,item:0,given:vector}]));
+const positive={correct:true,retries:0,stage:2,mode:'read',help:'none',audio_failed:false,evidence:'answer'},retry={...positive,retries:1,evidence:'activity'},assisted={...positive,help:'shown'};
+assert.equal(m.stageFor([retry,retry,retry,assisted,positive],'auto'),2); // retries/assistance don't multiply one independent answer
+console.log('PASS real run_saved journal round-trip across wrong and correct attempts without event/reward advance; strict history/legacy codecs, exact full vector, adaptive anti-overcount.');
+})().catch(err=>{console.error(err);process.exitCode=1;});

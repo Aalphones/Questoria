@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, InjectionToken, computed, inject, input } from '@angular/core';
+import type { HelpDegree } from '../../models/learning.types';
 import { NarrationService } from '../../services/narration.service';
 import { MISS_NOTICE } from '../task-card/task-card.types';
 
 import { ReadAloudButton } from '../read-aloud-button/read-aloud-button';
 
 export const QUESTION_HELP = new InjectionToken<(item: number) => {
-  text: string; audioUrl?: string; visible: boolean; onShown?:()=>void;
+  text: string; audioUrl?: string; visible: boolean; degree?:HelpDegree; onShown?:()=>void;
 } | undefined>('question help');
 
 /** Die Frage auf Papier mit Rückmeldung und Vorlese-Knopf, in jeder Aufgabe gleich. */

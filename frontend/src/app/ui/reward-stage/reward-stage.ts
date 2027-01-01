@@ -71,7 +71,7 @@ export class RewardStage {
   protected readonly finalRevealed=computed(()=>this.revealed()&&!!this.current()&&this.index()+1>=this.cards().length);
   private readonly flipReady=computed(()=>{const card=this.current();return !card?.imageUrl||this.flipWaitExpired()||this.imageSettled().has(this.imageKey(card));});
   private readonly imagesReady=computed(()=>this.imageWaitExpired()||this.tiles().every(t=>!t.imageUrl||this.imageSettled().has(this.imageKey(t))));
-  private readonly reading=computed(()=>!!this.rewardText()&&this.narration.spokenLine()?.text===this.rewardText());
+  private readonly reading=computed(()=>!!this.narration.spokenLine());
   private readonly openingDelay=new VisibleDelay(()=>{if(this.paused())return false;this.animationDone.set(true);return true;});
   private readonly flipDelay=new VisibleDelay(()=>{
     if(this.paused()||!this.revealed()||!this.flipReady())return false;

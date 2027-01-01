@@ -106,3 +106,5 @@
       (casted)="castMagic()" (cancelled)="activeSpell.set(null)" />
   </div>
 }
+
+<qst-solved-transition [solved]="finishRequested()" [badge]="false" (completed)="completeLevel()" />

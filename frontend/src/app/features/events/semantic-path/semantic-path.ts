@@ -51,10 +51,10 @@ export class SemanticPath {
   private clipEpoch=0;
   protected readonly audioPending=signal(false);
   private clipPlaying=false;
-  private clipTimer:ReturnType<typeof setTimeout>|undefined;
+  private clipLine:{text:string;audioUrl:string}|null=null;
   protected readonly merged=computed(()=>this.blend()&&this.state().done&&(!this.audioPending()||this.resultShowing())&&this.c().rule.kind==='sequence'?this.labelFor(this.state().found[0]?.id??''):null);
   private stopClips():void{
-    ++this.clipEpoch;this.clipQueue=[];clearTimeout(this.clipTimer);this.clipPlaying=false;this.sounding.set(null);
+    ++this.clipEpoch;this.clipQueue=[];this.clipPlaying=false;this.clipLine=null;this.sounding.set(null);
     if(this.blend()){this.narration.stop();this.audioPending.set(false);}
   }
   private enqueue(label:string,asset:string|undefined,node?:string,result=false):void {
@@ -65,9 +65,9 @@ export class SemanticPath {
   private pump():void {
     if(this.clipPlaying||!this.clipQueue.length||this.pause.isOpen())return;
     const clip=this.clipQueue.shift()!,epoch=this.clipEpoch;
+    this.clipLine={text:clip.label,audioUrl:this.url(clip.asset)!};
     this.clipPlaying=true;if(clip.result)this.resultShowing.set(true);this.sounding.set(clip.node??null);this.audioPending.set(true);
-    let ended=false;const end=(failed:boolean)=>{if(epoch!==this.clipEpoch||ended)return;ended=true;clearTimeout(this.clipTimer);if(failed)this.audioFailed.set(true);else if(clip.result)this.resultHeard.set(true);this.clipPlaying=false;this.sounding.set(null);this.audioPending.set(false);this.pump();};
-    this.clipTimer=setTimeout(()=>{if(epoch===this.clipEpoch){this.narration.stop();end(true);}},6000);
+    let ended=false;const end=(failed:boolean)=>{if(epoch!==this.clipEpoch||ended)return;ended=true;if(failed)this.audioFailed.set(true);else if(clip.result)this.resultHeard.set(true);this.clipPlaying=false;this.clipLine=null;this.sounding.set(null);this.audioPending.set(this.clipQueue.length>0);this.pump();};
     this.narration.speakRecording(clip.label,this.url(clip.asset)!,this.slow()?.78:1,event=>{if(event!=='started')end(event!=='ended');});
   }
   protected hint():void{this.assisted.set(true);this.hinted.set(true);this.narration.markAssisted();}
@@ -80,7 +80,6 @@ export class SemanticPath {
   protected hearInstruction():void{if(!this.blend()||this.pause.isOpen())return;this.stopClips();this.enqueue(this.question(),this.config().question_audio_path);}
   protected toggleSlow():void{this.slow.update(v=>!v);this.replay();}
 
-  private audioTimer:ReturnType<typeof setTimeout>|undefined;
   protected readonly board=viewChild<ElementRef<HTMLElement>>('board');
   protected readonly layout=signal<Readonly<Record<string,Point>>>({});
   private readonly boardSize=signal({width:0,height:0});
@@ -104,11 +103,14 @@ export class SemanticPath {
     effect(()=>{const board=this.board()?.nativeElement;this.observer?.disconnect();if(board&&typeof ResizeObserver!=='undefined'){
       this.observer=new ResizeObserver(()=>this.updateLayout());this.observer.observe(board);}
     });
-    effect(()=>{if(this.pause.isOpen())untracked(()=>{this.cancel();this.stopClips();});});
+    effect(()=>{const paused=this.pause.isOpen();untracked(()=>{if(paused)this.cancel();else this.pump();});});
+    effect(()=>{const line=this.narration.spokenLine();if(this.clipPlaying&&this.clipLine&&(!line||line.text!==this.clipLine.text||line.audioUrl!==this.clipLine.audioUrl))untracked(()=>{
+      ++this.clipEpoch;this.clipQueue=[];this.clipPlaying=false;this.clipLine=null;this.sounding.set(null);this.audioPending.set(false);this.audioFailed.set(true);
+    });});
     effect(()=>{if(!this.blend()&&this.audioPending()&&this.narration.spokenLine()===null)untracked(()=>this.audioPending.set(false));});
     const resize=()=>{this.cancel();this.updateLayout();};const view=this.host.ownerDocument.defaultView;
-    view?.addEventListener('resize',resize);const blur=()=>{this.cancel();this.stopClips();};view?.addEventListener('blur',blur);const visibility=()=>{if(this.host.ownerDocument.hidden)blur();};this.host.ownerDocument.addEventListener('visibilitychange',visibility);
-    inject(DestroyRef).onDestroy(()=>{view?.removeEventListener('resize',resize);view?.removeEventListener('blur',blur);this.host.ownerDocument.removeEventListener('visibilitychange',visibility);this.stopClips();this.observer?.disconnect();this.pointer.release();clearTimeout(this.audioTimer);});
+    view?.addEventListener('resize',resize);const blur=()=>{this.cancel();if(!this.state().done)this.stopClips();};view?.addEventListener('blur',blur);const visibility=()=>{if(this.host.ownerDocument.hidden)blur();};this.host.ownerDocument.addEventListener('visibilitychange',visibility);
+    inject(DestroyRef).onDestroy(()=>{view?.removeEventListener('resize',resize);view?.removeEventListener('blur',blur);this.host.ownerDocument.removeEventListener('visibilitychange',visibility);this.stopClips();this.observer?.disconnect();this.pointer.release();});
   }
   private node(id:string):ChainNode|undefined{return this.c().nodes.find(n=>n.id===id);}
   protected url(asset:string|undefined):string|null{return asset?this.content.assetUrl(this.context(),asset):null;}
@@ -174,17 +176,16 @@ export class SemanticPath {
 
     const result=finishChain(this.c(),this.state());this.write(result.state);
     if(result.result==='incomplete'){this.notice.set('Verbinde noch weitere Zeichen.');return;}
-    if(result.result==='wrong'){this.notice.set('Prüfe deine Kette.');this.haptic(24);this.sound.play('gate_wrong');if(!this.blend()&&this.narration.autoSpeaks()&&this.noticeAudio())this.narration.speak('Prüfe deine Kette.',this.noticeAudio());return;}
+    if(result.result==='wrong'){this.notice.set('Prüfe deine Kette.');this.haptic(24);this.sound.play('gate_wrong');return;}
     if(result.result==='already'){this.notice.set('Schon gefunden.');return;}
     this.notice.set(null);if(this.blend()){this.playBlendResult();return;}this.haptic(18);this.sound.play('gate_right');
     const rule=this.c().rule;
     const accepted=rule.kind==='sequence'?rule.approved.find(a=>a.id===result.match):undefined;
     const successAudio=accepted?.audio_path??this.config().feedback_correct_audio_path;
     if(successAudio){
-      this.audioPending.set(true);clearTimeout(this.audioTimer);
+      this.audioPending.set(true);
       this.narration.speak(accepted?.label??'Richtig!',this.url(successAudio)??undefined,event=>{if(event!=='started')this.audioPending.set(false);});
-      this.audioTimer=setTimeout(()=>this.audioPending.set(false),4000);
-    }
+      }
   }
   protected labelFor(id:string):string{const r=this.c().rule;return r.kind==='sequence'?r.approved.find(a=>a.id===id)?.label??id:id;}
   protected finish():void{

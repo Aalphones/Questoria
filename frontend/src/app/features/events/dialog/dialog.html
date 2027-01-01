@@ -41,7 +41,7 @@
           <p aria-hidden="true">{{ subtitleText() }}</p>
         </div>
       }
-      @if (spokenEverything()) {<qst-read-aloud-button [text]="lineText()" [audioUrl]="audioUrl()" [replay]="true" />}
+      @if (spokenEverything()) {<qst-read-aloud-button [text]="lineText()" [audioUrl]="audioUrl()" [replay]="true" [externalReplay]="true" (replayRequested)="playVoice(false)" />}
     </div>
 } @else {
   <div class="dialog__bubble" [class.dialog__bubble--right]="isSpeakingRight()" [style.--bubble-drop]="bubbleDrop()">
@@ -54,7 +54,7 @@
           </span>
         }
       </span>
-      @if (spokenEverything()) {<qst-read-aloud-button [text]="lineText()" [audioUrl]="audioUrl()" [replay]="true" />}
+      @if (spokenEverything()) {<qst-read-aloud-button [text]="lineText()" [audioUrl]="audioUrl()" [replay]="true" [externalReplay]="true" (replayRequested)="playVoice(false)" />}
     </div>
   </div>
 }

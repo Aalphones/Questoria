@@ -1,5 +1,5 @@
 import { entryStep } from '../../services/world-type.rules';
-import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { Observable, catchError, forkJoin, map, of, startWith, switchMap } from 'rxjs';
@@ -22,6 +22,7 @@ import { GalaxyFilter } from './galaxy-filter/galaxy-filter';
 import { GALAXY_FILTERS, GalaxyFilterId, GalaxyFilterOption } from './galaxy-filter/galaxy-filter.types';
 import { PlacedTheme, emptyFilterHint, firstBySlot, matchesFilter, placeThemes } from './main-hub.rules';
 import { WorldPanel } from './world-panel/world-panel';
+import { attachGalaxyViewport } from './galaxy-viewport';
 
 /**
  * Die Galaxie unter `/`: alle zugänglichen Welten als Inseln auf ihren festen Plätzen (ADR-025,
@@ -42,6 +43,12 @@ export class MainHub {
   private readonly saves = inject(SavegameService);
   private readonly router = inject(Router);
   private readonly field = viewChild(WorldField);
+  constructor() {
+    const host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const destroy=inject(DestroyRef);
+    afterNextRender(()=>destroy.onDestroy(attachGalaxyViewport(host)));
+  }
+
 
   readonly hubState = toSignal(
     toObservable(this.auth.currentUser).pipe(

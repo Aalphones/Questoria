@@ -122,6 +122,7 @@ export class EpisodeScreen {
   private readonly run = inject(EpisodeRun);
   private readonly learning = inject(LearningTracker);
   protected readonly pause = inject(StagePause);
+  private readonly pauseNarration=effect(cleanup=>{this.narration.setPaused('episode',this.pause.isOpen());cleanup(()=>this.narration.setPaused('episode',false));});
   private readonly gameHost = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   protected readonly hasLocalOptions = signal(false);
   private readonly menuOptions = effect(()=>{
@@ -354,7 +355,8 @@ export class EpisodeScreen {
     untracked(() => {
       const type = this.currentEvent()?.type;
       const episode = this.loadedEpisode();
-      if (type && episode) this.learning.remember({ type, episode, ...state.data });
+      const world=this.world();
+      if (type && episode && world) this.learning.remember({ type, episode, ...state.data },world,this.episodeId());
     });
   });
 

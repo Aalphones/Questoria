@@ -1,0 +1,51 @@
+// Deterministic production handlers, exact released eight-key geometry and
+// released shutter rule. DOM/audio doubles: no device or live gameplay claim.
+const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
+const esbuild=require('../../frontend/node_modules/esbuild');
+const root=path.resolve(__dirname,'../../frontend/src/app');
+const modules={
+ core:`export const Component=()=>t=>t,Directive=()=>t=>t,Service=()=>t=>t,ElementRef=Symbol('element'),DestroyRef=Symbol('destroy'),ChangeDetectionStrategy={OnPush:0};export const inject=t=>globalThis.qstInject.get(t);export const signal=v=>{const f=()=>v;f.set=n=>v=n;f.update=g=>v=g(v);f.asReadonly=()=>f;return f};export const input=Object.assign(v=>signal(v),{required:()=>signal(undefined)}),computed=f=>f,linkedSignal=f=>signal(f()),output=()=>{const a=[];return{emit:v=>a.forEach(f=>f(v)),subscribe:f=>a.push(f)}};export const effect=f=>globalThis.effects.push(f);export const untracked=f=>f();export const afterNextRender=()=>{};`,
+ common:'export const DOCUMENT=Symbol("document");',content:'export const ContentService=Symbol("content");',sound:'export const GameSound=Symbol("sound");',narration:'export const NarrationService=Symbol("narration");',task:'export const TaskCard=Symbol("task");',run:'export const EpisodeRun=Symbol("run");',pause:'export const StagePause=Symbol("pause");',controls:'export const learningControls=()=>{};',haptic:'export const learningHaptic=()=>()=>{};',question:'export const questionAudioUrlOf=()=>undefined;',image:'export const ImageSlot=Symbol("image");',read:'export const ReadAloudButton=Symbol("read");'
+};
+(async()=>{
+const r=await esbuild.build({stdin:{contents:`export * from './features/events/light-sequence/light-sequence';export * from './features/events/light-sequence/light-sequence.types';export * from './features/events/interaction-scene/interaction-rules';export * from './ui/pick-place/pick-place';export * from './ui/pick-place/pick-source';export * from './ui/pick-place/pick-target';export * from './features/events/attention/attention';export * from './features/events/word-match/word-match';export * from './ui/solved-transition/solved-transition';export {DestroyRef,signal} from '@angular/core';export {DOCUMENT} from '@angular/common';export {ContentService} from './services/content.service';export {GameSound} from './services/game-sound.service';export {NarrationService} from './services/narration.service';export {EpisodeRun} from './features/episode/episode-run';export {StagePause} from './features/episode/stage-pause';`,resolveDir:root,loader:'ts'},bundle:true,format:'cjs',platform:'node',write:false,plugins:[{name:'stubs',setup(b){b.onResolve({filter:/^@angular\/(core|common)$/},a=>({path:a.path.endsWith('core')?'core':'common',namespace:'mock'}));for(const [file,key] of Object.entries({'content.service':'content','game-sound.service':'sound','narration.service':'narration','task-card':'task','episode-run':'run','stage-pause':'pause','learning-controls':'controls','learning-haptic':'haptic','question-audio':'question','image-slot':'image','read-aloud-button':'read'}))b.onResolve({filter:new RegExp('(^|/)'+file.replace('.','\\.')+'$')},()=>({path:key,namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},a=>({contents:modules[a.path],loader:'js'}));}}]});
+const exp={exports:{}};new Function('module','exports',r.outputFiles[0].text)(exp,exp.exports);const m=exp.exports;
+const geometry=[[7.2591145833,11.1979166667],[19.3684895833,11.71875],[31.640625,11.3932291667],[43.3268229167,10.8072916667],[55.3385416667,11.2630208333],[67.3177083333,11.3932291667],[79.3294270833,11.4583333333],[91.89453125,12.3697916667]];
+const config={mode:'free_play',question:'Spiel!',instrument_background:'fixture-instrument',sequence:[],signals:geometry.map(([x,size],i)=>({id:['c4','d4','e4','f4','g4','a4','h4','c5'][i],label:'Note '+i,sound_asset_id:'fixture-note-'+i,shape:'square',color:'#f5d69c',x,y:75.1157407407,size,height:26.6203703704,key:'asdfghjk'[i],hit_shape:'rectangle'}))};
+assert(m.isLightSequenceConfig(config));
+const log=[],outcomes=[],cleanups=[],doc=new EventTarget(),menu=m.signal(false),line=m.signal(null);doc.defaultView={matchMedia:()=>({matches:false,addEventListener(){},removeEventListener(){}})};
+globalThis.effects=[];globalThis.qstInject=new Map([[m.DOCUMENT,doc],[m.DestroyRef,{onDestroy:f=>cleanups.push(f)}],[m.NarrationService,{spokenLine:line,stop(){},textFor:x=>x}],[m.StagePause,{isOpen:menu}],[m.ContentService,{assetUrl:(_c,id)=>id}],[m.GameSound,{playFile(id){log.push(id);return()=>{}},tone(){},stop(){}}],[m.EpisodeRun,{bindFinish:()=>o=>outcomes.push(o),trackInteraction(){}}]]);
+const game=new m.LightSequence();game.config.set(config);game.context.set({});const views=game.signals(),stage={getBoundingClientRect:()=>({left:0,top:0,width:400,height:225})};
+let captured=false;const owner={parentElement:stage,querySelector:()=>({getBoundingClientRect:()=>({left:0,top:0,width:400,height:225})}),setPointerCapture(){captured=true},hasPointerCapture(){return captured},releasePointerCapture(){captured=false}};
+const event=(x,type='pointermove')=>({type,pointerId:1,button:0,currentTarget:owner,clientX:x*4,clientY:75.1157407407*2.25,cancelable:true,preventDefault(){}});
+game.pointerPad(event(views[0].x,'pointerdown'),views[0]);game.sweepPad(event(views[7].x));game.endSweep(event(views[7].x,'pointerup'));
+assert.deepEqual(log,config.signals.map(v=>v.sound_asset_id));assert.equal(game.noteBursts().length,8);
+log.length=0;game.pointerPad(event(views[7].x,'pointerdown'),views[7]);game.sweepPad(event(views[0].x));game.sweepPad(event(views[0].x));game.endSweep(event(views[0].x,'pointerup'));
+assert.deepEqual(log,config.signals.map(v=>v.sound_asset_id).reverse());assert.equal(game.noteBursts().length,16);
+game.tapKey({key:'a',preventDefault(){}});assert.equal(log.at(-1),'fixture-note-0');assert.equal(game.noteBursts().length,16);
+menu.set(true);for(const f of globalThis.effects)f(()=>{});assert.equal(game.noteBursts().length,0);menu.set(false);
+game.finish();assert.deepEqual(outcomes,[{kind:'story'}]);
+// Reproduce actual Chromium synthetic click semantics recorded before reset.
+const click={detail:1,isPrimary:false,pointerType:'touch'};
+const pp=new m.PickPlace(),source=Object.create(m.PickSource.prototype),target=Object.create(m.PickTarget.prototype);
+Object.assign(source,{pickPlace:pp,itemId:()=>'fruit',suppressNextClick:false});Object.assign(target,{pickPlace:pp,targetId:()=>'basket'});
+const placed=[];pp.registerTarget('basket',{place:id=>placed.push(id)});source.onClick(click);target.onClick();assert.deepEqual(placed,['fruit']);
+pp.beginPointer(99,'fruit');source.onClick(click);assert.equal(pp.selectedItemId(),null);pp.endPointer(99,'fruit');source.suppressNextClick=true;source.onClick(click);assert.equal(pp.selectedItemId(),null);
+const accepted=[],attention=Object.create(m.Attention.prototype),word=Object.create(m.WordMatch.prototype);
+Object.assign(attention,{suppressTap:false,targetPointer:null,tap:()=>accepted.push('attention')});attention.targetClick(click,{id:'target'});attention.suppressTap=true;attention.targetClick(click,{id:'ignored'});
+Object.assign(word,{pointer:null,suppressClick:false,isLocked:()=>false,selectedImage:m.signal(null),selectedWord:m.signal(null),clearWrongAttempt(){},resolveAttempt:(image,text)=>accepted.push('word:'+image+':'+text)});word.pickImage(1);word.pickWord(click,1);word.suppressClick=true;word.pickWord(click,2);
+assert.deepEqual(accepted,['attention','word:1:1']);
+// Real released shutter action, with asset identifiers remapped to fixture.
+const cfg={mode:'process',scored:true,start_scene:'szene',scenes:[{id:'szene',label:'Fenster schließen',background:'fixture-start.webp',layers:[]},{id:'geschlossen',label:'Fenster geschlossen',background:'fixture-end.webp',layers:[]}],tools:[{id:'hand',label:'Hand'}],variables:[],actions:[{id:'aktion',scene:'szene',label:'Fenster schließen',prompt:'Tippe auf den Fensterladen.',tool:'hand',zone:{x:.015,y:.03,width:.97,height:.94},gesture:'tap',effect:'sparkle',success:'Geschafft!',next_scene:'geschlossen'}],help:'on_request',allow_skip:false};
+const state=m.addProgress(cfg,m.initialState(cfg),cfg.actions[0]);assert(m.solved(cfg,state));assert.equal(state.scene,'geschlossen');
+const transition=new m.SolvedTransition();let finished=0;transition.completed.subscribe(()=>finished++);transition.solved.set(true);line.set({text:'Geschafft!'});
+let cleanup=()=>{};const update=()=>{cleanup();globalThis.effects.at(-1)(f=>cleanup=f)};
+update();await new Promise(r=>setTimeout(r,950));assert.equal(finished,0);
+line.set(null);menu.set(true);update();await new Promise(r=>setTimeout(r,900));assert.equal(finished,0);
+menu.set(false);update();await new Promise(r=>setTimeout(r,900));assert.equal(finished,1);update();assert.equal(finished,1);
+cleanups.forEach(f=>f());
+const sass=require('../../frontend/node_modules/sass');const css=sass.compile(path.join(root,'ui/main-button/main-button.scss')).css;
+assert(css.includes('max(17px, 0.7em)')||css.includes('max(17px, .7em)'));assert(css.includes('max(52px, var(--size-frame-side))'));
+assert(fs.readFileSync(path.join(root,'features/events/light-sequence/light-sequence.scss'),'utf8').includes('pointer-events:none'));
+console.log('PASS actual released instrument sweep/reverse/re-entry note bounds, free play story outcome, prior touch click semantics and drag suppression, shutter completion, voice/pause-gated transition, Sass spacing.');
+})().catch(err=>{console.error(err);process.exitCode=1;});

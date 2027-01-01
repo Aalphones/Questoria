@@ -9,6 +9,8 @@ import { NarrationService } from '../../../services/narration.service';
 import { EdgeDragScroll, DragPoint, startPointer, capturePointer, releasePointer, touchSlop, pointedElement, FingerDragPreview } from '../../../ui/pick-place/pointer-drag';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { EpisodeRun } from '../../episode/episode-run';
+import { LearningTracker } from '../../episode/learning-tracker';
+import { appendLearningAttempt, type LearningAttempt } from '../../../services/learning-attempt';
 import { questionAudioUrlOf } from '../question-audio';
 import {
   GridConfig, InstrumentConfig, MathConfig, QuantityConfig, gridSolved, gridValid, instrumentSolved,
@@ -30,6 +32,8 @@ export class MathWorkbench {
   private readonly narration = inject(NarrationService);
   private readonly run = inject(EpisodeRun);
   private readonly finishStep = this.run.bindFinish(() => this.context().output);
+  private readonly learning=inject(LearningTracker);
+  private readonly attempts=signal<readonly LearningAttempt[]>([]);
 
   readonly config = input.required<MathConfig>();
   readonly context = input.required<EventContext>();
@@ -47,12 +51,13 @@ export class MathWorkbench {
   protected readonly partitionCount=computed(()=>{const q=this.quantity();return q?distinctPartitions(q,this.partitions()).length:0;});
   protected readonly flashVisible=signal(false);
   private flashTimer:ReturnType<typeof setTimeout>|null=null;
-  protected replayFlash():void {
+  protected replayFlash(automatic=false):void {
     const flash=this.quantity()?.quantity_flash;
     if(!flash||this.solved()||this.gestureBusy)return;
+    if(!automatic)this.learning.markAnswerHelp('shown');
     if(this.flashTimer!==null)clearTimeout(this.flashTimer);
     this.flashVisible.set(true);
-    this.flashTimer=setTimeout(()=>{this.flashTimer=null;this.flashVisible.set(false);this.completeIfCorrect();},flash.duration_ms??1400);
+    this.flashTimer=setTimeout(()=>{this.flashTimer=null;this.flashVisible.set(false);},flash.duration_ms??1400);
   }
   protected readonly selectedGroup = signal<number | null>(null);
   protected readonly selectedOption = signal(0);
@@ -161,8 +166,9 @@ export class MathWorkbench {
     this.run.trackInteraction({
       mathValues: this.saved, mathUndo: this.previous, mathFirst: this.firstAnswer,
       mathMistakes: this.mistakes, mathSolved: this.solved, mathPartitions:this.partitions,
+      learningAttempts:this.attempts,learningHelp:this.learning.answerHelp, learningHearing:this.narration.taskHearingState,
     });
-    afterNextRender(() => { if(this.quantity()?.quantity_flash&&!this.solved())this.replayFlash();else this.completeIfCorrect(); });
+    afterNextRender(() => { if(this.quantity()?.quantity_flash&&!this.solved())this.replayFlash(true); });
   }
 
   private initial(): readonly number[] {
@@ -201,14 +207,15 @@ export class MathWorkbench {
     return this.flashVisible()||this.pourPointer!==null||this.activePointer!==null||this.gridPointer!==null||this.quantityPointer!==null||this.piecePointer!==null;
   }
   private physicalClickBlocked(event:MouseEvent):boolean {
-    return event.detail>0&&(this.gestureBusy||('isPrimary' in event&&!(event as PointerEvent).isPrimary));
+    // A native click synthesized after primary touch pointerup may itself have
+    // isPrimary=false. Guard live gestures, not legitimate native activation.
+    return (typeof event.button==='number'&&event.button!==0)||(event.detail>0&&this.gestureBusy);
   }
   private change(next: readonly number[], record = true): boolean {
     if (this.solved() || next.every((value, i) => value === this.values()[i])) return false;
     if (record) this.previous.update(history => [...history.slice(-9), this.values()]);
     this.saved.set(next);
     this.notice.set(null);
-    this.completeIfCorrect();
     return true;
   }
 
@@ -219,7 +226,6 @@ export class MathWorkbench {
     this.saved.set(history[history.length - 1]);
     this.previous.set(history.slice(0, -1));
     this.notice.set(null);
-    this.completeIfCorrect();
   }
 
   protected reset(): void {
@@ -381,7 +387,6 @@ export class MathWorkbench {
       }
     }else{this.rollbackGesture();this.suppressGridClick=true;}
     this.endPaint();
-    if(event.type==="pointerup")this.completeIfCorrect();
   }
   private endPaint():void {
     const pointer=this.gridPointer,source=this.gridSource;
@@ -535,7 +540,7 @@ export class MathWorkbench {
     this.sliderActive=true;this.instrumentSource=event.currentTarget as HTMLElement;
     // Keep the browser's native capture of the slider thumb.
   }
-  protected sliderChanged():void { if(this.sliderActive)this.endInstrument();this.completeIfCorrect(); }
+  protected sliderChanged():void { if(this.sliderActive)this.endInstrument(); }
   protected slide(event: Event): void {
     const inputElement = event.target as HTMLInputElement;
     this.setAmount(inputElement.valueAsNumber);
@@ -579,17 +584,16 @@ export class MathWorkbench {
   }
   protected dialRelease(event:PointerEvent):void{
     if(this.activePointer!==event.pointerId)return;
-    this.dialMove(event);this.endInstrument();this.completeIfCorrect();
+    this.dialMove(event);this.endInstrument();
   }
   protected scaleRelease(event:PointerEvent,vertical:boolean):void{
     if(this.activePointer!==event.pointerId)return;
-    this.scaleMove(event,vertical);this.endInstrument();this.completeIfCorrect();
+    this.scaleMove(event,vertical);this.endInstrument();
   }
   protected dialEnd(event:PointerEvent):void{
     if(this.activePointer!==event.pointerId)return;
     if(event.type!=="pointerup")this.rollbackGesture();
     this.endInstrument();
-    if(event.type==="pointerup")this.completeIfCorrect();
   }
   private endInstrument():void{
     const source=this.instrumentSource,pointer=this.activePointer;
@@ -622,53 +626,53 @@ export class MathWorkbench {
   }
 
   protected hint(): void {
-    this.mistakes.update(count => count + 1);
     const config = this.config();
+    this.learning.markAnswerHelp(config.hint?'shown':'orientation');
+    this.mistakes.update(count => count + 1);
     this.notice.set(config.hint ?? 'Schau dir die Aufgabe noch einmal an und ändere die passende Stelle.');
     if (this.narration.mode()==='listen') this.narration.speak(this.notice() ?? '');
   }
 
+  /** The current state is exploration until a deliberate commit action. */
+  private logAnswer(config:MathConfig,correct:boolean):void{
+    const given=isInstrument(config)?config.denominations?.length?JSON.stringify({amount:this.amount(),counts:this.values()}):String(this.amount()):JSON.stringify(this.values());
+    const expected=isInstrument(config)?String(config.target_value??''):
+      isQuantity(config)&&config.partition?String(config.partition.target):
+      config.rules?.length?JSON.stringify(config.rules):config.solution?JSON.stringify(config.solution):null;
+    this.attempts.update(history=>appendLearningAttempt(history,{given,expected:expected?.slice(0,1000)??null,
+      correct,help:this.learning.answerHelp(),...this.narration.taskHearing(),occurredAt:new Date().toISOString(),
+      durationMs:this.run.attemptDuration()},history.length?0:(this.mistakes()&&this.learning.answerHelp()==='none'?this.mistakes():0)));
+  }
   protected confirm(): void {
-    if (this.solved()||this.gestureBusy) return;
-    const config = this.config();
+    if(this.solved()||this.gestureBusy)return;
+    const config=this.config(),values=this.values();
+    if(config.free_play){
+      this.solved.set(true);this.notice.set('Gut ausprobiert!');this.sound.play('collect');return;
+    }
+    const correct=isQuantity(config)?quantitySolved(config,values):
+      isGrid(config)?gridSolved(config,values):instrumentSolved(config,this.amount());
+    this.logAnswer(config,correct);
+    if(!correct){
+      this.mistakes.update(n=>n+1);this.notice.set(isQuantity(config)&&config.partition?'Versuche eine passende Aufteilung.':'Versuche es noch einmal.');
+      this.sound.play('gate_wrong');this.haptic(12);return;
+    }
     if(isQuantity(config)&&config.partition){
-      if(!quantitySolved(config,this.values())){this.mistakes.update(n=>n+1);this.notice.set('Versuche eine passende Aufteilung.');return;}
-      const history=distinctPartitions(config,[...this.partitions(),this.values()]);
+      const history=distinctPartitions(config,[...this.partitions(),values]);
       if(history.length===this.partitionCount()){this.notice.set('Probiere eine andere Aufteilung.');return;}
       this.partitions.set(history);
       if(history.length<config.partition.distinct){this.notice.set('Noch eine andere Aufteilung!');this.sound.play('collect');this.haptic(16);return;}
-      if(this.firstAnswer()===null)this.firstAnswer.set(this.values());
-      this.solved.set(true);this.notice.set('Das stimmt!');this.sound.play('gate_right');this.haptic(24);return;
     }
-    if (config.free_play) {
-      this.solved.set(true);
-      this.notice.set('Gut ausprobiert!');
-      this.sound.play('collect');
-      return;
-    }
-  }
-
-  private completeIfCorrect(): void {
-    if(this.solved() || this.gestureBusy || this.config().free_play) return;
-    const config=this.config(), values=this.values();
-    if(isQuantity(config)&&config.partition)return;
-    const correct=isQuantity(config) ? quantitySolved(config,values) :
-      isGrid(config) ? gridSolved(config,values) : instrumentSolved(config,this.amount());
-    if (!correct) return;
-    if(this.firstAnswer()===null) this.firstAnswer.set(isInstrument(config)?[this.amount()]:values);
-    this.solved.set(true);this.notice.set('Das stimmt!');
-    this.sound.play('gate_right');this.haptic(24);
+    // Preserve the established successful answer/result used by mission outputs.
+    if(this.firstAnswer()===null)this.firstAnswer.set(isInstrument(config)?[this.amount()]:values);
+    this.solved.set(true);this.notice.set('Das stimmt!');this.sound.play('gate_right');this.haptic(24);
   }
 
   protected finish(): void {
     if (!this.solved()) return;
     this.narration.stop();
-    const q=this.quantity();
-    const evidence=q?.partition?{learningEvidence:[{item:0,question:q.question,given:distinctPartitions(q,this.partitions()).map(v=>v.map((n,i)=>n*(q.groups[i].weight??1)).join('+')).join('; '),
-      expected:String(q.partition.target),correct:true,retries:this.mistakes()}]}:{};
-    this.finishStep(this.config().free_play ? { kind: 'story' } : { ...evidence,
-      kind: 'scored', correctFirstTry: this.mistakes() === 0,
-      retries: this.mistakes(), answer: this.firstAnswer() ?? this.values(),
+    this.finishStep(this.config().free_play ? { kind:'story',learningEvidence:[] } : {
+      kind:'scored',correctFirstTry:this.mistakes()===0,retries:this.mistakes(),
+      answer:this.firstAnswer()??this.values(),learningEvidence:[],learningAttempts:this.attempts(),
     });
   }
 }

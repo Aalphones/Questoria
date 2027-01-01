@@ -1,5 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, output, signal } from '@angular/core';
+import { NarrationService } from '../../services/narration.service';
+import { VisibleDelay } from '../reward-stage/visible-delay';
 import { StagePause } from '../../features/episode/stage-pause';
 
 /** One common success transition. It never completes an unfinished puzzle,
@@ -33,25 +35,29 @@ export class SolvedTransition {
   readonly completed=output<void>();
   private readonly pause=inject(StagePause,{optional:true});
   private readonly doc=inject(DOCUMENT);
+  private readonly narration=inject(NarrationService,{optional:true});
   private readonly hidden=signal(this.doc.hidden);
   protected readonly paused=()=>this.hidden() || this.blocked() || (this.pause?.isOpen() ?? false);
   private emitted=false;
+  private armed=false;
+  private readonly dwell=new VisibleDelay(()=>{
+    if(this.emitted)return true;
+    if(!this.solved()||this.paused()||this.narration?.spokenLine())return false;
+    this.emitted=true;this.completed.emit();return true;
+  });
   constructor(){
     const visibility=()=>this.hidden.set(this.doc.hidden);
     this.doc.addEventListener('visibilitychange',visibility);
-    inject(DestroyRef).onDestroy(()=>this.doc.removeEventListener('visibilitychange',visibility));
+    inject(DestroyRef).onDestroy(()=>{this.doc.removeEventListener('visibilitychange',visibility);this.dwell.destroy();});
     effect(cleanup=>{
       if(!this.solved()){
-        this.emitted=false;
+        this.emitted=false;this.armed=false;this.dwell.pause();
         return;
       }
-      if(this.emitted || this.paused())return;
-      const timer=setTimeout(()=>{
-        if(this.emitted || !this.solved() || this.paused())return;
-        this.emitted=true;
-        this.completed.emit();
-      },Math.max(850,this.delayMs()));
-      cleanup(()=>clearTimeout(timer));
+      if(this.emitted)return;
+      if(!this.armed){this.dwell.reset(Math.max(850,this.delayMs()));this.armed=true;}
+      if(this.paused()||this.narration?.spokenLine())return;
+      this.dwell.resume();cleanup(()=>this.dwell.pause());
     });
   }
 }

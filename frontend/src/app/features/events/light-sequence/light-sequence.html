@@ -63,7 +63,7 @@
           [style.left.%]="scenePads() ? view.x : null" [style.top.%]="scenePads() ? view.y : null" [style.width.%]="scenePads() ? view.size : null"
           [style.height.%]="scenePads() ? view.height : null"
           [style.--signal-color]="view.color"
-          (pointerdown)="pointerPad($event,view)" (click)="keyboardPad($event,view)"
+          (pointerdown)="pointerPad($event,view)" (pointermove)="sweepPad($event)" (pointerup)="endSweep($event)" (pointercancel)="endSweep($event)" (lostpointercapture)="endSweep($event)" (click)="keyboardPad($event,view)"
         >
           <span
             [style.clip-path]="useHitShape() ? view.clip : null"
@@ -82,6 +82,7 @@
               }
             }
           </span>
+          @for(note of noteBursts();track note.id){@if(note.key===view.id){<span class="played-note" aria-hidden="true" [class.played-note--alternate]="note.id%2===0">{{note.note}}</span>}}
           @if (showSignalCaption(view)) {<span class="light-sequence__label">{{ view.label }}</span>}
         </button>
       }

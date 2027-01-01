@@ -6,6 +6,8 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
+  untracked,
   inject,
   input,
   signal,
@@ -18,10 +20,11 @@ import { ContentService } from '../../../services/content.service';
 import { GameSound } from '../../../services/game-sound.service';
 import { NarrationService } from '../../../services/narration.service';
 import { TaskCard } from '../../../ui/task-card/task-card';
+import { StagePause } from '../../episode/stage-pause';
 import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
-import { DEFAULT_START_LENGTH, hitPad, lightPlaces, signalViews } from './light-sequence.types';
-import type { LightSignalView } from './light-sequence.types';
+import { DEFAULT_START_LENGTH, hitPad, lightPlaces, signalViews, sweptInstrumentKeys } from './light-sequence.types';
+import type { InstrumentPoint, LightSignalView } from './light-sequence.types';
 
 const LIGHT_ON_MS = 600;
 const LIGHT_OFF_MS = 250;
@@ -75,6 +78,11 @@ export class LightSequence {
   /** Das eben getippte Signal. Ein kurzer Fingertipp zeigt `:active` kaum. */
   protected readonly pressed = signal<readonly string[]>([]);
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private readonly menu=inject(StagePause,{optional:true});
+  private readonly sweeps=new Map<number,{point:InstrumentPoint;last:string|null;stage:HTMLElement;owner:HTMLElement}>();
+  protected readonly noteBursts=signal<readonly {key:string;id:number;note:string}[]>([]);
+  private noteSerial=0;
+  private noteTimers=new Map<number,ReturnType<typeof setTimeout>>();
   private pressTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private timingStart: number | null = null;
   private readonly speed = signal(1);
@@ -103,7 +111,7 @@ export class LightSequence {
   protected readonly padBank=computed(()=>this.manualPadMode()??(!(this.free()&&this.instrument())&&this.compactTouchState()));
   protected readonly scenePads=computed(()=>this.instrument()&&!this.padBank());
   protected readonly useHitShape=computed(()=>!this.instrument()||this.scenePads());
-  protected togglePadBank():void {this.manualPadMode.set(!this.padBank());}
+  protected togglePadBank():void {this.cancelSweeps();this.manualPadMode.set(!this.padBank());}
 
 
   protected readonly isRepeat = computed(() => this.config().mode === 'repeat');
@@ -159,6 +167,7 @@ export class LightSequence {
   });
 
   constructor() {
+    effect(()=>{if(this.free()&&this.menu?.isOpen())untracked(()=>this.halt());});
     learningControls(()=>{if(!this.playingRecording())return false;this.halt();this.playingRecording.set(false);return true;});
     const resize=(event:MediaQueryListEvent):void=>{this.compactTouchState.set(event.matches);};
     this.compactTouch?.addEventListener('change',resize);
@@ -225,7 +234,35 @@ export class LightSequence {
   protected pointerPad(event: PointerEvent, view: LightSignalView): void {
     // Count taps are discrete native clicks, so touch and assistive activation
     // use exactly one path. Rhythm/instrument pads still sound on pointerdown.
-    if (!this.countMode() && event.button === 0 && this.withinPad(event, view)) this.tap(view);
+    if(this.countMode()||event.button!==0||!this.withinPad(event,view)||this.menu?.isOpen())return;
+    if(this.free()&&this.scenePads()&&view.hit_shape==='rectangle'&&view.height!==undefined){
+      const owner=event.currentTarget as HTMLElement,stage=owner.parentElement;
+      const point=stage&&this.instrumentPoint(stage,event);
+      if(stage&&point){
+        this.sweeps.set(event.pointerId,{point,last:view.id,stage,owner});
+        try{owner.setPointerCapture(event.pointerId);}catch{/* pointer ended */}
+        if(event.cancelable)event.preventDefault();
+      }
+    }
+    this.tap(view);
+  }
+  private instrumentPoint(stage:HTMLElement,event:PointerEvent):InstrumentPoint|null{
+    const rect=stage.getBoundingClientRect();return rect.width&&rect.height
+      ? [(event.clientX-rect.left)*100/rect.width,(event.clientY-rect.top)*100/rect.height] : null;
+  }
+  protected sweepPad(event:PointerEvent):void{
+    const sweep=this.sweeps.get(event.pointerId);if(!sweep||this.menu?.isOpen())return;
+    const point=this.instrumentPoint(sweep.stage,event);if(!point||Math.hypot(point[0]-sweep.point[0],point[1]-sweep.point[1])<.001)return;
+    const crossed=sweptInstrumentKeys(this.signals(),sweep.point,point,sweep.last);
+    this.sweeps.set(event.pointerId,{...sweep,point,last:crossed.current});
+    for(const view of crossed.entered)this.tap(view);
+  }
+  protected endSweep(event:PointerEvent):void{
+    if(event.type==='pointerup')this.sweepPad(event);this.sweeps.delete(event.pointerId);
+  }
+  private cancelSweeps():void{
+    for(const [id,sweep] of this.sweeps){try{if(sweep.owner.hasPointerCapture(id))sweep.owner.releasePointerCapture(id);}catch{/* detached owner */}}
+    this.sweeps.clear();
   }
 
   protected keyboardPad(event: MouseEvent, view: LightSignalView): void {
@@ -233,7 +270,7 @@ export class LightSequence {
   }
 
   protected tap(view: LightSignalView): void {
-    if (this.locked()) return;
+    if (this.locked()||this.menu?.isOpen()) return;
     if(this.playingRecording()) { clearTimeout(this.timer); this.playingRecording.set(false); }
     this.playPad(view);this.haptic(10);
     if(this.free()) {if(this.recordingStart===null)this.recordingStart=performance.now(); if(this.recorded().length<64) this.recorded.update(r=>[...r,{id:view.id,at:performance.now()-(this.recordingStart??0)}]);return;}
@@ -289,6 +326,13 @@ export class LightSequence {
     if(view.sound_asset_id) {this.sampleStops.push(this.sound.playFile(this.imageUrl(view.sound_asset_id),true));if(this.sampleStops.length>24)this.sampleStops.shift()?.();}
     else this.sound.tone(view.toneStep);
     this.flash(view.id);
+    if(this.free())this.emitNote(view.id);
+  }
+  private emitNote(key:string):void{
+    const id=++this.noteSerial,old=this.noteBursts();
+    if(old.length>=16){clearTimeout(this.noteTimers.get(old[0].id));this.noteTimers.delete(old[0].id);}
+    this.noteBursts.set([...old.slice(-15),{key,id,note:id%3===0?'♫':'♪'}]);
+    this.noteTimers.set(id,setTimeout(()=>{this.noteBursts.update(notes=>notes.filter(note=>note.id!==id));this.noteTimers.delete(id);},850));
   }
   private flash(id: string): void {
     clearTimeout(this.pressTimers.get(id));
@@ -393,6 +437,8 @@ export class LightSequence {
     this.playingRecording.set(false);
     for(const timer of this.pressTimers.values()) clearTimeout(timer);
     this.pressTimers.clear();
+    for(const timer of this.noteTimers.values())clearTimeout(timer);
+    this.noteTimers.clear();this.noteBursts.set([]);this.cancelSweeps();
     this.lit.set(null);
     this.pressed.set([]);
     for(const cancel of this.sampleStops) cancel();

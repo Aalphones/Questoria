@@ -179,7 +179,7 @@ export class Attention {
     if(p)releasePointer(p.source,p.id);
   }
   protected targetClick(event:MouseEvent,item:Stimulus):void {
-    if(event.detail>0&&(this.suppressTap||this.targetPointer!==null||('isPrimary'in event&&!(event as PointerEvent).isPrimary))){this.suppressTap=false;return;}
+    if(event.detail>0&&(this.suppressTap||this.targetPointer!==null)){this.suppressTap=false;return;}
     this.tap(item);
   }
   protected tap(item: Stimulus): void {

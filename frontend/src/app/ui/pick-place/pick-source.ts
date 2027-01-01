@@ -123,7 +123,7 @@ export class PickSource {
   }
 
   protected onClick(event:MouseEvent):void {
-    if(event.detail>0&&(this.suppressNextClick||this.pickPlace.pointerActive||('isPrimary' in event&&!(event as PointerEvent).isPrimary))){
+    if(event.detail>0&&(this.suppressNextClick||this.pickPlace.pointerActive)){
       this.suppressNextClick=false;
       return;
     }

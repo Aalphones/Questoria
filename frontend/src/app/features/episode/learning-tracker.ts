@@ -1,4 +1,4 @@
-import { Service, inject, untracked } from '@angular/core';
+import { Service, effect, inject, signal, untracked } from '@angular/core';
 
 import type { Episode, EventType, WorldRelease } from '../../models/content.types';
 import type { DataPool, MissionData } from '../../models/dynamic-data.types';
@@ -8,6 +8,7 @@ import { personalOrigins, type TaskSetBindings } from '../../services/personal-t
 import { targetStage } from '../../services/learning-adapt';
 import { originsOf } from '../../services/learning-origin';
 import { recordsOf, type LearningRecord } from '../../services/learning-record';
+import { isAttemptHelp, readLearningAttempts, type LearningAttempt } from '../../services/learning-attempt';
 import { EpisodeRun, type StepOutcome } from './episode-run';
 
 /** Die Aufgabe, wie sie auf der Bühne stand. */
@@ -40,6 +41,24 @@ export class LearningTracker {
   /** Je Schritt, weil beim Melden schon der nächste an der Reihe ist. */
   private readonly tasks = new Map<string, LearningTask>();
   private readonly shownHelp = new Map<string,Map<number,HelpDegree>>();
+  private readonly keys=new Map<string,LearningRunKey>();
+  private readonly sent=new Set<string>();
+  readonly answerHelp=signal<HelpDegree>('none');
+  private helpSlot='';
+
+  constructor(){
+    // Cursor changes only after the actual run-save/journal operation succeeded.
+    // Re-emitting a saved response after reload is safe: server PK(run,step,round,item).
+    effect(()=>{
+      const slot=this.run.slot(),cursor=this.run.cursor(),step=this.run.eventIndex(),round=this.run.round();
+      const attempts=readLearningAttempts(cursor?.interaction?.['learningAttempts']);
+      if(attempts?.length)untracked(()=>this.reportAttempts(slot,step,round,attempts));
+    });
+  }
+  markAnswerHelp(help:HelpDegree='shown'):void{
+    if(this.answerHelp()==='shown'||this.answerHelp()==='read_aloud')return;
+    if(help!=='none')this.answerHelp.set(help);
+  }
 
   hint(task: LearningTask, item: number) {
     const stages = this.run.adaptation()?.stages;
@@ -53,15 +72,44 @@ export class LearningTracker {
         .some(key => Number(interaction[key]) > 0));
     const slot=this.run.slot();
     const help:HelpDegree=entry.help_kind==='orientation'?'orientation':'shown';
-    return { text: entry.help_text, audio: entry.help_audio_path, visible: targetStage(entry, stages) === 1 || !!missed,
+    return { text: entry.help_text, audio: entry.help_audio_path, degree:help, visible: targetStage(entry, stages) === 1 || !!missed,
       onShown:()=>{
         const items=this.shownHelp.get(slot)??new Map<number,HelpDegree>();
         items.set(item,help);this.shownHelp.set(slot,items);
+        if(slot===this.run.slot())this.markAnswerHelp(help);
       } };
   }
 
-  remember(task: LearningTask): void {
-    this.tasks.set(untracked(this.run.slot), task);
+  remember(task: LearningTask,world:WorldRelease,episodeId:string): void {
+    const slot=untracked(this.run.slot);
+    this.tasks.set(slot,task);
+    this.keys.set(slot,{run_id:this.run.runId,world_id:world.world_id,release_id:world.release_id,episode_id:episodeId});
+    if(this.helpSlot!==slot){
+      this.helpSlot=slot;
+      const help=this.run.cursor()?.interaction?.['learningHelp'];
+      this.answerHelp.set(isAttemptHelp(help)?help:'none');
+    }
+    const attempts=readLearningAttempts(this.run.cursor()?.interaction?.['learningAttempts']);
+    if(attempts?.length)this.reportAttempts(slot,this.run.eventIndex(),this.run.round(),attempts);
+  }
+
+  private reportAttempts(slot:string,step:number,round:number,attempts:readonly LearningAttempt[]):void{
+    const task=this.tasks.get(slot),key=this.keys.get(slot);
+    if(!task||!key?.run_id||!['number_line','quantity_board','cell_grid','measuring_tool'].includes(task.type))return;
+    const {entries,entry}=sourceOf(task,0);
+    const question=(task.config as {question?:string})?.question??null;
+    const rows:LearningResult[]=[];
+    for(const a of attempts){
+      const identity=slot+'/'+a.item;
+      if(this.sent.has(identity))continue;
+      this.sent.add(identity);
+      rows.push({evidence:a.item===0?'answer':'activity',help:a.mode==='assisted'?'read_aloud':a.help,
+        stage:entry?.stage??2,...(this.run.gameProfile()?{game_stage:this.run.gameProfile()!.stage}:{}),
+        step,round,item:a.item,event_type:task.type,...personalOrigins(entries,task.taskSets),
+        question,given:a.given,expected:a.expected,correct:a.correct,retries:a.item,
+        duration_ms:a.durationMs,mode:a.mode,audio_failed:a.audioFailed,occurred_at:a.occurredAt});
+    }
+    if(rows.length)this.report(key,'open',rows);
   }
 
   report(
@@ -77,6 +125,8 @@ export class LearningTracker {
 
     if (task === undefined) return;
 
+    // If completion raced a final cursor write, the same stable item IDs fill only the missing rows.
+    if(finished.outcome.learningAttempts?.length)this.reportAttempts(finished.slot,finished.step,finished.round,finished.outcome.learningAttempts);
     const results = recordsOf(task.type, task.config, finished.outcome).map(
       (record: LearningRecord): LearningResult => {
         const { entries, entry } = sourceOf(task, record.item);
@@ -99,6 +149,8 @@ export class LearningTracker {
     );
 
     this.tasks.delete(finished.slot);
+    this.keys.delete(finished.slot);
+    for(const id of this.sent)if(id.startsWith(finished.slot+'/'))this.sent.delete(id);
     this.shownHelp.delete(finished.slot);
     if (results.length === 0) return;
 

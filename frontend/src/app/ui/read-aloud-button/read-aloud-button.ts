@@ -4,6 +4,7 @@ import {
   computed,
   inject,
   input,
+  output,
   viewChild,
 } from '@angular/core';
 
@@ -29,6 +30,9 @@ export class ReadAloudButton {
   readonly text = input.required<string>();
   readonly audioUrl = input<string>();
   readonly replay = input(false);
+  readonly assistance=input(true);
+  readonly externalReplay=input(false);
+  readonly replayRequested=output<void>();
 
   protected readonly soundOn = this.narration.soundOn;
   protected readonly spokenEverything = this.narration.spokenEverything;
@@ -51,10 +55,11 @@ export class ReadAloudButton {
   protected toggle(): void {
     if (!this.soundOn()) {
       this.toast().show('Ton ist aus');
+    } else if(this.externalReplay()) {this.replayRequested.emit();
     } else if (!this.replay() && this.isSpeaking()) {
       this.narration.stop();
     } else {
-      this.narration.markAssisted();
+      if(this.assistance())this.narration.markAssisted();else this.narration.markHeard();
       this.narration.speak(this.text(), this.audioUrl());
     }
   }

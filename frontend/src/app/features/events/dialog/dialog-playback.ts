@@ -20,7 +20,7 @@ export function visibleSubtitle(
 export function autoAdvanceDelay(auto:boolean,status:VoiceStatus,sound:boolean,paused:boolean,listenMode:boolean,text:string,linger=450):number|null {
   if(!auto || paused)return null;
   if(mayAutoAdvance(auto,status,sound,paused,listenMode))return linger;
-  if(!sound || !listenMode || status==='blocked' || status==='error') {
+  if(!sound || !listenMode || status==='error') {
     const words=text.trim().split(/\s+/).filter(Boolean).length;
     return Math.max(3600,1800+words*480)+linger;
   }

@@ -3,7 +3,7 @@
   @if (help(); as hint) {
     <div class="question-strip__help">
       <span role="status">{{ hint.text }}</span>
-      <qst-read-aloud-button [text]="hint.text" [audioUrl]="hint.audioUrl" />
+      <qst-read-aloud-button [text]="hint.text" [audioUrl]="hint.audioUrl" [assistance]="hint.degree!=='orientation'" />
     </div>
   }
   @if (notice(); as noticeText) {
@@ -17,4 +17,4 @@
     }
   }
 </div>
-@if (question().trim() || audioUrl()) {<qst-read-aloud-button [text]="question()" [audioUrl]="audioUrl()" [replay]="true" />}
+@if (question().trim() || audioUrl()) {<qst-read-aloud-button [text]="question()" [audioUrl]="audioUrl()" [replay]="true" [assistance]="false" />}

@@ -338,6 +338,8 @@ export class EpisodeRun {
     this.write(step.themeId, () => this.runStore.save(next, tokenOf(step), variant, outcome.assemblyProject, outcome.heroRoster, true, outcome.hillGarage));
   }
 
+  attemptDuration():number {return Math.max(0,Math.min(MAX_STEP_MS,Math.round(performance.now()-this.startedAt)));}
+
   secure(): RunToken | null {
     return tokenOf(this.current());
   }

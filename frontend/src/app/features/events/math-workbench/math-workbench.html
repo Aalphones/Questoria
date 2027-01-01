@@ -262,5 +262,5 @@
       </div>
     }
   </div>
-  @if (!solved() && (config().free_play || quantity()?.partition)) { <button task-card-action class="confirm" type="button" (click)="confirm()">Fertig</button> }
+  @if (!solved()) { <button task-card-action class="confirm" type="button" (click)="confirm()" [attr.aria-label]="config().free_play ? 'Fertig' : 'Antwort prüfen'"><span aria-hidden="true">✓</span> {{config().free_play ? 'Fertig' : 'Prüfen'}}</button> }
 </qst-task-card>

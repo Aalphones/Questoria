@@ -4,6 +4,7 @@ import {
   DestroyRef,
   ElementRef,
   afterRenderEffect,
+  computed,
   effect,
   inject,
   input,
@@ -16,6 +17,8 @@ import {
 import { NarrationService } from '../../services/narration.service';
 import { MainButton } from '../main-button/main-button';
 import { QuestionStrip } from '../question-strip/question-strip';
+import { StagePause } from '../../features/episode/stage-pause';
+import type { PauseWay } from '../game-menu/game-menu.types';
 import { SolvedTransition } from '../solved-transition/solved-transition';
 
 /**
@@ -41,6 +44,7 @@ import { SolvedTransition } from '../solved-transition/solved-transition';
 })
 export class TaskCard {
   private readonly narration = inject(NarrationService);
+  private readonly pause=inject(StagePause,{optional:true});
 
   /** Name der Aufgabe für Vorleseprogramme, z. B. „Aufgabe · Quiz". */
   readonly tag = input.required<string>();
@@ -66,12 +70,20 @@ export class TaskCard {
   /** Einmal je Frage, auch wenn Ton aus ist oder die Wiedergabe scheitert. */
   readonly questionFinished = output<void>();
   private readonly awaitingQuestion = signal(false);
+  readonly contextReplay=input(true);
+  private readonly audioFailed=signal(false);
+  private questionEpoch=0;
+  protected readonly visibleInstruction=computed(()=>this.questionVisible()||!this.narration.autoSpeaks()||this.narration.autoplayBlocked()||this.audioFailed());
+  private readonly instructionWay:PauseWay={label:'Anleitung anhören',icon:'sound',run:()=>{this.narration.markHeard();this.repeatQuestion();}};
 
   private readonly actions = viewChild.required<ElementRef<HTMLElement>>('actions');
 
   constructor() {
     // Ein Szenenwechsel beendet die Stimme der vorigen Aufgabe.
-    inject(DestroyRef).onDestroy(() => this.narration.stop());
+    inject(DestroyRef).onDestroy(()=>{this.questionEpoch++;this.pause?.ways.update(ways=>ways.filter(w=>w!==this.instructionWay));this.narration.stop();});
+    effect(()=>{const available=this.contextReplay()&&(!!this.question().trim()||!!this.questionAudioUrl());
+      untracked(()=>this.pause?.ways.update(ways=>available?[...ways.filter(w=>w!==this.instructionWay),this.instructionWay]:ways.filter(w=>w!==this.instructionWay)));
+    });
   }
   /** Wer mit der Tastatur gelöst hat, steht gleich auf „Weiter“. */
   private readonly focusNext = afterRenderEffect(() => {
@@ -85,17 +97,18 @@ export class TaskCard {
    * bewusst keine Abhängigkeit — ein Umschalten mitten in der Aufgabe soll
    * nicht neu vorlesen (gleiche Regel wie im Dialog).
    */
-  private readonly speakQuestion = effect(() => {
-    const question = this.question();
-
-    untracked(() => {
-      if (this.narration.autoSpeaks()) {
-        this.narration.speak(question, this.questionAudioUrl());
-      } else {
-        this.narration.stop();
-      }
-      this.awaitingQuestion.set(true);
-    });
+  private repeatQuestion():void {
+    const text=this.question(),url=this.questionAudioUrl();if(!text.trim()&&!url)return;
+    const epoch=++this.questionEpoch;this.audioFailed.set(false);
+    this.narration.speak(text,url,event=>{if(epoch===this.questionEpoch&&(event==='error'||event==='blocked'))this.audioFailed.set(true);});
+  }
+  private readonly speakQuestion=effect(()=>{
+    const text=this.question(),url=this.questionAudioUrl();
+    untracked(()=>{this.questionEpoch++;this.audioFailed.set(false);if(this.narration.autoSpeaks()&&(text.trim()||url))this.repeatQuestion();else this.narration.stop();this.awaitingQuestion.set(true);});
+  });
+  private readonly speakFeedback=effect(()=>{
+    const text=this.notice(),url=this.noticeAudioUrl();if(!text||!url)return;
+    untracked(()=>{if(!this.narration.autoSpeaks())return;const line=this.narration.spokenLine();if(line?.text!==text||line.audioUrl!==url)this.narration.speak(text,url);});
   });
 
   private readonly finishQuestion = effect(() => {

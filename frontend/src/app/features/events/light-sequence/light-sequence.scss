@@ -284,3 +284,14 @@
   &:disabled {opacity: .45; cursor: default;}
   &:focus-visible {@include frame.focus;}
 }
+
+// Each note springs from the exact sounding key, without changing its hit area.
+.played-note {position:absolute;z-index:4;inset:auto auto 60% 50%;pointer-events:none;
+  font:700 clamp(1.6rem,6cqw,3rem)/1 var(--font-body,sans-serif);color:#fff3b2;
+  text-shadow:0 2px 3px #302019,0 0 .45rem var(--signal-color);
+  transform:translateX(-50%);animation:played-note .85s ease-out both;}
+.played-note--alternate {margin-inline-start:.35em;animation-name:played-note-alternate;}
+@keyframes played-note {0%{translate:0 0;scale:.65;opacity:1}30%{scale:1.16}100%{translate:-.65em -2.35em;scale:1;opacity:0}}
+@keyframes played-note-alternate {0%{translate:0 0;scale:.65;opacity:1}30%{scale:1.16}100%{translate:.55em -2.1em;scale:1;opacity:0}}
+@media(prefers-reduced-motion:reduce){.played-note,.played-note--alternate{animation:played-note-still .85s ease-out both;}}
+@keyframes played-note-still {0%,45%{opacity:1}100%{opacity:0}}

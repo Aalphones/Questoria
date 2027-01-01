@@ -37,6 +37,9 @@
 
 .left-handed .pedals{order:-1}
 .steer-slider{position:relative;box-sizing:border-box;flex:0 0 auto;width:clamp(112px,38vw,164px);max-width:45%;height:48px;min-height:48px;align-self:flex-end;border:1px solid #c6dfd39b;border-radius:1.55rem;background:#17323fca;box-shadow:0 3px 8px #0e223340;touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:ew-resize}
+/* Keep the visible slider compact; the same captured element also receives a
+ * thumb landing above and beside it. Its bounding rect (steering scale) stays unchanged. */
+.steer-slider::before{content:"";position:absolute;inset:calc(-1 * clamp(56px,9vh,80px)) -20px -10px;touch-action:none;pointer-events:auto;}
 .steer-slider:focus-visible{outline:3px solid #fff4bb;outline-offset:3px}
 .steer-slider.held{border-color:#ffe7ab;background:#213f4be0}
 .steer-track{position:absolute;inset:calc(50% - 2px) 11% auto;height:4px;border-radius:2px;background:#a4c0bf70}

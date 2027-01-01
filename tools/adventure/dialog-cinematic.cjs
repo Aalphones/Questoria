@@ -23,9 +23,9 @@ for(const [field,value] of [['subtitle','a'.repeat(281)],['motion','dance'],['tr
   assert(!v2({...cinema,config:{...cinema.config,lines:[{...line,[field]:value}]}}));
 }
 const fakeModules={
-  core:`export const Service=()=>target=>target;
-    export function inject(token){return globalThis.__dialogInject.get(token)}
-    export function signal(initial){let value=initial;const read=()=>value;read.set=v=>value=v;read.asReadonly=()=>read;return read;}`,
+  core:`export const Service=()=>target=>target; export const DestroyRef=Symbol("destroy");
+    export function inject(token){return token===DestroyRef?{onDestroy(){}}:globalThis.__dialogInject.get(token)}
+    export function signal(initial){let value=initial;const read=()=>value;read.set=v=>value=v;read.update=f=>value=f(value);read.asReadonly=()=>read;return read;}`,
   common:`export const DOCUMENT=Symbol('document');`,
   rxjs:`export function takeUntilDestroyed(){return value=>value;}`,
   auth:`export class AuthService {}`,
@@ -51,11 +51,13 @@ const result=await esbuild.build({
 });
 const bundled={exports:{}};
 new Function('module','exports',result.outputFiles[0].text)(bundled,bundled.exports);
-const {mayAutoAdvance,visibleSubtitle,isDialogConfig,NarrationService,DOCUMENT,AuthService,DraftPreviewService}=bundled.exports;
+const {autoAdvanceDelay,mayAutoAdvance,visibleSubtitle,isDialogConfig,NarrationService,DOCUMENT,AuthService,DraftPreviewService}=bundled.exports;
 assert(isDialogConfig(classic.config));assert(isDialogConfig(cinema.config));
 assert(!isDialogConfig({...cinema.config,presentation:'hologram'}));
 assert(!isDialogConfig({...cinema.config,lines:[{...line,subtitle:'a'.repeat(281)}]}));
 assert(mayAutoAdvance(true,'ended',true,false,true));
+assert.equal(autoAdvanceDelay(true,'blocked',true,false,true,'Ein langer Satz.'),null);
+assert(autoAdvanceDelay(true,'error',true,false,true,'Ein langer Satz.')>=3600);
 for(const state of ['idle','waiting','playing','error','blocked']) assert(!mayAutoAdvance(true,state,true,false,true));
 assert(!mayAutoAdvance(false,'ended',true,false,true));
 assert(!mayAutoAdvance(true,'ended',false,false,true));
@@ -73,8 +75,9 @@ const audios=[],utterances=[];
 let blockNext=false;
 class AudioFake extends EventTarget{
   constructor(url){super();this.url=url;audios.push(this);}
-  play(){if(blockNext){blockNext=false;return Promise.reject(new Error('blocked'));} return Promise.resolve();}
-  pause(){}
+  play(){if(blockNext){blockNext=false;return Promise.reject(new DOMException('blocked','NotAllowedError'));} return Promise.resolve();}
+  pause(){this.paused=true;}
+  currentTime=0;
   removeAttribute(){}
   load(){}
 }
@@ -93,6 +96,7 @@ const events=[];
 const narration=new NarrationService();
 function fire(target,event){target.dispatchEvent(new Event(event));}
 async function run(){
+  narration.setMode('read');narration.startTask();narration.markHeard();assert.deepEqual(narration.taskHearing(),{mode:'heard',audioFailed:false});narration.markAssisted();assert.equal(narration.taskHearing().mode,'assisted');narration.startTask();assert.equal(narration.taskHearing().mode,'read');
   narration.speak('A','a.mp3',event=>events.push('A:'+event));
   const a=audios.at(-1);fire(a,'playing');fire(a,'ended');fire(a,'ended');
   assert.deepEqual(events,['A:started','A:ended']);assert.equal(narration.spokenLine(),null);
@@ -101,12 +105,12 @@ async function run(){
   fire(b,'ended');fire(c,'playing');narration.stop();fire(c,'ended');
   assert.deepEqual(events,['A:started','A:ended','C:started']); // superseded/stopped are not completion
   narration.speak('D','d.mp3',event=>events.push('D:'+event));const d=audios.at(-1);
-  fire(d,'error');assert.equal(events.at(-1),'D:error');assert.equal(reported,1);
+  fire(d,'error');const fallback=utterances.at(-1);assert.equal(fallback.text,'D');fire(fallback,'start');fire(fallback,'end');assert.deepEqual(events.slice(-2),['D:started','D:ended']);assert.equal(reported,1);
   blockNext=true;narration.speak('E','e.mp3',event=>events.push('E:'+event));
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(events.at(-1),'E:blocked');assert(narration.autoplayBlocked());
   narration.unlock();const e=audios.at(-1);
-  fire(e,'playing');narration.pause();narration.resume();fire(e,'ended');
+  fire(e,'playing');narration.pause();narration.setPaused('episode',true);narration.resume();assert(e.paused);narration.setPaused('episode',false);fire(e,'playing');fire(e,'ended');
   assert.deepEqual(events.slice(-3),['E:blocked','E:started','E:ended']);
   assert(!narration.autoplayBlocked());
   narration.speak('F',undefined,event=>events.push('F:'+event));const f=utterances.at(-1);

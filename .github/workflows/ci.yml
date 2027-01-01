@@ -27,6 +27,7 @@ jobs:
         if: steps.check.outputs.exists == 'true'
         run: |
           node tools/ui/galaxy-layout-probe.cjs
+          node tools/ui/galaxy-real-layout-probe.cjs
           node tools/ui/story-caption-layout-probe.cjs
           node tools/ui/number-line-layout-probe.cjs
           node tools/ui/game-chrome-probe.cjs
@@ -37,6 +38,11 @@ jobs:
           node tools/m3/learning-touch-probe.mjs
           node tools/m3/semantic-save-probe.cjs
           node tools/m3/phoneme-runtime-probe.cjs
+          node tools/adventure/dialog-cinematic.cjs
+          node tools/reward/visible-delay-probe.cjs
+          node tools/m3/p0-audio-instrument-probe.cjs
+          node tools/m3/learning-attempt-probe.cjs
+          node tools/m3/learning-attempt-save-probe.cjs
       - name: Lint
         if: steps.check.outputs.exists == 'true'
         working-directory: frontend
@@ -73,3 +79,4 @@ jobs:
         run: |
           php tools/m3/semantic-save-probe.php
           php tools/m3/robot-blocks-probe.php
+          php tools/m3/learning-attempt-save-probe.php

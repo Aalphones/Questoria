@@ -11,6 +11,7 @@ import { EMPTY_CONTEXT, writeOutput } from '../../../services/data-context';
 import { PointerInput, inRect, touchSlop } from './pointer-input';
 import { lifted, scrollRail,railHorizontal,railIntent } from './palette-drag';
 import { BoardNavigation } from './board-navigation';
+import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { BoardConfig, BoardPart, BoardSlot, Placement, arrangementAnswer, assemblyResult, availableCount, automaticBoard, completedBoard, fullBoard, cropClip, initialState, restoredBoard, projectDefinition, assemblyProjectBytes, MAX_ASSEMBLY_PROJECT_BYTES, MAX_ASSEMBLY_RESULT_BYTES, MAX_ASSEMBLY_PROJECTS,
   isAvailable, isSequence, matches, metricValue, nearestSlot, compactSequenceLayout, assemblyOutputParts, assemblyRecipeFinished, assemblyRecipeTransform, rearrangePlacement, clampFreePlacement, compositionFits, compositionState, parentOf, partsFor, removeTree, slotPosition, slotsFor } from './assembly.rules';
@@ -19,7 +20,7 @@ import { BoardConfig, BoardPart, BoardSlot, Placement, arrangementAnswer, assemb
 export const ASSEMBLY_EMBEDDED=new InjectionToken<boolean>('assemblyEmbedded');
 
 @Component({
-  selector: 'qst-assembly', imports: [TaskCard], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'qst-assembly', imports:[TaskCard,SolvedTransition], changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './assembly.html', styleUrls: ['./assembly.scss', './assembly-reading.scss', './assembly-scene.scss'], host: { class: 'episode-stage-fill' },
 })
 export class Assembly {
@@ -462,9 +463,8 @@ export class Assembly {
       this.placed.set(transformed);
     }
     this.done.set(true); this.notice.set(this.config().success ?? 'Geschafft!');
-    this.narration.speak(this.config().success ?? 'Geschafft!',this.audio(this.config().audio_path));
+    if(this.narration.autoSpeaks())this.narration.speak(this.config().success ?? 'Geschafft!',this.audio(this.config().audio_path));
     this.sound.play('gate_right');pulseHaptic(24);
-    if (this.embedded) this.finish();
   }
   protected saveDraft(): void {
     if(this.embedded&&!this.done()){this.embeddedDraft.emit(assemblyResult(this.config(),this.placed()));return;}

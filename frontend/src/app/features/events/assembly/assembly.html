@@ -142,3 +142,4 @@
     }
   </div>
 </qst-task-card>
+@if(embedded) { <qst-solved-transition [solved]="done()" [badge]="false" (completed)="finish()" /> }

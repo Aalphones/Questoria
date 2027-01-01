@@ -1,4 +1,4 @@
-<qst-task-card [tag]="blend() ? 'Lautwerkstatt' : 'Zeichen verbinden'" [questionVisible]="!blend()" [successBadge]="!blend()" [successDelayMs]="blend()?1100:850" [question]="question()" [questionAudioUrl]="questionAudio()" [fill]="true" [notice]="notice()" [noticeAudioUrl]="noticeAudio()" [solved]="state().done && !audioPending()" (next)="finish()">
+<qst-task-card [tag]="blend() ? 'Lautwerkstatt' : 'Zeichen verbinden'" [questionVisible]="!blend()" [contextReplay]="!blend()" [successBadge]="!blend()" [successDelayMs]="blend()?1100:850" [question]="question()" [questionAudioUrl]="questionAudio()" [fill]="true" [notice]="notice()" [noticeAudioUrl]="blend()?undefined:noticeAudio()" [solved]="state().done && !audioPending()" (next)="finish()">
   <div class="chain-stage" [class.blend-stage]="!!blend()" [style.--columns]="columns()" [style.--rows]="rows()" [style.background-image]="url(config().background) ? 'url(' + url(config().background) + ')' : null">
     <div class="preview" aria-live="polite">
       @if (merged(); as word) {<div class="word-stone">@if(url(blend()?.result_sprite);as image){<img [src]="image" alt=""/>}<strong>{{word}}</strong></div>}

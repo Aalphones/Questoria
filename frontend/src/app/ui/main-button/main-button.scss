@@ -15,8 +15,9 @@
   display: flex;
   align-items: center;
   gap: 0.7em;
-  min-block-size: var(--size-frame-main);
-  padding: 0.5em var(--main-button-padding-inline, 1.4em);
+  min-block-size: max(56px, var(--size-frame-main));
+  box-sizing:border-box;
+  padding: var(--main-button-padding-block, max(17px, .7em)) var(--main-button-padding-inline, max(22px, 1.4em));
   border: 0;
   border-radius: var(--look-radius);
   background: var(--look-primary);
@@ -44,6 +45,9 @@
     scale: 1;
   }
 
+  &__text {min-inline-size:0;overflow-wrap:anywhere;}
+  &__icon {flex:none;}
+
   &__detail {
     display: block;
     font-size: var(--font-size-frame-small);
@@ -54,8 +58,8 @@
     @include frame.surface;
 
     gap: 0.6em;
-    min-block-size: var(--size-frame-side);
-    padding: 0.45em var(--main-button-padding-inline, 1.15em);
+    min-block-size: max(52px, var(--size-frame-side));
+    padding: var(--main-button-padding-block, max(17px, .65em)) var(--main-button-padding-inline, max(20px, 1.15em));
     font-size: var(--font-size-frame-side);
     font-weight: 600;
 

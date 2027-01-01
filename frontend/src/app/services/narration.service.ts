@@ -1,8 +1,8 @@
 import { DOCUMENT } from '@angular/common';
-import { Service, inject, signal } from '@angular/core';
+import { DestroyRef, Service, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-import type { Hearing, HearingMode } from '../models/learning.types';
+import type { Hearing } from '../models/learning.types';
 import { AuthService } from './auth.service';
 import { DraftPreviewService } from './draft-preview.service';
 
@@ -35,7 +35,8 @@ const DEFAULT_SETTINGS: NarrationSettings = { mode: 'listen', soundOn: true };
 export class NarrationService {
   private readonly document = inject(DOCUMENT);
   private readonly window = this.document.defaultView;
-  private readonly localStorage = this.window?.localStorage;
+  private readonly localStorage = this.storage();
+  private storage():Storage|undefined{try{return this.window?.localStorage;}catch{return undefined;}}
   private readonly preview = inject(DraftPreviewService);
 
   private readonly initialSettings = this.readSettings();
@@ -58,17 +59,25 @@ export class NarrationService {
   private currentUtterance: SpeechSynthesisUtterance | null = null;
   private pendingText: string | null = null;
   private pendingAudioUrl: string | undefined;
-  private unlockListenerAttached = false;
+  private unlockListener:(()=>void)|null=null;
+  private pauseReasons=new Set<string>();
+  private watchdog:ReturnType<typeof setTimeout>|undefined;
+  private started=false;
+  private playEpoch=0;
+  private lastAudioTime=-1;
+  private queued=false;
+  private audioAttempt=0;
   private playbackListener: ((event: NarrationPlaybackEvent) => void) | undefined;
 
   /** Was seit Beginn der laufenden Aufgabe zu hören war, für das Lernprotokoll. */
-  private wasReadAloud = false;
-  private wasAssisted = false;
-  private hasAudioFailed = false;
+  readonly taskHearingState=signal<Readonly<{mode:Hearing['mode'];audioFailed:boolean}>>({mode:'read',audioFailed:false});
 
   constructor() {
     // Chrome lädt die Stimmenliste erst nach der ersten Abfrage.
     this.window?.speechSynthesis?.getVoices();
+    const visibility=()=>this.setPaused('visibility',this.document.hidden);visibility();
+    this.document.addEventListener('visibilitychange',visibility);
+    inject(DestroyRef).onDestroy(()=>{this.document.removeEventListener('visibilitychange',visibility);this.stop();});
     inject(AuthService)
       .sessionChanged$.pipe(takeUntilDestroyed())
       .subscribe(() => {
@@ -77,9 +86,7 @@ export class NarrationService {
   }
 
   startTask(): void {
-    this.wasReadAloud = this.mode() === 'listen';
-    this.wasAssisted = false;
-    this.hasAudioFailed = false;
+    this.taskHearingState.set({mode:this.autoSpeaks()?'heard':'read',audioFailed:false});
   }
 
   /** Merkt sich die betretene Welt und ob sie „alles hörbar“ verlangt. */
@@ -91,6 +98,7 @@ export class NarrationService {
 
   /** Verlässt die Welt: außerhalb gilt wieder die gewohnte Knopfgröße. */
   leaveWorld(): void {
+    this.stop();
     this.activeWorldId = null;
     this.spokenEverything.set(false);
     this.spokenStarted.set(false);
@@ -103,7 +111,7 @@ export class NarrationService {
     }
     const worldId = this.activeWorldId;
     if (worldId !== null) {
-      this.localStorage?.setItem(`${STORAGE_KEY}.spoken.${worldId}`, '1');
+      try{this.localStorage?.setItem(`${STORAGE_KEY}.spoken.${worldId}`, '1');}catch{/* optional storage */}
     }
     this.spokenStarted.set(true);
     this.unlock();
@@ -119,29 +127,18 @@ export class NarrationService {
   }
 
   private readSpokenStarted(worldId: string): boolean {
-    return this.localStorage?.getItem(`${STORAGE_KEY}.spoken.${worldId}`) === '1';
+    try{return this.localStorage?.getItem(`${STORAGE_KEY}.spoken.${worldId}`) === '1';}catch{return false;}
   }
 
   /** Jemand lässt sich etwas vorlesen, das im Lesemodus sonst still bliebe. */
-  markAssisted(): void {
-    this.wasAssisted = true;
-  }
-
-  taskHearing(): Hearing {
-    let mode: HearingMode = 'read';
-
-    if (this.wasReadAloud) {
-      mode = 'heard';
-    } else if (this.wasAssisted) {
-      mode = 'assisted';
-    }
-
-    return { mode, audioFailed: this.hasAudioFailed };
-  }
+  markAssisted():void {this.taskHearingState.update(h=>h.mode==='assisted'?h:{...h,mode:'assisted'});}
+  markHeard():void {this.taskHearingState.update(h=>h.mode==='read'?{...h,mode:'heard'}:h);}
+  private markAudioFailed():void {this.taskHearingState.update(h=>h.audioFailed?h:{...h,audioFailed:true});}
+  taskHearing():Hearing{return this.taskHearingState();}
 
   setMode(mode: ReadingMode): void {
     if (mode === 'listen') {
-      this.wasReadAloud = true;
+      this.markHeard();
     }
 
     this.mode.set(mode);
@@ -165,7 +162,7 @@ export class NarrationService {
   /** Phoneme lessons require the supplied recording; letter names are not sounds. */
   speakRecording(text:string,audioUrl:string,rate:number,listener:(event:NarrationPlaybackEvent)=>void):void {
     this.stop();
-    if(!this.soundOn()||!audioUrl){this.hasAudioFailed=true;listener('error');return;}
+    if(!this.soundOn()||!audioUrl){this.markAudioFailed();listener('error');return;}
     this.recordingOnly=true;this.recordingRate=rate;
     this.playbackListener=listener;this.currentLine.set({text,audioUrl});this.playAudio(text,audioUrl);
   }
@@ -188,151 +185,89 @@ export class NarrationService {
     this.speakWithSynthesis(text);
   }
 
-  pause(): void {
-    this.currentAudio?.pause();
-    if (this.currentUtterance !== null) this.window?.speechSynthesis?.pause();
+  pause():void {this.setPaused('event',true);}
+  resume():void {this.setPaused('event',false);}
+  /** Independent owners cannot accidentally resume another owner's pause. */
+  setPaused(reason:string,paused:boolean):void {
+    const before=this.pauseReasons.size>0;
+    if(paused)this.pauseReasons.add(reason);else this.pauseReasons.delete(reason);
+    if(before===(this.pauseReasons.size>0))return;
+    if(paused){this.clearWatchdog();this.playEpoch++;this.currentAudio?.pause();if(this.currentUtterance&&this.queued)this.window?.speechSynthesis?.pause();}
+    else if(this.soundOn()){if(this.currentAudio)this.startAudio(this.currentAudio);if(this.currentUtterance)this.startSynthesis(this.currentUtterance);}
   }
-
-  resume(): void {
-    if (!this.soundOn()) return;
-    if (this.currentAudio !== null) {
-      const current = this.currentAudio;
-      void current.play().catch(() => {
-        if (this.currentAudio !== current) return;
-        const line = this.currentLine();
-        if (line) {if(this.recordingOnly)this.failRecording();else this.markAutoplayBlocked(line.text, line.audioUrl);}
-      });
-    }
-    if (this.currentUtterance !== null) this.window?.speechSynthesis?.resume();
+  private clearWatchdog():void {clearTimeout(this.watchdog);this.watchdog=undefined;}
+  private guard(ms:number,action:()=>void):void {this.clearWatchdog();if(!this.pauseReasons.size)this.watchdog=setTimeout(action,ms);}
+  private clearAudio():void {
+    const audio=this.currentAudio;this.currentAudio=null;this.playEpoch++;
+    if(audio){audio.pause();audio.removeAttribute('src');audio.load();}
   }
-
-  stop(): void {
-    const audio = this.currentAudio;
-    this.currentAudio = null;
-    this.recordingOnly=false;this.recordingRate=1;
-    this.currentUtterance = null;
-    this.playbackListener = undefined;
-    this.currentLine.set(null);
-    this.pendingText = null;
-    this.pendingAudioUrl = undefined;
-    this.autoplayBlocked.set(false);
-
-    if (audio !== null) {
-      audio.pause();
-      audio.removeAttribute('src');
-      audio.load();
-    }
-
-    this.window?.speechSynthesis?.cancel();
+  private clearUtterance():void {
+    const old=this.currentUtterance;this.currentUtterance=null;this.queued=false;if(old)this.window?.speechSynthesis?.cancel();
   }
-
-  unlock(): void {
-    this.autoplayBlocked.set(false);
-
-    const text = this.pendingText;
-    const audioUrl = this.pendingAudioUrl;
-    const listener = this.playbackListener;
-    this.pendingText = null;
-    this.pendingAudioUrl = undefined;
-
-    if (text !== null) {
-      this.speak(text, audioUrl, listener);
-    }
+  stop():void{
+    this.clearWatchdog();this.clearAudio();this.clearUtterance();this.recordingOnly=false;this.recordingRate=1;this.started=false;
+    this.pauseReasons.delete('event');this.playbackListener=undefined;this.currentLine.set(null);this.pendingText=null;this.pendingAudioUrl=undefined;this.autoplayBlocked.set(false);this.detachUnlockListener();
   }
-
-  // Meldungen einer abgelösten Aufnahme oder Stimme kommen verspätet an und dürfen die neue Zeile
-  // nicht beenden, deshalb prüft jeder Zuhörer unten, ob sie noch die laufende ist.
-  private playAudio(text: string, audioUrl: string, attempt = 0): void {
-    const audioCtor = this.window?.Audio;
-
-    if (!audioCtor) {
-      if(this.recordingOnly){this.failRecording();return;}
-      this.speakWithSynthesis(text);
-      return;
-    }
-
-    const audio = new audioCtor(audioUrl);
-    this.currentAudio = audio;
-    audio.playbackRate=this.recordingRate;
-    audio.addEventListener('playing', () => {
-      if (this.currentAudio === audio) this.playbackListener?.('started');
-    });
-    audio.addEventListener('ended', () => {
-      if (this.currentAudio === audio) {
-        this.currentLine.set(null);
-        this.completePlayback('ended');
-      }
-    });
-    audio.addEventListener('error', () => {
-      if (this.currentAudio !== audio) return;
-      if(this.recordingOnly){this.preview.report('media_missing',this.preview.assetOf(audioUrl));this.failRecording();return;}
-      // Nur in Welten mit „alles hörbar“: einmal neu laden, danach übernimmt die Computerstimme.
-      if (this.spokenEverything()) {
-        if (attempt === 0) {
-          audio.pause();
-          audio.removeAttribute('src');
-          this.currentAudio = null;
-          this.playAudio(text, audioUrl, 1);
-          return;
-        }
-        this.currentAudio = null;
-        this.hasAudioFailed = true;
-        this.preview.report('media_missing', this.preview.assetOf(audioUrl));
-        this.speakWithSynthesis(text);
-        return;
-      }
-      if (this.currentAudio === audio) {
-        this.currentLine.set(null);
-        this.hasAudioFailed = true;
-        this.preview.report('media_missing', this.preview.assetOf(audioUrl));
-        this.completePlayback('error');
-      }
-    });
-    audio.play().catch(() => {
-      if (this.currentAudio === audio && this.currentLine() !== null) {
-        if(this.recordingOnly)this.failRecording();else this.markAutoplayBlocked(text, audioUrl);
-      }
-    });
+  unlock():void {
+    this.detachUnlockListener();this.autoplayBlocked.set(false);
+    const text=this.pendingText,url=this.pendingAudioUrl,listener=this.playbackListener;this.pendingText=null;this.pendingAudioUrl=undefined;
+    if(text!==null)this.speak(text,url,listener);
   }
-
-  private failRecording():void {
-    this.hasAudioFailed=true;
-    const audio=this.currentAudio;this.currentAudio=null;
-    audio?.pause();audio?.removeAttribute('src');audio?.load();this.currentLine.set(null);this.completePlayback('error');
+  private playAudio(text:string,url:string,attempt=0):void{
+    const ctor=this.window?.Audio;
+    if(!ctor){this.markAudioFailed();if(this.recordingOnly)this.failRecording();else this.speakWithSynthesis(text);return;}
+    let audio:HTMLAudioElement;
+    try{audio=new ctor(url);}catch{this.markAudioFailed();if(this.recordingOnly)this.failRecording();else this.speakWithSynthesis(text);return;}
+    this.currentAudio=audio;this.started=false;this.lastAudioTime=-1;this.audioAttempt=attempt;audio.playbackRate=this.recordingRate;
+    audio.addEventListener('playing',()=>{if(this.currentAudio!==audio)return;if(!this.started){this.started=true;this.playbackListener?.('started');}if(this.currentAudio===audio)this.watchAudio(audio);});
+    audio.addEventListener('timeupdate',()=>{if(this.currentAudio===audio&&this.started&&audio.currentTime>this.lastAudioTime+.02){this.lastAudioTime=audio.currentTime;this.watchAudio(audio);}});
+    audio.addEventListener('ended',()=>{if(this.currentAudio===audio){this.clearWatchdog();this.clearAudio();this.currentLine.set(null);this.completePlayback('ended');}});
+    audio.addEventListener('error',()=>{if(this.currentAudio===audio)this.audioFailed(audio);});
+    if(!this.pauseReasons.size)this.startAudio(audio);
   }
-
-  private speakWithSynthesis(text: string): void {
-    const speechSynthesis = this.window?.speechSynthesis;
-    const utteranceCtor = this.window?.SpeechSynthesisUtterance;
-
-    if (!speechSynthesis || !utteranceCtor) {
-      this.markAutoplayBlocked(text);
-      return;
-    }
-
-    const utterance = new utteranceCtor(text);
-    utterance.lang = 'de-DE';
-    utterance.voice = this.germanVoice(speechSynthesis);
-    this.currentUtterance = utterance;
-    const finish = (event: NarrationPlaybackEvent): void => {
-      if (this.currentUtterance === utterance) {
-        this.currentUtterance = null;
-        this.currentLine.set(null);
-        this.completePlayback(event);
-      }
-    };
-    utterance.addEventListener('start', () => {
-      if (this.currentUtterance === utterance) this.playbackListener?.('started');
-    });
-    utterance.addEventListener('end', () => finish('ended'));
-    utterance.addEventListener('error', () => finish('error'));
-    if (speechSynthesis.paused) speechSynthesis.resume();
-    speechSynthesis.speak(utterance);
-
-    if (!speechSynthesis.speaking) {
-      this.markAutoplayBlocked(text);
-    }
+  private startAudio(audio:HTMLAudioElement):void{
+    if(this.currentAudio!==audio||this.pauseReasons.size)return;this.watchAudio(audio);const epoch=++this.playEpoch;
+    try{void Promise.resolve(audio.play()).catch((error:unknown)=>{
+      if(this.currentAudio!==audio||this.pauseReasons.size||epoch!==this.playEpoch)return;
+      const line=this.currentLine();if(!line)return;
+      if(!this.started&&(error as {name?:string})?.name==='NotAllowedError'){if(this.recordingOnly)this.failRecording();else this.markAutoplayBlocked(line.text,line.audioUrl);}
+      else this.audioFailed(audio);
+    });}catch{this.audioFailed(audio);}
   }
+  /** Watch actual progress, not the length of a scene or a recording. */
+  private watchAudio(audio:HTMLAudioElement):void{this.guard(this.started?15000:8000,()=>{if(this.currentAudio===audio)this.audioFailed(audio);});}
+  private audioFailed(audio:HTMLAudioElement):void{
+    const line=this.currentLine();if(this.currentAudio!==audio||!line)return;
+    const attempt=this.audioAttempt;this.clearWatchdog();this.clearAudio();
+    if(this.recordingOnly){if(line.audioUrl)this.preview.report('media_missing',this.preview.assetOf(line.audioUrl));this.failRecording();return;}
+    if(!this.started&&this.spokenEverything()&&attempt===0&&line.audioUrl){this.playAudio(line.text,line.audioUrl,1);return;}
+    this.markAudioFailed();if(line.audioUrl)this.preview.report('media_missing',this.preview.assetOf(line.audioUrl));
+    if(this.started){this.currentLine.set(null);this.completePlayback('error');return;}
+    this.speakWithSynthesis(line.text);
+  }
+  private failRecording():void{this.markAudioFailed();this.clearWatchdog();this.clearAudio();this.currentLine.set(null);this.completePlayback('error');}
+  private speakWithSynthesis(text:string):void{
+    const synth=this.window?.speechSynthesis,ctor=this.window?.SpeechSynthesisUtterance;
+    if(!synth||!ctor){this.failSynthesis();return;}
+    let utterance:SpeechSynthesisUtterance;
+    try{utterance=new ctor(text);}catch{this.failSynthesis();return;}
+    utterance.lang='de-DE';utterance.voice=this.germanVoice(synth);this.currentUtterance=utterance;this.started=false;this.queued=false;
+    utterance.addEventListener('start',()=>{if(this.currentUtterance!==utterance)return;if(!this.started){this.started=true;this.playbackListener?.('started');}if(this.currentUtterance===utterance)this.watchSynthesis(utterance);});
+    utterance.addEventListener('boundary',()=>{if(this.currentUtterance===utterance&&this.started)this.watchSynthesis(utterance);});
+    utterance.addEventListener('end',()=>{if(this.currentUtterance===utterance){this.clearWatchdog();this.currentUtterance=null;this.queued=false;this.currentLine.set(null);this.completePlayback('ended');}});
+    utterance.addEventListener('error',event=>{if(this.currentUtterance!==utterance)return;if(!this.started&&event.error==='not-allowed')this.markAutoplayBlocked(text);else this.failSynthesis();});
+    if(!this.pauseReasons.size)this.startSynthesis(utterance);
+  }
+  private startSynthesis(utterance:SpeechSynthesisUtterance):void{
+    if(this.currentUtterance!==utterance||this.pauseReasons.size)return;
+    const synth=this.window?.speechSynthesis;if(!synth){this.failSynthesis();return;}
+    this.watchSynthesis(utterance);
+    try{if(synth.paused)synth.resume();if(!this.queued){this.queued=true;synth.speak(utterance);}}catch{this.failSynthesis();}
+  }
+  private watchSynthesis(utterance:SpeechSynthesisUtterance):void{
+    this.guard(this.started?Math.max(30000,utterance.text.length*250+10000):8000,()=>{if(this.currentUtterance===utterance)this.failSynthesis();});
+  }
+  private failSynthesis():void{this.markAudioFailed();this.clearWatchdog();this.clearUtterance();this.currentLine.set(null);this.completePlayback('error');}
 
   /** Ohne Auswahl nimmt der Browser oft die älteste Systemstimme. `null` überlässt ihm die Wahl. */
   private germanVoice(speechSynthesis: SpeechSynthesis): SpeechSynthesisVoice | null {
@@ -352,35 +287,18 @@ export class NarrationService {
     listener?.(event);
   }
 
-  private markAutoplayBlocked(text: string, audioUrl?: string): void {
-    this.currentLine.set(null);
-    this.pendingText = text;
-    this.pendingAudioUrl = audioUrl;
-    this.autoplayBlocked.set(true);
-    this.playbackListener?.('blocked');
-    this.attachUnlockListener();
+  private markAutoplayBlocked(text:string,url?:string):void{
+    this.clearWatchdog();this.clearAudio();this.clearUtterance();this.currentLine.set(null);this.pendingText=text;this.pendingAudioUrl=url;this.autoplayBlocked.set(true);this.playbackListener?.('blocked');if(this.autoplayBlocked())this.attachUnlockListener();
   }
-
-  private attachUnlockListener(): void {
-    if (this.unlockListenerAttached) {
-      return;
-    }
-
-    this.unlockListenerAttached = true;
-
-    const handleUnlock = (): void => {
-      this.document.removeEventListener('pointerdown', handleUnlock);
-      this.document.removeEventListener('keydown', handleUnlock);
-      this.unlockListenerAttached = false;
-      this.unlock();
-    };
-
-    this.document.addEventListener('pointerdown', handleUnlock, { once: true });
-    this.document.addEventListener('keydown', handleUnlock, { once: true });
+  private detachUnlockListener():void{
+    const listener=this.unlockListener;if(!listener)return;for(const kind of ['pointerup','click','keydown'])this.document.removeEventListener(kind,listener);this.unlockListener=null;
   }
-
+  private attachUnlockListener():void{
+    if(this.unlockListener)return;const listener=()=>{if(!this.pauseReasons.size)this.unlock();};this.unlockListener=listener;
+    for(const kind of ['pointerup','click','keydown'])this.document.addEventListener(kind,listener);
+  }
   private readSettings(): NarrationSettings {
-    const raw = this.localStorage?.getItem(STORAGE_KEY);
+    let raw:string|null|undefined;try{raw=this.localStorage?.getItem(STORAGE_KEY);}catch{return DEFAULT_SETTINGS;}
 
     if (raw === null || raw === undefined) {
       return DEFAULT_SETTINGS;
@@ -405,9 +323,6 @@ export class NarrationService {
   }
 
   private persist(): void {
-    this.localStorage?.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ mode: this.mode(), soundOn: this.soundOn() }),
-    );
+    try{this.localStorage?.setItem(STORAGE_KEY,JSON.stringify({mode:this.mode(),soundOn:this.soundOn()}));}catch{/* optional storage */}
   }
 }

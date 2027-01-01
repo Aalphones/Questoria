@@ -1,3 +1,4 @@
+import type {LearningAttempt} from '../services/learning-attempt';
 import type {MotionCatalog} from '../services/motion/motion';
 import type { RosterWrite } from '../features/events/squad-battle/squad.rules';
 import type { WorldRelease } from './content.types';
@@ -31,6 +32,8 @@ export type EventOutcome = (
 ) & {
   /** Explicitly empty means no academic evidence; no outcome fallback. */
   readonly learningEvidence?: readonly LearningEvidence[];
+  /** Persisted deliberate attempts; the tracker also emits them while the event is open. */
+  readonly learningAttempts?: readonly LearningAttempt[];
   readonly data?: MissionData;
   readonly answer?: DataValue;
   readonly spell?: { readonly id: string; readonly attempts: number };

@@ -30,3 +30,9 @@
 .stage > router-outlet {
   display: none;
 }
+
+// The Galaxy observes the real VisualViewport, which may be shorter than the
+// layout viewport in an Android WebView. Route-local override is removed on exit.
+:host:has(> .stage > qst-main-hub) {
+  block-size:min(var(--size-stage-block),var(--galaxy-root-visible-block,100dvh));
+}

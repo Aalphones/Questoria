@@ -193,8 +193,8 @@ export class WordMatch {
     this.destroyRef.onDestroy(() => clearTimeout(this.wrongTimeout));
   }
 
-  protected pickImage(event:MouseEvent,pairIndex: number): void {
-    if (this.isLocked(pairIndex) || this.pointer!==null || (event.detail>0&&'isPrimary' in event&&!(event as PointerEvent).isPrimary)) {
+  protected pickImage(pairIndex:number):void{
+    if (this.isLocked(pairIndex) || this.pointer!==null) {
       return;
     }
 
@@ -266,7 +266,7 @@ export class WordMatch {
     if(p)releasePointer(p.source,p.id);
   }
   protected pickWord(event: MouseEvent, pairIndex: number): void {
-    if (event.detail > 0 && (this.suppressClick || this.pointer!==null || ('isPrimary' in event&&!(event as PointerEvent).isPrimary))) { this.suppressClick = false; return; }
+    if (event.detail > 0 && (this.suppressClick || this.pointer!==null)) { this.suppressClick = false; return; }
 
     if (this.isLocked(pairIndex)) {
       return;

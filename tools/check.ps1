@@ -40,7 +40,7 @@ function Test-PhpStyle {
 }
 
 function Test-MobileLayoutAndLearning {
-    foreach ($probe in 'tools/ui/galaxy-layout-probe.cjs', 'tools/ui/story-caption-layout-probe.cjs', 'tools/ui/number-line-layout-probe.cjs', 'tools/ui/game-chrome-probe.cjs', 'tools/ui/direct-game-menu-probe.cjs', 'tools/m3/robot-blocks-probe.cjs', 'tools/adventure/dress-up-atelier.cjs', 'tools/m3/learning-layout-probe.cjs', 'tools/m3/learning-touch-probe.mjs', 'tools/m3/semantic-save-probe.cjs', 'tools/m3/phoneme-runtime-probe.cjs') {
+    foreach ($probe in 'tools/ui/galaxy-layout-probe.cjs', 'tools/ui/galaxy-real-layout-probe.cjs', 'tools/ui/story-caption-layout-probe.cjs', 'tools/ui/number-line-layout-probe.cjs', 'tools/ui/game-chrome-probe.cjs', 'tools/ui/direct-game-menu-probe.cjs', 'tools/m3/robot-blocks-probe.cjs', 'tools/adventure/dress-up-atelier.cjs', 'tools/m3/learning-layout-probe.cjs', 'tools/m3/learning-touch-probe.mjs', 'tools/m3/semantic-save-probe.cjs', 'tools/m3/phoneme-runtime-probe.cjs') {
         & node.exe (Join-Path $repo $probe) 2>&1
         if ($LASTEXITCODE -ne 0) { return }
     }

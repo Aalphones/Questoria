@@ -30,6 +30,7 @@ import { NarrationService } from '../../../services/narration.service';
 import { helpText } from '../../../services/perks.rules';
 import { Icon } from '../../../ui/icon/icon';
 import { QuestionStrip } from '../../../ui/question-strip/question-strip';
+import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { ReadAloudButton } from '../../../ui/read-aloud-button/read-aloud-button';
 import { StockBar, StockItem } from '../../../ui/stock-bar/stock-bar';
 import { MISS_NOTICE } from '../../../ui/task-card/task-card.types';
@@ -72,7 +73,7 @@ const PRAISE_MS = 2600;
  */
 @Component({
   selector: 'qst-platformer',
-  imports: [Icon, QuestionStrip, ReadAloudButton, StockBar, GestureTrace],
+  imports:[Icon,QuestionStrip,ReadAloudButton,StockBar,GestureTrace,SolvedTransition],
   templateUrl: './platformer.html',
   styleUrl: './platformer.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -248,6 +249,7 @@ export class Platformer {
     ),
   );
 
+  protected readonly finishRequested=signal(false);
   private readonly followPause = effect(() => {
     const game = this.game();
     const isPaused = this.pause.isOpen() || this.activeSpell() !== null || this.optionsOpen();
@@ -255,9 +257,10 @@ export class Platformer {
     untracked(() => {
       if (isPaused) {
         game?.pause();
-        this.narration.stop();
+        this.narration.setPaused('platformer',true);
         clearTimeout(this.lineTimer);
       } else {
+        this.narration.setPaused('platformer',false);
         game?.play();
         this.startReadingTime();
         // Sonst stünde der Fokus auf dem Pausenknopf, und die Leertaste öffnete sie wieder.
@@ -270,6 +273,7 @@ export class Platformer {
     this.run.trackInteraction({ climb: this.climb, magic: this.castSpells });
     effect(() => this.run.heldButtons.set(this.held().buttons));
     this.pause.ways.set([
+      { label:'Anleitung anhören',icon:'sound',run:()=>{const line=this.spokenLine();if(line)this.narration.speak(line.text,this.audioUrlOf(line));} },
       { label: 'Hilf mir rüber', icon: 'jump', run: () => this.game()?.help() },
       {
         label: 'Zum letzten Haltepunkt',
@@ -282,7 +286,7 @@ export class Platformer {
       clearTimeout(this.openedTimer);
       clearTimeout(this.lineTimer);
       clearTimeout(this.praiseTimer);
-      this.narration.stop();
+      this.narration.stop();this.narration.setPaused('platformer',false);
       this.pause.ways.set([]);
     });
   }
@@ -510,7 +514,8 @@ export class Platformer {
     this.praiseTimer = setTimeout((): void => this.praised.set(null), PRAISE_MS);
   }
 
-  private finish(): void {
+  private finish():void {this.finishRequested.set(true);}
+  protected completeLevel():void {
     const level = this.level();
     const save = this.climb();
     const found = heldFinds(level, save, this.run.foundBefore());

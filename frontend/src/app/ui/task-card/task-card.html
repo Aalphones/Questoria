@@ -1,5 +1,5 @@
 <div class="task-card__top">
-@if (questionVisible() && (question().trim() || questionAudioUrl() || notice())) {
+@if (visibleInstruction() && (question().trim() || questionAudioUrl() || notice())) {
   <div class="task-card__question">
     <qst-question-strip
       [question]="question()"
@@ -12,7 +12,7 @@
 <div class="task-card__options"><ng-content select="[task-card-options]" /></div>
 </div>
 
-@if (!questionVisible() && question().trim()) {<span class="visually-hidden">{{question()}}</span>}
+@if (!visibleInstruction() && question().trim()) {<span class="visually-hidden">{{question()}}</span>}
 <div class="task-card__body">
   <ng-content />
 </div>

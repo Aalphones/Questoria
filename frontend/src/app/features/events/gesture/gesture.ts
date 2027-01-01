@@ -1,14 +1,15 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal } from '@angular/core';
 import { GestureConfig, GesturePoint } from '../../../models/gesture.types';
 import { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { GameSound } from '../../../services/game-sound.service';
 import { EpisodeRun } from '../../episode/episode-run';
+import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { GestureTrace } from './gesture-trace';
 
 @Component({
   selector: 'qst-gesture',
-  imports: [GestureTrace],
+  imports:[GestureTrace,SolvedTransition],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (cast()) {
@@ -30,6 +31,7 @@ import { GestureTrace } from './gesture-trace';
       <qst-gesture-trace [spell]="config()" (attempted)="recordAttempt()" (casted)="apply($event)" />
     }
     @if (cast()) { <p class="notice" role="status">Zauber gewirkt!</p> }
+    <qst-solved-transition [solved]="cast()" [badge]="false" [delayMs]="1750" (completed)="finishCast()" />
   `,
   styles: `
     :host { position: relative; display: grid; place-items: center; overflow: hidden; }
@@ -64,7 +66,6 @@ export class Gesture {
   private readonly sound = inject(GameSound);
   private readonly run = inject(EpisodeRun);
   private readonly finish = this.run.bindFinish(() => this.context().output);
-  private readonly destroy = inject(DestroyRef);
   readonly config = input.required<GestureConfig>();
   readonly context = input.required<EventContext>();
   protected readonly cast = signal(false);
@@ -80,7 +81,6 @@ export class Gesture {
 
   constructor() {
     this.run.trackInteraction({ magicCast: this.cast, spellAttempts: this.attempts });
-    if (this.cast()) this.finishLater();
   }
 
   protected sprite(): string | null {
@@ -98,13 +98,9 @@ export class Gesture {
 
     this.cast.set(true);
     this.sound.play(this.config().sound ?? 'gate_right');
-    this.finishLater();
   }
 
-  private finishLater(): void {
-    const timer = setTimeout(() => this.finish({ kind: 'story', spell: { id: this.config().id, attempts: Math.max(1,this.attempts()) } }), 1750);
-    this.destroy.onDestroy(() => clearTimeout(timer));
-  }
+  protected finishCast():void {this.finish({kind:'story',spell:{id:this.config().id,attempts:Math.max(1,this.attempts())}});}
 }
 
 function scenePoint(point: GesturePoint,stage:DOMRect,surface?:DOMRect): GesturePoint {

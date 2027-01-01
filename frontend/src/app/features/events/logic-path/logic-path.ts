@@ -9,7 +9,7 @@ import { capturePointer, FingerDragPreview, releasePointer, startPointer, touchS
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
-import { Command, editProgram, executable, insertionBoundary, LABELS, LogicConfig, NetworkConfig, neighbor, networkSolved, poweredCells, RobotConfig, robotSolved, RobotState, rotatePorts, startRobot, traceRobot, traceRobotFrames } from './logic-path.rules';
+import { Command, editProgram, executable, insertionBoundary, LABELS, LogicConfig, NetworkConfig, neighbor, networkHint, networkSolved, poweredCells, RobotConfig, robotSolved, RobotState, robotHint, rotatePorts, startRobot, traceRobot, traceRobotFrames } from './logic-path.rules';
 
 @Component({
   selector: 'qst-logic-path',
@@ -290,20 +290,17 @@ export class LogicPath {
   }
   protected help(): void {
     if (this.playing() || this.solved()) return;
-    this.mistakes.update(n => n + 1);
-    this.narration.markAssisted();
     const robot = this.robot();
     const network = this.network();
     if (robot) {
-      const wrong = this.commands().findIndex((cmd, index) => cmd !== robot.solution[index]);
-      if (wrong >= 0) {
-        this.notice.set('Prüfe Befehl ' + (wrong + 1) + '.'); return;
-      }
-      const next = robot.solution[this.commands().length];
-      this.notice.set(next ? 'Als Nächstes versuche: ' + LABELS[next] : 'Starte die Kette.');
+      const hint=robotHint(robot,this.commands());
+      if(hint.kind==='ready'){this.notice.set('Starte deine Befehlskette.');return;}
+      if(hint.kind==='extend'){this.mistakes.update(n=>n+1);this.narration.markAssisted();}
+      this.notice.set(hint.kind==='extend'&&hint.command?'Als Nächstes versuche: '+LABELS[hint.command]:'Prüfe deinen Weg und probiere einen anderen Befehl.');
     } else if (network) {
-      const diff = network.solution.findIndex((value, i) => value !== this.turns()[i]);
-      this.notice.set(diff >= 0 ? 'Dreh Kachel ' + (diff + 1) + ' und prüfe ihre Anschlüsse.' : 'Prüfe den Fluss.');
+      const index=networkHint(network,this.turns());
+      if(index!==null){this.mistakes.update(n=>n+1);this.narration.markAssisted();}
+      this.notice.set(index===null?'Prüfe den Fluss.':'Dreh Kachel '+(index+1)+' und prüfe ihre Anschlüsse.');
     }
   }
   private success(): void {

@@ -11,7 +11,9 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-columns: minmax(0, 1fr);
-  block-size: 100%;
+  block-size: min(100%, var(--galaxy-visible-block, 100dvh));
+  max-block-size: var(--galaxy-visible-block, 100dvh);
+  align-self: start;
   min-block-size: 0;
   padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);
   padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
@@ -22,7 +24,8 @@
 // The desktop footer keeps its previous intended 19% height, but an authored
 // title/description cannot force the stage outside the inherited viewport.
 :host:has(> .main-hub__panel) {
-  grid-template-rows: auto minmax(0, 1fr) max(5.5rem, 19%);
+  --galaxy-panel-block: max(5.5rem, 19%);
+  grid-template-rows: auto minmax(0, 1fr) var(--galaxy-panel-block);
 }
 
 // Explicit tracks: the empty dialog hosts must never generate extra auto rows.
@@ -57,6 +60,8 @@ qst-game-menu {
 
   &__panel {
     grid-row: 3;
+    align-self: stretch;
+    block-size: 100%;
     min-block-size: 0;
     min-inline-size: 0;
   }
@@ -185,13 +190,13 @@ qst-game-menu {
 // query rearranges the card. Only the text inside the card may scroll.
 @media (max-width: #{bp.$frame-narrow}) and (orientation: portrait) {
   :host:has(> .main-hub__panel) {
-    grid-template-rows: auto minmax(0, 1fr) clamp(9.25rem, 27%, 13rem);
+    --galaxy-panel-block: clamp(9.25rem, 27%, 13rem);
   }
 }
 
 @media (orientation: landscape) and (max-height: #{bp.$screen-low}) {
   :host:has(> .main-hub__panel) {
-    grid-template-rows: auto minmax(0, 1fr) clamp(4.5rem, 26%, 7rem);
+    --galaxy-panel-block: clamp(4.5rem, 26%, 7rem);
   }
 }
 

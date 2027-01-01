@@ -125,8 +125,8 @@
 }
 @media (max-width: #{bp.$frame-narrow}) {
   .result__map, .result__next {
-    // Keep the text and touch heights, trim only horizontal button padding.
-    --main-button-padding-inline: .8em;
+    // Both 9-slice edges stay outside the label.
+    --main-button-padding-inline: clamp(18px, 5vw, 26px);
     white-space: nowrap;
   }
 

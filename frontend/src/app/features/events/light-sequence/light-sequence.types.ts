@@ -142,3 +142,25 @@ export function hitPad(view:LightSignalView,x:number,y:number):boolean {
   }
   return true;
 }
+
+/** Actual rectangular instrument keys traversed in segment order, including
+ * keys skipped between two browser pointer samples. */
+export type InstrumentPoint=readonly [number,number];
+export function sweptInstrumentKeys(views:readonly LightSignalView[],from:InstrumentPoint,to:InstrumentPoint,previous:string|null):{entered:LightSignalView[];current:string|null}{
+  const hits:{view:LightSignalView;enter:number;end:boolean}[]=[];
+  for(const view of views){
+    if(view.hit_shape!=='rectangle'||view.x===undefined||view.y===undefined||view.size===undefined||view.height===undefined)continue;
+    const min=[view.x-view.size/2,view.y-view.height/2],max=[view.x+view.size/2,view.y+view.height/2];
+    let enter=0,exit=1;
+    for(let axis=0;axis<2;axis++){
+      const delta=to[axis]-from[axis];
+      if(Math.abs(delta)<1e-8){if(from[axis]<min[axis]||from[axis]>max[axis]){exit=-1;break;}continue;}
+      const a=(min[axis]-from[axis])/delta,b=(max[axis]-from[axis])/delta;
+      enter=Math.max(enter,Math.min(a,b));exit=Math.min(exit,Math.max(a,b));
+    }
+    if(exit>=enter&&exit>=0&&enter<=1)hits.push({view,enter,end:to.every((n,i)=>n>=min[i]&&n<=max[i])});
+  }
+  hits.sort((a,b)=>a.enter-b.enter);
+  const current=hits.filter(hit=>hit.end).at(-1)?.view.id??null;
+  return {entered:hits.filter(hit=>hit.view.id!==previous).map(hit=>hit.view),current};
+}

@@ -17,7 +17,7 @@ import { PickPlace } from './pick-place';
   host: {
     '[class.pick-target--hovered]': 'isHovered()',
     '[class.pick-target--ready]': 'isReady()',
-    '(click)': 'onClick($event)',
+    '(click)': 'onClick()',
   },
 })
 export class PickTarget {
@@ -54,8 +54,9 @@ export class PickTarget {
   });
 
   /** Der Tipp-Weg: Es liegt etwas in der Hand, also fällt es hier hinein. */
-  protected onClick(event:MouseEvent): void {
-    if(this.pickPlace.pointerActive||event.detail>0&&'isPrimary' in event&&!(event as PointerEvent).isPrimary)return;
+  protected onClick():void{
+    // Native touch click may have isPrimary=false after its pointer ended.
+    if(this.pickPlace.pointerActive)return;
     const itemId = this.pickPlace.selectedItemId();
 
     if (itemId === null) {

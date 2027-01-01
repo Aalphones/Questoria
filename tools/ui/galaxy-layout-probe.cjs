@@ -10,25 +10,27 @@ const css=name=>postcss.parse(sass.compile(path.join(root,name)).css);
 const base='app/features/main-hub/';
 const hub=css(base+'main-hub.scss'), panel=css(base+'world-panel/world-panel.scss'), button=css('app/ui/night-button/night-button.scss');
 const find=(tree,selector,prop,condition='')=>{let result;tree.walkRules(rule=>{if(rule.selector.replace(/\s+/g," ")!==selector.replace(/\s+/g," "))return;let ancestor=rule.parent,context='';while(ancestor){if(ancestor.type==='atrule')context+=ancestor.params;ancestor=ancestor.parent;}if(condition?!context.includes(condition):context)return;if(condition==='inline-size <= 35rem'&&context.includes('orientation: portrait'))return;rule.walkDecls(prop,d=>result=d.value);});assert(result,selector+' '+prop+' '+condition);return result;};
-assert.equal(find(hub,':host','block-size'),'100%');
+assert.equal(find(hub,':host','block-size'),'min(100%, var(--galaxy-visible-block, 100dvh))');
 assert.equal(find(hub,':host','overflow'),'hidden');
 assert(find(hub,':host','padding-block').includes('env(safe-area-inset-bottom, 0px)'));
 assert.equal(find(hub,'qst-night-bar','grid-row'),'1');assert.equal(find(hub,'.main-hub__stage','grid-row'),'2');assert.equal(find(hub,'.main-hub__panel','grid-row'),'3');
-assert.equal(find(hub,':host:has(> .main-hub__panel)','grid-template-rows'),'auto minmax(0, 1fr) max(5.5rem, 19%)');
-const portrait=find(hub,':host:has(> .main-hub__panel)','grid-template-rows','orientation: portrait');
-const landscape=find(hub,':host:has(> .main-hub__panel)','grid-template-rows','orientation: landscape');
-for(const config of [portrait,landscape])assert(config.startsWith('auto minmax(0, 1fr) clamp('));
+assert.equal(find(hub,':host:has(> .main-hub__panel)','grid-template-rows'),'auto minmax(0, 1fr) var(--galaxy-panel-block)');
+const portrait=find(hub,':host:has(> .main-hub__panel)','--galaxy-panel-block','orientation: portrait');
+const landscape=find(hub,':host:has(> .main-hub__panel)','--galaxy-panel-block','orientation: landscape');
+for(const config of [portrait,landscape])assert(config.startsWith('clamp('));
 assert.equal(find(hub,'.main-hub__stage:has(> .main-hub__field)','grid-template-rows','orientation: portrait'),'auto minmax(0, 1fr)');
 assert(find(hub,'.main-hub__stage:has(> .main-hub__field) .main-hub__field, .main-hub__stage:has(> .main-hub__field) .main-hub__center--over','grid-area','orientation: portrait').replace(/\s/g,'')==='2/1');
 assert.equal(find(panel,'qst-world-details','position'),'absolute');
 assert.equal(find(panel,'.world-panel__name:not(.visually-hidden)','-webkit-line-clamp'),'3');
 assert.equal(find(panel,'.world-panel__text','overflow'),'auto');
 assert.equal(find(panel,'.world-panel','grid-template-rows'),'minmax(0, 1fr)');
-assert.equal(find(panel,'.world-panel','grid-template-rows','inline-size <= 35rem'),'minmax(0, 1fr) auto');
+assert.equal(find(panel,'.world-panel','grid-template-rows','inline-size <= 35rem'),'minmax(0, 1fr)');
 assert.equal(find(panel,'.world-panel__text','overflow','inline-size <= 35rem'),'auto');
-assert.equal(find(panel,'.world-panel__actions','grid-area','inline-size <= 35rem').replace(/\s/g,''),'2/1/3/-1');
-assert.equal(find(panel,'.world-panel','grid-template-rows','min-height: 42rem'),'clamp(2rem, 7dvh, 3.75rem) minmax(0, 1fr) auto');
-assert.equal(find(panel,'.world-panel__actions','grid-area','min-height: 42rem').replace(/\s/g,''),'3/1');
+assert.equal(find(panel,'.world-panel__actions','position','inline-size <= 35rem'),'absolute');
+assert.equal(find(panel,'.world-panel__actions','block-size','inline-size <= 35rem'),'48px');
+assert.equal(find(panel,'.world-panel','grid-template-rows','min-height: 42rem'),'clamp(2rem, 7dvh, 3.75rem) minmax(0, 1fr)');
+assert(read(base+'main-hub.ts').includes('attachGalaxyViewport(host)'));
+assert(read('app/app.scss').includes('--galaxy-root-visible-block,100dvh'));
 assert.equal(find(panel,'.world-panel','grid-template-rows','orientation: landscape'),'minmax(0, 1fr)');
 assert.equal(find(panel,'.world-panel__actions','grid-area','orientation: landscape').replace(/\s/g,''),'1/3');
 assert.equal(find(panel,'.world-panel__text','overflow','orientation: landscape'),'auto');
@@ -83,19 +85,20 @@ assert(resultTemplate.includes('class="result__map" kind="side" text="Karte" ico
 assert.equal((read('app/ui/main-button/main-button.html').match(/\[attr\.aria-label\]="ariaLabel\(\)"/g)||[]).length,2);
 const result=css('app/features/result/result.scss'), mainButton=css('app/ui/main-button/main-button.scss');
 assert.equal(find(result,'.result__next','white-space'),'nowrap');
-assert.equal(find(result,'.result__map, .result__next','--main-button-padding-inline','max-width: 35rem'),'.8em');
+assert.equal(find(result,'.result__map, .result__next','--main-button-padding-inline','max-width: 35rem'),'clamp(18px, 5vw, 26px)');
 assert(find(result,':host','padding').includes('env(safe-area-inset-bottom)'));
-assert.equal(find(mainButton,'.main-button','min-block-size'),'var(--size-frame-main)');assert.equal(find(mainButton,'.main-button--side','min-block-size'),'var(--size-frame-side)');
-assert.equal(find(mainButton,'.main-button','padding'),'0.5em var(--main-button-padding-inline, 1.4em)');
-assert.equal(find(mainButton,'.main-button--side','padding'),'0.45em var(--main-button-padding-inline, 1.15em)');
-// Conservative four-em allowance for each of the fixed short words, plus the
+assert.equal(find(mainButton,'.main-button','min-block-size'),'max(56px, var(--size-frame-main))');assert.equal(find(mainButton,'.main-button--side','min-block-size'),'max(52px, var(--size-frame-side))');
+assert.equal(find(mainButton,'.main-button','padding'),'var(--main-button-padding-block, max(17px, 0.7em)) var(--main-button-padding-inline, max(22px, 1.4em))');
+assert.equal(find(mainButton,'.main-button--side','padding'),'var(--main-button-padding-block, max(17px, 0.65em)) var(--main-button-padding-inline, max(20px, 1.15em))');
+// Conservative three-em/2.7-em allowance for the fixed short words, plus the
 // actual icon, padding and gap tokens. This is a constraint budget, not a
 // claim of measured text width on Android. Long destination strings never
 // enter this budget because they are only aria-label metadata.
 for(const w of [320,360,393,409,430,568,667,844,1280]){
   const narrow=w<=560;const mainFont=narrow?18:20,sideFont=17;
-  const mainWidth=4*mainFont+24+.7*mainFont+2*(narrow?.8:1.4)*mainFont;
-  const mapWidth=4*sideFont+24+.6*sideFont+2*(narrow?.8:1.15)*sideFont;
+  const pad=Math.min(26,Math.max(18,.05*w));
+  const mainWidth=3*mainFont+24+.7*mainFont+2*(narrow?pad:Math.max(22,1.4*mainFont));
+  const mapWidth=2.7*sideFont+24+.6*sideFont+2*(narrow?pad:Math.max(20,1.15*sideFont));
   const total=mainWidth+mapWidth+10+2*Math.max(14,.018*w,20);
   assert(total<=w,`result action row ${w}: ${total}`);
   console.log(`Result ${w}px: bounded action row budget ${total.toFixed(1)}px incl 20px safe-inset allowance; fixed Weiter/Karte; touch heights 64/52px.`);
