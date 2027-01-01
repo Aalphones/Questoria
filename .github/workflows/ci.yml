@@ -23,6 +23,13 @@ jobs:
         if: steps.check.outputs.exists == 'true'
         working-directory: frontend
         run: npm ci
+      - name: Install browser for layout probe
+        if: steps.check.outputs.exists == 'true'
+        run: |
+          npm ci --prefix tools/browser
+          browser=$(tools/browser/node_modules/.bin/browsers install chrome-headless-shell@stable --path "$RUNNER_TEMP/questoria-browser" --format '{{path}}')
+          test -x "$browser"
+          echo "CHROME_BIN=$browser" >> "$GITHUB_ENV"
       - name: Mobile layout and learning save contracts
         if: steps.check.outputs.exists == 'true'
         run: |
