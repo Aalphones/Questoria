@@ -6,6 +6,8 @@
 
 ## Umsetzung
 
+- [ ] Für alle [Audio-Piloten](audio-piloten.md) Entscheidung, Stationsreihenfolge und Integrationsbeleg abgleichen. Fehlende Integration nach erfolgreichem Pilot vor Abschluss nachholen. Offene und negative Ergebnisse dürfen keine Worker-Umstellung ausgelöst haben.
+
 - [ ] [Gemeinsame Kerne und MCP-Vertrag](kerne-und-mcp.md) anwenden. Zweitvarianten über den MCP-Autorenweg ohne Codeänderung belegen. Schema, Vorschau, Persistenz, Fehlerpfade und alte Profile vergleichen.
 
 - [ ] Drei kurze V2-Beispielketten unter `data/_authoring/examples/kapitelmechaniken/` in zwei Weltkonfigurationen für RPG und Abenteuer mit zwei Kapiteln führen. Platzhalter im Labor sind erlaubt, Vorschaufreigabe erst mit gültigen Medien. Alle Abschnitte über die echte Ereignisfolge und den normalen Speicherweg spielen. Einen fehlenden Profiltyp in einem alten Client als Versionskonflikt behandeln, kein stilles Umschalten auf einen anderen Spieltyp.
