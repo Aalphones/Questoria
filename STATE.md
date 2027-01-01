@@ -1,5 +1,7 @@
 # STATE
 
+**Mission-Fehler im gemeinsamen Aufruf gekennzeichnet (01.01.2027, auf questoria.info ausgeliefert):** Commit `b9523581`. Neue Objekte brauchen keine eigene ID oder eine `local_id`; eine angegebene `episode_id` ohne `local_id` bleibt bei unbekanntem Ziel `not_found`, der Fehler nennt jetzt `/operations/N/definition/episode_id` samt Hinweis.
+
 **create_world-Fehler behoben (01.01.2027, auf questoria.info ausgeliefert):** Commit `b119571b`. Eine abweichende `theme_id` in der Weltdefinition wird jetzt auf die reservierte Welt-ID gesetzt statt mit `invalid_id` abgelehnt; Fehlerpfade nennen das betroffene ID-Feld samt Hinweis. Der fehlgeschlagene Aufruf ist noch nicht wiederholt.
 
 **Mengenbrett-, Dialog- und Musik-Gesamtpaket ausgeliefert (01.01.2027, auf questoria.info, im Spiel ungeprüft):** Commit `04f03eac` (Mengenbrett, Dialogbühne, Lichtmelodie, Gitterrätsel), ohne Migration. CI grün, Server mit Build verglichen. PHP-Stilprüfung lokal nicht gelaufen (Werkzeug fehlt).
