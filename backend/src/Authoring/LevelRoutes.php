@@ -52,6 +52,9 @@ final class LevelRoutes
             // Ohne Leuchtflächen ändert die Laterne keinen Weg.
             $others = array_diff($others, ['light']);
         }
+        $surfaces = PhysicalRouteWitness::surfaces($config);
+        $physical = ($config['physics_profile']['version'] ?? null) === 2;
+        $manual = [];
         $graphs = $opened = [];
         foreach (self::variants($powers, $others) as $variant) {
             $graphs[] = [new LevelGraph($config['level'], $variant), $variant];
@@ -63,17 +66,54 @@ final class LevelRoutes
             $level->answers($graph, $variant);
         }
         foreach ($graphs as [$graph, $variant]) {
-            $level->goals($graph, $variant);
+            if ($physical) {
+                // A restart must not depend on a carrier that has already left.
+                foreach (['S', 'C'] as $sign) {
+                    foreach ($level->cells[$sign] ?? [] as $cell) {
+                        if ($graph->landing($cell) === LevelGraph::FALL) {
+                            throw $level->floorless($sign, $cell);
+                        }
+                    }
+                }
+            }
+            try {
+                $level->goals($graph, $variant);
+            } catch (DraftError $error) {
+                if (!$physical || !$surfaces || $error->getMessage() !== 'unreachable_goal_tile') {
+                    throw $error;
+                }
+                $witness = PhysicalRouteWitness::from($graph, $graph->landing($level->cells['S'][0]), $surfaces);
+                if (!$witness['claimed'] || !array_all($level->cells['C'] ?? [], static fn (array $cell): bool => isset($witness['touched'][implode(',', $cell)]))
+                    || !array_any($level->doorway(), static fn (array $cell): bool => isset($witness['touched'][implode(',', $cell)]))) {
+                    throw $error;
+                }
+                $manual[] = ['code' => 'physical_route_manual', 'path' => $error->path, 'hint' => 'Physische Route benötigt praktische Spielprüfung. Das Raster allein reicht nicht; eine geometrisch mögliche Verbindung über deklarierte Kollisionskörper wurde gefunden, aber nicht simuliert. Rasterhinweis: ' . $error->hint];
+            }
         }
         foreach ([...$graphs, ...$opened] as [$graph]) {
-            $level->deadEnds($graph);
+            try {
+                $level->deadEnds($graph);
+            } catch (DraftError $error) {
+                if (!$physical || !$surfaces || $error->getMessage() !== 'level_dead_end' || !preg_match('/Zeile (\d+), Spalte (\d+)/', $error->hint ?? '', $matches)) {
+                    throw $error;
+                }
+                $trap = [(int) $matches[2] - 1, (int) $matches[1] - 1];
+                $witness = PhysicalRouteWitness::from($graph, $graph->landing($trap), $surfaces);
+                if (!$witness['claimed'] || !array_any($level->doorway(), static fn (array $cell): bool => isset($witness['touched'][implode(',', $cell)]))) {
+                    throw $error;
+                }
+                $manual[] = ['code' => 'physical_route_manual', 'path' => $error->path, 'hint' => 'Physische Flucht aus dem Raster-Sackgassenhinweis ist geometrisch möglich, aber nicht simuliert; tatsächliche Route und Wiederherstellung im Spiel prüfen. Rasterhinweis: ' . $error->hint];
+            }
         }
         foreach ($graphs as [$graph]) {
             $level->bypasses($graph);
         }
         $level->loot();
 
-        return [...$level->lostItems([...$graphs, ...$opened]), ...$level->sections(), ...$level->lines()];
+        if ($physical && !$manual) {
+            $manual[] = $level->warning('physical_route_manual', '/level', 'Rasterprüfung erfasst bewegte Kollisionskörper und Schaltbedingungen nicht. Tatsächliche Physikroute, Rätsel und sichere Wiederherstellung im Spiel prüfen.');
+        }
+        return [...$manual, ...$level->lostItems([...$graphs, ...$opened]), ...$level->sections(), ...$level->lines()];
     }
 
     /**
@@ -299,7 +339,7 @@ final class LevelRoutes
         $door = $this->cells['T'][0][0];
         $unused = [];
         foreach ($this->config['lines'] ?? [] as $index => $line) {
-            if ($line['at'] > $door) {
+            if (($this->config['physics_profile']['version'] ?? null) !== 2 && $line['at'] > $door) {
                 $unused[] = $this->warning('unused_line', "/lines/$index/at", "Die Tür steht in Spalte $door, gezählt ab 0. Dahinter spricht niemand mehr, die Zeile weiter nach links setzen.");
             }
         }

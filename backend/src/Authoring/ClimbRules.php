@@ -130,16 +130,35 @@ final class ClimbRules
     /** Der Fundmodus gibt einen Stern für die Tür und je einen für zwei Knöpfe. In jeder Lernstufe müssen beide zu holen sein. */
     public static function findStars(array $mission, array $objects, string $path): void
     {
-        $climbs = array_filter($mission['events'], static fn (array $event): bool => $event['type'] === self::TYPE);
-        if (count($climbs) !== 1) {
-            throw new DraftError('invalid_star_mode', "$path/star_mode", hint: 'finds braucht genau ein Kletterlevel in der Mission, hier sind es ' . count($climbs) . '.');
+        $holder = null;
+        $variants = [];
+        foreach ($mission['events'] as $step => $event) {
+            if ($event['type'] !== self::TYPE) {
+                continue;
+            }
+            $configs = iterator_to_array(DataFlow::configs($event, $objects, "$path/events/$step"));
+            $hasButtons = array_any($configs, static fn (array $config): bool => self::cells($config, [self::BUTTON]) !== []);
+            $hasTreasure = array_any($configs, static fn (array $config): bool => self::cells($config, ['$']) !== []);
+            if (!$hasButtons) {
+                if ($hasTreasure) {
+                    throw new DraftError('invalid_star_mode', "$path/events/$step/config", hint: 'Ein Fundmodus-Abschnitt ohne die zwei gewerteten Knöpfe darf keine einmaligen Fundstücke enthalten.');
+                }
+                continue;
+            }
+            if ($holder !== null) {
+                throw new DraftError('invalid_star_mode', "$path/events/$step/config", hint: "Die beiden Knöpfe liegen bereits in Abschnitt $holder. Nur ein gewerteter Fundabschnitt je Mission.");
+            }
+            $holder = $step;
+            $variants = $configs;
         }
-        $step = array_key_first($climbs);
+        if ($holder === null) {
+            throw new DraftError('invalid_star_mode', "$path/star_mode", hint: 'finds braucht genau einen Kletterabschnitt mit zwei Knöpfen; weitere Abschnitte ohne Knöpfe oder einmalige Fundstücke sind erlaubt.');
+        }
         $first = null;
-        foreach (DataFlow::configs($climbs[$step], $objects, "$path/events/$step") as $base => $config) {
+        foreach ($variants as $base => $config) {
             $buttons = self::cells($config, [self::BUTTON]);
             if (count($buttons) !== 2) {
-                throw new DraftError('invalid_star_mode', "$base/level", hint: 'finds braucht genau zwei Knöpfe „*“ im Level, hier sind es ' . count($buttons) . '.');
+                throw new DraftError('invalid_star_mode', "$base/level", hint: 'finds braucht genau zwei Knöpfe „*“ im gewerteten Abschnitt, hier sind es ' . count($buttons) . '.');
             }
             $first ??= $buttons;
             if (array_diff_key($buttons, $first)) {
