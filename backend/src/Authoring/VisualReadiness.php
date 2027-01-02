@@ -206,7 +206,7 @@ final class VisualReadiness
                 case 'strategy_simulation':
                     $list($c['units'] ?? [], 'units', 'sprite_asset_id', 'Einheiten-Sprite.');
                     $list($c['buildings'] ?? [], 'buildings', 'sprite_asset_id', 'Gebäude-Sprite.');
-                    $need($a($c['terrain_art']['land'] ?? null) || array_filter($c['terrain']['tiles'] ?? [], static fn ($tile) => self::art($tile['sprite_asset_id'] ?? null)) !== [], 'terrain_art/land', 'Thematisch gestaltetes Strategiegelände.');
+                    $need($a($c['terrain_art']['board'] ?? null) || $a($c['terrain_art']['land'] ?? null) || array_filter($c['terrain']['tiles'] ?? [], static fn ($tile) => self::art($tile['sprite_asset_id'] ?? null)) !== [], 'terrain_art/land', 'Thematisch gestaltetes Strategiegelände.');
                     break;
                 case 'card_duel':
                     $list($c['cards'] ?? [], 'cards', 'sprite', 'Kartenillustration.');

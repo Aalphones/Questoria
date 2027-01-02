@@ -27352,6 +27352,7 @@
           "minProperties": 1,
           "additionalProperties": false,
           "properties": {
+            "board": {"type":"string","pattern":"^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\\.(png|webp|jpe?g|avif)$"},
             "land": {"type":"string","pattern":"^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\\.(png|webp|jpe?g|avif)$"},
             "water": {"type":"string","pattern":"^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\\.(png|webp|jpe?g|avif)$"},
             "rock": {"type":"string","pattern":"^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\\.(png|webp|jpe?g|avif)$"},

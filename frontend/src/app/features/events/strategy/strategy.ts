@@ -32,7 +32,7 @@ import {effectiveHousing, housingServicesReady, jobFor, marketPrice, supplierLab
 import type {RoutePlan} from '../../../services/strategy-core/logistics';
 import {abilitiesFor, abilityReason, abilityAreaReason, canSee, explored, factionUnlocked, factionTypeAllowed, heroLevel, modernOptions, modernSprite, visibleCells, hostile, resolvedModernType, type AbilityDef, type Relation, type Modernization, type HeroLoot, type Talent,type Encounter,type EncounterChoice,type DroppedEquipment} from '../../../services/strategy-core/development';
 import { combatProfile } from '../../../services/strategy-core/terrain-combat';
-import { canOccupy, fortFor, movementRoute, effectiveTerrain, terrainArtAsset, wallLine, terrainOperationReason, profileFor, passengerIds, usedSeats, embarkReason, isEmbarked, troopWidth, terrainTroopOccupies, type Heading, type FormationPattern, type NavCell } from '../../../services/strategy-core/terrain';
+import { canOccupy, fortFor, movementRoute, effectiveTerrain, terrainAt, terrainArtAsset, wallLine, terrainOperationReason, profileFor, passengerIds, usedSeats, embarkReason, isEmbarked, troopWidth, terrainTroopOccupies, type Heading, type FormationPattern, type NavCell } from '../../../services/strategy-core/terrain';
 import {housingFor, population, tradeReason, type TradeOffer} from '../../../services/strategy-core/civic';
 import { reservedInbound, siteRecipeStatus, logisticsRouteStatus, type DeliveryRoute, type LocalStorage } from '../../../services/strategy-core/logistics';
 import { pulseHaptic } from '../../../services/haptics';
@@ -354,8 +354,48 @@ export class Strategy {
   private readonly boardMetrics=signal({vw:0,vh:0,bw:0,bh:0});
   protected readonly largeCell=computed(()=>Math.min(this.boardMetrics().bw/this.config().columns,this.boardMetrics().bh/this.config().rows));
   private readonly overviewSeen=computed(()=>this.state()?.development?.fog?.player.seenBits);
+  // The registered board uses the same nibble-order explored mask as the sparse overview.
+  private readonly registeredSeen=computed(()=>{
+    const c=this.config();
+    if(!c.terrain_art?.board)return undefined;
+    if(c.factions){
+      if(!c.factions.vision)return undefined;
+      const bytes=this.state()?.factions?.explored?.player??'';
+      return bytes.replace(/(.)(.)/g,'$2$1');
+    }
+    if(!c.development?.fog)return undefined;
+    const fog=this.state()?.development?.fog?.player;
+    if(fog?.seenBits!==undefined)return fog.seenBits;
+    const nibbles=new Uint8Array(Math.ceil(c.columns*c.rows/4));
+    for(const i of fog?.seen??[])if(i>=0&&i<c.columns*c.rows)nibbles[i>>2]|=1<<(i&3);
+    return Array.from(nibbles,n=>n.toString(16)).join('');
+  });
+  private readonly registeredChanges=computed(()=>{
+    const c=this.config();
+    if(!c.terrain_art?.board)return [];
+    const s=this.state();
+    const changes=new Map<number,Cell>();
+    for(const patch of s?.terrainRuntime?.permanent??[])changes.set(patch.x+patch.y*c.columns,patch);
+    for(const patch of s?.terrainRuntime?.temporary??[])if((patch.until??0)>(s?.tick??0))changes.set(patch.x+patch.y*c.columns,patch);
+    return [...changes.values()].flatMap(p=>{
+      const tile=effectiveTerrain(c,s??undefined,p);
+      return tile.surface!==terrainAt(c,p).surface?[{x:p.x,y:p.y,surface:tile.surface}]:[];
+    });
+  },{equal:(a,b)=>a.length===b.length&&a.every((p,i)=>p.x===b[i].x&&p.y===b[i].y&&p.surface===b[i].surface)});
+  private readonly registeredBlocks=computed(()=>{
+    if(!this.config().terrain_art?.board)return [];
+    const s=this.state();
+    return (s?.scenario?.blocked??[]).filter(p=>p.until>(s?.tick??0));
+  },{equal:(a,b)=>a.length===b.length&&a.every((p,i)=>p.x===b[i].x&&p.y===b[i].y)});
   protected readonly largeBackground=computed(()=>{
-    const c=this.config();if(!this.largeMap())return null;
+    const c=this.config(),board=c.terrain_art?.board;
+    if(board){
+      // Base art already contains all authored terrain. Only runtime changes and
+      // fog need the sparse overlay, even when individual tile buttons are culled.
+      const overlay=largeOverviewSvg(c.columns,c.rows,this.registeredBlocks(),this.registeredChanges(),this.registeredSeen(),true,true);
+      return overlay+',url('+this.content.assetUrl(this.context(),board)+')';
+    }
+    if(!this.largeMap())return null;
     const land=c.terrain_art?.land;
     const overview=largeOverviewSvg(c.columns,c.rows,c.blocked,c.terrain?.tiles,c.development?.fog?this.overviewSeen()??'':undefined,!!land);
     return land?overview+',url('+this.content.assetUrl(this.context(),land)+')':overview;
@@ -580,7 +620,14 @@ export class Strategy {
   }
   protected stopRoute(e:Troop):void{const s=this.state();if(s)this.apply({kind:'move',seq:s.sequence+1,troop:e.id,x:e.x,y:e.y,level:e.level??0});}
 
-  protected tileSprite(p:Cell):string|null{const asset=terrainArtAsset(this.config().terrain_art,this.mapTile(p),this.blocked(p));return asset?this.content.assetUrl(this.context(),asset):null;}
+  protected tileSprite(p:Cell):string|null{
+    const c=this.config(),tile=this.mapTile(p),blocked=this.blocked(p);
+    // Per-cell art must never repeat the registered map. Explicit sprites and
+    // tiles changed at runtime may still override their own ground cell.
+    const changed=!!c.terrain_art?.board&&(tile.surface!==terrainAt(c,p).surface||blocked&&!c.blocked.some(b=>b.x===p.x&&b.y===p.y));
+    const asset=c.terrain_art?.board&&!changed?tile.sprite_asset_id:terrainArtAsset(c.terrain_art,tile,blocked);
+    return asset?this.content.assetUrl(this.context(),asset):null;
+  }
   protected fortification(type:string){return fortFor(this.config(),type);}
   protected gateTypes(){return this.config().terrain?.fortifications.filter(f=>f.kind==='gate').map(f=>f.building)??[];}
   protected wallAt(p:Cell):boolean{return this.lineCells().some(a=>a.x===p.x&&a.y===p.y);}
