@@ -8,9 +8,9 @@ führen nur Lint und Build aus, **sie veröffentlichen nichts**.
 ## Einmalig einrichten
 
 In GitHub unter **Settings → Environments** die Umgebung `production`
-anlegen. Unter **Deployment branches and tags** nur Tags des Musters
-`deploy-v*` erlauben. Wenn verfügbar, über ein Tag-Ruleset das Erstellen,
-Ändern und Löschen dieser Tags auf den Betreiber beschränken. Für eine
+anlegen. Unter **Deployment branches and tags** alle Versionstags (Tag-Regel
+`*`) erlauben, keine Branch-Regel hinzufügen. Wenn verfügbar, über ein
+Tag-Ruleset das Erstellen, Ändern und Löschen der Tags auf den Betreiber beschränken. Für eine
 vollautomatische Auslieferung keinen zusätzlichen Reviewer erzwingen.
 Die Umgebung und ihre Secrets müssen vom Tarif des Repositories
 unterstützt werden; ohne die erforderlichen Secrets bricht der Workflow vor
@@ -46,9 +46,10 @@ den bisherigen lokalen `deploy.cmd backend`-Weg benutzen.
 ## Einen gewünschten Stand veröffentlichen
 
 Nach grünem Lint/Build den aktuellen `master` mit einem neuen, eindeutigen Tag
-wie `deploy-v1.0.0` markieren und diesen Tag pushen. Der Workflow akzeptiert
-nur `deploy-vMAJOR.MINOR.PATCH`, ausschließlich auf dem aktuellen
-`master`. Das wird vor dem Build und unmittelbar vor dem Upload geprüft.
+wie `v1.0.0` oder `1.0.0` markieren und diesen Tag pushen. Alle Tags sind
+Versionstags und lösen die Auslieferung aus, auch Vorabversionen. Der Tag
+muss auf dem aktuellen `master` liegen; das wird vor dem Build und
+unmittelbar vor dem Upload geprüft.
 Tags nicht verschieben oder wiederverwenden. Der nächste Rollout braucht
 eine neue Versionsnummer. Ein Tag auf einem anderen Stand oder ein
 normaler Branch-Push startet keinen Produktionsupload.

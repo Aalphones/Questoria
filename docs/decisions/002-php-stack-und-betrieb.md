@@ -86,7 +86,7 @@ nicht im Git.
 ## Ergänzung: Taggesteuerte Auslieferung
 
 Der lokale Weg bleibt unverändert verfügbar. Ein bewusst gesetzter
-`deploy-vMAJOR.MINOR.PATCH`-Tag erlaubt zusätzlich den [Gesamtdeploy aus
+Versionstag erlaubt zusätzlich den [Gesamtdeploy aus
 GitHub Actions](../operations/deploy.md). Er verwendet dieselbe WinSCP-
 Übertragung, fasst die bestehende Produktions-.env nicht an und wartet auf
 alle serverseitigen Migrationen, bevor er das Frontend veröffentlicht.
