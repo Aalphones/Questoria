@@ -22590,7 +22590,7 @@
     },
     "trace_story_letter": {
       "type": "object", "additionalProperties": false,
-      "properties": {"char": {"type": "string", "pattern": "^[A-Za-zÄÖÜäöüß]$"}, "strokes": {"type": "array", "minItems": 1, "maxItems": 5, "items": {"$ref": "#/$defs/trace_story_stroke"}}},
+      "properties": {"char": {"type": "string", "pattern": "^[A-Za-zÄÖÜäöüß0-9]$"}, "strokes": {"type": "array", "minItems": 1, "maxItems": 5, "items": {"$ref": "#/$defs/trace_story_stroke"}}},
       "required": ["char", "strokes"]
     },
     "trace_story_word": {

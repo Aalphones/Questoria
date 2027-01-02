@@ -822,7 +822,11 @@ werden; Vorführung, erneuter Versuch und alternative Punkteingabe sind
 ohne Abschlussblockade möglich. Tastatur: Pfeile bewegen, Umschalt+Pfeile zeichnen. Standard-Gamepad: Richtungen und A wählen, auf der Zeichenfläche A halten und bewegen; B verlässt die Zeichenfläche. `illustration` (illustration) wird beim
 vollständigen Abschluss sichtbar, `question_audio_path` (voice) optional.
 Gewertete Ausgabe: completed, correct, score, attempts, answer (Liste
-der Strichindizes). Beispiel:
+der Strichindizes). Alternativ verwenden unbewertete Schreibgeschichten und
+Zahlenschreibblätter `story` mit vollständigen Blattvarianten. Einzelglyphen
+nehmen Buchstaben oder Ziffern 0–9 auf; bei mehrstelligen Zahlen folgen die
+Ziffern in normaler Schreibreihenfolge, der Ton spricht die ganze Zahl.
+Motorische Schreibversuche werden nicht als Zahlenwissen gewertet. Beispiel:
 
 ```json
 {"type":"trace_path","config":{"id":"a","question":"Zeichne das A",

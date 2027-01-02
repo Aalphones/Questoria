@@ -30,7 +30,7 @@ export function isTraceStory(value:unknown):value is TraceStoryConfig{
           !list(word['letters'],1,6)||word['punctuation']!==undefined&&!['.','!','?',','].includes(String(word['punctuation'])))return false;
         let chars='';
         for(const letter of word['letters']){
-          if(!record(letter,['char','strokes'])||typeof letter['char']!=='string'||!/^[A-Za-zÄÖÜäöüß]$/.test(letter['char'])||
+          if(!record(letter,['char','strokes'])||typeof letter['char']!=='string'||!/^[A-Za-zÄÖÜäöüß0-9]$/.test(letter['char'])||
             !list(letter['strokes'],1,5)||!letter['strokes'].every(strokeValid))return false;
           chars+=letter['char'];strokes+=letter['strokes'].length;letters++;
         }

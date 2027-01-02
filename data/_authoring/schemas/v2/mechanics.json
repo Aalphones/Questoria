@@ -7412,7 +7412,7 @@
         "mode trace/connect/contour/route bewerten explizite Pfadziele; mode free bleibt ohne Wertung. strokes bis zu zwölf Striche, je 2–64 Punkte.",
         "anchored (Vorgabe true) prüft in der Zeichenfläche, sonst größen-/lageunabhängig wie Zauber. corridor tolerance, coverage, Reihenfolge und Richtung einstellbar.",
         "guide trace/faint/memory; alternative Punkt-Eingabe, Vorführung, Unterbrechung fortsetzen und Undo. Zeit optional mit Weiterzeichnen statt Abbruch.",
-        "Nur unbewertete Schreibgeschichten können ausgelagert werden: Variantenpool vollständiger story-Blätter, stabile id je Blatt; die bestehende Auswahl und Wiederholungsmeidung bestimmt das Blatt pro Lauf."
+        "Nur unbewertete Schreibgeschichten und Zahlenschreibblätter können ausgelagert werden: Variantenpool vollständiger story-Blätter, stabile id je Blatt; die bestehende Auswahl und Wiederholungsmeidung bestimmt das Blatt pro Lauf. story.pages.rows.words.letters.char akzeptiert Einzelbuchstaben und Ziffern 0–9; mehrstellige Zahlen bestehen aus ihren Ziffern in echter Schreibreihenfolge und word.audio_path spricht die vollständige Zahl, keine fremde Aufgabenanweisung."
       ],
       "examples": {
         "minimal": {
