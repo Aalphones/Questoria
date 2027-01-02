@@ -1,9 +1,10 @@
 import { PlatformerCamera } from './camera';
 import { ClimbColors } from './climb-colors';
-import { ClimbLook, ClimbSegment, STATIC_TILES, StaticTile } from './climb-look';
+import { ClimbLook, ClimbSegment, STATIC_TILES, StaticTile, TerrainChunk } from './climb-look';
 import { Level, tileAt } from './level';
 import { LookImages } from './look-images';
 import { House, Masonry, Rectangle, mergeTiles, readMasonry } from './masonry';
+import { paintTerrain, terrainArtwork, type TerrainArtwork } from './terrain-art';
 import { Surface, createSurface, releaseSurface } from './surface';
 
 /** Breite eines vorab gezeichneten Streifens in Kacheln. */
@@ -30,6 +31,7 @@ const ROOM_SHADE = 'rgb(0 0 0 / 70%)';
 export class Scenery {
   private readonly masonry: Masonry;
   private readonly boards: readonly Rectangle[];
+  private readonly terrain:readonly TerrainArtwork[];
   private readonly slices = new Map<number, Surface>();
   private tilePixels = 1;
 
@@ -40,8 +42,10 @@ export class Scenery {
     private readonly images: LookImages,
     private readonly tiles: ClimbLook['tiles'],
     private readonly naturalSurfaces=false,
+    chunks:readonly TerrainChunk[]=[],
   ) {
     this.masonry = readMasonry(level, segments);
+    this.terrain=naturalSurfaces?terrainArtwork(level,chunks,tiles):[];
     this.boards = mergeTiles(
       level.rows,
       { from: 0, to: level.columns - 1 },
@@ -64,7 +68,7 @@ export class Scenery {
 
   /** Verspätete Kachelbilder betreffen alle Streifen, Fassaden nur ihren Abschnitt. */
   refresh(url: string): void {
-    if (STATIC_TILES.some((name: StaticTile) => this.tiles.get(name) === url)) {
+    if (this.terrain.some(chunk=>chunk.url===url)||STATIC_TILES.some((name: StaticTile) => this.tiles.get(name) === url)) {
       this.release();
       return;
     }
@@ -174,12 +178,16 @@ export class Scenery {
     const isNear = (area: Rectangle): boolean =>
       area.left - OVERHANG < right && area.left + area.width + OVERHANG > left;
 
+    if(this.naturalSurfaces){
+      for(const chunk of this.terrain)if(isNear(chunk.bounds))paintTerrain(context,chunk,this.images,this.colors.solid);
+    }else{
     this.boards.filter(isNear).forEach((board: Rectangle) => this.paintBoard(context, board));
     chimneys.filter(isNear).forEach((chimney: Rectangle) => this.paintChimney(context, chimney));
     houses
       .filter(({ bounds }: House) => isNear(bounds))
       .forEach((house: House) => this.paintHouse(context, house));
     blocks.filter(isNear).forEach((block: Rectangle) => this.paintBlock(context, block));
+    }
     this.paintSmallTiles(context, left, right);
 
     if (right > this.level.columns) {

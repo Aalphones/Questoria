@@ -52,6 +52,7 @@ export interface PlatformerSetup {
   readonly perks: CityPerks;
   readonly physics?: PlatformerPhysicsProfile;
   readonly requireArtwork?:boolean;
+  readonly controlArtUrls?:readonly string[];
   readonly assetUrl?: (id:string)=>string|null;
 }
 
@@ -83,6 +84,7 @@ export interface PlatformerHandlers {
   readonly gamepadActive?: () => boolean;
   readonly physicsReset?: () => void;
   readonly positionChanged?: (column: number) => void;
+  readonly contextChanged?:(available:boolean)=>void;
   readonly assistChanged?: (state: AssistedRun) => void;
 }
 
@@ -196,7 +198,7 @@ export class PlatformerGame {
       this.stage.dynamic=layer;
     }
     const art=p?.art.flatMap(a=>[a.sprite,a.reaction].filter((id):id is string=>!!id).map(id=>this.setup.assetUrl?.(id)).filter((url):url is string=>!!url))??[];
-    const first=[...firstImageUrls(this.setup.look),...this.takeNearFacades(),...art];
+    const first=[...firstImageUrls(this.setup.look),...this.takeNearFacades(),...art,...(this.setup.controlArtUrls??[])];
     const required=this.setup.requireArtwork?[...new Set([...first,...this.setup.look.segments.flatMap(segment=>segment.facadeUrl??[])])]:first;
     await this.images.loadFirst(required);
     if(this.setup.requireArtwork&&!this.isDestroyed&&required.some(url=>!this.images.image(url))) {
@@ -327,7 +329,10 @@ export class PlatformerGame {
     this.reportPosition();
   };
 
+  private reportedContext=false;
   private reportPosition(): void {
+    const available=this.stage.dynamic?.contextAvailable(this.stage.state)??false;
+    if(available!==this.reportedContext){this.reportedContext=available;this.handlers.contextChanged?.(available);}
     const column = Math.floor(this.stage.state.x);
     if (column === this.reportedColumn) return;
     this.reportedColumn = column;

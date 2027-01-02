@@ -45,8 +45,11 @@ final class PlatformerPresentationRules
         $run = array_column($hero['run'] ?? [], 'sprite');
         $poses = [$hero['idle']['sprite'] ?? '', $hero['jump']['sprite'] ?? '', $hero['landing']['sprite'] ?? '', ...$run];
         self::require(count($run) >= 2 && !in_array('', $poses, true) && count(array_unique($poses)) === count($poses), "$path/look/hero", 'Eigene konsistente Stand-, Lauf-, Sprung- und Landebilder; mindestens zwei verschiedene Laufphasen, keine duplizierten Platzhalter.');
+        if (isset($look['terrain_chunks'])) {
+            self::terrain($config, $path);
+        }
         $signs = implode('', $config['level']);
-        foreach (['#' => 'solid', 'T' => 'door', 'C' => 'checkpoint', '=' => 'platform', '^' => 'gutter', 'x' => 'crate', 'l' => 'glow', 'L' => 'glow', 'o' => 'thread', '*' => 'button', '$' => 'treasure', '?' => 'box', 'M' => 'box', 'F' => 'box', 'G' => 'box', 'w' => 'critter', 'W' => 'critter'] as $sign => $tile) {
+        foreach (['T' => 'door', 'C' => 'checkpoint', '^' => 'gutter', 'x' => 'crate', 'l' => 'glow', 'L' => 'glow', 'o' => 'thread', '*' => 'button', '$' => 'treasure', '?' => 'box', 'M' => 'box', 'F' => 'box', 'G' => 'box', 'w' => 'critter', 'W' => 'critter'] as $sign => $tile) {
             if (str_contains($signs, $sign)) {
                 self::require(isset($look['tiles'][$tile]['prop']), "$path/look/tiles/$tile/prop", 'Tatsächlich genutztes Kollisions-, Ausgangs- oder Spielelement mit passender registrierter Grafik ausstatten.');
             }
@@ -73,6 +76,55 @@ final class PlatformerPresentationRules
         } else {
             // Legacy powers/gates cannot yet be rendered by the v2 profile. Do not lose their gameplay.
             self::require(!empty($config['gates']) || !empty($config['spells']) || preg_match('/[~uablLMFGwW]/', $signs) === 1, "$path/physics_profile", 'Neue physikalische Spielabschnitte mit Version 2 konfigurieren. Nur tatsächlich verwendete klassische Sonderkräfte und Tore bleiben im bestehenden Profil.');
+        }
+    }
+
+    /** New and materially revised modern content must use the fully registered art contract. */
+    private static function registered(array $config, string $path): void
+    {
+        self::terrain($config, $path);
+        foreach (['bezel', 'knob', 'jump'] as $control) {
+            self::require(!empty($config['control_art'][$control]), "$path/control_art/$control", 'Registrierte thematische Steuerungsgrafik, kein generischer Platzhalter.');
+        }
+        $movement = $config['physics_profile']['movement'] ?? [];
+        if (($movement['tool'] ?? 'none') !== 'none' || in_array('grip', $movement['actions'] ?? [], true)) {
+            self::require(!empty($config['control_art']['action']), "$path/control_art/action", 'Passendes Symbol für die tatsächlich vorhandene Kontextaktion.');
+        }
+    }
+
+    /** Every static collider must be covered once by artwork registered to world coordinates. */
+    private static function terrain(array $config, string $path): void
+    {
+        $level = $config['level'];
+        $rows = count($level);
+        $cols = strlen($level[0]);
+        $covered = [];
+        foreach ($config['look']['terrain_chunks'] ?? [] as $i => $chunk) {
+            $loc = "$path/look/terrain_chunks/$i";
+            $x = $chunk['x'];
+            $y = $chunk['y'];
+            $width = $chunk['width'];
+            $height = $chunk['height'];
+            $sign = $chunk['kind'] === 'solid' ? '#' : '=';
+            self::require($x + $width <= $cols && $y + $height <= $rows, $loc, 'Registriertes Bild muss vollständig im Level liegen.');
+            $count = 0;
+            for ($row = $y; $row < $y + $height; ++$row) {
+                for ($col = $x; $col < $x + $width; ++$col) {
+                    if ($level[$row][$col] !== $sign) {
+                        continue;
+                    }
+                    $key = $row * $cols + $col;
+                    self::require(!isset($covered[$key]), $loc, 'Ein Kollisionsfeld nur einmal mit Terrain-Grafik belegen.');
+                    $covered[$key] = true;
+                    ++$count;
+                }
+            }
+            self::require($count > 0, $loc, 'Grafik muss wenigstens ein tatsächliches Kollisionsfeld zeigen.');
+        }
+        foreach ($level as $row => $line) {
+            for ($col = 0; $col < $cols; ++$col) {
+                self::require(!in_array($line[$col], ['#', '='], true) || isset($covered[$row * $cols + $col]), "$path/look/terrain_chunks", "Kollisionsfeld ($col,$row) besitzt keine registrierte Terrain-Grafik.");
+            }
         }
     }
 
@@ -105,7 +157,15 @@ final class PlatformerPresentationRules
 
     private static function requirement(array $config, string $path): ?DraftError
     {
-        return ($config['presentation_profile'] ?? null) === self::PROFILE ? null : new DraftError('platformer_presentation_required', "$path/presentation_profile", hint: 'Neues oder grafisch/mechanisch neu gestaltetes Produktionslevel: multiplane_v1 und die vollständige Bühnen-, Figuren- und Klangkonfiguration verwenden.');
+        if (($config['presentation_profile'] ?? null) !== self::PROFILE) {
+            return new DraftError('platformer_presentation_required', "$path/presentation_profile", hint: 'Neues oder grafisch/mechanisch neu gestaltetes Produktionslevel: multiplane_v1 und die vollständige Bühnen-, Figuren- und Klangkonfiguration verwenden.');
+        }
+        try {
+            self::registered($config, $path);
+        } catch (DraftError $error) {
+            return $error;
+        }
+        return null;
     }
 
     private static function audio(array $config, array $mission, array $definitions, string $world, string $path): array

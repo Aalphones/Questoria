@@ -11,7 +11,7 @@ export class FloatingStick {
     const rect=surface.getBoundingClientRect();
     this.activeId=event.pointerId;
     this.origin={x:event.clientX,y:event.clientY};
-    this.radius=Math.max(26,Math.min(62,rect.height*.35,rect.width*.23));
+    this.radius=Math.max(30,Math.min(80,rect.height*.35,rect.width*.23));
     surface.style.setProperty('--stick-x',Math.max(0,Math.min(rect.width,event.clientX-rect.left))+'px');
     surface.style.setProperty('--stick-y',Math.max(0,Math.min(rect.height,event.clientY-rect.top))+'px');
     surface.setAttribute('data-stick-active','');

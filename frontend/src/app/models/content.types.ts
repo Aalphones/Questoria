@@ -1130,6 +1130,8 @@ export interface PlatformerLook {
   readonly layers?: readonly { readonly background: string }[];
   /** Optional non-colliding transparent foreground, anchored at the lower viewport edge. */
   readonly foreground?: readonly {readonly background:string;readonly height_share?:number}[];
+  /** A painted, registered static collider chunk, not a repeating tile. */
+  readonly terrain_chunks?: readonly {readonly prop:string;readonly x:number;readonly y:number;readonly width:number;readonly height:number;readonly kind:'solid'|'platform';readonly decorative_overhang?:boolean}[];
   readonly tiles?: Readonly<
     Partial<
       Record<

@@ -11,30 +11,30 @@
 }
 @mixin primary-action {
   @include action-surface;
-  inline-size:clamp(64px,18vmin,104px);
-  block-size:clamp(64px,18vmin,104px);
+  inline-size:clamp(84px,22vmin,144px);
+  block-size:clamp(84px,22vmin,144px);
 }
 @mixin secondary-action {
   @include action-surface;
-  inline-size:clamp(44px,12vmin,70px);
-  block-size:clamp(44px,12vmin,70px);
+  inline-size:clamp(56px,15vmin,94px);
+  block-size:clamp(56px,15vmin,94px);
 }
 @mixin floating-input-zone {
   position:absolute;
   inset-inline-start:0;
   inset-block-end:0;
-  inline-size:min(48%,22rem);
-  block-size:clamp(114px,31vmin,220px);
+  inline-size:min(48%,27rem);
+  block-size:clamp(150px,40vmin,300px);
   touch-action:none;
   user-select:none;
 }
 @mixin floating-stick-base {
   position:absolute;
-  left:var(--stick-x, max(68px, calc(env(safe-area-inset-left) + 60px)));
-  top:var(--stick-y, calc(100% - max(70px, env(safe-area-inset-bottom) + 65px)));
+  left:var(--stick-x, max(clamp(66px,17vmin,110px), calc(env(safe-area-inset-left) + 60px)));
+  top:var(--stick-y, calc(100% - max(clamp(70px,17vmin,110px), env(safe-area-inset-bottom) + 65px)));
   transform:translate(-50%,-50%);
-  inline-size:clamp(82px,24vmin,142px);
-  block-size:clamp(82px,24vmin,142px);
+  inline-size:clamp(104px,30vmin,186px);
+  block-size:clamp(104px,30vmin,186px);
   border-radius:50%;
   display:grid;
   place-items:center;
@@ -58,16 +58,16 @@
   position:absolute;
   @if $slot == 2 {
     inset-inline-end:max(.65rem,env(safe-area-inset-right));
-    inset-block-end:calc(max(.65rem,env(safe-area-inset-bottom)) + clamp(64px,18vmin,104px) + .25rem);
+    inset-block-end:calc(max(.65rem,env(safe-area-inset-bottom)) + clamp(84px,22vmin,144px) + .25rem);
   } @else if $slot == 3 {
-    inset-inline-end:calc(max(.65rem,env(safe-area-inset-right)) + clamp(64px,18vmin,104px) + .25rem);
-    inset-block-end:calc(max(.65rem,env(safe-area-inset-bottom)) + clamp(64px,18vmin,104px) + clamp(44px,12vmin,70px) + .5rem);
+    inset-inline-end:calc(max(.65rem,env(safe-area-inset-right)) + clamp(84px,22vmin,144px) + .25rem);
+    inset-block-end:calc(max(.65rem,env(safe-area-inset-bottom)) + clamp(84px,22vmin,144px) + clamp(56px,15vmin,94px) + .5rem);
   } @else if $slot == 4 {
-    inset-inline-end:calc(max(.65rem,env(safe-area-inset-right)) + clamp(64px,18vmin,104px) + clamp(44px,12vmin,70px) + .5rem);
-    inset-block-end:calc(max(.65rem,env(safe-area-inset-bottom)) + clamp(36px,10vmin,55px));
+    inset-inline-end:calc(max(.65rem,env(safe-area-inset-right)) + clamp(84px,22vmin,144px) + clamp(56px,15vmin,94px) + .5rem);
+    inset-block-end:calc(max(.65rem,env(safe-area-inset-bottom)) + clamp(42px,11vmin,72px));
   } @else {
-    inset-inline-end:calc(max(.65rem,env(safe-area-inset-right)) + clamp(64px,18vmin,104px) + .25rem);
-    inset-block-end:calc(max(.65rem,env(safe-area-inset-bottom)) + clamp(36px,10vmin,55px));
+    inset-inline-end:calc(max(.65rem,env(safe-area-inset-right)) + clamp(84px,22vmin,144px) + .25rem);
+    inset-block-end:calc(max(.65rem,env(safe-area-inset-bottom)) + clamp(42px,11vmin,72px));
   }
 }
 @mixin info-anchor {

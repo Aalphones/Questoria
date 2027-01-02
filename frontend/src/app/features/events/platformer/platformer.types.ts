@@ -104,7 +104,7 @@ function isLook(value: unknown): value is PlatformerLook {
     return false;
   }
 
-  const { hero = {}, companion, umbrella, lantern, segments = [], layers = [], foreground = [], tiles = {} } = value;
+  const { hero = {}, companion, umbrella, lantern, segments = [], layers = [], foreground = [], terrain_chunks = [], tiles = {} } = value;
 
   if (!isRecord(hero) || !isRecord(tiles)) {
     return false;
@@ -121,6 +121,12 @@ function isLook(value: unknown): value is PlatformerLook {
     areImages(layers, 'background') &&
     Array.isArray(foreground)&&foreground.length<=2&&foreground.every((entry:unknown)=>isRecord(entry)&&isText(entry['background'])&&
       (entry['height_share']===undefined||typeof entry['height_share']==='number'&&Number.isFinite(entry['height_share'])&&entry['height_share']>=.1&&entry['height_share']<=.45)) &&
+    Array.isArray(terrain_chunks)&&terrain_chunks.length<=320&&terrain_chunks.every((chunk:unknown)=>isRecord(chunk)&&isText(chunk['prop'])&&
+      (chunk['kind']==='solid'||chunk['kind']==='platform')&&['x','y','width','height'].every(key=>Number.isInteger(chunk[key]))&&
+      Number(chunk['x'])>=0&&Number(chunk['y'])>=0&&Number(chunk['width'])>0&&Number(chunk['height'])>0&&
+      Number(chunk['x'])+Number(chunk['width'])<=160&&Number(chunk['y'])+Number(chunk['height'])<=40&&
+      (chunk['kind']!=='platform'||chunk['height']===1)&&
+      (chunk['decorative_overhang']===undefined||typeof chunk['decorative_overhang']==='boolean'))&&
     areImages(Object.values(tiles), 'prop') &&
     Array.isArray(segments) &&
     segments.every(isSegment)

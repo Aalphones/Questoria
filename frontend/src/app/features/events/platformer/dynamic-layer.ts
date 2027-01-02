@@ -315,6 +315,15 @@ export class PlatformerDynamicLayer {
     point=clampedContact(spec,pose,point);
     this.pending=[this.world.tick,spec.id,axis,Math.round(Math.max(1,Math.min(100,strength))),Math.round(point.x*1000),Math.round(point.y*1000)];
   }
+  contextAvailable(state:PlatformerState):boolean {
+    const runtime=this.v2;
+    if(!runtime||state.door||state.fallSteps>0)return false;
+    const {tool,actions}=runtime.profile.movement;
+    if(tool==='staff')return true;
+    if(tool==='rope')return !!runtime.rope||runtime.candidateId!==null;
+    return actions.includes('grip')&&state.motion?.mode!=='climb'&&!!this.findGrip(this.level,state,point=>blockedAt(this.level,point));
+  }
+  private oneWay(id:string):boolean{return this.v2?.profile.one_way_bodies?.includes(id)??false;}
   /** Preserve the character controller and adapt only its solid contact with actual prop geometry. */
   resolve(previous:PlatformerState,body:Body,vertical:VerticalMove,terrain:Terrain):VerticalMove{
     const scale=TILE_METERS, half=body.shape.halfWidth*scale, height=body.shape.height*scale;
@@ -342,6 +351,18 @@ export class PlatformerDynamicLayer {
       const sample=[x-half*.85,x,x+half*.85];
       const spans=sample.map(v=>section(spec,pose,v,true)).filter((v):v is readonly [number,number]=>v!==null);
       const top=Math.min(...spans.map(v=>v[0])), bottom=Math.max(...spans.map(v=>v[1]));
+      const oneWay=this.oneWay(pose.id),oldPose=oldPoses.find(p=>p.id===pose.id);
+      if(oneWay){
+        const oldTop=oldPose?topAt(spec,oldPose,oldX,half):undefined;
+        const relativeTop=Number.isFinite(oldTop)?oldTop!:top;
+        const crossing=oldFeet<=relativeTop+.035&&feet>=top-.025&&feet-oldFeet>=top-relativeTop-.025;
+        if(spans.length&&(crossing||supportedBy===pose.id)&&isFree(terrain,body.x,top/scale,body.shape)){
+          const speed=Math.max(0,body.velocityY,vertical.landingSpeed??0);
+          body.y=top/scale;body.velocityY=0;body.isGrounded=true;
+          vertical={landingSpeed:speed,isOnAwning:false,headRow:null};
+        }
+        continue;
+      }
       if(spans.length&&body.velocityY>=0&&((oldFeet<=top+.05&&feet>=top-.025)||(supportedBy===pose.id&&Math.abs(oldFeet-top)<.18))&&isFree(terrain,body.x,top/scale,body.shape)){
         const speed=Math.max(body.velocityY,vertical.landingSpeed??0);
         body.y=top/scale;body.velocityY=0;body.isGrounded=true;
@@ -936,7 +957,9 @@ export class PlatformerDynamicLayer {
     if (!half) return false;
     const playerOverlapX = Math.min(target.x + half.x, runtime.playerCenter.x + 0.24) - Math.max(target.x - half.x, runtime.playerCenter.x - 0.24);
     const playerOverlapY = Math.min(target.y + half.y, runtime.playerCenter.y + 0.3) - Math.max(target.y - half.y, runtime.playerCenter.y - 0.3);
-    if (playerOverlapX > 0.02 && playerOverlapY > 0.02) {
+    const previousPose=this.poseOf(bodyId);
+    const belowOneWay=this.oneWay(bodyId)&&previousPose&&runtime.playerCenter.y+.3>previousPose.position.y-half.y+.08;
+    if (playerOverlapX > 0.02 && playerOverlapY > 0.02 && !belowOneWay) {
       // A platform may lift its rider, but never pin the rider against terrain.
       const current=this.poseOf(bodyId);
       const riding=!this.legacyV2Contacts&&current&&
@@ -972,9 +995,10 @@ export class PlatformerDynamicLayer {
     for (const path of runtime.profile.paths) {
       const phase = runtime.pathPhase.get(path.id) ?? 0;
       const total = pathLength(path.points);
-      let nextPhase = phase + path.speed * DT;
+      const enabled=!path.requires||(path.requires.switches.every(id=>this.switchActive(id))&&path.requires.targets.every(id=>this.active.has(id)));
+      let nextPhase = phase + (enabled?1:path.loop?0:-1)*path.speed*DT;
       if (path.loop) nextPhase = total > 0 ? nextPhase % total : 0;
-      else nextPhase = Math.min(total, nextPhase);
+      else nextPhase = Math.max(0,Math.min(total, nextPhase));
       const target = pointOnPath(path.points, nextPhase);
       if (this.pathWouldPinch(path.body, target)) {
         const current = pointOnPath(path.points, phase);

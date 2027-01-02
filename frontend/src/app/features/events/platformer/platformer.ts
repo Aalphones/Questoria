@@ -313,13 +313,13 @@ export class Platformer {
     this.activeSpell.set(null);
   }
 
+  protected readonly contextActive=signal(false);
   private readonly failedControlArt=signal<ReadonlySet<string>>(new Set());
   protected controlArtFailed(url:string):void{this.failedControlArt.update(old=>new Set([...old,url]));}
   protected hasContextTool(): boolean {
     const profile = this.config().physics_profile;
     return profile !== undefined && profile.version === 2 &&
-      (profile.movement.tool !== 'none'||profile.movement.actions.includes('grip')||
-       profile.world.bodies.some(body=>body.kind==='dynamic'&&!body.sensor));
+      (profile.movement.tool !== 'none'||profile.movement.actions.includes('grip'));
   }
 
   protected contextLabel():string {
@@ -455,6 +455,7 @@ export class Platformer {
         perks: this.context().perks,
         physics: this.config().physics_profile,
         requireArtwork:this.config().presentation_profile==='multiplane_v1',
+        controlArtUrls:Object.values(this.config().control_art??{}).map(id=>this.content.assetUrl(this.context(),id)),
         assetUrl: id=>this.content.assetUrl(this.context(),id),
       },
       {
@@ -478,6 +479,7 @@ export class Platformer {
         gamepad: () => this.inputMode.gamepad(),
         gamepadActive: () => this.inputMode.mode() === 'gamepad',
         positionChanged: (column: number) => this.column.set(column),
+        contextChanged:available=>this.contextActive.set(available),
         physicsReset:()=>{
           clearTimeout(this.praiseTimer);
           this.praised.set('Die Spielobjekte stehen wieder am Start.');

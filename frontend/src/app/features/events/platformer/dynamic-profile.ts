@@ -69,6 +69,7 @@ export interface PathSpec {
   readonly points: readonly Vec2[];
   readonly speed: number;
   readonly loop: boolean;
+  readonly requires?:ExitAlternative;
 }
 export interface SwitchSpec {
   readonly id: string;
@@ -117,6 +118,7 @@ export interface PlatformerPhysicsProfileV2 {
   readonly switches: readonly SwitchSpec[];
   readonly exits: readonly ExitSpec[];
   readonly plates?: readonly PlateSpec[];
+  readonly one_way_bodies?:readonly string[];
   readonly breaks?: readonly BreakSpec[];
   readonly fluid?: FluidSpec;
 }
@@ -193,7 +195,7 @@ export interface PlatformerProfileV2Spec {
 
 /** Prüft Version 2 vollständig und liefert das angereicherte Physikprofil für die Laufzeit. */
 export function platformerProfileV2(raw: unknown, level: Level): PlatformerProfileV2Spec {
-  const p = record(raw, ['version','world','art','contact_sounds','movement','grips','anchors','paths','switches','exits','plates','breaks','fluid'], 'platformer physics');
+  const p = record(raw, ['version','world','art','contact_sounds','movement','grips','anchors','paths','switches','exits','plates','breaks','fluid','one_way_bodies'], 'platformer physics');
   requireValid(p['version'] === 2);
   const world = validatePhysicsSpec(p['world']);
   requireValid(world.gravity.x === 0 && world.gravity.y === 22);
@@ -212,6 +214,13 @@ export function platformerProfileV2(raw: unknown, level: Level): PlatformerProfi
   const movement = readMovement(p['movement']);
   const bodyById = new Map(world.bodies.map(body => [body.id, body]));
 
+  const oneWay=p['one_way_bodies'];
+  if(oneWay!==undefined){
+    requireValid(Array.isArray(oneWay)&&oneWay.length<=32&&new Set(oneWay).size===oneWay.length&&oneWay.every(id=>{
+      const body=typeof id==='string'?bodyById.get(id):undefined;
+      return body!==undefined&&body.kind!=='dynamic'&&!body.sensor&&body.shape.kind==='box'&&Math.abs(body.rotation??0)<1e-6;
+    }));
+  }
   const rawGrips = p['grips'];
   requireValid(Array.isArray(rawGrips) && rawGrips.length <= MAX_GRIPS);
   const grips = (rawGrips as unknown[]).map((item: unknown) => readGrip(item, bodyById, width, height));
@@ -225,8 +234,6 @@ export function platformerProfileV2(raw: unknown, level: Level): PlatformerProfi
 
   const rawPaths = p['paths'];
   requireValid(Array.isArray(rawPaths) && rawPaths.length <= MAX_PATHS);
-  const paths = (rawPaths as unknown[]).map((item: unknown) => readPath(item, bodyById, width, height));
-  requireValid(new Set(paths.map(path => path.id)).size === paths.length);
 
   const rawSwitches = p['switches'];
   requireValid(Array.isArray(rawSwitches) && rawSwitches.length <= MAX_SWITCHES);
@@ -259,6 +266,21 @@ export function platformerProfileV2(raw: unknown, level: Level): PlatformerProfi
   const switchIds = new Set(switches.map(entry => entry.id));
   for (const plate of plates) switchIds.add(plate.id);
   const targetSensors = new Set<string>();
+  const condition=(raw:unknown):ExitAlternative=>{
+    const entry=record(raw,['switches','targets'],'physics condition');
+    const switches=entry['switches']??[],targets=entry['targets']??[];
+    requireValid(Array.isArray(switches)&&switches.length<=8&&switches.every(value=>typeof value==='string'&&switchIds.has(value))&&
+      Array.isArray(targets)&&targets.length<=8&&targets.every(value=>typeof value==='string'&&isId(value))&&switches.length+targets.length>=1&&
+      new Set(switches).size===switches.length&&new Set(targets).size===targets.length);
+    for(const target of targets as string[]){
+      const body=bodyById.get(target);
+      requireValid(body!==undefined&&body.sensor===true&&body.collision?.mask!==0&&art.has(target));
+      targetSensors.add(target);
+    }
+    return {switches:[...switches as string[]],targets:[...targets as string[]]};
+  };
+  const paths=(rawPaths as unknown[]).map(item=>readPath(item,bodyById,width,height,condition));
+  requireValid(new Set(paths.map(path=>path.id)).size===paths.length&&new Set(paths.map(path=>path.body)).size===paths.length);
   const exits = (rawExits as unknown[]).map((item: unknown) => {
     const entry = record(item, ['id','sensor','alternatives'], 'exit');
     requireValid(isId(entry['id']) && typeof entry['sensor'] === 'string' && isId(entry['sensor']));
@@ -356,6 +378,7 @@ export function platformerProfileV2(raw: unknown, level: Level): PlatformerProfi
   const profile: PlatformerPhysicsProfileV2 = {
     version: 2, world, art: p['art'] as PlatformerPhysicsProfileV1['art'], ...(p['contact_sounds'] !== undefined ? { contact_sounds: p['contact_sounds'] as PlatformerPhysicsProfileV1['contact_sounds'] } : {}),
     movement, grips, anchors, paths, switches, exits,
+    ...(oneWay===undefined?{}:{one_way_bodies:oneWay as string[]}),
     ...(rawPlates !== undefined ? { plates } : {}),
     ...(rawBreaks !== undefined ? { breaks } : {}),
     ...(fluid !== undefined ? { fluid } : {}),
@@ -505,8 +528,8 @@ function readLocalOrWorld(entry: Record<string, unknown>, bodies: ReadonlyMap<st
   return { ...entry, body: bodyId, local };
 }
 
-function readPath(raw: unknown, bodies: ReadonlyMap<string, BodySpec<2>>, width: number, height: number): PathSpec {
-  const entry = record(raw, ['id','body','points','speed','loop'], 'path');
+function readPath(raw: unknown, bodies: ReadonlyMap<string, BodySpec<2>>, width: number, height: number,condition:(raw:unknown)=>ExitAlternative): PathSpec {
+  const entry = record(raw, ['id','body','points','speed','loop','requires'], 'path');
   const id = entry['id'];
   const bodyId = typeof entry['body'] === 'string' ? entry['body'] : '';
   const speed = entry['speed'];
@@ -523,7 +546,7 @@ function readPath(raw: unknown, bodies: ReadonlyMap<string, BodySpec<2>>, width:
     const current = points[index];
     requireValid(previous !== undefined && current !== undefined && Math.hypot(current.x - previous.x, current.y - previous.y) > 0.01);
   }
-  return { id: id as string, body: bodyId, points, speed: speed as number, loop: loop as boolean };
+  return { id: id as string, body: bodyId, points, speed: speed as number, loop: loop as boolean,...(entry['requires']===undefined?{}:{requires:condition(entry['requires'])}) };
 }
 
 function checkArt(raw: unknown, world: PhysicsSpec<2>): Set<string> {

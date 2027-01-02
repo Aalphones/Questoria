@@ -95,7 +95,7 @@ export class PlatformerRenderer {
     this.signs = new AnswerSigns(context, colors);
     this.backdrop = new Backdrop(look.layers, images, level.rows, isMotionReduced);
     this.foreground=new Backdrop((look.foreground??[]).map(layer=>layer.url),images,level.rows,isMotionReduced,(look.foreground??[]).map(layer=>layer.heightShare));
-    this.scenery = new Scenery(level, look.segments, colors, images, look.tiles,setup.naturalSurfaces);
+    this.scenery = new Scenery(level, look.segments, colors, images, look.tiles,setup.naturalSurfaces,look.terrainChunks);
     this.sprites = new Sprites(images);
     this.figures = new FigureArtist(context, colors, look, images, this.sprites, isMotionReduced);
     this.darkness = new Darkness(level);

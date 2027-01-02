@@ -40,8 +40,11 @@ export interface ClimbLook {
   /** Die hinterste zuerst. */
   readonly layers: readonly string[];
   readonly foreground?:readonly {url:string;heightShare:number}[];
+  readonly terrainChunks?: readonly TerrainChunk[];
   readonly tiles: ReadonlyMap<TileImageName, string>;
 }
+
+export interface TerrainChunk { readonly url:string;readonly x:number;readonly y:number;readonly width:number;readonly height:number;readonly kind:'solid'|'platform';readonly decorative_overhang?:boolean; }
 
 type LookSegment = NonNullable<PlatformerLook['segments']>[number];
 
@@ -49,7 +52,7 @@ export function climbLook(
   look: PlatformerLook | undefined,
   urlOf: (assetId: string) => string,
 ): ClimbLook {
-  const { hero, companion, umbrella, lantern, segments = [], layers = [], foreground = [], tiles = {} } = look ?? {};
+  const { hero, companion, umbrella, lantern, segments = [], layers = [], foreground = [], terrain_chunks = [], tiles = {} } = look ?? {};
   const optionalUrl = (assetId: string | undefined): string | null =>
     assetId === undefined ? null : urlOf(assetId);
   const tileUrls = Object.entries(tiles).map(
@@ -80,13 +83,14 @@ export function climbLook(
       .slice(0, LAYER_SPEEDS.length)
       .map(({ background }: { readonly background: string }) => urlOf(background)),
     foreground:foreground.slice(0,2).map(layer=>({url:urlOf(layer.background),heightShare:Math.max(.1,Math.min(.45,layer.height_share??.25))})),
+    terrainChunks:terrain_chunks.map(({prop,...chunk})=>({...chunk,url:urlOf(prop)})),
     tiles: new Map(tileUrls),
   };
 }
 
 /** Alles, was schon im ersten Bild zu sehen sein kann. Fassaden kommen nach Entfernung dazu. */
-export function firstImageUrls({ hero, companion, umbrella, lantern, layers, foreground, tiles }: ClimbLook): readonly string[] {
-  return [hero.idle, ...hero.run, hero.jump, hero.landing ?? null, companion, umbrella ?? null, lantern ?? null, ...layers, ...(foreground??[]).map(layer=>layer.url), ...tiles.values()].filter(
+export function firstImageUrls({ hero, companion, umbrella, lantern, layers, foreground, terrainChunks, tiles }: ClimbLook): readonly string[] {
+  return [hero.idle, ...hero.run, hero.jump, hero.landing ?? null, companion, umbrella ?? null, lantern ?? null, ...layers, ...(foreground??[]).map(layer=>layer.url), ...(terrainChunks??[]).map(chunk=>chunk.url), ...tiles.values()].filter(
     (url: string | null): url is string => url !== null,
   );
 }

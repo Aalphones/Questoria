@@ -172,10 +172,17 @@ final class PlatformerPhysicsRules
                 ++$injected;
             }
         }
+        foreach ($p['one_way_bodies'] ?? [] as $i => $id) {
+            $body = $bodies[$id] ?? null;
+            $require($body !== null && $body['kind'] !== 'dynamic' && empty($body['sensor']) && $body['shape']['kind'] === 'box' && abs($body['rotation'] ?? 0) < 1e-6, "/one_way_bodies/$i");
+        }
         $pathIds = [];
+        $pathBodies = [];
         foreach ($p['paths'] as $index => $path) {
             $require(!isset($pathIds[$path['id']]), "/paths/$index/id");
             $pathIds[$path['id']] = true;
+            $require(!isset($pathBodies[$path['body']]), "/paths/$index/body");
+            $pathBodies[$path['body']] = true;
             $body = $bodies[$path['body']] ?? null;
             $require($body !== null && $body['kind'] === 'kinematic', "/paths/$index/body");
             $points = $path['points'];
@@ -204,6 +211,22 @@ final class PlatformerPhysicsRules
             $require($sensor !== null && !empty($sensor['sensor']) && ($sensor['collision']['mask'] ?? -1) !== 0 && isset($art[$plate['sensor']]), "/plates/$index/sensor");
             $switchIds[$plate['id']] = true;
             $plateSensors[$plate['sensor']] = true;
+        }
+        foreach ($p['paths'] as $index => $path) {
+            if (!isset($path['requires'])) {
+                continue;
+            }
+            $condition = $path['requires'];
+            $listedSwitches = $condition['switches'] ?? [];
+            $listedTargets = $condition['targets'] ?? [];
+            $require(count($listedSwitches) + count($listedTargets) >= 1, "/paths/$index/requires");
+            foreach ($listedSwitches as $switchId) {
+                $require(isset($switchIds[$switchId]), "/paths/$index/requires/switches");
+            }
+            foreach ($listedTargets as $target) {
+                $body = $bodies[$target] ?? null;
+                $require($body !== null && !empty($body['sensor']) && ($body['collision']['mask'] ?? -1) !== 0 && isset($art[$target]), "/paths/$index/requires/targets");
+            }
         }
         $exitIds = [];
         $exitSensors = [];

@@ -7431,6 +7431,11 @@
           "type":"array","minItems":1,"maxItems":2,
           "items":{"type":"object","properties":{"background":{"$ref":"#/$defs/relativeMedia"},"height_share":{"type":"number","minimum":0.1,"maximum":0.45}},"required":["background"],"additionalProperties":false}
         },
+        "terrain_chunks": {
+          "type":"array","minItems":1,"maxItems":320,
+          "description":"Registered static terrain artwork drawn once in exact tile coordinates and clipped to matching collision cells, never tiled.",
+          "items":{"type":"object","additionalProperties":false,"required":["prop","x","y","width","height","kind"],"properties":{"prop":{"$ref":"#/$defs/relativeMedia"},"x":{"type":"integer","minimum":0,"maximum":159},"y":{"type":"integer","minimum":0,"maximum":39},"width":{"type":"integer","minimum":1,"maximum":160},"height":{"type":"integer","minimum":1,"maximum":40},"kind":{"enum":["solid","platform"]},"decorative_overhang":{"type":"boolean","description":"Keep transparent authored silhouette outside the collider, e.g. sculpted rock underside or foliage; those pixels do not create walkable geometry."}},"allOf":[{"if":{"properties":{"kind":{"const":"platform"}}},"then":{"properties":{"height":{"const":1}}}}]}
+        },
         "tiles": {
           "type": "object",
           "properties": {
@@ -9726,6 +9731,7 @@
             }
           }
         },
+        "one_way_bodies": {"type":"array","maxItems":32,"uniqueItems":true,"description":"Static or kinematic horizontal box platforms: actor can jump through from beneath and land from above; other bodies retain real collisions.","items":{"type":"string","pattern":"^[a-zA-Z0-9_-]{1,48}$"}},
         "paths": {
           "type": "array",
           "maxItems": 8,
@@ -9777,6 +9783,10 @@
                 "type": "number",
                 "minimum": 0.2,
                 "maximum": 8
+              },
+              "requires": {
+                "type":"object","additionalProperties":false,"anyOf":[{"required":["switches"]},{"required":["targets"]}],
+                "properties":{"switches":{"type":"array","maxItems":8,"uniqueItems":true,"items":{"type":"string","pattern":"^[a-zA-Z0-9_-]{1,48}$"}},"targets":{"type":"array","maxItems":8,"uniqueItems":true,"items":{"type":"string","pattern":"^[a-zA-Z0-9_-]{1,48}$"}}}
               },
               "loop": {
                 "type": "boolean"

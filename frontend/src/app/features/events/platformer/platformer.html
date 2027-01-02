@@ -90,7 +90,7 @@
   <div
     #contextPad
     class="platformer__context-pad"
-    [class.platformer__context-pad--visible]="showButtonPads()"
+    [class.platformer__context-pad--visible]="showButtonPads() && contextActive()"
     aria-hidden="true"
   >
     <span class="platformer__key platformer__key--context" [class.platformer__key--art]="controlArt('bezel') !== null" [style.background-image]="controlBackground('bezel')" [attr.title]="contextLabel()">

@@ -14,6 +14,8 @@ const LEAD_SHARE = 0.25;
 const FEET_BELOW_CENTER_SHARE = 0.15;
 /** Halbe Höhe des mittleren Drittels, in dem ein Sprung die Kamera nicht bewegt. */
 const CALM_ZONE_SHARE = 1 / 6;
+/** Ignore grounded contact and short terrain steps; track persistent height changes only. */
+const GROUNDED_Y_DEADBAND_SHARE = 0.18;
 /** Weiter als das darf die Figur nie aus der Mitte geraten. */
 const OUTER_ZONE_SHARE = 0.36;
 
@@ -97,7 +99,9 @@ export class PlatformerCamera {
     this.centerX += (target.x + this.lead - this.centerX) * approach(seconds, FOLLOW_X_SECONDS);
 
     if (target.isGrounded) {
-      this.restingY = this.restingCenter(target);
+      const desired=this.restingCenter(target),band=this.viewRows*GROUNDED_Y_DEADBAND_SHARE;
+      const offset=desired-this.restingY;
+      if(Math.abs(offset)>band)this.restingY=desired-Math.sign(offset)*band;
     } else {
       this.restingY = this.keepInside(this.restingY, target, CALM_ZONE_SHARE);
     }
