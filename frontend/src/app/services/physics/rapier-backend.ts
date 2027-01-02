@@ -344,6 +344,16 @@ class RapierPhysicsWorld implements PhysicsWorld<2>{
       return {tick:this.ticks,poses:this.current.map(clonePose),contacts:this.contacts(preStep),joints:this.joints()};
     }catch(e){this.invalid=true;throw e;}
   }
+  sensorOverlaps(sensorId:string):readonly string[]{
+    requireOpen(!this.disposed&&!this.invalid);
+    if(this.specs.get(sensorId)?.sensor!==true)throw new Error('Physics: sensor id');
+    const sensor=this.collider(sensorId),ids=new Set<string>();
+    this.world.intersectionPairsWith(sensor,other=>{
+      const id=this.colliderIds.get(other.handle);
+      if(id!==undefined&&id!==sensorId&&this.world.intersectionPair(sensor,other))ids.add(id);
+    });
+    return [...ids].sort(order);
+  }
   poses(alpha=1):readonly BodyPose<2>[]{
     requireOpen(!this.disposed&&!this.invalid);if(!Number.isFinite(alpha))throw new Error('Physics: alpha');
     const t=Math.max(0,Math.min(1,alpha));

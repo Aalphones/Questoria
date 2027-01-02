@@ -181,7 +181,7 @@ export class PlatformerDynamicLayer {
   private readonly level: Level;
   private readonly fluid: FluidZone | undefined;
 
-  private constructor(private readonly world:PhysicsWorld<2>, private readonly profile:PlatformerPhysicsProfile, private readonly art:(id:string)=>string|null, private readonly hash:string, parsed: PlatformerProfileV2Spec | undefined, level: Level, startCell: Cell, private readonly legacyV2Contacts = false) {
+  private constructor(private readonly world:PhysicsWorld<2>, private readonly profile:PlatformerPhysicsProfile, private readonly art:(id:string)=>string|null, private readonly hash:string, parsed: PlatformerProfileV2Spec | undefined, level: Level, startCell: Cell, private readonly legacyV2Contacts = false, private readonly legacyPlateContacts = false) {
     this.level = level;
     if (parsed) {
       this.authoredBodies = parsed.profile.world.bodies;
@@ -213,7 +213,7 @@ export class PlatformerDynamicLayer {
   static async create(profile:PlatformerPhysicsProfile,level:Level,art:(id:string)=>string|null,replay?:unknown,backend:PhysicsBackend<2>=physicsBackend2d,startCell?:Cell):Promise<PlatformerDynamicLayer>{
     const parsed = isProfileV2(profile) ? platformerProfileV2(profile, level) : undefined;
     const world=await backend.create(parsed ? parsed.spec : platformerSpec(profile,level),'profile');
-    let hash:string, legacyV2Contacts=false;
+    let hash:string, legacyV2Contacts=false,legacyPlateContacts=false;
     try{
       const data=parsed
         ? JSON.stringify([world.identity,profile,level.tiles,level.start,level.doors,level.checkpoints])
@@ -222,14 +222,20 @@ export class PlatformerDynamicLayer {
       // Existing deterministic v2 journals keep their original contact semantics.
       // New runs use the corrected contact/exit controller and a distinct hash.
       const legacyHash=await digest(data);
-      hash=parsed?await digest(data+'|contacts-2'):legacyHash;
+      const contactsHash=parsed?await digest(data+'|contacts-2'):legacyHash;
+      const hasPlates=(parsed?.profile.plates?.length??0)>0;
+      // Preserve exact historical replay behaviour; new plate runs use real persistent overlaps.
+      hash=hasPlates?await digest(data+'|contacts-3'):contactsHash;
       if(parsed&&replay!==undefined){
         const raw=typeof replay==='string'?JSON.parse(replay) as unknown:replay;
-        legacyV2Contacts=decodePlatformerReplayV2(raw).hash===legacyHash;
+        const recorded=decodePlatformerReplayV2(raw).hash;
+        legacyV2Contacts=recorded===legacyHash;
+        legacyPlateContacts=hasPlates&&(legacyV2Contacts||recorded===contactsHash);
         if(legacyV2Contacts)hash=legacyHash;
+        else if(legacyPlateContacts)hash=contactsHash;
       }
     }catch(error){world.dispose();throw error;}
-    const layer=new PlatformerDynamicLayer(world,profile,art,hash,parsed,level,startCell??level.start,legacyV2Contacts);
+    const layer=new PlatformerDynamicLayer(world,profile,art,hash,parsed,level,startCell??level.start,legacyV2Contacts,legacyPlateContacts);
     try {
       if(replay!==undefined){
         if (parsed) {
@@ -1090,7 +1096,7 @@ export class PlatformerDynamicLayer {
         if (touches) runtime.sensorTouches.add(id);
         else if (event.phase === 'end') runtime.sensorTouches.delete(id);
         const plate = plates.find(entry => entry.sensor === id);
-        if (plate && touches && plate.hold === 'latch') runtime.platesLatched.add(plate.id);
+        if (this.legacyPlateContacts && plate && touches && plate.hold === 'latch') runtime.platesLatched.add(plate.id);
         if (touches && targetSet.has(id) && !this.active.has(id)) {
           this.active.add(id);
           const pose = frame.poses.find(candidate => candidate.id === id);
@@ -1099,14 +1105,16 @@ export class PlatformerDynamicLayer {
       }
     }
     const eventPlateTouches = new Set<string>();
-    for (const event of frame.contacts) {
+    if(this.legacyPlateContacts)for (const event of frame.contacts) {
       if (!event.sensor || (event.phase !== 'begin' && event.phase !== 'contact')) continue;
       for (const plate of plates) {
         if (event.pair.includes(plate.sensor) && event.pair.some(actor => actor !== plate.sensor && this.isDynamicActor(actor))) eventPlateTouches.add(plate.sensor);
       }
     }
     for (const plate of plates) {
-      const touched = this.playerTouchesSensor(plate.sensor) || eventPlateTouches.has(plate.sensor);
+      const cargo = this.legacyPlateContacts?eventPlateTouches.has(plate.sensor):this.world.sensorOverlaps(plate.sensor)
+        .some(actor=>this.isDynamicActor(actor)&&(actor!==PLAYER_BODY_ID||runtime.motion!==undefined));
+      const touched = this.playerTouchesSensor(plate.sensor) || cargo;
       if (touched) {
         runtime.sensorTouches.add(plate.sensor);
         if (plate.hold === 'latch') runtime.platesLatched.add(plate.id);

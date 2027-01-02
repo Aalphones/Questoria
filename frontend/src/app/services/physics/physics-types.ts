@@ -131,6 +131,8 @@ export interface PhysicsWorld<D extends PhysicsDimension> {
   /** Trusted profile-only pair exclusions (e.g. RC height clearance), recomputed by the profile each tick. */
   step(actions?: readonly PhysicsAction<D>[], excludedPairs?: readonly (readonly [string,string])[]): PhysicsFrame<D>;
   poses(alpha?: number): readonly BodyPose<D>[];
+  /** Current native narrow-phase sensor overlaps, including sleeping bodies. Events alone encode only transitions. */
+  sensorOverlaps(sensorId: string): readonly string[];
   replay(): PhysicsReplay<D>;
   /** Internal checkpoint token only; untrusted saves restore by validated replay. */
   checkpoint(): object;
