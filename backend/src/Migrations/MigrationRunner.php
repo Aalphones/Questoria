@@ -10,6 +10,7 @@ use Throwable;
 
 final class MigrationRunner
 {
+    private const LOCK_NAME = 'questoria_schema_migrations';
     private const SQL_DIRECTORY = __DIR__ . '/sql';
     private const BOOTSTRAP_MIGRATION = '001_create_schema_migrations.sql';
 
@@ -31,6 +32,25 @@ final class MigrationRunner
         }
 
         return $results;
+    }
+
+    /** @return list<array{migration: string, status: string}>|null null wenn ein anderer Lauf den DB-Lock haelt */
+    public function runLocked(int $timeoutSeconds): ?array
+    {
+        $lockName = $this->pdo->quote(self::LOCK_NAME);
+        $locked = (int) $this->pdo
+            ->query("SELECT GET_LOCK({$lockName}, " . (int) $timeoutSeconds . ')')
+            ->fetchColumn();
+
+        if ($locked !== 1) {
+            return null;
+        }
+
+        try {
+            return $this->run();
+        } finally {
+            $this->pdo->query("SELECT RELEASE_LOCK({$lockName})");
+        }
     }
 
     // Billiger Vorab-Check fuer AutoMigrator: ein Zeilen-Zaehlvergleich statt des

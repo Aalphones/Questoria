@@ -1,0 +1,140 @@
+name: Deploy Questoria to Strato
+
+on:
+  push:
+    tags:
+      - 'deploy-v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: questoria-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.repository == 'Aalphones/Questoria' && github.ref_type == 'tag'
+    runs-on: windows-2025
+    timeout-minutes: 45
+    environment:
+      name: production
+      url: https://questoria.info
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check release tag
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_NAME -notmatch '^deploy-v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
+            throw 'Only deploy-vMAJOR.MINOR.PATCH tags are accepted.'
+          }
+          $tagCommit = (git rev-parse HEAD).Trim()
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot resolve tag commit.' }
+          $master = (git rev-parse refs/remotes/origin/master).Trim()
+          if ($LASTEXITCODE -ne 0 -or $tagCommit -ne $master) {
+            throw 'Deployment tag must point to the current master commit.'
+          }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install frontend
+        working-directory: frontend
+        run: npm ci
+
+      - name: Lint frontend
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+
+      - name: Install backend
+        working-directory: backend
+        run: composer install --prefer-dist --no-progress --no-interaction
+
+      - name: Lint backend
+        working-directory: backend
+        run: composer lint
+
+      - name: Prepare production vendor
+        working-directory: backend
+        run: composer install --no-dev --optimize-autoloader --prefer-dist --no-progress --no-interaction
+
+      # Exact portable WinSCP release and publisher's SHA-256:
+      # https://winscp.net/download/WinSCP-6.7.2-Portable.zip/download
+      - name: Install pinned WinSCP
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'WinSCP-6.7.2-Portable.zip'
+          $tool = Join-Path $env:RUNNER_TEMP 'WinSCP-6.7.2'
+          $download = 'https://downloads.sourceforge.net/project/winscp/WinSCP/6.7.2/WinSCP-6.7.2-Portable.zip'
+          curl.exe --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 3 --max-time 180 --output $zip $download
+          if ($LASTEXITCODE -ne 0) { throw 'WinSCP download failed.' }
+          $expected = '003abeb70e01674b3b817e0df748f5d431950cdc05c69f93908fa6ad5a716fd9'
+          if ((Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant() -ne $expected) {
+            throw 'WinSCP checksum mismatch.'
+          }
+          Expand-Archive -Path $zip -DestinationPath $tool -Force
+          $exe = Join-Path $tool 'WinSCP.com'
+          if (-not (Test-Path $exe -PathType Leaf)) { throw 'WinSCP console is missing.' }
+          "WINSCP_PATH=$exe" >> $env:GITHUB_ENV
+
+      - name: Recheck master before production upload
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $head = (git rev-parse HEAD).Trim()
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot resolve tag commit.' }
+          $master = Invoke-RestMethod -Uri "$env:GITHUB_API_URL/repos/$env:GITHUB_REPOSITORY/git/ref/heads/master" -Headers @{
+            Authorization = "Bearer $env:GH_TOKEN"
+            Accept = 'application/vnd.github+json'
+          }
+          if ($master.object.sha -ne $head) {
+            throw 'Master advanced since this tag started; no files uploaded.'
+          }
+
+      - name: Backend, migrations and frontend upload
+        shell: pwsh
+        env:
+          QUESTORIA_CI_DEPLOY: '1'
+          SFTP_PROTOCOL: sftp
+          SFTP_HOST: ${{ secrets.STRATO_SFTP_HOST }}
+          SFTP_USER: ${{ secrets.STRATO_SFTP_USER }}
+          SFTP_PASSWORD: ${{ secrets.STRATO_SFTP_PASSWORD }}
+          SFTP_HOSTKEY: ${{ secrets.STRATO_SFTP_HOSTKEY }}
+          MIGRATE_TOKEN: ${{ secrets.STRATO_MIGRATE_TOKEN }}
+          REMOTE_BACKEND_PATH: /backend/
+          REMOTE_WEB_PATH: /public/
+          API_URL_SEGMENT: api
+          PUBLIC_BASE_URL: https://questoria.info
+        run: |
+          foreach ($name in @('SFTP_HOST','SFTP_USER','SFTP_PASSWORD','SFTP_HOSTKEY','MIGRATE_TOKEN')) {
+            $value = [Environment]::GetEnvironmentVariable($name)
+            if ([string]::IsNullOrWhiteSpace($value) -or $value -match '[\r\n"]') {
+              throw "Missing or invalid production environment setting: $name"
+            }
+          }
+          if ($env:SFTP_HOST -notmatch '^[A-Za-z0-9._-]+(?::[0-9]{1,5})?$') {
+            throw 'SFTP_HOST must be a hostname, optionally with a port.'
+          }
+          if ($env:SFTP_HOSTKEY -match '[*;?]' -or $env:SFTP_HOSTKEY -notmatch '^(?:ssh-|ecdsa-)[^ ]+ [0-9]+ [^ ]+$') {
+            throw 'A single exact WinSCP server host-key fingerprint is required.'
+          }
+          & cmd.exe /d /c '.\deploy.cmd'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

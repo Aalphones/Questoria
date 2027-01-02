@@ -25,6 +25,10 @@ echo          Erlaubt sind: backend, frontend, avatars, backup, oder gar keine A
 goto :fail
 
 :targetOk
+rem Der Tag-Workflow liefert nur SFTP/Migrationsdaten aus der geschuetzten Umgebung.
+rem Er nutzt nie eine lokale deploy.env und fasst die Server-.env nicht an.
+if /i "%QUESTORIA_CI_DEPLOY%"=="1" goto :ciConfig
+set "QUESTORIA_CI_DEPLOY="
 if exist "deploy.env" goto :configFound
 echo [FEHLER] Die Datei deploy.env fehlt.
 echo          Kopiere deploy.env.example nach deploy.env und trage deine
@@ -36,7 +40,15 @@ rem Einlesen bewusst ohne "delayed expansion": die wuerde ein Ausrufezeichen
 rem im Passwort verschlucken. Ab dem setlocal darunter ist sie an, damit
 rem Werte mit & ^| < > beim Schreiben nicht als Befehle gelesen werden.
 for /f "usebackq eol=# tokens=1,* delims==" %%A in ("deploy.env") do set "%%A=%%B"
+set "QUESTORIA_CI_DEPLOY="
+goto :configReady
 
+:ciConfig
+if /i "%TARGET%"=="all" goto :configReady
+echo [FEHLER] CI-Deploy erlaubt nur den Gesamtdeploy.
+goto :fail
+
+:configReady
 setlocal enabledelayedexpansion
 
 if not defined FRONTEND_DIST set "FRONTEND_DIST=frontend\dist\frontend\browser"
@@ -55,6 +67,8 @@ call :needValue SFTP_USER
 call :needValue SFTP_PASSWORD
 call :needValue REMOTE_BACKEND_PATH
 call :needValue REMOTE_WEB_PATH
+call :needValue PUBLIC_BASE_URL
+if defined QUESTORIA_CI_DEPLOY goto :ciRequired
 call :needValue DB_HOST
 call :needValue DB_NAME
 call :needValue DB_USER
@@ -63,8 +77,23 @@ call :needValue DIAG_TOKEN
 call :needValue MIGRATE_TOKEN
 call :needValue SETUP_TOKEN
 call :needValue CORS_ORIGINS
-call :needValue PUBLIC_BASE_URL
+goto :requiredDone
+:ciRequired
+call :needValue MIGRATE_TOKEN
+:requiredDone
 if defined MISSING goto :fail
+if not defined QUESTORIA_CI_DEPLOY goto :pathsReady
+rem Keine beliebigen Zielordner, kein unverschluesseltes FTP bei Automatik.
+if /i not "!SFTP_PROTOCOL!"=="sftp" goto :ciConfigError
+if not "!REMOTE_BACKEND_PATH!"=="/backend/" goto :ciConfigError
+if not "!REMOTE_WEB_PATH!"=="/public/" goto :ciConfigError
+if not "!API_URL_SEGMENT!"=="api" goto :ciConfigError
+if not "!PUBLIC_BASE_URL!"=="https://questoria.info" goto :ciConfigError
+goto :pathsReady
+:ciConfigError
+echo [FEHLER] CI-Ziel oder Protokoll entspricht nicht Questoria-Produktion.
+goto :fail
+:pathsReady
 
 set "BRIDGE_PATH=!REMOTE_WEB_PATH!!API_URL_SEGMENT!/"
 
@@ -102,6 +131,7 @@ echo [FEHLER] REMOTE_AVATAR_PATH=/avatars/ und lokale PNG-Profilbilder erforderl
 exit /b 1
 :avatarReady
 
+if defined QUESTORIA_CI_DEPLOY goto :prebuilt
 if not defined DO_BACKEND goto :composerDone
 if not defined COMPOSER_PATH goto :composerMissing
 if not exist "!COMPOSER_PATH!" goto :composerMissing
@@ -141,7 +171,17 @@ echo          !FRONTEND_DIST!
 echo          Trage in deploy.env unter FRONTEND_DIST den echten Ausgabepfad ein.
 goto :fail
 
+:prebuilt
+rem Im Workflow sind npm lint/build und Composer bereits ohne Secrets gelaufen.
+if not exist "backend\vendor\autoload.php" goto :prebuiltError
+if not exist "!FRONTEND_DIST!\ngsw.json" goto :prebuiltError
+goto :frontendReady
+:prebuiltError
+echo [FEHLER] Vorbereiteter Gesamtbuild fehlt. Es wird nichts hochgeladen.
+goto :fail
+
 :frontendReady
+if defined QUESTORIA_CI_DEPLOY goto :writeScript
 if defined DO_BACKEND goto :writeEnv
 if defined DO_FRONTEND goto :writeScript
 if defined DO_AVATARS goto :writeScript
@@ -174,6 +214,7 @@ if defined OPERATOR_USER_IDS >>"backend\.env" echo OPERATOR_USER_IDS='!OPERATOR_
 >>"backend\.env" echo PUBLIC_BASE_URL='!PUBLIC_BASE_URL!'
 
 :writeScript
+if defined QUESTORIA_CI_DEPLOY goto :createUploadScript
 rem Vorlauf: WinSCP legt Zielordner beim Abgleich nicht selbst an. Existieren sie
 rem schon, meldet mkdir einen Fehler - deshalb laeuft das getrennt und ungeprueft.
 set "PREP_SCRIPT=%TEMP%\questoria-prep-%RANDOM%%RANDOM%.txt"
@@ -187,18 +228,37 @@ if defined DO_AVATARS >>"!PREP_SCRIPT!" echo mkdir !REMOTE_AVATAR_PATH!
 "!WINSCP_PATH!" /ini=nul /script="!PREP_SCRIPT!" >nul 2>&1
 del "!PREP_SCRIPT!" >nul 2>&1
 
+:createUploadScript
 set "WINSCP_SCRIPT=%TEMP%\questoria-deploy-%RANDOM%%RANDOM%.txt"
 call :writeSession "!WINSCP_SCRIPT!"
+rem CI muss die bestehende Produktionskonfiguration sehen, ohne sie zu lesen.
+if defined QUESTORIA_CI_DEPLOY >>"!WINSCP_SCRIPT!" echo stat "!REMOTE_BACKEND_PATH!.env"
+set "BACKEND_EXCLUDES=storage/;.env.example;logs/;.php-cs-fixer.php;.php-cs-fixer.cache;resources/v1/;resources/v2/"
+if defined QUESTORIA_CI_DEPLOY set "BACKEND_EXCLUDES=.env;!BACKEND_EXCLUDES!"
 
 rem logs/ bleibt ausgespart: dort schreibt der Server, ein -delete wuerde die
 rem Protokolle bei jedem Lauf loeschen. .env.example gehoert nicht auf den Server.
 if defined DO_BACKEND (
-    >>"!WINSCP_SCRIPT!" echo synchronize remote -delete -filemask="|storage/;.env.example;logs/;.php-cs-fixer.php;.php-cs-fixer.cache;resources/v1/;resources/v2/" "backend" "!REMOTE_BACKEND_PATH!"
+    >>"!WINSCP_SCRIPT!" echo synchronize remote -delete -filemask="|!BACKEND_EXCLUDES!" "backend" "!REMOTE_BACKEND_PATH!"
     >>"!WINSCP_SCRIPT!" echo put "data\_authoring\schemas\v1" "!REMOTE_BACKEND_PATH!resources/"
     >>"!WINSCP_SCRIPT!" echo put "data\_authoring\schemas\v2" "!REMOTE_BACKEND_PATH!resources/"
     >>"!WINSCP_SCRIPT!" echo synchronize remote -delete "api-bridge" "!BRIDGE_PATH!"
     >>"!WINSCP_SCRIPT!" echo put "frontend\public\.htaccess" "!REMOTE_WEB_PATH!"
 )
+rem Automatik: erst Backend und Bruecke abschliessen, dann serverseitig alle
+rem Migrationen bestaetigen, bevor irgendeine neue Frontend-Datei hinaufgeht.
+if not defined QUESTORIA_CI_DEPLOY goto :addFrontend
+>>"!WINSCP_SCRIPT!" echo close
+>>"!WINSCP_SCRIPT!" echo exit
+echo [4/5] Backend, Schemas und Bruecke hochladen ...
+call :transfer "!WINSCP_SCRIPT!"
+if errorlevel 1 goto :fail
+echo [4/5] Migrationen und Datenbankverbindung bestaetigen ...
+node "tools\deploy\migrate-live.cjs"
+if errorlevel 1 goto :fail
+call :writeSession "!WINSCP_SCRIPT!"
+
+:addFrontend
 rem Der Frontend-Abgleich muss Bruecken- und Content-Ordner aussparen - sonst
 rem raeumt -delete beim naechsten Lauf beide weg, weil sie im Build nicht
 rem vorkommen.
@@ -212,17 +272,8 @@ if defined DO_AVATARS (
 >>"!WINSCP_SCRIPT!" echo exit
 
 echo [4/5] Verbinden und hochladen ...
-"!WINSCP_PATH!" /ini=nul /script="!WINSCP_SCRIPT!"
-set "WINSCP_EXIT=!ERRORLEVEL!"
-del "!WINSCP_SCRIPT!" >nul 2>&1
-
-if "!WINSCP_EXIT!"=="0" goto :done
-echo.
-echo [FEHLER] WinSCP hat abgebrochen, Code !WINSCP_EXIT!.
-echo          Der Server ist eventuell nur halb aktualisiert.
-echo          Meist liegt es am Passwort, am Fingerabdruck oder an einem
-echo          falschen Zielpfad in deploy.env.
-goto :fail
+call :transfer "!WINSCP_SCRIPT!"
+if errorlevel 1 goto :fail
 
 :done
 if not defined DO_FRONTEND goto :report
@@ -247,12 +298,29 @@ echo          Probe: !PUBLIC_BASE_URL!/!API_URL_SEGMENT!/health aufrufen.
 echo          db_connected muss true sein - steht dort false, stimmen die
 echo          Datenbankwerte in deploy.env nicht.
 echo.
-pause
+if not defined QUESTORIA_CI_DEPLOY pause
 exit /b 0
 
 :fail
 echo.
-pause
+if not defined QUESTORIA_CI_DEPLOY pause
+exit /b 1
+
+rem Gemeinsamer Transfer: Das CI-Protokoll darf keine WinSCP-Sitzungsdaten
+rem enthalten. Bei lokalem Deploy bleibt die normale Konsolenausgabe.
+:transfer
+if defined QUESTORIA_CI_DEPLOY (
+    "!WINSCP_PATH!" /ini=nul /script="%~1" >nul 2>&1
+) else (
+    "!WINSCP_PATH!" /ini=nul /script="%~1"
+)
+set "WINSCP_EXIT=!ERRORLEVEL!"
+del "%~1" >nul 2>&1
+if "!WINSCP_EXIT!"=="0" exit /b 0
+echo.
+echo [FEHLER] WinSCP hat abgebrochen, Code !WINSCP_EXIT!.
+echo          Der Server ist eventuell nur halb aktualisiert.
+echo          Zugangsdaten, Fingerabdruck und Zielpfade pruefen.
 exit /b 1
 
 rem Sicherung: Datenbank ueber den tokengeschuetzten Endpunkt, storage/ per WinSCP.
@@ -354,6 +422,7 @@ rem im Passwort wuerde die Adresse zerschneiden, ein ^| sogar die Skriptzeile.
 > "%~1" echo option batch abort
 >>"%~1" echo option confirm off
 >>"%~1" echo option transfer binary
+if defined QUESTORIA_CI_DEPLOY >>"%~1" echo option echo off
 if /i "!SFTP_PROTOCOL!"=="sftp" goto :writeSessionSftp
 >>"%~1" echo open !SFTP_PROTOCOL!://!SFTP_HOST!/ -username="!SFTP_USER!" -password="!SFTP_PASSWORD!"
 exit /b 0

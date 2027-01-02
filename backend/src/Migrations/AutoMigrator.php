@@ -10,7 +10,6 @@ use Throwable;
 
 final class AutoMigrator
 {
-    private const LOCK_NAME = 'questoria_schema_migrations';
     private const LOCK_TIMEOUT_SECONDS = 5;
 
     public function __construct(
@@ -34,20 +33,14 @@ final class AutoMigrator
             return;
         }
 
-        $lockName = $this->pdo->quote(self::LOCK_NAME);
-        $locked = (bool) $this->pdo
-            ->query("SELECT GET_LOCK({$lockName}, " . self::LOCK_TIMEOUT_SECONDS . ')')
-            ->fetchColumn();
-
-        if (!$locked) {
-            // Ein anderer Request haelt den Lock schon (migriert gerade oder haengt
-            // fest) — dieser Request macht mit dem vorhandenen Schema weiter.
-            return;
-        }
-
         try {
+            $results = $runner->runLocked(self::LOCK_TIMEOUT_SECONDS);
+            if ($results === null) {
+                // Ein anderer Request migriert bereits.
+                return;
+            }
             $applied = array_filter(
-                $runner->run(),
+                $results,
                 static fn (array $result): bool => $result['status'] === 'applied',
             );
 
@@ -60,8 +53,6 @@ final class AutoMigrator
             $this->logger->error('Automatische Migration fehlgeschlagen', [
                 'message' => $failure->getMessage(),
             ]);
-        } finally {
-            $this->pdo->query("SELECT RELEASE_LOCK({$lockName})");
         }
     }
 }

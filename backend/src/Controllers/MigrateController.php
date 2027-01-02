@@ -25,6 +25,11 @@ final class MigrateController
 
         $runner = new MigrationRunner(Connection::pdo());
 
-        return ['results' => $runner->run()];
+        $results = $runner->runLocked(30);
+        if ($results === null) {
+            throw new ApiException(503, 'Migration already running');
+        }
+
+        return ['results' => $results];
     }
 }
