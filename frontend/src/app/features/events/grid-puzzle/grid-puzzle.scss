@@ -41,21 +41,14 @@
 .moves {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
   border-radius: 1rem;
-  padding: 0.28rem 0.7rem;
-  background: #193a32c7;
-}
-.goal img {
-  height: 2rem;
-  width: 2rem;
-  object-fit: contain;
-}
-.goal b {
-  color: #ffdc91;
 }
 .moves {
+  gap: 0.35rem;
+  padding: 0.28rem 0.7rem;
+  background: #193a32c7;
   font-weight: 700;
+  white-space: nowrap;
 }
 .game-layout {
   width: 100%;
@@ -72,6 +65,7 @@
   padding: clamp(0.25rem, 1vmin, 0.65rem);
   box-sizing: border-box;
   aspect-ratio: var(--cols) / var(--rows);
+  background-image: var(--look-ui-panel, none);
   background-size: 100% 100%;
   background-color: #294b43d9;
   border-radius: 1.15rem;
@@ -79,15 +73,18 @@
     0 0.4rem 1rem #1117,
     inset 0 0 0 2px #c4b38a88;
 }
-.board {
-  width: 100%;
-  height: 100%;
+.board,
+.motion-layer {
   display: grid;
-  position: relative;
-  --cell-gap: clamp(2px, 0.55vmin, 5px);
   grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
   grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
   gap: var(--cell-gap);
+}
+.board {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  --cell-gap: clamp(2px, 0.55vmin, 5px);
   touch-action: none;
 }
 .cell,
@@ -165,15 +162,6 @@
     0 1px 3px #092b29d9,
     0 -1px 1px #092b2970;
 }
-.goal-token {
-  width: 2rem;
-  height: 2rem;
-  display: block;
-  position: relative;
-}
-.goal-token .tile-label {
-  font-size: clamp(0.35rem, 42cqw, 0.9rem);
-}
 
 .cell.selected,
 .cell.preview {
@@ -183,6 +171,8 @@
 }
 .cell.selected .tile {
   scale: 0.88;
+  outline: none;
+  filter: brightness(1.12) drop-shadow(0 0 .35rem var(--look-primary));
 }
 .special {
   position: absolute;
@@ -235,18 +225,13 @@
   border-radius: 15%;
   pointer-events: none;
 }
-.piece-dot img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
 .round {
   min-width: 48px;
   min-height: 48px;
   border: 2px solid #f4d18c88;
   border-radius: 50%;
-  background: var(--look-primary, #d0a252);
-  color: var(--look-on-primary, #213c37);
+  background: var(--look-ui-button-underlay, var(--look-primary, #d0a252)) var(--look-ui-button, none) 0 0/100% 100% no-repeat;
+  color: var(--look-ui-button-ink, var(--look-on-primary, #213c37));
   font-size: 1.65rem;
   font-weight: 900;
   box-shadow: 0 3px 4px #0006;
@@ -313,48 +298,9 @@
     padding: 0.35rem;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .cell.affected {
-    animation: none;
-    outline: 1px solid #ffdc80;
-    outline-offset: -1px;
-  }
-  .tile {
-    transition: none;
-  }
-  .round:active {
-    scale: 1;
-  }
-}
 
-.assessment {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  flex: none;
-  max-width: 95%;
-  background: #193a32c7;
-  padding: 0.25rem 0.65rem;
-  border-radius: 0.9rem;
-  font-weight: 650;
-  font-size: clamp(0.85rem, 2.4vmin, 1.3rem);
-}
 .confirm:disabled {
   opacity: 0.55;
-}
-.board-wrap {
-  background-image: var(--look-ui-panel, none);
-}
-.round {
-  background-image: var(--look-ui-button, none);
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
-  background-color: var(--look-ui-button-underlay, var(--look-primary, #d0a252));
-  color: var(--look-ui-button-ink, var(--look-on-primary, #213c37));
-}
-
-.listen[aria-pressed='true'] {
-  outline: 3px solid var(--look-focus-inner, #ffe4a0);
 }
 
 /* Same registered grid, only a temporary decorative layer over native cell buttons.
@@ -365,10 +311,6 @@
 .motion-layer {
   position: absolute;
   inset: 0;
-  display: grid;
-  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-  grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
-  gap: var(--cell-gap);
   pointer-events: none;
   overflow: hidden;
   z-index: 3;
@@ -379,6 +321,7 @@
   min-width: 0;
   min-height: 0;
   position: relative;
+  --motion-shift: translate(calc((100% + var(--cell-gap)) * var(--dx)), calc((100% + var(--cell-gap)) * var(--dy)));
   animation-duration: var(--motion-ms);
   animation-delay: var(--motion-delay);
   animation-fill-mode: both;
@@ -418,10 +361,7 @@
 }
 @keyframes tile-travel {
   from {
-    transform: translate(
-      calc((100% + var(--cell-gap)) * var(--dx)),
-      calc((100% + var(--cell-gap)) * var(--dy))
-    );
+    transform: var(--motion-shift);
   }
   to {
     transform: translate(0, 0);
@@ -429,10 +369,7 @@
 }
 @keyframes tile-fall {
   0% {
-    transform: translate(
-      calc((100% + var(--cell-gap)) * var(--dx)),
-      calc((100% + var(--cell-gap)) * var(--dy))
-    );
+    transform: var(--motion-shift);
   }
   82% {
     transform: translate(0, 0) scale(1.01, 0.96);
@@ -444,10 +381,7 @@
 @keyframes tile-drop-in {
   0% {
     opacity: 0;
-    transform: translate(
-        calc((100% + var(--cell-gap)) * var(--dx)),
-        calc((100% + var(--cell-gap)) * var(--dy))
-      )
+    transform: var(--motion-shift)
       scale(0.88);
   }
   35% {
@@ -493,10 +427,7 @@
 @keyframes tile-merge-away {
   0% {
     opacity: 1;
-    transform: translate(
-      calc((100% + var(--cell-gap)) * var(--dx)),
-      calc((100% + var(--cell-gap)) * var(--dy))
-    );
+    transform: var(--motion-shift);
   }
   70% {
     opacity: 0.9;
@@ -524,10 +455,7 @@
 @keyframes tile-split-out {
   0% {
     opacity: 0;
-    transform: translate(
-        calc((100% + var(--cell-gap)) * var(--dx)),
-        calc((100% + var(--cell-gap)) * var(--dy))
-      )
+    transform: var(--motion-shift)
       scale(0.42);
   }
   42% {
@@ -541,23 +469,13 @@
     transform: translate(0, 0) scale(1);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .motion-layer {
-    display: none;
-  }
-  .motion-active .cell .tile {
-    visibility: visible;
-  }
-}
 
-.cell.selected .tile {outline:none;filter:brightness(1.12) drop-shadow(0 0 .35rem var(--look-primary));}
 
 .authored-board{background-color:transparent;box-shadow:none}
 .authored-board .cell{background-color:#00000012;box-shadow:none}
 .authored-board .cell.occupied{background-color:transparent}
 .cell.rejected .tile{animation:recipe-reject .32s ease;filter:brightness(.85) drop-shadow(0 0 .4rem #ef7c62)}
 @keyframes recipe-reject{0%,100%{translate:0}25%{translate:-.14rem}75%{translate:.14rem}}
-@media(prefers-reduced-motion:reduce){.cell.rejected .tile{animation:none}}
 
 /* A goal is a real game objective, not another tiny tile/count hybrid.
  * The active target remains readable independently of the illustration. */
@@ -566,15 +484,14 @@
 .goal-name {display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.12rem;min-width:0;}
 .goal-name small {font-size:clamp(.85rem,2.1vmin,1.1rem);font-weight:750;color:#fff7dc;}
 .goal-name b {font-weight:900;font-size:clamp(1.75rem,5.6vmin,3rem);line-height:1;overflow-wrap:anywhere;max-width:100%;text-align:center;color:#fff2ba;}
-.goal-token {width:clamp(44px,9vmin,76px);height:clamp(44px,9vmin,76px);flex:none;}
-.goal-token img {width:100%;height:100%;filter:drop-shadow(0 1px 2px #fff8);}
+.goal-token {width:clamp(44px,9vmin,76px);height:clamp(44px,9vmin,76px);display:block;position:relative;flex:none;}
+.goal-token img {filter:drop-shadow(0 1px 2px #fff8);}
 .goal-token .tile-label {font-size:clamp(.6rem,42cqw,1.5rem);}
 .goal-progress {display:flex;align-items:center;gap:.35rem;color:#fff9e6;background:#193a32da;padding:.35rem .65rem;border-radius:.75rem;font-size:clamp(.8rem,2vmin,1rem);}
 .goal-progress strong {font-variant-numeric:tabular-nums;white-space:nowrap;}
-.moves {white-space:nowrap;}
 .goal-replay {display:grid;place-items:center;min-width:44px;min-height:44px;}
 .listen {display:flex;align-items:center;gap:.3rem;min-height:44px;padding:.3rem .6rem;border-radius:.75rem;border:1px solid #fff4ad66;background:#193a32da;color:#fff9e6;font-weight:700;font-size:clamp(.8rem,2vmin,1rem);cursor:pointer;touch-action:manipulation;}
-.listen[aria-pressed='true'] {background:#fff2ba;color:#193a32;}
+.listen[aria-pressed='true'] {outline:3px solid var(--look-focus-inner, #ffe4a0);background:#fff2ba;color:#193a32;}
 .listen:focus-visible {outline:3px solid #ffdc80;outline-offset:3px;}
 .listen:active {filter:brightness(1.15);}
 .grid-game--merge {justify-content:safe center;scrollbar-width:none;}
@@ -590,4 +507,21 @@
   .goal {gap:.35rem;padding:.3rem .55rem;}
   .goal-progress {padding:.3rem .4rem;}
   .goal-name b {font-size:clamp(1.5rem,5.6vmin,2rem);}
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cell.affected {
+    animation: none;
+    outline: 1px solid #ffdc80;
+    outline-offset: -1px;
+  }
+  .tile {
+    transition: none;
+  }
+  .round:active {
+    scale: 1;
+  }
+  .motion-layer {display:none;}
+  .motion-active .cell .tile {visibility:visible;}
+  .cell.rejected .tile {animation:none;}
 }
