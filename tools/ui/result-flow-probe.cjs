@@ -81,9 +81,9 @@ for(const [w,h] of [[320,480],[393,720],[430,800],[568,292],[1366,740],[1914,906
  // the reserved horizontal glow padding and badge outset.
  assert((size*.15/2)+size*.02+3<=13.6);assert(3*size+2*gap+27.2<w-20);
 }
-const quantity=read('features/events/math-workbench/math-workbench.html');const status=quantity.slice(quantity.indexOf('class="collection-status"'),quantity.indexOf('} @else {\n      <div class="workbench-meter"'));
-assert(status.includes('sceneConfirm()')&&status.includes('partitionCount()'));assert(quantity.includes('!solved() && !picturedScene() && !flashVisible()'));assert(quantity.includes('(questionFinished)="flashQuestionFinished()"'));
-const qCss=read('features/events/math-workbench/quantity-scene.scss');assert(qCss.includes('justify-content:safe center;align-content:safe center')&&qCss.includes('min-height:48px;min-width:7rem'));
+const quantity=read('features/events/math-workbench/math-workbench.html');const status=quantity.slice(quantity.indexOf('class="quantity-action-strip"'),quantity.indexOf('@if (grid(); as g)'));
+assert(status.includes('sceneConfirm()')&&status.includes('partitionCount()')&&status.includes('qst-main-button'));assert(quantity.includes('!solved() && !quantity()'));assert(quantity.includes('(questionFinished)="flashQuestionFinished()"')&&quantity.includes('[questionVisible]="true"'));
+const qCss=read('features/events/math-workbench/quantity-scene.scss');assert(qCss.includes('justify-content:safe center;align-content:safe center')&&qCss.includes('.quantity-field--pending .collection-art')&&qCss.includes('.quantity-action-strip'));
 const gestCss=postcss.parse(sass.compile(path.join(root,'features/events/gesture/gesture-trace.scss')).css);
 const gestProps=sel=>{const out={};gestCss.walkRules(r=>{if(r.selector===sel&&r.parent.type!=='atrule')r.walkDecls(d=>out[d.prop]=d.value)});return out};
 assert.equal(gestProps('.spell')['grid-template-columns'],'minmax(0, 1fr)');assert.equal(gestProps('.spell')['justify-items'],'center');assert.equal(gestProps('.spell__surface').width,'min(100%, 76cqh)');assert.equal(gestProps('.spell__surface').height,'min(100%, 76cqh)');

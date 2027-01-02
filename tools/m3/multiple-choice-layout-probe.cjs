@@ -23,6 +23,15 @@ assert(rules.some(r=>r.selector.includes('[data-count="4"]')&&!r.context&&r.prop
 assert(!rules.some(r=>r.context.includes('max-height:24rem')&&r.selector.includes('[data-count="4"]')&&r.props['--tracks']==='8'));
 assert(rules.some(r=>r.selector.includes('[data-count="5"]')&&r.selector.includes('nth-child(4)')&&r.props['grid-column']==='2/span 2'));
 const things=rules.find(r=>r.selector==='.multiple-choice__options--things'&&!r.context);assert(things.props['block-size'].includes('min(100%'));
+// An authored parchment/wood frame is freestanding, and explicit dark/light
+// ink must not be overwritten by the world button surface color.
+assert(html.includes('[class.multiple-choice__options--art]="!!answerArt()"'));
+const framed=rules.find(r=>r.selector==='.multiple-choice__options--art .multiple-choice__answer:not(.multiple-choice__answer--image)');
+assert.equal(framed.props['background-color'],'transparent');assert.equal(framed.props['background-size'],'contain');
+assert.equal(framed.props['box-shadow'],'none');assert(framed.props.color.startsWith('var(--answer-ink,'));
+assert(rules.some(r=>r.selector==='.multiple-choice__options[data-ink=dark]'&&r.props['--answer-ink']==='#14202c'));
+const plain=rules.find(r=>r.selector==='.multiple-choice__options:not(.multiple-choice__options--art) .multiple-choice__answer:not(.multiple-choice__answer--image)');
+assert(plain.props['background-color'].includes('--look-surface'));assert(plain.props.color.includes('--look-on-surface'));
 console.log('Multiple-choice: both live asset sets retained, template image binding, uniform four-option portrait grid, centered odd row, bounded image and compact text SCSS compiled.');
 
 // A real active Rapunzel release with authored index 0, 1 and 2. The

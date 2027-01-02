@@ -558,3 +558,36 @@
 .cell.rejected .tile{animation:recipe-reject .32s ease;filter:brightness(.85) drop-shadow(0 0 .4rem #ef7c62)}
 @keyframes recipe-reject{0%,100%{translate:0}25%{translate:-.14rem}75%{translate:.14rem}}
 @media(prefers-reduced-motion:reduce){.cell.rejected .tile{animation:none}}
+
+/* A goal is a real game objective, not another tiny tile/count hybrid.
+ * The active target remains readable independently of the illustration. */
+.grid-goal-row {display:flex;flex:1 0 100%;min-width:0;justify-content:center;align-items:center;flex-wrap:wrap;gap:clamp(.3rem,1.3vmin,.8rem);text-shadow:none;}
+.goal {padding:clamp(.3rem,1vmin,.65rem) clamp(.6rem,2vmin,1.1rem);gap:clamp(.4rem,1.4vmin,.9rem);background:#193a32ed;color:#fff9e6;max-width:100%;}
+.goal-name {display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.12rem;min-width:0;}
+.goal-name small {font-size:clamp(.85rem,2.1vmin,1.1rem);font-weight:750;color:#fff7dc;}
+.goal-name b {font-weight:900;font-size:clamp(1.75rem,5.6vmin,3rem);line-height:1;overflow-wrap:anywhere;max-width:100%;text-align:center;color:#fff2ba;}
+.goal-token {width:clamp(44px,9vmin,76px);height:clamp(44px,9vmin,76px);flex:none;}
+.goal-token img {width:100%;height:100%;filter:drop-shadow(0 1px 2px #fff8);}
+.goal-token .tile-label {font-size:clamp(.6rem,42cqw,1.5rem);}
+.goal-progress {display:flex;align-items:center;gap:.35rem;color:#fff9e6;background:#193a32da;padding:.35rem .65rem;border-radius:.75rem;font-size:clamp(.8rem,2vmin,1rem);}
+.goal-progress strong {font-variant-numeric:tabular-nums;white-space:nowrap;}
+.moves {white-space:nowrap;}
+.goal-replay {display:grid;place-items:center;min-width:44px;min-height:44px;}
+.listen {display:flex;align-items:center;gap:.3rem;min-height:44px;padding:.3rem .6rem;border-radius:.75rem;border:1px solid #fff4ad66;background:#193a32da;color:#fff9e6;font-weight:700;font-size:clamp(.8rem,2vmin,1rem);cursor:pointer;touch-action:manipulation;}
+.listen[aria-pressed='true'] {background:#fff2ba;color:#193a32;}
+.listen:focus-visible {outline:3px solid #ffdc80;outline-offset:3px;}
+.listen:active {filter:brightness(1.15);}
+.grid-game--merge {justify-content:safe center;scrollbar-width:none;}
+.grid-game--merge .game-layout {flex:1 1 auto;min-height:9.5rem;container-type:size;}
+.grid-game--merge .board-wrap {width:min(100%,calc(100cqh * var(--cols) / var(--rows)),48rem);}
+.grid-game--merge .game-layout:has(.confirm) .board-wrap {width:min(100%,calc(max(8rem,100cqh - 3.5rem) * var(--cols) / var(--rows)),48rem);}
+@media (orientation:landscape) and (max-height:650px) {
+  .grid-game--merge .game-layout:has(.confirm) .board-wrap {width:min(calc(100cqw - 4rem),calc(100cqh * var(--cols) / var(--rows)),48rem);}
+  .grid-goal-row {gap:.3rem;}
+}
+@media (max-width:480px) {
+  .grid-goal-row {gap:.25rem;}
+  .goal {gap:.35rem;padding:.3rem .55rem;}
+  .goal-progress {padding:.3rem .4rem;}
+  .goal-name b {font-size:clamp(1.5rem,5.6vmin,2rem);}
+}

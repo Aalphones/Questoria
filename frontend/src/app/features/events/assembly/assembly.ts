@@ -97,6 +97,9 @@ export class Assembly {
   private lastWrong = "";
   private readonly compactLayout = computed(() => compactSequenceLayout(this.config()));
   protected readonly compactSequence = computed(() => this.compactLayout() !== null);
+  protected readonly sequenceArt = computed(() => this.compactSequence() ? this.config().sequence_art : undefined);
+  protected readonly sequenceFrame = computed(() => this.sequenceArt() ? 'url('+this.url(this.sequenceArt()!.frame_asset_id)+')' : null);
+  protected readonly sequenceTile = computed(() => this.sequenceArt() ? 'url('+this.url(this.sequenceArt()!.sprite_asset_id)+')' : null);
   protected readonly displayRatio = computed(() => this.compactLayout()?.ratio ?? (this.config().ratio ?? 1.6) * (this.labelledPieces()?4/3:1));
   protected displayWidth(item: BoardPart | BoardSlot): number { return this.compactLayout()?.width ?? item.w ?? .16; }
   protected displayHeight(item: BoardPart | BoardSlot): number { return this.compactLayout()?.height ?? item.h ?? .19; }
@@ -363,7 +366,7 @@ export class Assembly {
     const touch=event.pointerType==='touch';
     const rect=this.board()?.nativeElement.getBoundingClientRect();
     const photo=this.photoGrid()&&!this.labelledPieces()?this.photoTray():null;
-    const direct=this.labelledPieces()||photo?.fits===true;
+    const direct=this.labelledPieces()||!!this.sequenceArt()||photo?.fits===true;
     const horizontal=photo?.horizontal ?? (direct ? !!rect && !!tray && tray.getBoundingClientRect().top >= rect.bottom-2 : !!tray&&railHorizontal(tray));
     const offset=touch?Math.min(24,Math.max(14,(horizontal ? (rect?.height ?? 170)*(part.h??.19) : (rect?.width??250)*(part.w??.16))*.18)):0;
     this.drag = {x:event.clientX,y:event.clientY,offsetX:horizontal?0:-offset,offsetY:horizontal?-offset:0,

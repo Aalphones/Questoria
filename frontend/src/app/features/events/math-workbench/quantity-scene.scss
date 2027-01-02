@@ -1,13 +1,44 @@
-.workbench.pictured-stock,.workbench.quantity-mode.flashing{display:block;background:transparent;padding:.25rem;overflow:hidden}
+.workbench.quantity-mode{grid-template-rows:auto minmax(0,1fr) auto;}
+.workbench.pictured-stock,.workbench.quantity-mode.flashing{display:grid;grid-template-rows:minmax(0,1fr) auto;background:transparent;padding:.1rem .25rem;overflow:hidden}
+.workbench.quantity-mode.flashing{grid-template-rows:minmax(0,1fr)}
 .collection{display:flex;flex-direction:column;gap:.25rem;width:min(100%,86rem);height:100%;margin:auto;min-height:0}
 .collection-zones{display:flex;flex-direction:column;flex:1;min-height:0;gap:.3rem}
 .collection-zone{flex:var(--scene-share,1) 1 0;display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;min-height:0}
 .collection-zone header{display:flex;align-items:center;justify-content:center;gap:.5rem;font-size:clamp(1rem,3cqw,1.35rem);font-weight:750;color:#fff4d8;text-shadow:0 1px 3px #152b25,0 1px 6px #152b25}
 .collection-zone header strong{font-size:1.35em}
-.collection-field{position:relative;min-width:0;min-height:0;width:100%;height:100%}
+.collection-field{position:relative;min-width:0;min-height:0;width:100%;height:100%;container-type:size}
 .collection-art{position:absolute;object-fit:contain;pointer-events:none}
 .quantity-field-inner{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--piece-cols),var(--piece-size));grid-auto-rows:var(--piece-size);gap:4px;justify-content:safe center;align-content:safe center;min-height:0;min-width:0;overflow:visible}
 .quantity-field-inner.field-scroll{overflow:auto}
+/* CSS registers an accurate visible first paint even before ResizeObserver
+   delivers a measurement. The authored proportions are the same as the
+   measured layout; the board never shrinks to a temporary 1×1 pixel box. */
+.quantity-field--pending {
+  --field-art-width:100cqw;--field-art-height:100cqh;
+  --field-inner-width:var(--field-art-width);--field-inner-height:var(--field-art-height);
+  --field-inner-left:0px;--field-inner-top:0px;
+}
+.quantity-field--pending.quantity-field--art {
+  --field-art-width:min(100cqw,calc(100cqh * var(--field-aspect)));
+  --field-art-height:calc(var(--field-art-width) / var(--field-aspect));
+  --field-inner-width:calc(var(--field-art-width) * var(--inside-width));
+  --field-inner-height:calc(var(--field-art-height) * var(--inside-height));
+  --field-inner-left:calc((100cqw - var(--field-art-width)) / 2 + var(--field-art-width) * var(--inside-x));
+  --field-inner-top:calc((100cqh - var(--field-art-height)) / 2 + var(--field-art-height) * var(--inside-y));
+}
+.quantity-field--pending .collection-art {
+  left:calc((100cqw - var(--field-art-width)) / 2);top:calc((100cqh - var(--field-art-height)) / 2);
+  width:var(--field-art-width);height:var(--field-art-height);
+}
+.quantity-field--pending .quantity-field-inner {
+  inset:auto;left:var(--field-inner-left);top:var(--field-inner-top);
+  width:var(--field-inner-width);height:var(--field-inner-height);
+  --piece-cols:var(--fallback-cols);
+  --piece-size:max(1px,min(96px,calc((var(--field-inner-width) - (var(--fallback-cols) - 1) * 4px) / var(--fallback-cols)),calc((var(--field-inner-height) - (var(--fallback-rows) - 1) * 4px) / var(--fallback-rows))));
+  overflow:hidden;
+}
+.quantity-field--pending .collection-item {min-width:0;min-height:0;}
+
 .collection-target{filter:drop-shadow(0 0 .45rem #ffd875)}
 .collection-item{display:block;background:none;border:0;box-shadow:none;padding:0;width:var(--piece-size);height:var(--piece-size);touch-action:none;cursor:grab}
 .collection-item:disabled{opacity:1;cursor:default}
@@ -15,21 +46,31 @@
 .collection-item img,.flash-piece{filter:drop-shadow(0 .15rem .2rem #172a3d8c);animation:quantity-land .2s ease-out}
 .collection-item:active span{scale:.93}
 .collection-destination{position:absolute;align-self:center;justify-self:center;min-height:44px;background:var(--look-primary);color:var(--look-on-primary)}
-.collection-status{display:flex;align-items:center;justify-content:center;gap:.5rem;flex-wrap:wrap;font-weight:750}
-.collection-status .confirm{min-height:48px;min-width:7rem;padding:.45rem 1rem}
-.quantity-flash-repeat{min-height:44px;min-width:44px;background-image:var(--look-ui-button,none);background-size:100% 100%;color:var(--look-ui-button-ink,var(--look-on-primary));background-color:var(--look-ui-button-underlay,var(--look-primary))}
+/* All quantity modes share the same world-framed action component, beside
+   the actual enclosure rather than another generic global bottom button. */
+.quantity-action-strip{display:flex;align-items:center;justify-content:center;gap:.45rem;flex-wrap:wrap;min-width:0;max-width:100%;padding:0 .25rem;justify-self:center;align-self:start}
+.quantity-action{--main-button-padding-block:.65rem;--main-button-padding-inline:.9rem;max-width:100%;}
+.quantity-progress{font-size:clamp(1rem,2.4vmin,1.3rem);font-weight:750;color:#fff4d8;text-shadow:0 1px 3px #152b25,0 1px 6px #152b25;}
+
 .quantity-flash{position:relative;margin:auto;width:min(100%,60rem);height:100%;background:transparent}
 .tap-only .collection-item{touch-action:manipulation}
 @media(min-width:600px) and (orientation:landscape){.collection-zones{flex-direction:row}.collection-zone{flex:1 1 0}}
+/* Small portrait flocks stack; larger flocks share the full height of two
+   side-by-side open-front pens. The denser pen receives more room. */
+@media(orientation:portrait),(max-width:599px){.collection-zone{min-block-size:min(108px,45cqh)}}
 @media(max-width:600px){.collection-zones--dense{flex-direction:row}.collection-zones--dense .collection-zone{min-width:4.5rem}}
 @keyframes quantity-land{from{opacity:.55;translate:0 -.35rem;scale:.85}to{opacity:1;translate:0 0;scale:1}}
 @media(prefers-reduced-motion:reduce){.collection-item img,.flash-piece{animation:none}.collection-item:active span{scale:1}}
-/* A short landscape stage spends horizontal room on actions, not a row of
-   unused vertical space. The registered back rail stays in view. */
+/* Landscape: put the framed actions visibly beside the right enclosure.
+   Keep the target and both herds clear; the strip never overlays tokens. */
+@media(min-width:600px) and (orientation:landscape){
+  .workbench.pictured-stock:not(.flashing){grid-template-columns:minmax(0,1fr) clamp(7.5rem,15vw,12rem);grid-template-rows:minmax(0,1fr);align-items:stretch}
+  .workbench.pictured-stock:not(.flashing) .quantity-action-strip{grid-column:2;grid-row:1;align-self:center;justify-self:stretch;flex-direction:column;align-items:stretch;padding:0 .25rem}
+  .workbench.pictured-stock:not(.flashing) .quantity-action{--main-button-inline-size:100%;--main-button-padding-inline:.65rem;}
+  .workbench.pictured-stock:not(.flashing) .quantity-progress{text-align:center}
+}
 @media(orientation:landscape) and (max-height:480px){
-  .collection{flex-direction:row;align-items:stretch}
-  .collection-status{flex:0 0 min(8.5rem,24%);flex-direction:column;justify-content:center;align-content:center}
-  .collection-status .confirm{min-width:0;width:100%;padding:.4rem}
   .collection-zone header{font-size:.9rem;line-height:1.2}
   .collection-zone header strong{font-size:1.2em}
+  .quantity-action{--main-button-padding-block:.5rem;--main-button-padding-inline:.5rem;}
 }

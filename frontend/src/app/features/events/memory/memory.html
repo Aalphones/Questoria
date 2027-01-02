@@ -14,6 +14,7 @@
     #board
     class="memory__board"
     [class.memory__board--numbers]="!!numbers()"
+    [class.memory__board--compact-scroll]="compactScroll()"
     [style.--memory-columns]="columns()"
     [style.--memory-rows]="rows()" [style.--memory-number-size.px]="numberCardSize()"
     role="group"

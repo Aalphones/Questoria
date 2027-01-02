@@ -30,7 +30,7 @@
     min-inline-size: 0;
     padding: 0;
     border: 0;
-    border-radius: var(--look-radius);
+    border-radius: 0;
     background: transparent;
     color: inherit;
     font: inherit;
@@ -57,7 +57,8 @@
     align-items: center;
     overflow: hidden;
     padding: var(--space-1);
-    border-radius: inherit;
+    border-radius: var(--look-radius);
+    pointer-events: none;
     backface-visibility: hidden;
     transition: transform var(--duration-enter) var(--easing-standard);
   }
@@ -95,17 +96,17 @@
 
 
 .memory__table { display:grid;grid-template-rows:auto minmax(0,1fr);block-size:100cqh;min-height:0;gap:var(--space-1); }
-.memory__table .memory__board { block-size:100%; min-block-size:0;overflow:auto; grid-auto-rows: clamp(var(--size-touch-target), calc((100cqh - 2.4rem - (var(--memory-rows) - 1) * var(--memory-gap)) / var(--memory-rows)), var(--memory-card-max)); }
+.memory__table .memory__board { block-size:100%; min-block-size:0;overflow:hidden;overflow:clip; grid-auto-rows: clamp(var(--size-touch-target), calc((100cqh - 2.4rem - (var(--memory-rows) - 1) * var(--memory-gap)) / var(--memory-rows)), var(--memory-card-max)); }
 .memory__pairs { display: flex; flex-wrap:wrap; justify-content: center; gap: .45rem; padding: .3rem; }
 .memory__pairs span { font-size: 1.15rem; color: var(--look-on-paper); border-radius: 50%; background: var(--look-paper); inline-size: 1.7rem; block-size: 1.7rem; display:grid;place-items:center; box-shadow:0 2px 0 var(--look-line); }
 .memory__pairs .collected { background: var(--look-primary); color: var(--look-on-primary); animation: pair-star .38s cubic-bezier(.15,.85,.25,1.3); }
 .memory__card { perspective: 700px; filter: drop-shadow(0 3px 2px color-mix(in srgb,var(--look-line) 45%,transparent)); }
 .memory__card:not(.memory__card--open):active .memory__back {scale:.96;}
-.memory__card--matched { animation: pair-collect .4s ease-out; }
+.memory__card--matched .memory__face { animation: pair-collect .4s ease-out; }
 .memory__back { background-image: repeating-linear-gradient(45deg, transparent 0 15px, color-mix(in srgb,var(--look-on-primary) 12%,transparent) 15px 17px); border: 2px solid color-mix(in srgb,var(--look-on-primary) 25%,transparent); }
 @keyframes pair-star { from { scale:.35; rotate:-24deg; } to { scale:1; rotate:0deg; } }
-@keyframes pair-collect { 45% { scale:1.07; filter:drop-shadow(0 0 8px var(--look-primary)); } }
-@media(prefers-reduced-motion:reduce) { .memory__back,.memory__face{transition:none;} .memory__pairs .collected,.memory__card--matched { animation:none; } .memory__card:not(.memory__card--open):active .memory__back {scale:1;} }
+@keyframes pair-collect { 45% { filter:brightness(1.12) drop-shadow(0 0 8px var(--look-primary)); } }
+@media(prefers-reduced-motion:reduce) { .memory__back,.memory__face{transition:none;} .memory__pairs .collected,.memory__card--matched .memory__face { animation:none; } .memory__card:not(.memory__card--open):active .memory__back {scale:1;} }
 
 @container(max-height:12rem){.memory__pairs{gap:.25rem;padding:0;}.memory__pairs span{inline-size:1.3rem;block-size:1.3rem;font-size:.95rem;}.memory__table .memory__board{block-size:100%;grid-auto-rows:clamp(var(--size-touch-target),calc((100cqh - 1.8rem - (var(--memory-rows) - 1)*var(--memory-gap))/var(--memory-rows)),var(--memory-card-max));}}
 
@@ -120,7 +121,8 @@
   grid-template-columns:repeat(var(--memory-columns),minmax(0,1fr));
   grid-template-rows:repeat(var(--memory-rows),minmax(44px,1fr));
   grid-auto-rows:minmax(44px,1fr); align-content:stretch; justify-content:stretch;
-  padding:.25rem; gap:clamp(.3rem,1.2cqw,.8rem);
+  /* Reserve space for the six-pixel keyboard focus ring and face feedback. */
+  padding:.5rem; gap:clamp(.3rem,1.2cqw,.8rem);
 }
 .memory__card {
   width:100%;height:100%;min-height:44px;max-width:100%;
@@ -187,10 +189,14 @@ button:not(:disabled):active:not([aria-disabled="true"]){filter:brightness(.92);
 
 .memory__ten:has(.memory__five:only-child){grid-template-rows:minmax(0,1fr);}
 
-.memory__back--authored {background-image:none;border:0;padding:0;}
+.memory__back--authored {background-image:none;background-color:transparent;border:0;border-radius:0;padding:0;}
 .memory__back-art{width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none;}
 
-.memory__card--number .memory__face--authored {padding:10%;background-image:none;}
+.memory__card--number .memory__face--authored {padding:10%;background-image:none;background-color:transparent;border-radius:0;}
 .memory__face-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none;z-index:0;}
 .memory__card--number :is(.memory__digit,.memory__quantity,.memory__hands,.memory__number){position:relative;z-index:1;}
 .memory__card--number .memory__number{position:absolute;}
+
+/* If even the minimum accessible card size cannot fit a very short window,
+ * keep all cards reachable by touch/keyboard without native scrollbar chrome. */
+.memory__table .memory__board--compact-scroll {overflow:auto;scrollbar-width:none;}

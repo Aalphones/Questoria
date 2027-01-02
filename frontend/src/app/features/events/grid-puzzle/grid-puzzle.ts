@@ -93,16 +93,31 @@ export class GridPuzzle {
   protected readonly notice = signal('');
   protected readonly listenMode = signal(false);
   protected readonly spokenEverything = this.narration.spokenEverything;
-  protected readonly instructionAudio=computed(()=>questionAudioUrlOf(this.content,this.context(),this.config().question_audio_path));
-  protected readonly canListenTiles=computed(()=>this.spokenEverything()||!!this.state()?.board.some(tile=>tile&&!!this.kind(tile.kind)?.audio_path));
+  protected readonly instructionText=computed(()=>this.config().assessment?.question ?? this.config().question);
+  protected readonly instructionAudio=computed(()=>questionAudioUrlOf(this.content,this.context(),
+    this.config().assessment ? this.config().assessment?.question_audio_path : this.config().question_audio_path));
+  protected readonly canListenTiles=computed(()=>{
+    const tiles=this.state()?.board.filter(tile=>tile!==null) ?? [];
+    return this.narration.soundOn() && tiles.length>0 && tiles.every(tile=>this.canHearKind(this.kind(tile.kind)));
+  });
   protected readonly goalAudio=computed(()=>questionAudioUrlOf(this.content,this.context(),this.goalKind()?.audio_path));
+  protected readonly distinctGoalAudio=computed(()=>{
+    const goal=this.goalKind(),audio=this.goalAudio();
+    return !this.config().assessment && !!goal && !!audio && audio!==this.instructionAudio() &&
+      this.narration.canSpeak(goal.label,audio) ? audio : undefined;
+  });
+  private canHearKind(kind:GridKind|undefined):boolean{
+    return !!kind && (!!kind.audio_path || this.spokenEverything()) &&
+      this.narration.canSpeak(kind.label,questionAudioUrlOf(this.content,this.context(),kind.audio_path));
+  }
   protected replayInstruction():void{
-    const question=this.config().question;
+    const question=this.config().assessment?.question ?? this.config().question;
     if(!question||!this.narration.soundOn()||!this.narration.canSpeak(question,this.instructionAudio()))return;
     this.narration.markHeard();
     this.narration.speak(question,this.instructionAudio());
   }
   protected toggleListen(): void {
+    if(!this.listenMode()&&!this.canListenTiles())return;
     this.interruptMotion();
     this.listenMode.update((v) => !v);
     if (!this.listenMode()) this.narration.stop();
@@ -110,7 +125,7 @@ export class GridPuzzle {
   private hearCell(i: number): void {
     const tile = this.state()?.board[i];
     const kind = tile ? this.kind(tile.kind) : undefined;
-    if (kind && (kind.audio_path||this.spokenEverything())) {
+    if (kind && this.narration.soundOn() && this.canHearKind(kind)) {
       this.narration.markAssisted();
       this.narration.speak(
         kind.label,
@@ -120,9 +135,6 @@ export class GridPuzzle {
   }
   protected readonly assessmentRetries = signal(0);
   protected readonly assessmentRecipe = computed(() => assessedRecipe(this.config()));
-  protected readonly assessmentAudio = computed(() =>
-    questionAudioUrlOf(this.content, this.context(), this.config().assessment?.question_audio_path),
-  );
   protected readonly showArrows = computed(
     () => this.mode.showTouchControls() || this.mode.device() === 'mouse',
   );
@@ -183,12 +195,17 @@ export class GridPuzzle {
       this.motionPreference?.removeEventListener('change', preferenceChanged),
     );
     effect(() => {
-      const a = this.config().assessment,question=this.config().question;
+      const question=this.instructionText();
       untracked(() => {
-        if (a && this.narration.autoSpeaks())
-          this.narration.speak(a.question, this.assessmentAudio());
-        else if(question&&this.narration.autoSpeaks())this.replayInstruction();
+        if(question&&this.narration.autoSpeaks())this.replayInstruction();
       });
+    });
+    // Do not trap play in a silent listening mode when audio becomes unavailable.
+    effect(()=>{
+      if(this.listenMode()&&!this.canListenTiles()){
+        this.listenMode.set(false);
+        this.narration.stop();
+      }
     });
     const navigation = new BoardNavigation(this.host, false, {
       blocked: () =>

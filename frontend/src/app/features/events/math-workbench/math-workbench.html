@@ -1,4 +1,4 @@
-<qst-task-card [tag]="tag()" [fill]="true" [autoAdvance]="true" [question]="questionText()" [questionAudioUrl]="questionAudioUrl()"
+<qst-task-card [tag]="tag()" [fill]="true" [autoAdvance]="true" [question]="questionText()" [questionVisible]="true" [questionAudioUrl]="questionAudioUrl()"
   [solved]="solved()" [notice]="notice()" (questionFinished)="flashQuestionFinished()" (next)="finish()">
   @if (!solved()) {
     <details task-card-options class="qst-mechanic-options"><summary aria-label="Optionen">⚙</summary><div class="qst-mechanic-options__panel">
@@ -30,8 +30,11 @@
     [style.--vessel-aspect]="tool()?.instrument_window?.aspect ?? .5" [style.--clock-aspect]="tool()?.instrument_window?.aspect ?? 1">
     @if (quantity(); as q) {
       @if(flashVisible() && q.quantity_flash;as flash){
-        <div class="quantity-flash collection-field" [qstQuantityField]="flash.count" [preferred]="q.groups[flash.group].columns??5" #field="quantityField" role="status" [attr.aria-label]="flash.count+' Stück'">
-          <div class="quantity-field-inner" [style.--piece-size.px]="field.layout().cell" [style.--piece-cols]="field.layout().columns">
+        <div class="quantity-flash collection-field" [qstQuantityField]="flash.count" [preferred]="q.groups[flash.group].columns??5" [area]="q.groups[flash.group].area_art" #field="quantityField" role="status" [attr.aria-label]="flash.count+' Stück'">
+          @if(q.groups[flash.group].area_art;as art){
+            <img class="collection-art" [src]="asset(art.sprite)" alt="" [style.left.px]="field.ready()?field.layout().art.x:null" [style.top.px]="field.ready()?field.layout().art.y:null" [style.width.px]="field.ready()?field.layout().art.w:null" [style.height.px]="field.ready()?field.layout().art.h:null"/>
+          }
+          <div class="quantity-field-inner" [style.left.px]="field.ready()?field.layout().inside.x:null" [style.top.px]="field.ready()?field.layout().inside.y:null" [style.width.px]="field.ready()?field.layout().inside.w:null" [style.height.px]="field.ready()?field.layout().inside.h:null" [style.--piece-size.px]="field.ready()?field.layout().cell:null" [style.--piece-cols]="field.ready()?field.layout().columns:null" [class.field-scroll]="field.ready()&&field.layout().scroll">
             @for(slot of indexes(flash.count);track slot){<img class="flash-piece" [src]="asset(q.groups[flash.group].image!)" alt="" />}
           </div>
         </div>
@@ -40,10 +43,10 @@
           <div class="collection-zones" [class.collection-zones--dense]="denseScene()">
             @for(zone of sceneZones();track zone.index){
               <section class="collection-zone" [style.--scene-share]="zone.count+5">
-                <header><span>{{zone.label}}</span>@if(zone.index>=0&&q.show_values!==false){<strong>{{zone.count}}</strong>}</header>
+                <header><span>{{zone.label}}</span>@if(q.show_values!==false){<strong>{{zone.count}}</strong>}</header>
                 <div class="collection-field" [qstQuantityField]="zone.count" [preferred]="zone.columns" [area]="zone.art" #field="quantityField">
-                  @if(zone.art;as art){<img class="collection-art" [src]="asset(art.sprite)" alt="" [style.left.px]="field.layout().art.x" [style.top.px]="field.layout().art.y" [style.width.px]="field.layout().art.w" [style.height.px]="field.layout().art.h"/>}
-                  <div class="quantity-field-inner" [attr.data-quantity-group]="zone.index" [class.collection-target]="dropReady(zone.index)" [style.left.px]="field.layout().inside.x" [style.top.px]="field.layout().inside.y" [style.width.px]="field.layout().inside.w" [style.height.px]="field.layout().inside.h" [style.--piece-size.px]="scenePieceSize()" [style.--piece-cols]="field.layout().columns" [class.field-scroll]="field.layout().scroll">
+                  @if(zone.art;as art){<img class="collection-art" [src]="asset(art.sprite)" alt="" [style.left.px]="field.ready()?field.layout().art.x:null" [style.top.px]="field.ready()?field.layout().art.y:null" [style.width.px]="field.ready()?field.layout().art.w:null" [style.height.px]="field.ready()?field.layout().art.h:null"/>}
+                  <div class="quantity-field-inner" [attr.data-quantity-group]="zone.index" [class.collection-target]="dropReady(zone.index)" [style.left.px]="field.ready()?field.layout().inside.x:null" [style.top.px]="field.ready()?field.layout().inside.y:null" [style.width.px]="field.ready()?field.layout().inside.w:null" [style.height.px]="field.ready()?field.layout().inside.h:null" [style.--piece-size.px]="field.ready()?scenePieceSize():null" [style.--piece-cols]="field.ready()?field.layout().columns:null" [class.field-scroll]="field.ready()&&field.layout().scroll">
                     @for(slot of indexes(zone.count);track slot){
                       <button type="button" class="collection-item" [disabled]="solved()" [attr.aria-label]="zone.label+': Stück bewegen'" (pointerdown)="tokenDown($event,zone.index,slot)" (pointermove)="tokenMove($event)" (pointerup)="tokenUp($event)" (pointercancel)="cancelToken($event)" (lostpointercapture)="cancelToken($event)" (click)="tokenTap($event,zone.index,slot)"><span data-drag-art><img [src]="asset(zone.image)" alt="" draggable="false"/></span></button>
                     }
@@ -53,16 +56,9 @@
               </section>
             }
           </div>
-          <div class="collection-status">
-            @if(q.partition){<span role="status">{{partitionCount()}} / {{q.partition.distinct}}</span>}
-            @if(q.quantity_flash){<button class="quantity-flash-repeat" type="button" (click)="replayFlash()" aria-label="Menge noch einmal zeigen">↻ Zeigen</button>}
-            @if(!solved()){<button class="confirm" type="button" (click)="confirm()" aria-label="Antwort prüfen">✓ {{sceneConfirm()}}</button>}
-          </div>
         </div>
       } @else {
       <div class="workbench-meter" role="status">
-        @if(q.quantity_flash){ <button type="button" class="quantity-flash-repeat" (click)="replayFlash()" aria-label="Menge noch einmal zeigen">◉</button> }
-        @if(q.partition){<span aria-label="Verschiedene Aufteilungen">{{partitionCount()}} / {{q.partition.distinct}}</span>}
         @if (reserve() !== null) {
           <button type="button" class="reserve" data-quantity-group="-1" [class.selected]="selectedGroup()===-1" [class.drop-ready]="dropReady(-1)" [class.drop-hover]="carrying()?.target===-1 && carrying()?.source!==-1"
             [disabled]="solved()" (pointerdown)="tokenDown($event,-1,0)" (pointermove)="tokenMove($event)" (pointerup)="tokenUp($event)" (pointercancel)="cancelToken($event)" (lostpointercapture)="cancelToken($event)" (click)="tokenTap($event,-1,0)"
@@ -92,6 +88,15 @@
           </section>
         }
       </div>
+      }
+      @if(!flashVisible()&&!solved()){
+        <div class="quantity-action-strip">
+          @if(q.partition){<span class="quantity-progress" role="status" aria-label="Verschiedene Aufteilungen">{{partitionCount()}} / {{q.partition.distinct}}</span>}
+          @if(q.quantity_flash){
+            <qst-main-button class="quantity-action" kind="side" text="Zeigen" icon="eye" ariaLabel="Menge noch einmal zeigen" (pressed)="replayFlash()" />
+          }
+          <qst-main-button class="quantity-action" [text]="sceneConfirm()" icon="check" [ariaLabel]="q.free_play?'Fertig':'Antwort prüfen'" (pressed)="confirm()" />
+        </div>
       }
     }
     @if (grid(); as g) {
@@ -262,5 +267,5 @@
       </div>
     }
   </div>
-  @if (!solved() && !picturedScene() && !flashVisible()) { <button task-card-action class="confirm" type="button" (click)="confirm()" [attr.aria-label]="config().free_play ? 'Fertig' : 'Antwort prüfen'"><span aria-hidden="true">✓</span> {{config().free_play ? 'Fertig' : 'Prüfen'}}</button> }
+  @if (!solved() && !quantity()) { <button task-card-action class="confirm" type="button" (click)="confirm()" [attr.aria-label]="config().free_play ? 'Fertig' : 'Antwort prüfen'"><span aria-hidden="true">✓</span> {{config().free_play ? 'Fertig' : 'Prüfen'}}</button> }
 </qst-task-card>

@@ -116,15 +116,11 @@
             [rewardAudioUrl]="rewardAudioUrl()"
             [mapLink]="mapBackLink()"
           />
-        } @else if (boundary(); as gate) {
+        } @else if (boundary()) {
           <div class="episode__save-problem">
-            <p role="status">{{ gate === 'start' ? 'Bereit für die erste Runde?' : 'Runde geschafft!' }}</p>
-            <button #roundAction type="button" class="episode__save-action" (click)="proceed()">
-              {{ gate === 'start' ? 'Start' : 'Nächste Runde' }}
-            </button>
-            @if (gate === 'between' && section()?.count === 'free') {
-              <button type="button" class="episode__save-action" (click)="proceed(true)">Freispiel beenden</button>
-            }
+            <p role="status">Runde geschafft!</p>
+            <button #roundAction type="button" class="episode__save-action" (click)="proceed()">Nächste Runde</button>
+            <button type="button" class="episode__save-action" (click)="proceed(true)">Freispiel beenden</button>
           </div>
         } @else if (eventErrorMessage(); as message) {
           <qst-content-error [message]="message" />

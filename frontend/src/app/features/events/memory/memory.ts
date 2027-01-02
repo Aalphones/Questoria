@@ -106,6 +106,7 @@ export class Memory implements OnInit {
   private readonly buttons = viewChildren<ElementRef<HTMLButtonElement>>('cardButton');
   protected readonly columns = signal(4);
   protected readonly numberCardSize=signal(88);
+  protected readonly compactScroll=signal(false);
   protected readonly rows = computed(() => Math.ceil(this.cards().length / this.columns()));
   protected readonly activePosition = signal(0);
 
@@ -130,15 +131,20 @@ export class Memory implements OnInit {
         const style = getComputedStyle(board);
         const minWidth = Number.parseFloat(style.getPropertyValue('--memory-card-min'));
         const gap=Number.parseFloat(style.columnGap)||6;
+        const width=board.clientWidth-(parseFloat(style.paddingLeft)||0)-(parseFloat(style.paddingRight)||0);
+        const height=board.clientHeight-(parseFloat(style.paddingTop)||0)-(parseFloat(style.paddingBottom)||0);
+        const count=this.cards().length;
         if(this.numbers()){
-          const width=board.clientWidth-(parseFloat(style.paddingLeft)||0)-(parseFloat(style.paddingRight)||0);
-          const height=board.clientHeight-(parseFloat(style.paddingTop)||0)-(parseFloat(style.paddingBottom)||0);
-          const layout=numberMemoryLayout(this.cards().length,width,height,gap,minWidth||76);
+          const layout=numberMemoryLayout(count,width,height,gap,minWidth||76);
           this.columns.set(layout.columns);this.numberCardSize.set(layout.size);
-        }else this.columns.set(memoryColumns(
-          this.cards().length, board.clientWidth, board.clientHeight,
-          gap, minWidth,
-        ));
+          this.compactScroll.set(layout.columns*layout.size+(layout.columns-1)*gap>width+1||
+            layout.rows*layout.size+(layout.rows-1)*gap>height+1);
+        }else{
+          const columns=memoryColumns(count,width,height,gap,minWidth);
+          this.columns.set(columns);
+          const rows=Math.ceil(count/columns);
+          this.compactScroll.set(rows*44+(rows-1)*gap>height+1);
+        }
       });
       observer.observe(board);
       this.destroyRef.onDestroy(() => observer.disconnect());

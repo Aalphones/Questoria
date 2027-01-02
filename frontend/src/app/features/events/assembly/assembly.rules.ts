@@ -83,6 +83,7 @@ export interface BoardConfig {
   readonly question_audio_path?: string;
   readonly feedback_correct_audio_path?: string;
   readonly shuffle_parts?: boolean;
+  readonly sequence_art?: { readonly frame_asset_id: string; readonly sprite_asset_id: string };
   readonly audio_path?: string;
   readonly success?: string;
   readonly background?: string;
@@ -407,6 +408,10 @@ export function compactSequenceLayout(config: BoardConfig): { width: number; hei
   const spacing = xs.slice(1).map((x,i) => x-xs[i]);
   const width = Math.min(.26, ...spacing.map(gap => gap*.86), xs[0]*2, (1-xs.at(-1)!)*2);
   if (width <= 0) return null;
+  if(config.sequence_art) {
+    const ratio=2.1;
+    return {width,height:width*ratio,ratio};
+  }
   return { width, height: .34, ratio: Math.min(config.ratio ?? 1.6, 1.7) };
 }
 
@@ -457,6 +462,11 @@ export function validBoardConfig(value: unknown): value is BoardConfig {
   const conf = value as BoardConfig;
   if ((conf.shuffle_parts!==undefined && (typeof conf.shuffle_parts!=='boolean'||conf.shuffle_parts&&conf.mode!=='sequence')) || !validLabelledPieces(conf) || typeof conf.question !== 'string' || !['grid','contour','free_mount','assembly','guided_assembly',
     'configuration','free_design','sequence','slots','repair','segment'].includes(conf.mode)) return false;
+  if (conf.sequence_art !== undefined) {
+    const art=conf.sequence_art, raster=(id:unknown)=>typeof id==='string' && /^[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(png|webp|jpe?g)$/.test(id);
+    if(!art || !raster(art.frame_asset_id) || !raster(art.sprite_asset_id) || conf.background || conf.illustration ||
+      !Array.isArray(conf.parts)||conf.parts.length>6||!Array.isArray(conf.slots)||conf.slots.length<2||conf.slots.length>4||!compactSequenceLayout(conf))return false;
+  }
   if (conf.mode === 'segment') return Array.isArray(conf.segments) && conf.segments.length > 1 &&
     Array.isArray(conf.cuts) && conf.cuts.length > 0;
   if (conf.mode === 'grid') return typeof conf.illustration === 'string' && !!conf.grid &&

@@ -129,8 +129,8 @@
   padding:.1rem .2rem;background:none;border:0;text-wrap:balance;
 }
 .multiple-choice__options--scene .multiple-choice__answer--image{grid-template-rows:minmax(0,1fr);}
-.multiple-choice__options[data-ink="dark"] .multiple-choice__answer:not(.multiple-choice__answer--image){color:#14202c;}
-.multiple-choice__options[data-ink="light"] .multiple-choice__answer:not(.multiple-choice__answer--image){color:#fbf4e6;}
+.multiple-choice__options[data-ink="dark"] {--answer-ink:#14202c;}
+.multiple-choice__options[data-ink="light"] {--answer-ink:#fbf4e6;}
 /* Anchor feedback inside the chosen answer, never the task viewport. */
 .multiple-choice__mark{
   position:absolute;top:.3rem;right:.3rem;z-index:2;display:grid;place-items:center;pointer-events:none;
@@ -221,4 +221,25 @@ button:not(:disabled):active:not([aria-disabled="true"]){filter:brightness(.92);
 }
 
 
-.multiple-choice__options:not(.multiple-choice__options--keycaps) .multiple-choice__answer:not(.multiple-choice__answer--image){background-image:var(--answer-art,var(--look-ui-button,none));background-color:var(--look-ui-button-underlay,var(--look-surface));box-shadow:0 .2rem .25rem var(--look-ui-button-underlay,#0003);color:var(--look-ui-button-ink,var(--look-on-surface))}
+/* A supplied learning frame is an object in its own right; the author's
+   chosen ink always wins over the generic world button ink. */
+.multiple-choice__options:not(.multiple-choice__options--art) .multiple-choice__answer:not(.multiple-choice__answer--image){
+  background-image:var(--look-ui-button,none);
+  background-color:var(--look-ui-button-underlay,var(--look-surface));
+  box-shadow:0 .2rem .25rem var(--look-ui-button-underlay,#0003);
+  color:var(--answer-ink,var(--look-ui-button-ink,var(--look-on-surface)));
+}
+.multiple-choice__options--art {padding:.35rem;} /* room for focus and reward halo */
+.multiple-choice__options--art .multiple-choice__answer:not(.multiple-choice__answer--image){
+  background-image:var(--answer-art,none);background-color:transparent;
+  background-size:contain;background-position:center;
+  border:0;border-radius:0;box-shadow:none;
+  color:var(--answer-ink,var(--look-on-paper,#14202c));
+}
+/* Keep the native silhouette of authored text tiles (e.g. Lexoria's square
+   parchment), rather than squeezing the artwork into a short pill. */
+.multiple-choice__options--art:not(.multiple-choice__options--numeric) .multiple-choice__answer:not(.multiple-choice__answer--image){
+  width:min(100%,clamp(4rem,24cqw,13rem),max(56px,calc((76cqh - (var(--rows) - 1)*var(--answer-gap))/var(--rows))));
+  aspect-ratio:1;justify-self:center;align-self:center;max-height:none;
+  padding:12%;font-size:clamp(.95rem,3cqw,1.85rem);
+}

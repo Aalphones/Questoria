@@ -8,6 +8,7 @@ import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
 import { EdgeDragScroll, DragPoint, startPointer, capturePointer, releasePointer, touchSlop, pointedElement, FingerDragPreview } from '../../../ui/pick-place/pointer-drag';
 import { TaskCard } from '../../../ui/task-card/task-card';
+import { MainButton } from '../../../ui/main-button/main-button';
 import { EpisodeRun } from '../../episode/episode-run';
 import { LearningTracker } from '../../episode/learning-tracker';
 import { appendLearningAttempt, type LearningAttempt } from '../../../services/learning-attempt';
@@ -21,7 +22,7 @@ import {
 
 @Component({
   selector: 'qst-math-workbench',
-  imports: [TaskCard, QuantityField],
+  imports: [TaskCard, QuantityField, MainButton],
   templateUrl: './math-workbench.html',
   styleUrls: ['./math-workbench.scss', './math-instruments.scss', './math-instrument-art.scss', './quantity-scene.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,7 +43,11 @@ export class MathWorkbench {
   protected readonly quantity = computed(() => isQuantity(this.config()) ? this.config() as QuantityConfig : null);
   private readonly quantityFields=viewChildren(QuantityField);
   /** A large and a small flock use the same physical-sized animals. */
-  protected readonly scenePieceSize=computed(()=>Math.min(200,...this.quantityFields().filter(f=>f.count()>0).map(f=>f.layout().cell)));
+  protected readonly scenePieceSize=computed(()=>{
+    const fields=this.quantityFields().filter(field=>field.count()>0);
+    return fields.length&&fields.every(field=>field.ready())?Math.min(200,...fields.map(field=>field.layout().cell)):44;
+  });
+  private readonly flashFieldReady=computed(()=>this.quantityFields().length>0&&this.quantityFields().every(field=>field.ready()));
   protected readonly picturedScene=computed(()=>{const q=this.quantity();return !!q&&picturedQuantity(q);});
   protected readonly picturedStock=computed(()=>this.picturedScene()&&this.quantity()?.groups.length===1);
   protected readonly picturedPartition=computed(()=>{const q=this.quantity();return !!q&&fixedPicturedPartition(q)&&this.reserve()===0;});
@@ -53,7 +58,7 @@ export class MathWorkbench {
     return zones;
   });
   protected readonly denseScene=computed(()=>this.sceneZones().length===2&&this.sceneZones().reduce((n,z)=>n+z.count,0)>10);
-  protected readonly sceneConfirm=computed(()=>this.config().free_play?'Fertig':this.quantity()?.partition?'Aufteilung prüfen':'So viele!');
+  protected readonly sceneConfirm=computed(()=>this.config().free_play?'Fertig':'Prüfen');
   protected readonly grid = computed(() => isGrid(this.config()) ? this.config() as GridConfig : null);
   protected readonly tool = computed(() => isInstrument(this.config()) ? this.config() as InstrumentConfig : null);
   private readonly saved = signal<readonly number[] | null>(null);
@@ -72,7 +77,7 @@ export class MathWorkbench {
     if(this.flashTimer!==null){clearTimeout(this.flashTimer);this.flashRemaining=Math.max(0,this.flashRemaining-(Date.now()-this.flashStarted));this.flashTimer=null;}
   }
   private resumeFlash():void {
-    if(!this.flashVisible()||!this.flashSpoken||this.flashTimer!==null||this.pause?.isOpen()||this.narration.spokenLine()!==null||this.host.ownerDocument.hidden)return;
+    if(!this.flashVisible()||!this.flashFieldReady()||!this.flashSpoken||this.flashTimer!==null||this.pause?.isOpen()||this.narration.spokenLine()!==null||this.host.ownerDocument.hidden)return;
     this.flashStarted=Date.now();
     this.flashTimer=setTimeout(()=>{this.flashTimer=null;this.flashSpoken=false;this.flashSeen.set(true);this.flashReplay.set(false);},this.flashRemaining);
   }
@@ -196,7 +201,7 @@ export class MathWorkbench {
     const visibility=()=>{if(this.host.ownerDocument.hidden)this.suspendFlash();else this.resumeFlash();};
     this.host.ownerDocument.addEventListener('visibilitychange',visibility);
     inject(DestroyRef).onDestroy(()=>this.host.ownerDocument.removeEventListener('visibilitychange',visibility));
-    effect(()=>{if(this.pause?.isOpen()||this.narration.spokenLine()!==null)this.suspendFlash();else this.resumeFlash();});
+    effect(()=>{if(!this.flashFieldReady()||this.pause?.isOpen()||this.narration.spokenLine()!==null)this.suspendFlash();else this.resumeFlash();});
 
   }
 

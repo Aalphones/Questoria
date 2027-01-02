@@ -36,6 +36,60 @@ live=[1,2,3,4];run.checkpointActiveInteraction();await tick();run.bindFinish()({
 live=[];run.checkpointActiveInteraction();await settle();await settle();
 assert.equal(run.eventIndex(),1);assert.deepEqual(called[1].cursor.interaction,{pieces:[1,2,3,4]});
 run.configure();run.current.set({...base,runId:'new'});run.checkpointActiveInteraction();await tick();assert.equal(called.length,3);
+// A level selection is enough: fixed rounds use the same journal transitions
+// as old manual boundaries. Initial and legacy between states recover safely.
+const section={start:1,end:2,count:3};
+let narrations=0;
+globalThis.qstInject.set(m.NarrationService,{startTask(){narrations++},taskHearing:()=>({mode:'read',audioFailed:false})});
+store.startSeedFor=(_theme,_episode,_release,_count,previous,resume)=>new Promise(resolve=>pending.push({resolve,next:resume?previous:{...base,eventCount:3,eventIndex:0}}));
+const launch=(saved,part=section)=>{
+  pending.length=called.length=narrations=0;
+  let active=new m.EpisodeRun();
+  active.startAt('w','puzzle','r',3,saved,!!saved,part);
+  return active;
+};
+run=launch(null);await settle();
+assert.equal(run.eventIndex(),0);assert.equal(narrations,1);
+run.bindFinish()({kind:'story'});await settle();
+assert.equal(run.eventIndex(),0,'no unfinished next event mounted');
+assert.equal(narrations,1,'no task clock while section cursor is uncommitted');
+await settle();
+assert.equal(run.eventIndex(),1);assert.deepEqual(run.cursor().section,section);
+assert.equal(run.boundary(),null);assert.equal(narrations,2);
+run.bindFinish()({kind:'story'});await settle();
+assert.equal(run.eventIndex(),2);
+run.bindFinish()({kind:'scored',correctFirstTry:true});await settle();
+assert.equal(run.eventIndex(),2);assert.equal(run.round(),0);
+assert.equal(narrations,3,'no new-task timer during between journal write');
+await settle();
+assert.equal(run.eventIndex(),1);assert.equal(run.round(),1);assert.equal(narrations,4);
+assert.equal(run.boundary(),null);assert.equal(run.results().filter(x=>x.step===2&&x.round===0).length,1);
+for (let expected=1;expected<=2;expected++){
+  run.bindFinish()({kind:'story'});await settle();
+  run.bindFinish()({kind:'scored',correctFirstTry:true});await settle();
+  if(expected===1){await settle();assert.equal(run.round(),2);}
+}
+assert.equal(run.eventIndex(),3);assert.equal(run.scoredCount(),3);
+assert.equal(run.results().filter(x=>x.step===2).length,3);
+run=launch({...base,eventCount:3,eventIndex:1,cursor:{version:1,phase:'playing',round:0}});
+await settle();assert.equal(run.runId,'');await settle(false);
+assert(run.saveFailed());run.retrySave('w');await settle();
+assert.equal(run.eventIndex(),1);assert.equal(run.round(),0);assert.equal(run.boundary(),null);
+const old={...base,eventCount:3,eventIndex:2,cursor:{version:1,phase:'between',round:0,section},
+  results:[{step:2,round:0,retries:0,correct:true,collected:{}}],
+  data:{context:{mission:{kept:true},round:{old:true}}}};
+run=launch(old);await settle();assert.equal(run.runId,'');await settle();
+assert.equal(run.eventIndex(),1);assert.equal(run.round(),1);
+assert.deepEqual(run.data().context,{mission:{kept:true},round:{}});
+assert.equal(run.results().length,1);assert.equal(run.boundary(),null);
+const free={...section,count:'free'};
+run=launch({...base,eventCount:3,eventIndex:1,cursor:{version:1,phase:'playing',round:0}},free);
+await settle();await settle();assert.equal(run.boundary(),null);
+run.bindFinish()({kind:'story'});await settle();
+run.bindFinish()({kind:'scored',correctFirstTry:true});await settle();
+assert.equal(run.boundary(),'between');assert.equal(pending.length,0);
+run.proceed(true);await settle();assert.equal(run.eventIndex(),3);assert.equal(run.boundary(),null);
+console.log('PASS fixed rounds auto-start and auto-repeat after journal commit; legacy gate restore, exact scores, retry, no premature timer; free-play end remains explicit.');
 console.log('PASS latest tracked input checkpoint before component teardown, same run identity and final precedence.');
 console.log('PASS actual EpisodeRun delayed autosave + final solve, pending checkpoint priority, exactly-once completion, partial retry and rejected storage recovery, stale callback guard.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

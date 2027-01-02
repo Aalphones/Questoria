@@ -73,9 +73,8 @@ export class EpisodeRun {
   readonly slot = computed(() => [this.runId, this.eventIndex(), this.round(), this.cursor()?.phase ?? 'playing'].join('/'));
   readonly boundary = computed(() => {
     const run = this.current();
-    if (!run || !this.section) return null;
-    if (run.cursor?.phase === 'between') return 'between';
-    return this.section.start === run.eventIndex && !run.cursor?.section ? 'start' : null;
+    if (this.section?.count === 'free' && run?.cursor?.phase === 'between') return 'between';
+    return null;
   });
   readonly data = computed(() => this.current()?.data);
   readonly taskSets = computed(() => this.current()?.taskSets);
@@ -167,9 +166,8 @@ export class EpisodeRun {
     const step = this.current();
     const section = this.section;
     if (!step || !section || !this.boundary() || this.saving || this.retry) return;
-    if (end && (section.count !== 'free' || this.boundary() !== 'between')) return;
     const next = end ? { ...step, eventIndex: section.end + 1, cursor: playing() }
-      : this.boundary() === 'start' ? { ...step, cursor: playing(section) } : repeat(step, section);
+      : repeat(step, section);
     this.write(step.themeId, () => this.runStore.save(next, tokenOf(step), null));
   }
 
@@ -429,9 +427,23 @@ export class EpisodeRun {
         this.queued = null;
         this.queuedFinish = null;
         this.variant = null;
+        // Eine feste Runde ist keine zweite Startentscheidung. Erst den
+        // Runden-Cursor sichern, dann das nächste Event sichtbar starten.
+        // Auch ältere Speicherstände am früheren Start-/Zwischen-Gate
+        // durchlaufen denselben Übergang; Freispiel behält die Ende-Wahl.
+        const section = this.section;
+        const step: StoredRun = { themeId, ...saved };
+        const next = section && step.eventIndex === section.start && !step.cursor?.section
+          ? { ...step, cursor: playing(section) }
+          : section && section.count !== 'free' && step.cursor?.phase === 'between'
+            ? repeat(step, section) : null;
+        if (next) {
+          this.write(themeId, () => this.runStore.save(next, tokenOf(step), null));
+          return;
+        }
         this.startedAt = performance.now();
         this.narration.startTask();
-        this.current.set({ themeId, ...saved });
+        this.current.set(step);
         if (this.unreported) {
           this.reported.set(this.unreported);
           this.unreported = null;

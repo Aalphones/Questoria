@@ -24,51 +24,45 @@
     }
   </span>
 </ng-template>
-<section class="grid-game" [style.background-image]="background(config().background_asset_id)">
+<section class="grid-game" [class.grid-game--merge]="config().mode === 'merge'" [style.background-image]="background(config().background_asset_id)">
   @if (state(); as s) {
     <header class="grid-hud">
-      @if(config().question;as instruction){
+      @if(instructionText();as instruction){
         <qst-question-strip class="grid-instruction" [question]="instruction" [audioUrl]="instructionAudio()" [externalInstructionReplay]="true" (instructionReplayRequested)="replayInstruction()"/>
       }@else{<h2>{{ config().title }}</h2>}
-      @if (canListenTiles()) {
-        <button
-          class="round listen"
-          type="button"
-          [attr.aria-pressed]="listenMode()"
-          [attr.aria-label]="
-            listenMode() ? 'Hören beenden' : 'Steine anhören, ohne einen Zug zu machen'
-          "
-          (click)="toggleListen()"
-        >
-          🔊
-        </button>
-      }
-      <span
-        class="goal"
-        [attr.aria-label]="goalKind()?.label ? 'Ziel: ' + goalKind()?.label : 'Ziel'"
-      >
-        @if (goalKind(); as kind) {
-          @if (kind.sprite) {
-            <span class="goal-token"
-              ><ng-container *ngTemplateOutlet="tileArt; context: { $implicit: kind }"
-            /></span>
+      <div class="grid-goal-row">
+        <div class="goal" role="group" aria-label="Spielziel">
+          @if (goalKind(); as kind) {
+            @if (kind.sprite) {
+              <span class="goal-token"
+                ><ng-container *ngTemplateOutlet="tileArt; context: { $implicit: kind }"
+                /></span>
+            }
+            <span class="goal-name">
+              <small>Ziel</small>
+              @if(!config().assessment || !kind.sprite) { <b>{{ kind.label }}</b> }
+            </span>
+            @if(distinctGoalAudio();as audio){
+              <span class="goal-replay"><qst-read-aloud-button [text]="kind.label" [audioUrl]="audio" [replay]="true" [assistance]="false"/></span>
+            }
           } @else {
-            <b>{{ kind.label }}</b>
+            <span class="goal-name"><small>Punkteziel</small><b>{{ target() }}</b></span>
           }
-        } @else {
-          <b aria-hidden="true">★</b>
+        </div>
+        <span class="goal-progress" [attr.aria-label]="'Fortschritt: '+progress()+' von '+target()">
+          <span>{{config().goal.type==='collect'?'Gesammelt':config().goal.type==='score'?'Punkte':'Erreicht'}}</span>
+          <strong>{{progress()}} / {{target()}}</strong>
+        </span>
+        <span class="moves" [attr.aria-label]="'Verbleibende Züge: '+(config().max_turns - s.turn)">↻ {{ config().max_turns - s.turn }}</span>
+        @if (canListenTiles()) {
+          <button class="listen" type="button" [attr.aria-pressed]="listenMode()"
+            [attr.aria-label]="listenMode() ? 'Hören beenden' : 'Steine anhören, ohne einen Zug zu machen'"
+            (click)="toggleListen()" (keydown.enter)="$event.stopPropagation()" (keydown.space)="$event.stopPropagation()">
+            <span aria-hidden="true">👂</span> {{listenMode()?'Weiterspielen':'Steine anhören'}}
+          </button>
         }
-        <strong>{{ progress() }} / {{ target() }}</strong>
-        @if(config().question && goalAudio() && goalKind();as kind){<qst-read-aloud-button [text]="kind.label" [audioUrl]="goalAudio()" [replay]="true" [assistance]="false"/>}
-      </span
-      ><span class="moves" aria-label="Verbleibende Züge">↻ {{ config().max_turns - s.turn }}</span>
-    </header>
-    @if (config().assessment; as assessment) {
-      <div class="assessment">
-        <span>{{ assessment.question }}</span
-        ><qst-read-aloud-button [text]="assessment.question" [audioUrl]="assessmentAudio()" [replay]="true" [assistance]="false" />
       </div>
-    }
+    </header>
     <div class="game-layout">
       <div
         class="board-wrap"

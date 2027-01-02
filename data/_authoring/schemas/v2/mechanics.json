@@ -7857,6 +7857,7 @@
         "Als sichtbare Mission vor reward, dialog oder reveal."
       ],
       "notes": [
+        "sequence_art (nur sequence): zwei bis vier horizontale Plätze und bis zu sechs reine Textteile, Rahmen frame_asset_id plus freigestelltes Plättchen sprite_asset_id (beide Rolle sprite); kein zweiter background/illustration. Dynamische Labels bleiben beim Ziehen auf dem Plättchen. Das Motiv liegt einmal als Missionshintergrund.",
         "shuffle_parts mischt nur in mode sequence die Ablage einmal pro gespeichertem Lauf-Seed, ohne Lösungs-IDs zu ändern; alte explizite Reihenfolge bleibt Standard.",
         "Alle Teile, Zielplätze und Regeln sind lokal deklariert. Koordinaten normalisiert 0–1. Bedienung antippen oder ziehen; Rückgängig und Hilfe jederzeit.",
         "semantic_path: chain.nodes, topology free/grid/graph, min_length/max_length, rule sequence/relation/sum. Vorab geprüfte Tokenfolgen und echte Lösungszeugen. Wiederverwendung je Knoten, Rückwärtsziehen/Undo, Tap-Alternative und ausdrückliche Prüfung; Wischfehler zählen nicht. Audio am freigegebenen Ergebnis wird erst beim Treffer abgespielt.",

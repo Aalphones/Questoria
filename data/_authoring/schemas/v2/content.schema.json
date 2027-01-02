@@ -8177,6 +8177,15 @@
     "arrangement_config": {
       "type": "object",
       "properties": {
+        "sequence_art": {
+          "type": "object",
+          "properties": {
+            "frame_asset_id": {"$ref": "#/$defs/learning_raster"},
+            "sprite_asset_id": {"$ref": "#/$defs/learning_raster"}
+          },
+          "required": ["frame_asset_id", "sprite_asset_id"],
+          "additionalProperties": false
+        },
         "shuffle_parts": {"type": "boolean"},
         "question": {
           "$ref": "#/$defs/dynamic_text"

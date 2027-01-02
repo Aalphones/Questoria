@@ -75,6 +75,8 @@
 }
 
 .task-card__body:has(.memory__table,.sorting__board,.light-sequence) {align-content:stretch;grid-template-rows:minmax(0,1fr);}
+/* A flipping memory card is visual overflow, not a change of available board space. */
+.task-card__body:has(.memory__table) {overflow:hidden;overflow:clip;}
 .task-card__actions {align-items:center;}
 
 .task-card__top {grid-template-columns:minmax(0,1fr) auto; align-items:start;overflow:visible;max-block-size:none;position:relative;z-index:5;}
@@ -87,3 +89,9 @@
 /* Self-explanatory activities keep their whole scene; a small replay speaker
    does not introduce another permanent header or shrink the board. */
 .task-card__top.task-card__top--replay-only {position:absolute;inset:max(.25rem,env(safe-area-inset-top)) auto auto max(.3rem,env(safe-area-inset-left));padding:0;margin:0;width:max-content;max-width:100%;z-index:6;}
+
+/* Contain z-indexed board pieces below the task's shared success layer.
+ * The header/settings remain in the task's own established stacking context. */
+.task-card__body {isolation:isolate;}
+:host(.illustrated-sequence-card) {--qst-success-shift-y:-18vh;}
+:host(.illustrated-sequence-card) .task-card__body {align-content:stretch;grid-template-rows:minmax(0,1fr);}

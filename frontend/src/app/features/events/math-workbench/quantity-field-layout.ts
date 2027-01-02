@@ -1,6 +1,7 @@
 import type { QuantityAreaArt } from './math-workbench.types';
 export interface Rect{x:number;y:number;w:number;h:number}
 function packed(count:number,w:number,h:number,preferred:number){
+  if(count===0)return {columns:1,cell:44,scroll:false};
   const n=Math.max(1,count),gap=4;
   const options=Array.from({length:Math.min(10,n)},(_,i)=>{const columns=i+1,rows=Math.ceil(n/columns);return {columns,cell:Math.min(200,(w-gap*(columns-1))/columns,(h-gap*(rows-1))/rows)};});
   const best=options.reduce((a,b)=>a.cell>=b.cell?a:b);

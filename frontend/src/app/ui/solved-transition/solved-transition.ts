@@ -18,6 +18,7 @@ import { StagePause } from '../../features/episode/stage-pause';
   styles:[`
     :host {position:absolute;inset:0;pointer-events:none;z-index:7;display:block;}
     .success {position:absolute;inset:0;display:grid;place-items:center;}
+    .badge {translate:0 var(--qst-success-shift-y,0px);}
     .badge {display:grid;place-items:center;width:clamp(64px,18vmin,120px);aspect-ratio:1;border-radius:50%;
       color:#fff9dc;background:#327b55;border:4px solid #f6e1a3;font-size:clamp(2rem,10vmin,4rem);font-weight:900;
       box-shadow:0 0 0 7px #ffe4a655,0 .3rem 1rem #0005;

@@ -15,6 +15,17 @@ final class AssemblyRules
         if (($config['shuffle_parts'] ?? false) && ($type !== 'arrangement' || $mode !== 'sequence')) {
             throw new DraftError('invalid_value', "$path/shuffle_parts");
         }
+        if (isset($config['sequence_art'])) {
+            $parts = $config['parts'] ?? [];
+            $slots = $config['slots'] ?? [];
+            if ($type !== 'arrangement' || $mode !== 'sequence'
+                || isset($config['background']) || isset($config['illustration']) || count($parts) < 1 || count($parts) > 6
+                || count($slots) < 2 || count($slots) > 4
+                || array_filter($parts, static fn (array $part): bool => isset($part['image']) || isset($part['sprite']))
+                || array_filter($slots, static fn (array $slot): bool => isset($slot['polygon']) || isset($slot['parent']) || abs($slot['y'] - .5) >= .2)) {
+                throw new DraftError('invalid_value', "$path/sequence_art", hint: 'Illustrierte Lesefolge: zwei bis vier horizontale Plätze, bis zu sechs Textteile, Rahmen und Plättchen statt zweitem Hintergrund.');
+            }
+        }
         if ($mode === 'semantic_path') {
             if ($type !== 'arrangement') {
                 throw new DraftError('invalid_value', "$path/mode");
