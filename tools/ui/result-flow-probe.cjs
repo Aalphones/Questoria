@@ -70,7 +70,7 @@ for(const [w,h] of [[320,380],[393,600],[568,210],[1914,730],[1280,720]])for(con
 const story=read('features/events/storybook/storybook.html');
 assert(story.includes('class="narrative-fill"')&&story.includes('bookFrame().width'));
 assert(read('features/events/storybook/storybook.scss').includes('grid-template-rows:minmax(0,1fr) auto auto'));
-assert(read('features/events/dialog/dialog.html').includes('class="dialog__background"'));
+assert(read('features/events/dialog/dialog.html').includes('<qst-dialog-stage')&&read('features/events/dialog/dialog-stage.html').includes('class="dialog__background"'));
 assert(read('ui/picture-sequence/picture-sequence.html').includes('class="picture-sequence__fill"'));
 const resultCss=postcss.parse(sass.compile(path.join(root,'features/result/result.scss')).css);
 const resultProps=sel=>{const out={};resultCss.walkRules(r=>{if(r.selector===sel&&r.parent.type!=='atrule')r.walkDecls(d=>out[d.prop]=d.value)});return out};
