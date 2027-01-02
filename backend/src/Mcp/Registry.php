@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Mcp;
 
+use App\Auth\Scopes;
 use App\Authoring\PhysicsComponentRegistry;
 use App\Authoring\PlatformerMechanisms;
-use App\Auth\Scopes;
 
 final readonly class Registry
 {
