@@ -2124,9 +2124,9 @@
           "$ref": "#/$defs/relativeMedia"
         },
         "presentation": {
-          "enum": [
-            "classic",
-            "cinematic"
+          "oneOf": [
+            {"enum": ["classic", "cinematic"]},
+            {"$ref": "#/$defs/presentation"}
           ]
         },
         "auto_advance": {
@@ -2269,7 +2269,7 @@
       "type": "object",
       "properties": {
         "ui_skin": {"$ref":"#/$defs/learning_frame_skin"},
-        "presentation": {"enum":["scene","labels"]},
+        "presentation": {"oneOf":[{"enum":["scene","labels"]},{"$ref":"#/$defs/presentation"}]},
         "question": {
           "anyOf": [
             {
@@ -2442,7 +2442,7 @@
                 },
                 "repeat_group": {"$ref": "#/$defs/id"},
                 "ui_skin": {"$ref":"#/$defs/learning_frame_skin"},
-                "presentation": {"enum":["scene","labels"]},
+                "presentation": {"oneOf":[{"enum":["scene","labels"]},{"$ref":"#/$defs/presentation"}]},
                 "question": {
                   "anyOf": [
                     {
@@ -2595,7 +2595,7 @@
                   "type": "object",
                   "properties": {
                     "ui_skin": {"$ref":"#/$defs/learning_frame_skin"},
-                    "presentation": {"enum":["scene","labels"]},
+                    "presentation": {"oneOf":[{"enum":["scene","labels"]},{"$ref":"#/$defs/presentation"}]},
                     "question": {
                       "anyOf": [
                         {
@@ -3490,6 +3490,7 @@
     "image_search_config": {
       "type": "object",
       "properties": {
+        "presentation": {"$ref": "#/$defs/presentation"},
         "question": {
           "anyOf": [
             {
@@ -4349,10 +4350,9 @@
       "type": "object",
       "properties": {
         "presentation": {
-          "enum": [
-            "chest",
-            "booster",
-            "spotlight"
+          "oneOf": [
+            {"enum": ["chest", "booster", "spotlight"]},
+            {"$ref": "#/$defs/presentation"}
           ]
         },
         "card_id": {
@@ -8741,6 +8741,7 @@
     "gesture_config": {
       "type": "object",
       "properties": {
+        "presentation": {"$ref": "#/$defs/presentation"},
         "id": {
           "$ref": "#/$defs/id"
         },
@@ -10070,10 +10071,9 @@
                 "type": "object",
                 "properties": {
                   "presentation": {
-                    "enum": [
-                      "chest",
-                      "booster",
-                      "spotlight"
+                    "oneOf": [
+                      {"enum": ["chest", "booster", "spotlight"]},
+                      {"$ref": "#/$defs/presentation"}
                     ]
                   },
                   "card_id": {
@@ -10472,7 +10472,7 @@
           "then": {
             "properties": {
               "config": {
-                "$ref": "#/$defs/presentation"
+                "$ref": "#/$defs/presentation_reveal"
               }
             }
           }
@@ -11505,6 +11505,7 @@
           "type": "string",
           "pattern": "\\S"
         },
+        "presentation": {"$ref": "#/$defs/presentation_world"},
         "music_asset_id": {
           "$ref": "#/$defs/file"
         },
@@ -16446,6 +16447,176 @@
     "presentation": {
       "type": "object",
       "properties": {
+        "version": {"const": 1},
+        "preset": {
+          "enum": [
+            "LivingScene", "ConversationScene", "CharacterChallenge", "InteractionCloseup",
+            "DiscoveryScene", "TransformationScene", "ExplorationScene", "WorkbenchScene",
+            "ContainerScene", "SpellScene", "JourneyScene", "PerformanceScene", "Encounter",
+            "Companion", "Arrival", "Departure", "Flashback", "Dream", "Observation",
+            "Rescue", "Restoration", "Celebration", "Ending", "Document"
+          ]
+        },
+        "session_id": {"$ref": "#/$defs/presentation_identifier"},
+        "stage_ref": {"$ref": "#/$defs/presentation_identifier"},
+        "bindings": {
+          "type": "object",
+          "maxProperties": 24,
+          "additionalProperties": {"$ref": "#/$defs/presentation_ref"}
+        },
+        "overrides": {"$ref": "#/$defs/presentation_style"}
+      },
+      "required": ["version", "preset"],
+      "additionalProperties": false
+    },
+    "presentation_identifier": {
+      "type": "string",
+      "pattern": "^[a-z0-9_][a-z0-9_-]{0,63}$"
+    },
+    "presentation_ref": {
+      "type": "object",
+      "properties": {
+        "id": {"$ref": "#/$defs/presentation_identifier"},
+        "version": {"type": "integer", "minimum": 1, "maximum": 999}
+      },
+      "required": ["id", "version"],
+      "additionalProperties": false
+    },
+    "presentation_value": {
+      "oneOf": [
+        {
+          "type": "string",
+          "maxLength": 200,
+          "not": {"anyOf": [{"pattern": "^(?:https?://|javascript:)"}]}
+        },
+        {"type": "number", "minimum": -100000, "maximum": 100000},
+        {"type": "boolean"},
+        {"type": "array", "maxItems": 32, "items": {"$ref": "#/$defs/presentation_value"}},
+        {
+          "type": "object",
+          "maxProperties": 16,
+          "propertyNames": {
+            "enum": [
+              "palette", "background", "backdrop", "atmosphere", "scenery", "character", "object", "tool", "overlay",
+              "camera", "focus", "placement", "typography", "accent", "effects", "motion", "sound", "dialogue",
+              "text", "controls", "highlight", "transition", "size", "anchor", "opacity", "scale", "depth",
+              "color", "colors", "frame", "mask", "slot", "zoom", "x", "y", "rotation", "width", "height",
+              "speaker", "listener", "props", "result", "state", "variant", "fog", "layers", "items", "frames",
+              "path", "speed", "intensity", "blur", "shadow", "offset", "spacing", "align", "font", "radius",
+              "border", "fill", "stroke", "glow", "brightness", "duration", "delay", "easing", "repeat", "volume", "loop"
+            ]
+          },
+          "additionalProperties": {"$ref": "#/$defs/presentation_value"}
+        }
+      ]
+    },
+    "presentation_style": {
+      "type": "object",
+      "maxProperties": 32,
+      "properties": {
+        "palette": {"$ref": "#/$defs/presentation_value"},
+        "background": {"$ref": "#/$defs/presentation_value"},
+        "backdrop": {"$ref": "#/$defs/presentation_value"},
+        "atmosphere": {"$ref": "#/$defs/presentation_value"},
+        "scenery": {"$ref": "#/$defs/presentation_value"},
+        "character": {"$ref": "#/$defs/presentation_value"},
+        "object": {"$ref": "#/$defs/presentation_value"},
+        "tool": {"$ref": "#/$defs/presentation_value"},
+        "overlay": {"$ref": "#/$defs/presentation_value"},
+        "camera": {"$ref": "#/$defs/presentation_value"},
+        "focus": {"$ref": "#/$defs/presentation_value"},
+        "placement": {"$ref": "#/$defs/presentation_value"},
+        "typography": {"$ref": "#/$defs/presentation_value"},
+        "accent": {"$ref": "#/$defs/presentation_value"},
+        "effects": {"$ref": "#/$defs/presentation_value"},
+        "motion": {"$ref": "#/$defs/presentation_value"},
+        "sound": {"$ref": "#/$defs/presentation_value"},
+        "dialogue": {"$ref": "#/$defs/presentation_value"},
+        "text": {"$ref": "#/$defs/presentation_value"},
+        "controls": {"$ref": "#/$defs/presentation_value"},
+        "highlight": {"$ref": "#/$defs/presentation_value"},
+        "transition": {"$ref": "#/$defs/presentation_value"},
+        "size": {"$ref": "#/$defs/presentation_value"},
+        "anchor": {"$ref": "#/$defs/presentation_value"},
+        "opacity": {"$ref": "#/$defs/presentation_value"},
+        "scale": {"$ref": "#/$defs/presentation_value"},
+        "depth": {"$ref": "#/$defs/presentation_value"},
+        "color": {"$ref": "#/$defs/presentation_value"},
+        "colors": {"$ref": "#/$defs/presentation_value"},
+        "frame": {"$ref": "#/$defs/presentation_value"},
+        "mask": {"$ref": "#/$defs/presentation_value"},
+        "slot": {"$ref": "#/$defs/presentation_value"},
+        "zoom": {"$ref": "#/$defs/presentation_value"},
+        "x": {"$ref": "#/$defs/presentation_value"},
+        "y": {"$ref": "#/$defs/presentation_value"},
+        "rotation": {"$ref": "#/$defs/presentation_value"},
+        "width": {"$ref": "#/$defs/presentation_value"},
+        "height": {"$ref": "#/$defs/presentation_value"},
+        "speaker": {"$ref": "#/$defs/presentation_value"},
+        "listener": {"$ref": "#/$defs/presentation_value"},
+        "props": {"$ref": "#/$defs/presentation_value"},
+        "result": {"$ref": "#/$defs/presentation_value"},
+        "state": {"$ref": "#/$defs/presentation_value"},
+        "variant": {"$ref": "#/$defs/presentation_value"},
+        "fog": {"$ref": "#/$defs/presentation_value"},
+        "layers": {"$ref": "#/$defs/presentation_value"},
+        "items": {"$ref": "#/$defs/presentation_value"},
+        "frames": {"$ref": "#/$defs/presentation_value"},
+        "path": {"$ref": "#/$defs/presentation_value"},
+        "speed": {"$ref": "#/$defs/presentation_value"},
+        "intensity": {"$ref": "#/$defs/presentation_value"},
+        "blur": {"$ref": "#/$defs/presentation_value"},
+        "shadow": {"$ref": "#/$defs/presentation_value"},
+        "offset": {"$ref": "#/$defs/presentation_value"},
+        "spacing": {"$ref": "#/$defs/presentation_value"},
+        "align": {"$ref": "#/$defs/presentation_value"},
+        "font": {"$ref": "#/$defs/presentation_value"},
+        "radius": {"$ref": "#/$defs/presentation_value"},
+        "border": {"$ref": "#/$defs/presentation_value"},
+        "fill": {"$ref": "#/$defs/presentation_value"},
+        "stroke": {"$ref": "#/$defs/presentation_value"},
+        "glow": {"$ref": "#/$defs/presentation_value"},
+        "brightness": {"$ref": "#/$defs/presentation_value"},
+        "duration": {"$ref": "#/$defs/presentation_value"},
+        "delay": {"$ref": "#/$defs/presentation_value"},
+        "easing": {"$ref": "#/$defs/presentation_value"},
+        "repeat": {"$ref": "#/$defs/presentation_value"},
+        "volume": {"$ref": "#/$defs/presentation_value"},
+        "loop": {"$ref": "#/$defs/presentation_value"}
+      },
+      "additionalProperties": false
+    },
+    "presentation_definition": {
+      "type": "object",
+      "properties": {
+        "id": {"$ref": "#/$defs/presentation_identifier"},
+        "version": {"type": "integer", "minimum": 1, "maximum": 999},
+        "extends": {"$ref": "#/$defs/presentation_ref"},
+        "style": {"$ref": "#/$defs/presentation_style"}
+      },
+      "required": ["id", "version"],
+      "additionalProperties": false
+    },
+    "presentation_definitions": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {"$ref": "#/$defs/presentation_definition"}
+    },
+    "presentation_world": {
+      "type": "object",
+      "properties": {
+        "theme": {"$ref": "#/$defs/presentation_definitions"},
+        "location": {"$ref": "#/$defs/presentation_definitions"},
+        "character": {"$ref": "#/$defs/presentation_definitions"},
+        "object": {"$ref": "#/$defs/presentation_definitions"},
+        "motion": {"$ref": "#/$defs/presentation_definitions"},
+        "preset": {"$ref": "#/$defs/presentation_definitions"}
+      },
+      "additionalProperties": false
+    },
+    "presentation_reveal": {
+      "type": "object",
+      "properties": {
         "trigger": {
           "enum": [
             "automatic",
@@ -16687,7 +16858,7 @@
       "type": "object",
       "properties": {
         "presentation": {
-          "$ref": "#/$defs/presentation"
+          "$ref": "#/$defs/presentation_reveal"
         },
         "mode": {
           "enum": [
@@ -18947,6 +19118,7 @@
     "interaction_scene_config": {
       "type": "object",
       "properties": {
+        "presentation": {"$ref": "#/$defs/presentation"},
         "mode": {
           "enum": [
             "guided",
@@ -18994,6 +19166,8 @@
                 "$ref": "#/$defs/relativeMedia"
               },
               "aspect": {"type":"number","minimum":0.5,"maximum":3},
+              "stage": {"$ref": "#/$defs/scene_stage"},
+              "duration_ms": {"type":"integer","minimum":500,"maximum":120000},
               "layers": {
                 "type": "array",
                 "items": {
@@ -19373,6 +19547,11 @@
                     "type": "number",
                     "minimum": 0.04,
                     "maximum": 1
+                  },
+                  "object_id": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+                    "not": {"enum": ["__proto__", "constructor", "prototype"]}
                   }
                 },
                 "required": [
@@ -23129,7 +23308,8 @@
       ],
       "additionalProperties": false
     },
-    "storybook_stage": {
+    "storybook_stage": {"$ref": "#/$defs/scene_stage"},
+    "scene_stage": {
       "type": "object",
       "properties": {
         "background_asset_id": {
@@ -23563,9 +23743,9 @@
           ]
         },
         "presentation": {
-          "enum": [
-            "book",
-            "cinematic"
+          "oneOf": [
+            {"enum": ["book", "cinematic"]},
+            {"$ref": "#/$defs/presentation"}
           ]
         },
         "playback": {

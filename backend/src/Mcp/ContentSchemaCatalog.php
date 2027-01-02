@@ -33,7 +33,7 @@ final readonly class ContentSchemaCatalog
             $eventTypes[$type] = ['status' => 'available'] + ($mechanic === null ? [] : [
                 'schema_versions' => array_values(array_filter($versions, static fn (int $version): bool => $version >= $mechanic->since)),
                 'summary' => $mechanic->summary,
-            ]);
+            ] + (isset($mechanic->profiles) ? ['profiles' => $mechanic->profiles] : []));
         }
         $hashes = [];
         foreach ($versions as $version) {
@@ -88,7 +88,7 @@ final readonly class ContentSchemaCatalog
             }
             $entry = [
                 'ok' => true, 'type' => $type, 'version' => $version,
-                'schema' => $catalog->schemaFor($type, $type === 'reveal' ? 'presentation' : $type . '_config'),
+                'schema' => $catalog->schemaFor($type, $type === 'reveal' ? 'presentation_reveal' : $type . '_config'),
                 'examples' => $examples, 'reference_rules' => (object) $rules,
             ];
         }

@@ -4,7 +4,7 @@ import type { DialogConfig } from '../../../models/content.types';
 import type { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { SceneLayerView } from '../scene-media/scene-layer';
-import { sceneDecorActors,sampleStageActor } from '../storybook/cinematic-stage';
+import { sceneDecorActors,sampleStageActor } from '../scene-media/stage';
 import { dialogSceneFrame,dialogActors,dialogActorPose,hasPortraitAlpha,dialogStandard,dialogCameraDuration,dialogCamera,dialogBackdropTransform,type DialogSceneSize } from './dialog-scene';
 
 @Component({

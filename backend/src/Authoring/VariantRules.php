@@ -198,6 +198,7 @@ final class VariantRules
             self::unique($c['pages'], 'id', "$path/pages");
             CinematicStageRules::check($c, $path);
         }
+        PresentationRules::config($kind, $c, $path);
         if ($kind === 'gesture') {
             GestureRules::shape($c, $path);
         }

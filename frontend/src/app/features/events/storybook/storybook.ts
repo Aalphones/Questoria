@@ -9,10 +9,12 @@ import { StagePause } from '../../episode/stage-pause';
 import { EpisodeRun } from '../../episode/episode-run';
 import { PointerInput, swipeAxis } from '../assembly/pointer-input';
 import { MusicService } from '../../../services/music.service';
-import { cinemaCamera, sceneCameraFrame, multiplaneCamera, layerMotion, storySceneCamera, parallaxPan, flightTiming, flightImpact, crossesCue } from './cinema-camera';
+import { cinemaCamera, sceneCameraFrame, multiplaneCamera, layerMotion, storySceneCamera, flightTiming, flightImpact } from './cinema-camera';
+import { parallaxPan, crossesCue } from '../scene-media/stage-clock';
 import { CinemaImpact } from './cinema-impact';
 import { SceneLayerView } from '../scene-media/scene-layer';
-import { sampleStageActor, stageOrder, stageCues, validStagePage } from './cinematic-stage';
+import { sampleStageActor, stageOrder, stageCues } from '../scene-media/stage';
+import { validStagePage } from './cinematic-stage';
 import { ReadAloudButton } from '../../../ui/read-aloud-button/read-aloud-button';
 
 function validPoint(point: StorybookCameraPoint | undefined): boolean {

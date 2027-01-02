@@ -477,8 +477,33 @@ export interface WorldLook {
   readonly ui_art_ink?: Readonly<Partial<Record<'button'|'panel'|'caption'|'story_caption','dark'|'light'>>>;
 }
 
+export interface ScenePresentationReference {
+  readonly id: string;
+  readonly version: number;
+}
+
+/** Versioniertes Präsentationsprofil an einer Ereigniskonfiguration. */
+export interface ScenePresentationConfig {
+  readonly version: 1;
+  readonly preset: string;
+  readonly session_id?: string;
+  readonly stage_ref?: string;
+  readonly bindings?: Readonly<Record<string, ScenePresentationReference>>;
+  readonly overrides?: Readonly<Record<string, unknown>>;
+}
+
+export interface PresentationDefinition {
+  readonly id: string;
+  readonly version: number;
+  readonly extends?: ScenePresentationReference;
+  readonly style?: Readonly<Record<string, unknown>>;
+}
+
+export type WorldPresentation = Readonly<Partial<Record<'theme' | 'location' | 'character' | 'object' | 'motion' | 'preset', readonly PresentationDefinition[]>>>;
+
 export interface WorldConfig {
   readonly world_type?: WorldType;
+  readonly presentation?: WorldPresentation;
   readonly single_game?: SingleGameConfig;
   readonly hero_rpg?: HeroRpgConfig;
   readonly schema_version?: 2;
@@ -607,7 +632,7 @@ export interface DialogConfig {
   /** ersetzt das Hintergrundbild der Mission, solange dieser Dialog läuft */
   background?: string;
   lines: DialogueLine[];
-  presentation?: 'classic' | 'cinematic';
+  presentation?: 'classic' | 'cinematic' | ScenePresentationConfig;
   auto_advance?: boolean;
   subtitles?: 'full' | 'brief' | 'hidden';
 }
@@ -626,7 +651,7 @@ export interface MultipleChoiceConfig {
   /** Optional themed raster surface for text answers; image answers remain free-standing. */
   ui_skin?: LearningUiSkin;
   /** Scene hides redundant picture labels, never their accessible names. */
-  presentation?: 'scene' | 'labels';
+  presentation?: 'scene' | 'labels' | ScenePresentationConfig;
   stimulus_sound_asset_id?: string;
   question: string;
   /** kurze Fassung für den Vorlesemodus, siehe Abschnitt 6 */
@@ -735,6 +760,7 @@ export interface SearchScene {
 
 /** Die aufgelöste Konfiguration eines `image_search`-Events (Abschnitt 5.5, ausgelagert). */
 export interface ImageSearchConfig {
+  presentation?: ScenePresentationConfig;
   wimmel?: SearchScene;
   mode?: 'search' | 'explore' | 'listen_find';
   max_zoom?: number;
@@ -761,7 +787,7 @@ export interface RewardConfig {
   /** Optional purely visual recipe on the revealed award artwork. */
   motion_id?: string;
   /** Rein visuelle Präsentation; keinerlei Änderung der Vergabe. */
-  presentation?: 'chest' | 'booster' | 'spotlight';
+  presentation?: 'chest' | 'booster' | 'spotlight' | ScenePresentationConfig;
   /** Karten-ID, die beim erfolgreichen Abschluss einmal in die Sammlung kommt. */
   card_id?: string;
   /** Paket, das beim erfolgreichen Abschluss gebucht wird (nur Version 2). */
@@ -1233,7 +1259,7 @@ export interface StorybookPage {
   sound_asset_id?: string;
 }
 export interface StorybookConfig {
-  presentation?: 'book' | 'cinematic';
+  presentation?: 'book' | 'cinematic' | ScenePresentationConfig;
   /** Optional passive film; interactive playback remains the legacy default. */
   playback?: 'interactive' | 'cutscene';
   captions?: boolean;

@@ -67,6 +67,9 @@ final readonly class DraftValidator
                     $version,
                 );
                 $definitions[$object['kind']][$object['id']] = $object['definition'];
+                if ($object['kind'] === 'world' && isset($object['definition']['presentation'])) {
+                    PresentationRules::world($object['definition'], "/$key");
+                }
                 if ($object['kind'] === 'world' && isset($object['definition']['look'])) {
                     foreach (LookRules::check($object['definition']['look'], "/$key/look") as $error) {
                         $blockers[] = self::issue($error->getMessage(), $error->path, $error->hint);
@@ -74,6 +77,29 @@ final readonly class DraftValidator
                 }
             } catch (DraftError $error) {
                 $blockers[] = self::issue($error->getMessage(), $error->path, $error->hint);
+            }
+        }
+        $presentationDefinitions = [];
+        if (isset($objects["world/$world"]['definition']['presentation'])) {
+            try {
+                $presentationDefinitions = PresentationRules::definitions($objects["world/$world"]['definition']);
+            } catch (DraftError) {
+                // Der Schema-Blocker zur Weltdefinition nennt bereits den Pfad.
+            }
+        }
+        foreach ($objects as $key => $object) {
+            if ($object['kind'] !== 'mission') {
+                continue;
+            }
+            foreach ($object['definition']['events'] ?? [] as $eventIndex => $event) {
+                if (!is_array($event['config'] ?? null)) {
+                    continue;
+                }
+                try {
+                    PresentationRules::config((string) ($event['type'] ?? ''), $event['config'], "/$key/events/$eventIndex/config", $presentationDefinitions);
+                } catch (DraftError $error) {
+                    $blockers[] = self::issue($error->getMessage(), $error->path, $error->hint);
+                }
             }
         }
         $full = $level === 'full';

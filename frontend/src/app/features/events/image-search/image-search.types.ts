@@ -1,5 +1,5 @@
 import { validSearchScene } from './search-scene';
-import { sampleStageActor } from '../storybook/cinematic-stage';
+import { sampleStageActor } from '../scene-media/stage';
 import { ImageSearchConfig, SceneMotionPoint, ScenePoint, SearchTarget } from '../../../models/content.types';
 
 /**

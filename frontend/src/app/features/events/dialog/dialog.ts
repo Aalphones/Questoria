@@ -23,6 +23,7 @@ import { DialogStage } from './dialog-stage';
 import { ReadAloudButton } from '../../../ui/read-aloud-button/read-aloud-button';
 import { EpisodeRun } from '../../episode/episode-run';
 import { autoAdvanceDelay, VoiceStatus } from './dialog-playback';
+import { ActionOwnership } from '../scene-media/action-input';
 
 /**
  * Eventtyp `dialog`: eine Zeile nach der anderen, Figuren auf der gemeinsamen
@@ -48,6 +49,7 @@ export class Dialog {
   private readonly menu = inject(StagePause);
   private readonly run = inject(EpisodeRun);
   private readonly finishStep = this.run.bindFinish(() => this.context().output);
+  private readonly actions = new ActionOwnership();
 
   readonly config = input.required<DialogConfig>();
   readonly context = input.required<EventContext>();
@@ -66,6 +68,7 @@ export class Dialog {
   private readonly prefetched = new Set<string>();
 
   constructor() {
+    this.actions.claim('dialog');
     const detach=bindGamepadFocus(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,()=>this.menu.isOpen());
     const owner=inject(DestroyRef);
     owner.onDestroy(detach);
@@ -82,6 +85,7 @@ export class Dialog {
       this.generation++;
       this.document.removeEventListener('visibilitychange',onVisibility);
       this.narration.stop();
+      this.actions.release('dialog');
     });
   }
 
@@ -173,9 +177,11 @@ export class Dialog {
     untracked(()=>{
       if(paused) {
         this.wasPaused=true;
+        this.actions.pause();
         this.narration.pause();
       } else if(this.wasPaused) {
         this.wasPaused=false;
+        this.actions.resume();
         if(this.waitingToStart && this.narration.autoSpeaks())this.playVoice(false);
         else if(this.narration.spokenLine())this.narration.resume();
         else if(this.voiceStatus()==='waiting' || this.voiceStatus()==='playing')this.playVoice(false);

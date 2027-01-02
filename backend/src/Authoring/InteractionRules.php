@@ -107,8 +107,17 @@ final class InteractionRules
             }
         }
         $layers = [];
+        $objectIds = [];
         foreach ($c['scenes'] as $i => $scene) {
             $layers[$scene['id']] = VariantRules::unique($scene['layers'], 'id', "$path/scenes/$i/layers");
+            $objectIds[$scene['id']] = $layers[$scene['id']];
+            if (isset($scene['stage'])) {
+                if (!isset($scene['duration_ms']) || $scene['layers'] !== []) {
+                    throw new DraftError('invalid_value', "$path/scenes/$i/stage", hint: 'Aktive Bühne verlangt duration_ms und eine leere layers-Liste.');
+                }
+                CinematicStageRules::stage($scene['stage'], $scene['duration_ms'], "$path/scenes/$i/stage");
+                $objectIds[$scene['id']] = VariantRules::unique($scene['stage']['objects'], 'id', "$path/scenes/$i/stage/objects");
+            }
             foreach ($scene['layers'] as $j => $layer) {
                 self::region($layer, "$path/scenes/$i/layers/$j");
                 if (isset($layer['attachment'])) {
@@ -158,6 +167,9 @@ final class InteractionRules
             self::ref($scenes, $a['scene'], "$base/scene");
             self::ref($tools, $a['tool'], "$base/tool");
             self::region($a['zone'], "$base/zone");
+            if (isset($a['zone']['object_id']) && !isset($objectIds[$a['scene']][$a['zone']['object_id']])) {
+                throw new DraftError('missing_reference', "$base/zone/object_id", hint: 'Gebundene Zone verweist auf ein Objekt derselben Szene.');
+            }
             if (($a['goal'] ?? 1) > ($a['gesture'] === 'stroke' ? 36 : 20)) {
                 throw new DraftError('out_of_bounds', "$base/goal");
             }

@@ -3,7 +3,7 @@ import { QuestionStrip } from '../../../ui/question-strip/question-strip';
 import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { pulseHaptic } from '../../../services/haptics';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef,
-  inject, input, signal, viewChild } from '@angular/core';
+  inject, input, signal, untracked, viewChild } from '@angular/core';
 import type { DataValue } from '../../../models/dynamic-data.types';
 import type { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
@@ -18,6 +18,7 @@ import type { PauseWay } from '../../../ui/game-menu/game-menu.types';
 import { StagePause } from '../../episode/stage-pause';
 import type { Action, Frame, InteractionConfig, InteractionState, SceneLayer } from './interaction-scene.types';
 import { addProgress, available, inZone, percent, requirement, restoreState, solved, deliberateStroke, requiredStrokeCells } from './interaction-rules';
+import { ActionOwnership } from '../scene-media/action-input';
 
 @Component({
   selector: 'qst-interaction-scene',
@@ -37,6 +38,7 @@ export class InteractionScene {
   private readonly pause = inject(StagePause);
   private readonly destroy = inject(DestroyRef);
   private readonly finish = this.run.bindFinish(() => this.context().output);
+  private readonly actions = new ActionOwnership();
   private readonly saved = signal<DataValue>(null);
   private readonly mistakes = signal(0);
   protected readonly state = computed(() => restoreState(this.config(), this.saved()));
@@ -141,6 +143,12 @@ export class InteractionScene {
   private reduceMotion = false;
 
   constructor() {
+    this.actions.claim('interaction');
+    this.destroy.onDestroy(() => this.actions.release('interaction'));
+    effect(() => {
+      const open = this.pause.isOpen();
+      untracked(() => { if (open) this.actions.pause(); else this.actions.resume(); });
+    });
     const navigation=new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,false,()=>this.pause.isOpen()).attach();
     this.destroy.onDestroy(navigation);
     this.run.trackInteraction({ interactionScene: this.saved, mistakes: this.mistakes });

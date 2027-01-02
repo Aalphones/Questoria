@@ -1,4 +1,5 @@
 import {validSceneDecoration} from '../storybook/cinematic-stage';
+import {isScenePresentation} from '../scene-media/scene-presets';
 import { DialogConfig } from '../../../models/content.types';
 
 /**
@@ -23,7 +24,7 @@ export function isDialogConfig(config: unknown): config is DialogConfig {
   return (
     Array.isArray(lines) &&
     lines.length > 0 &&
-    oneOf(candidate?.presentation,['classic','cinematic']) &&
+    (oneOf(candidate?.presentation,['classic','cinematic'])||isScenePresentation(candidate?.presentation)) &&
     oneOf(candidate?.subtitles,['full','brief','hidden']) &&
     (candidate?.auto_advance===undefined||typeof candidate.auto_advance==='boolean') &&
     lines.every(

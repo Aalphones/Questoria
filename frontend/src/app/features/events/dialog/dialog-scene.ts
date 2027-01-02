@@ -1,7 +1,7 @@
 import type { DialogConfig, DialogueLine, StorybookStageObject } from '../../../models/content.types';
 import type { MotionCatalog } from '../../../services/motion/motion';
 import { multiplaneCamera, projectMultiplane, sceneCameraFrame } from '../storybook/cinema-camera';
-import { sampleStageActor, stageOrder } from '../storybook/cinematic-stage';
+import { sampleStageActor, stageOrder } from '../scene-media/stage';
 
 export interface DialogSceneSize {width:number;height:number}
 export interface DialogSceneFrame extends DialogSceneSize {x:number;y:number}

@@ -39,8 +39,10 @@ export class Reward {
 
   protected readonly ready=computed(()=>this.award()!==undefined&&(!this.award()||!!this.rules()));
 
-  protected readonly presentation = computed<RewardPresentation>(() =>
-    this.config().presentation ?? (this.award()?.kind === 'package' ? 'chest' : 'spotlight'));
+  protected readonly presentation = computed<RewardPresentation>(() => {
+    const presentation = this.config().presentation;
+    return typeof presentation === 'string' ? presentation : (this.award()?.kind === 'package' ? 'chest' : 'spotlight');
+  });
 
   protected readonly tiles = computed<readonly RewardTile[]>(() => {
     const award = this.award();

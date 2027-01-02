@@ -10,7 +10,7 @@
     "dialog": {
       "reference_rules": {
         "/background": "Asset-ID (background). Ersetzt das Hintergrundbild der Mission, solange dieser Dialog läuft.",
-        "/presentation": "cinematic (Standard) oder classic: szenenfüllender Hintergrund; immer lesbarer vollständiger Text und drei gemeinsame Steuerelemente.",
+        "/presentation": "cinematic (Standard) oder classic: szenenfüllender Hintergrund; immer lesbarer vollständiger Text und drei gemeinsame Steuerelemente. Alternativ ein Präsentationsprofil {version:1, preset} mit optionalen Bindungen und Stil-Overrides; profilierte Ereignisse haben keine frei gebaute scene.",
         "/auto_advance": "Altdatenfeld. Auto startet immer an; nur der Spieler schaltet es um. Nach Sprachende oder ausreichender Lesezeit automatisch weiter.",
         "/subtitles": "Altdatenfeld (full/brief/hidden); die Dialogkomponente zeigt den vollständigen Text immer an.",
         "/lines/*/sprite": "Asset-ID (sprite), je Zeile kann eine andere vorhandene Pose gewählt werden.",
@@ -28,6 +28,7 @@
     },
     "multiple_choice": {
       "reference_rules": {
+        "/presentation": "scene, labels oder Präsentationsprofil {version:1, preset}; ein Profil nur mit passendem Ereignistyp und ohne doppelte Unterstützungsbindung.",
         "/variants": "Nur IDs aus world.difficulty_levels. Fehlt die gewählte Stufe, nimmt der Loader die erste vorhandene Variante in JavaScript-Eigenschaftsreihenfolge und warnt.",
         "/variants/*/pool/*/id": "Eindeutig innerhalb eines Pools.",
         "/variants/*/generated": "Platzhalter und Bedingungen müssen auf ranges zeigen. min ≤ max. Jede mögliche aufgelöste Fassung einschließlich des letzten Zugs nach 200 erfolglosen Versuchen muss die Inhaltsregeln erfüllen.",
@@ -51,6 +52,7 @@
     },
     "image_search": {
       "reference_rules": {
+        "/presentation": "Optional ein Präsentationsprofil {version:1, preset}; ohne Angabe bleibt der bisherige Suchpfad erhalten.",
         "/variants": "Nur IDs aus world.difficulty_levels. Fehlt die gewählte Stufe, nimmt der Loader die erste vorhandene Variante in JavaScript-Eigenschaftsreihenfolge und warnt.",
         "/variants/*/pool/*/id": "Eindeutig innerhalb eines Pools.",
         "/variants/*/generated": "Platzhalter und Bedingungen müssen auf ranges zeigen. min ≤ max. Jede mögliche aufgelöste Fassung einschließlich des letzten Zugs nach 200 erfolglosen Versuchen muss die Inhaltsregeln erfüllen.",
@@ -69,7 +71,7 @@
         "/card_id": "ID aus cards.cards[].id. Ohne ID nur Sterne.",
         "/reward_id": "Objekt-ID einer reward-Definition mit package. Nur eine Vergabeart je Schritt.",
         "/choice": "Freigegebene Auswahl aus card_ids und reward_ids. Nur eine Vergabeart je Schritt.",
-        "/presentation": "Optionale reine Anzeige: chest (Truhe), booster (Kartenpack), spotlight (direkte Anzeige). Keine neue Vergabe, kein Kauf.",
+        "/presentation": "Optionale reine Anzeige: chest (Truhe), booster (Kartenpack), spotlight (direkte Anzeige) oder Präsentationsprofil {version:1, preset}. Keine neue Vergabe, kein Kauf.",
         "/package": "Objekt-ID beim Anlegen über local_id referenzieren, zum Ersetzen object_id angeben. Kein config ergänzen.",
         "/package/image_asset_id": "Bild der Rolle answer einsetzen.",
         "/package/feedback_asset_id": "Gesprochenes Feedback der Rolle voice einsetzen."
@@ -212,6 +214,7 @@
     },
     "world": {
       "reference_rules": {
+        "/presentation": "Versionierte Definitionen je Kategorie theme, location, character, object, motion und preset; Referenzen als {id, version} im selben Entwurfs- oder Releaseumfang.",
         "/world_type": "Beim Erstellen wählen: adventure (Standard), single_game (direkte Partie) oder hero_rpg (RPG-Kampagne). Bestehende Welttypen nicht umwandeln.",
         "/single_game": "Bei single_game verpflichtend. Keine maps oder arc_overview; Spielregeln nur aus registrierten Modulen. hill_climb: config.mode=endless, gemeinsame garage_id, optional tracks (id, label, config, unlock mit track_id und distance), Standardstrecke default.",
         "/single_game/config/ground_texture/texture_asset_id": "Micro Rally: geschützte Bodentextur (texture oder role=background).",

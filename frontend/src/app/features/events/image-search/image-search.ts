@@ -35,7 +35,7 @@ import { GameSound } from '../../../services/game-sound.service';
 import { SceneLayerView } from '../scene-media/scene-layer';
 import {resolveSearchScene,searchPose,readSearchCheckpoint,searchCovered,type SearchCheckpoint} from './search-scene';
 import {resolveMotion} from '../../../services/motion/motion';
-import {sceneDecorActors,sampleStageActor} from '../storybook/cinematic-stage';
+import {sceneDecorActors,sampleStageActor} from '../scene-media/stage';
 import { hitTarget, motionPosition, translatedTarget } from './image-search.types';
 import { clampScenePan, fitScene, isPointerTap, panAtFocalPoint, sceneAspect, scenePercent, sceneScreenPoint, touchRadiusPercent, type SceneSize } from './pointer-geometry';
 

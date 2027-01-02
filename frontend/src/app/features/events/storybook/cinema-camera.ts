@@ -111,13 +111,7 @@ export function layerMotion(layer: StorybookLayer, elapsed: number, reduced=fals
   }
 }
 
-/** Normalized pan from the actual contained frame, excluding movement impossible on this screen. */
-export function parallaxPan(width:number,height:number,initial:ReturnType<typeof cinemaCamera>,current:ReturnType<typeof cinemaCamera>) {
-  return {
-    x:(width/2-current.x)/Math.max(1,current.width)-(width/2-initial.x)/Math.max(1,initial.width),
-    y:(height/2-current.y)/Math.max(1,current.height)-(height/2-initial.y)/Math.max(1,initial.height),
-  };
-}
+export { parallaxPan, crossesCue } from '../scene-media/stage-clock';
 
 
 /** Author-directed animation of a fictional scene sprite. Coordinates are picture percentages. */
@@ -138,10 +132,6 @@ export function flightPose(layer:StorybookLayer, elapsed:number, reduced=false) 
     : from[key]+u*(to[key]-from[key]);
   const opacity=elapsed<timing.start ? 0 : (flight.vanish_on_arrival&&elapsed>=timing.arrival ? 0 : 1);
   return {x:axis('x'),y:axis('y'),opacity};
-}
-/** A cue is emitted only when forward time crosses its authored instant. */
-export function crossesCue(previous:number,next:number,cue:number):boolean {
-  return previous<cue&&next>=cue&&next>previous;
 }
 export function flightImpact(layer:StorybookLayer, elapsed:number, reduced=false, parallax={x:0,y:0}) {
   const timing=flightTiming(layer), flight=layer.flight, impact=flight?.impact;

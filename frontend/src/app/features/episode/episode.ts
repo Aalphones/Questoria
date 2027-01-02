@@ -72,6 +72,8 @@ import { eventRefOf, resolveEventConfig } from './resolve-event-config';
 import { ResumePrompt } from './resume-prompt/resume-prompt';
 import { RunProgress } from './run-progress/run-progress';
 import { StagePause } from './stage-pause';
+import { isScenePresentation } from '../events/scene-media/scene-presets';
+import { SceneSessionKeeper } from '../events/scene-media/scene-session';
 
 /**
  * Das Ablauf-Gerüst unter `theme/:themeId/episode/:episodeId`: Es lädt die
@@ -381,6 +383,20 @@ export class EpisodeScreen {
   });
 
   private readonly runId = computed<string>(() => this.run.runId);
+
+  /** Hält eine Szenensitzung über benachbarte Schritte desselben Laufs; Wechsel gibt alte Handler frei. */
+  private readonly sceneSessions = new SceneSessionKeeper();
+  private readonly syncSceneSession = effect(() => {
+    const runId = this.runId();
+    const eventIndex = this.run.eventIndex();
+    const state = this.eventConfigState();
+    const raw = state.status === 'loaded' && state.data && typeof state.data === 'object'
+      ? (state.data as { presentation?: unknown }).presentation
+      : undefined;
+    const presentation = isScenePresentation(raw) ? raw : undefined;
+    untracked(() => this.sceneSessions.observe(runId, eventIndex, presentation));
+  });
+  private readonly disposeSceneSessions = this.destroyRef.onDestroy(() => this.sceneSessions.dispose());
 
   /** Ein begonnener Lauf steht auch dann im Lernprotokoll, wenn keine Aufgabe gelöst wird. */
   private readonly reportStart = effect(() => {

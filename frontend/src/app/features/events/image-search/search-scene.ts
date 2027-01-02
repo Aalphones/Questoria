@@ -1,5 +1,6 @@
 import type { ImageSearchConfig, SearchScenePlacement, SearchTarget, ScenePoint, StorybookStageObject } from '../../../models/content.types';
-import { sampleStageActor, validSceneDecoration } from '../storybook/cinematic-stage';
+import { sampleStageActor } from '../scene-media/stage';
+import { validSceneDecoration } from '../storybook/cinematic-stage';
 import { translatedTarget } from './image-search.types';
 
 export interface PlacedSearchTarget {

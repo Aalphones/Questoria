@@ -5,6 +5,7 @@ export interface Region {
   readonly y: number;
   readonly width: number;
   readonly height: number;
+  readonly object_id?: string;
 }
 export interface Condition {
   readonly key: string;
@@ -40,6 +41,8 @@ export interface Scene {
   readonly label: string;
   readonly background: string;
   readonly aspect?: number;
+  readonly stage?: import('../../../models/content.types').StorybookStage;
+  readonly duration_ms?: number;
   readonly layers: readonly SceneLayer[];
 }
 export interface Tool {
@@ -81,6 +84,7 @@ export interface Action {
   readonly sound_asset_id?: string;
 }
 export interface InteractionConfig {
+  readonly presentation?: import('../../../models/content.types').ScenePresentationConfig;
   readonly mode: 'guided' | 'free' | 'process';
   readonly scored?: boolean;
   readonly start_scene: string;

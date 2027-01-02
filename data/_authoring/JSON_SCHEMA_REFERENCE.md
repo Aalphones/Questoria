@@ -1671,6 +1671,8 @@ Lichter nachtippen oder ein Muster fortsetzen. Inline steht die Aufgabe in `conf
 
 ### 5.13 Interaktive Medien und Bilderbuch (V2)
 
+**Präsentationsprofile (Erzählbühne):** `dialog`, `storybook`, `multiple_choice`, `reward` und `image_search` akzeptieren statt ihrer bisherigen Zeichenkette zusätzlich ein Objekt `{"version":1,"preset":"ConversationScene"}` mit optional `session_id`, `stage_ref`, `bindings` (Rolle auf `{id,version}` aus `world_config.presentation`) und `overrides` (nur freigegebene Stilfelder). `interaction_scene` und `gesture` akzeptieren dasselbe Objekt direkt. Ohne Profil bleibt der bisherige Pfad samt Speicherform gültig. Weltdefinitionen stehen versioniert unter `world_config.presentation` nach `theme`, `location`, `character`, `object`, `motion` und `preset`; Referenzen nennen `id` und `version`. Ein Profil und freie Legacy-Ebenen (`scene`, `pages[].layers`, nichtleere `scenes[].layers`) schließen sich im selben Ereignis aus. `interaction_scene.scenes[]` trägt optional `stage` (gemeinsame Form `$defs.scene_stage`, `$defs.storybook_stage` ist ein Verweis darauf) und `duration_ms` (500–120000); bei aktiver Bühne bleibt `layers` leer. `actions[].zone.object_id` bindet eine Zone an ein Objekt derselben Szene (lokales Rechteck, inverse Transformation derselben Pose). Das Profil `presentation` der Reveal-Darstellung heißt im Schema jetzt `$defs.presentation_reveal`.
+
 **Wimmelbild:** Die bestehende Bildsuche bleibt unverändert, wenn keine neuen Felder gesetzt sind.
 `mode: "explore"` bietet freies Erkunden ohne Wertung; optional `find_count` als Freigabebedingung.
 `mode: "listen_find"` spielt `prompt_sound_asset_id` (sfx) als Suchreiz ab. `required: false`
