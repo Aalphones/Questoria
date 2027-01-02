@@ -167,7 +167,7 @@ class RapierPhysicsWorld implements PhysicsWorld<2>{
     let structural=0;
     for(const a of actions){
       if(a.kind==='motor')continue;
-      if(a.kind==='jointAdd'||a.kind==='jointRemove'){structural++;if(structural>8)throw new Error('Physics: joint action budget');continue;}
+      if(a.kind==='jointAdd'||a.kind==='jointRemove'||a.kind==='jointBreak'){structural++;if(structural>8)throw new Error('Physics: joint action budget');continue;}
       if(a.kind==='pose'){
         if(!this.bodyHandles.has(a.body)||this.specs.get(a.body)?.kind!=='dynamic')throw new Error('Physics: pose body');
         structural++;if(structural>8)throw new Error('Physics: pose action budget');continue;
@@ -192,6 +192,10 @@ class RapierPhysicsWorld implements PhysicsWorld<2>{
     }
     if(a.kind==='jointAdd'){this.addJoint(a.joint);return;}
     if(a.kind==='jointRemove'){this.removeJoint(a.joint);return;}
+    if(a.kind==='jointBreak'){
+      if(this.jointHandles.has(a.joint))this.removeJoint(a.joint);
+      return;
+    }
     const b=this.body(a.body);
     if(a.kind==='pose'){
       b.setTranslation({x:a.position.x,y:a.position.y},true);b.setRotation(a.rotation,true);
@@ -278,7 +282,7 @@ class RapierPhysicsWorld implements PhysicsWorld<2>{
       for(const a of actions)this.apply(a);
       const preStep=new Map(this.current.map(p=>[p.id,p]));
       for(const a of actions){
-        if(a.kind==='motor'||a.kind==='force'||a.kind==='jointAdd'||a.kind==='jointRemove')continue;
+        if(a.kind==='motor'||a.kind==='force'||a.kind==='jointAdd'||a.kind==='jointRemove'||a.kind==='jointBreak')continue;
         if(a.kind==='pose'){
           const p=preStep.get(a.body)!;
           preStep.set(a.body,{...p,position:{...a.position},rotation:a.rotation,velocity:a.velocity?{...a.velocity}:p.velocity,angularVelocity:a.angularVelocity??p.angularVelocity});

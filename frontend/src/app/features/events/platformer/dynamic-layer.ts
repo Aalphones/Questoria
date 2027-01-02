@@ -23,6 +23,9 @@ import {
   STAFF_HALF, staffBalanceMotor, staffGripJoint, staffGroundJoint, staffMotorAction, staffPlacement, staffPoseActions,
   staffReleaseActions,
 } from './staff';
+import { FluidZone, entersSwimming, leavesSwimming } from './fluid-zone';
+import type { WaterDefinition } from '../../../services/physics/water-surface';
+import type { WaterSampleYDown } from '../../../services/physics/water-surface';
 
 export interface DynamicView {
   readonly props: readonly { spec: BodySpec<2>; pose: BodyPose<2>; sprite?: string; active: boolean; highlighted:boolean }[];
@@ -32,6 +35,11 @@ export interface DynamicView {
   readonly rope?: { readonly hand: Vec2; readonly anchor: Vec2; readonly taut: boolean; readonly graphic: RopeGraphic };
   readonly staff?: readonly { readonly top: Vec2; readonly bottom: Vec2; readonly rotation: number; readonly braced: boolean; readonly pushing: boolean }[];
   readonly candidate?: { readonly anchor: Vec2; readonly reach: number };
+  readonly water?: { readonly definition: WaterDefinition; readonly tick: number };
+  readonly exits?: readonly { readonly id: string; readonly satisfied: boolean }[];
+  readonly plates?: Readonly<Record<string, boolean>>;
+  readonly broken?: readonly string[];
+  readonly swimming?: boolean;
 }
 interface Point { x:number; y:number }
 const DT = 1 / 60;
@@ -64,6 +72,10 @@ interface V2Runtime {
   lastInput: PlatformerInput | undefined;
   previousContextHeld: boolean;
   staffTargetRotation: number;
+  sensorTouches: Set<string>;
+  platesLatched: Set<string>;
+  broken: Set<string>;
+  playerCenter: Vec2;
 }
 interface V2Saved {
   inputs: V2InputEvent[];
@@ -81,6 +93,10 @@ interface V2Saved {
   lastEvent: V2InputEvent | undefined;
   previousContextHeld: boolean;
   staffTargetRotation: number;
+  sensorTouches: Set<string>;
+  platesLatched: Set<string>;
+  broken: Set<string>;
+  playerCenter: Vec2;
 }
 
 function section(spec:BodySpec<2>,pose:BodyPose<2>, at:number, vertical:boolean):readonly [number,number] | null {
@@ -150,8 +166,10 @@ export class PlatformerDynamicLayer {
   private readonly authoredBodies: readonly BodySpec<2>[];
   private readonly authoredJoints: ReadonlyMap<string, string>;
   private readonly exitSensors: readonly string[];
+  private readonly targetSensors: readonly string[];
   private readonly artMap: ReadonlyMap<string, { sprite: string; reaction?: string }>;
   private readonly level: Level;
+  private readonly fluid: FluidZone | undefined;
 
   private constructor(private readonly world:PhysicsWorld<2>, private readonly profile:PlatformerPhysicsProfile, private readonly art:(id:string)=>string|null, private readonly hash:string, parsed: PlatformerProfileV2Spec | undefined, level: Level, startCell: Cell) {
     this.level = level;
@@ -159,20 +177,25 @@ export class PlatformerDynamicLayer {
       this.authoredBodies = parsed.profile.world.bodies;
       this.authoredJoints = new Map(parsed.profile.world.joints.map(joint => [joint.id, parsed.profile.world.bodies.find(body => body.id === joint.b)?.material ?? 'neutral']));
       this.exitSensors = parsed.profile.exits.map(exit => exit.sensor);
+      this.targetSensors = parsed.targetSensors;
       this.artMap = new Map(parsed.profile.art.map(entry => [entry.body, entry]));
+      this.fluid = parsed.profile.fluid ? new FluidZone(parsed.profile.fluid) : undefined;
       this.v2 = {
         parsed, profile: parsed.profile, inputs: [], start: startCell, motion: undefined, rope: undefined, ropeAnchor: undefined,
         staffBraced: false, staffGroundBody: undefined, staffGroundLocal: undefined, staffRetracting: false, candidateId: null,
         climbGrip: undefined, pathPhase: new Map(parsed.profile.paths.map(path => [path.id, 0])), toggled: new Set(),
         lastEvent: undefined, pendingRecord: undefined, observedMode: 'ground', replaying: false, lastInput: undefined, previousContextHeld: false, staffTargetRotation: 0,
+        sensorTouches: new Set(), platesLatched: new Set(), broken: new Set(), playerCenter: { x: (startCell.column + 0.5) * TILE_METERS, y: (startCell.row + 1 - 0.6) * TILE_METERS },
       };
     } else {
       const v1 = profile as PlatformerPhysicsProfile & { version: 1 };
       this.authoredBodies = v1.world.bodies;
       this.authoredJoints = new Map(v1.world.joints.map(joint => [joint.id, v1.world.bodies.find(body => body.id === joint.b)?.material ?? 'neutral']));
       this.exitSensors = v1.exit_sensors;
+      this.targetSensors = v1.exit_sensors;
       this.artMap = new Map(v1.art.map(entry => [entry.body, { sprite: entry.sprite, ...(entry.reaction !== undefined ? { reaction: entry.reaction } : {}) }]));
       this.v2 = undefined;
+      this.fluid = undefined;
     }
     this.checkpoint();
   }
@@ -212,13 +235,63 @@ export class PlatformerDynamicLayer {
       return layer;
     } catch(e){layer.dispose();throw e;}
   }
-  get canExit():boolean{return this.exitSensors.every(id=>this.active.has(id));}
+  get canExit():boolean{
+    if (!this.v2) return this.exitSensors.every(id=>this.active.has(id));
+    return this.v2.profile.exits.every(exit => this.exitSatisfied(exit));
+  }
+  private switchActive(id: string): boolean {
+    const runtime = this.v2;
+    if (!runtime) return false;
+    const plate = runtime.profile.plates?.find(entry => entry.id === id);
+    if (plate) {
+      const touched = runtime.sensorTouches.has(plate.sensor);
+      return plate.hold === 'latch' ? runtime.platesLatched.has(plate.id) : touched;
+    }
+    const entry = runtime.profile.switches.find(candidate => candidate.id === id);
+    if (!entry) return false;
+    if (entry.hold === 'toggle') return runtime.toggled.has(entry.id);
+    return runtime.rope?.anchorId === entry.anchor;
+  }
+  private exitSatisfied(exit: PlatformerPhysicsProfileV2['exits'][number]): boolean {
+    if (exit.alternatives && exit.alternatives.length > 0) {
+      return exit.alternatives.some(alternative =>
+        alternative.switches.every(id => this.switchActive(id)) && alternative.targets.every(id => this.active.has(id)));
+    }
+    return this.active.has(exit.sensor);
+  }
   get exhausted():boolean{return this.world.tick>=MAX_PLATFORMER_TICKS||(this.v2 ? this.v2.inputs.length>=MAX_V2_INPUTS : this.pushes.length>=MAX_PUSHES);}
   get newlyLit():readonly Point[]{return this.lit;}
   hintPoints():readonly Point[]{
     this.hintUntil=this.world.tick+180;
-    return this.world.poses().filter(p=>this.exitSensors.includes(p.id)&&!this.active.has(p.id))
+    const wanted = new Set(this.targetSensors);
+    return this.world.poses().filter(p=>wanted.has(p.id)&&!this.active.has(p.id))
       .map(p=>({x:p.position.x/TILE_METERS,y:p.position.y/TILE_METERS}));
+  }
+  /** Schalter- und Plattenzustände für Prüfung und Darstellung. */
+  switchStates(): Record<string, boolean> {
+    const result: Record<string, boolean> = {};
+    const runtime = this.v2;
+    if (!runtime) return result;
+    for (const entry of runtime.profile.switches) result[entry.id] = this.switchActive(entry.id);
+    for (const plate of runtime.profile.plates ?? []) result[plate.id] = this.switchActive(plate.id);
+    return result;
+  }
+  /** Wasserabfrage in Meter-Achsen des Kletterlevels (y nach unten) zum aktuellen Tick. */
+  waterSample(xMeters: number, tick = this.world.tick): WaterSampleYDown | null {
+    if (!this.fluid) return null;
+    return this.fluid.sample(xMeters, tick);
+  }
+  activeJointIds(): readonly string[] {
+    return this.joints.map(joint => joint.id);
+  }
+  brokenJointIds(): readonly string[] {
+    return this.v2 ? [...this.v2.broken] : [];
+  }
+  pathPhases(): Record<string, number> {
+    const result: Record<string, number> = {};
+    if (!this.v2) return result;
+    for (const [id, phase] of this.v2.pathPhase) result[id] = phase;
+    return result;
   }
   private request(spec:BodySpec<2>,pose:BodyPose<2>,axis:-1|1|2,strength:number,point:Point):void{
     if(this.v2)return;
@@ -301,6 +374,7 @@ export class PlatformerDynamicLayer {
     runtime.previousContextHeld = held;
     const effectiveInput: PlatformerInput = { ...input, contextHeld: held, contextPressed: pressed };
     runtime.lastInput = effectiveInput;
+    runtime.playerCenter = this.figureCenter(state);
     const result = this.movementStep(state, effectiveInput, level, x, y);
     runtime.observedMode = result.state.motion?.mode ?? (result.state.isGrounded ? 'ground' : 'air');
     runtime.pendingRecord = { qx, qy, mode: modeIndex(runtime.observedMode), flags };
@@ -316,6 +390,7 @@ export class PlatformerDynamicLayer {
     if (mode === 'staff_brace') return this.staffBraceStep(state, input);
     if (mode === 'staff_push') return this.staffPushStep(state, input);
     if (mode === 'climb') return this.climbStep(state, input);
+    if (mode === 'swim') return this.swimStep(state, input, level, stickX, stickY);
     return this.classicStep(state, input, level, events, stickX, stickY);
   }
 
@@ -402,8 +477,74 @@ export class PlatformerDynamicLayer {
     } else {
       runtime.candidateId = null;
     }
+    const swimmer = runtime.profile.fluid?.swimmer;
+    if (swimmer && this.fluid && !next.door) {
+      const sample = this.fluid.sample(next.x * TILE_METERS, this.world.tick + 1);
+      if (entersSwimming(next.y * TILE_METERS, sample.height, swimmer.surface_band)) {
+        const motion: MovementState = { mode: 'swim', anchorId: null, tool: 'none' };
+        runtime.motion = motion;
+        return { state: { ...next, motion, isGrounded: false, velocityX: sample.flow.x / TILE_METERS, velocityY: 0, fallSteps: 0, wasJumpHeld: input.isJumpHeld, jumpSteps: null }, events };
+      }
+    }
     runtime.motion = next.motion;
     return { state: next, events };
+  }
+
+  private swimStep(state: PlatformerState, input: PlatformerInput, level: Level, stickX: number, stickY: number): StepResult {
+    const runtime = this.v2;
+    const swimmer = runtime?.profile.fluid?.swimmer;
+    if (!runtime || !this.fluid || !swimmer) return this.releaseSwimToClassic(state, false);
+    const tick = this.world.tick + 1;
+    const sample = this.fluid.sample(state.x * TILE_METERS, tick);
+    const strokeTiles = swimmer.stroke_speed / TILE_METERS;
+    const flowTiles = sample.flow.x / TILE_METERS;
+    const nextX = state.x + (stickX * strokeTiles + flowTiles) * DT;
+    const direction = stickX < -0.05 ? -1 : stickX > 0.05 ? 1 : 0;
+    if (direction !== 0) {
+      const shoreX = state.x + direction * 0.7;
+      const row = Math.floor(state.y);
+      for (const candidateRow of [row, row - 1, row - 2]) {
+        const belowSolid = blockedAt(level, { x: shoreX * TILE_METERS, y: (candidateRow + 1.1) * TILE_METERS });
+        const spaceFree = !blockedAt(level, { x: shoreX * TILE_METERS, y: (candidateRow + 0.5) * TILE_METERS });
+        const feetDry = (candidateRow + 1) * TILE_METERS <= sample.height - 0.02;
+        if (belowSolid && spaceFree && feetDry) {
+          runtime.motion = undefined;
+          return {
+            state: { ...state, x: shoreX, y: candidateRow + 1, motion: undefined, isGrounded: true, velocityX: 0, velocityY: 0, wasJumpHeld: input.isJumpHeld, fallSteps: 0 },
+            events: [],
+          };
+        }
+      }
+    }
+    const x = blockedAt(level, { x: nextX * TILE_METERS, y: (state.y - 0.4) * TILE_METERS }) ? state.x : nextX;
+    const surface = this.fluid.sample(x * TILE_METERS, tick);
+    const targetFeet = (surface.height + 0.42) / TILE_METERS + stickY * 0.5 * DT;
+    const y = state.y + (targetFeet - state.y) * Math.min(1, 5 * DT);
+    const groundBelow = blockedAt(level, { x: x * TILE_METERS, y: (y + 0.05) * TILE_METERS });
+    if (leavesSwimming(y * TILE_METERS, surface.height, swimmer.surface_band, groundBelow) || (groundBelow && stickY > 0.2)) {
+      runtime.motion = undefined;
+      const grounded = groundBelow || surface.height > y * TILE_METERS + swimmer.surface_band;
+      return {
+        state: { ...state, x, y, motion: undefined, isGrounded: grounded, velocityX: 0, velocityY: 0, wasJumpHeld: input.isJumpHeld, fallSteps: 0 },
+        events: [],
+      };
+    }
+    const next: PlatformerState = {
+      ...state, x, y, velocityX: stickX * strokeTiles + flowTiles, velocityY: 0,
+      isGrounded: false, fallSteps: 0, wasJumpHeld: input.isJumpHeld, jumpSteps: null,
+      motion: { mode: 'swim', anchorId: null, tool: 'none' },
+    };
+    runtime.motion = next.motion;
+    return { state: next, events: [] };
+  }
+
+  private releaseSwimToClassic(state: PlatformerState, grounded: boolean): StepResult {
+    const runtime = this.v2;
+    if (runtime) runtime.motion = undefined;
+    return {
+      state: { ...state, motion: undefined, isGrounded: grounded, velocityX: 0, velocityY: 0, jumpSteps: null },
+      events: [],
+    };
   }
 
   private selectCourse(level: Level, state: PlatformerState, filter: (anchor: AnchorSpec) => boolean, stickX: number, stickY: number): { candidateId: string | null } {
@@ -447,6 +588,11 @@ export class PlatformerDynamicLayer {
     const length = Math.max(0.1, Math.hypot(found.anchorWorld.x - hand.x, found.anchorWorld.y - hand.y) - 0.02);
     const bound: RopeBinding = { ...binding, length };
     this.pendingActions.push(...ropeAttachActions(bound, found.anchorPose, playerPose.position, playerPose.velocity));
+    for (const entry of runtime.profile.switches) {
+      if (entry.anchor !== anchorId || entry.hold !== 'toggle') continue;
+      if (runtime.toggled.has(entry.id)) runtime.toggled.delete(entry.id);
+      else runtime.toggled.add(entry.id);
+    }
     return { binding: bound, anchorWorld: found.anchorWorld };
   }
 
@@ -740,9 +886,60 @@ export class PlatformerDynamicLayer {
     }
   }
 
+  private isDynamicActor(id: string): boolean {
+    return id === PLAYER_BODY_ID || this.authoredBodies.some(body => body.id === id && body.kind === 'dynamic' && !body.sensor);
+  }
+
+  /** Trifft die klassische Figur (AABB) diesen statischen Sensor? */
+  private playerTouchesSensor(sensorId: string): boolean {
+    const runtime = this.v2;
+    if (!runtime) return false;
+    const spec = this.authoredBodies.find(body => body.id === sensorId);
+    const pose = this.world.poses(1).find(candidate => candidate.id === sensorId);
+    if (!spec || !pose) return false;
+    const half = spec.shape.kind === 'box' ? spec.shape.half : spec.shape.kind === 'circle' ? { x: spec.shape.radius, y: spec.shape.radius } : undefined;
+    if (!half) return false;
+    const cosine = Math.cos(pose.rotation);
+    const sine = Math.sin(pose.rotation);
+    const ex = Math.abs(cosine) * half.x + Math.abs(sine) * half.y;
+    const ey = Math.abs(sine) * half.x + Math.abs(cosine) * half.y;
+    const overlapX = Math.min(pose.position.x + ex, runtime.playerCenter.x + 0.24) - Math.max(pose.position.x - ex, runtime.playerCenter.x - 0.24);
+    const overlapY = Math.min(pose.position.y + ey, runtime.playerCenter.y + 0.3) - Math.max(pose.position.y - ey, runtime.playerCenter.y - 0.3);
+    return overlapX > 0.001 && overlapY > 0.001;
+  }
+
+  /** Hält eine bewegte Plattform oder Tür an, bevor sie einen dynamischen Körper einklemmt. */
+  private pathWouldPinch(bodyId: string, target: Vec2): boolean {
+    const runtime = this.v2;
+    if (!runtime) return false;
+    const spec = runtime.parsed.spec.bodies.find(body => body.id === bodyId);
+    if (!spec) return false;
+    const half = spec.shape.kind === 'box' ? spec.shape.half : spec.shape.kind === 'circle' ? { x: spec.shape.radius, y: spec.shape.radius } : undefined;
+    if (!half) return false;
+    const playerOverlapX = Math.min(target.x + half.x, runtime.playerCenter.x + 0.24) - Math.max(target.x - half.x, runtime.playerCenter.x - 0.24);
+    const playerOverlapY = Math.min(target.y + half.y, runtime.playerCenter.y + 0.3) - Math.max(target.y - half.y, runtime.playerCenter.y - 0.3);
+    if (playerOverlapX > 0.02 && playerOverlapY > 0.02) return true;
+    for (const pose of this.world.poses(1)) {
+      if (pose.id === bodyId) continue;
+      const other = runtime.parsed.spec.bodies.find(body => body.id === pose.id);
+      if (!other || other.id === PLAYER_BODY_ID || other.kind !== 'dynamic' || other.sensor) continue;
+      const otherHalf = other.shape.kind === 'box' ? other.shape.half : other.shape.kind === 'circle' ? { x: other.shape.radius, y: other.shape.radius } : undefined;
+      if (!otherHalf) continue;
+      const cosine = Math.cos(pose.rotation);
+      const sine = Math.sin(pose.rotation);
+      const ex = Math.abs(cosine) * otherHalf.x + Math.abs(sine) * otherHalf.y;
+      const ey = Math.abs(sine) * otherHalf.x + Math.abs(cosine) * otherHalf.y;
+      const overlapX = Math.min(target.x + half.x, pose.position.x + ex) - Math.max(target.x - half.x, pose.position.x - ex);
+      const overlapY = Math.min(target.y + half.y, pose.position.y + ey) - Math.max(target.y - half.y, pose.position.y - ey);
+      if (overlapX > 0.02 && overlapY > 0.02) return true;
+    }
+    return false;
+  }
+
   private advanceV2(): void {
     const runtime = this.v2;
     if (!runtime || this.exhausted) { this.pendingActions = []; return; }
+    const tick = this.world.tick + 1;
     const actions: PhysicsAction<2>[] = [...this.pendingActions];
     this.pendingActions = [];
     for (const path of runtime.profile.paths) {
@@ -751,9 +948,32 @@ export class PlatformerDynamicLayer {
       let nextPhase = phase + path.speed * DT;
       if (path.loop) nextPhase = total > 0 ? nextPhase % total : 0;
       else nextPhase = Math.min(total, nextPhase);
-      runtime.pathPhase.set(path.id, nextPhase);
       const target = pointOnPath(path.points, nextPhase);
+      if (this.pathWouldPinch(path.body, target)) {
+        const current = pointOnPath(path.points, phase);
+        actions.push({ kind: 'kinematicTarget', body: path.body, position: current, rotation: 0 });
+        continue;
+      }
+      runtime.pathPhase.set(path.id, nextPhase);
       actions.push({ kind: 'kinematicTarget', body: path.body, position: target, rotation: 0 });
+    }
+    for (const entry of runtime.profile.breaks ?? []) {
+      if (!runtime.broken.has(entry.id) && tick === entry.at_tick) {
+        actions.push({ kind: 'jointBreak', joint: entry.joint });
+        runtime.broken.add(entry.id);
+      }
+    }
+    if (this.fluid && runtime.profile.fluid?.floaters) {
+      for (const floater of runtime.profile.fluid.floaters) {
+        const spec = runtime.parsed.spec.bodies.find(body => body.id === floater.body);
+        const pose = this.world.poses(1).find(candidate => candidate.id === floater.body);
+        if (!spec || !pose) continue;
+        const half = spec.shape.kind === 'box' ? spec.shape.half : spec.shape.kind === 'circle' ? { x: spec.shape.radius, y: spec.shape.radius } : { x: 0.2, y: 0.2 };
+        const { impulse } = this.fluid.floaterImpulse(floater, pose.position, half, pose.velocity, tick);
+        if (Math.hypot(impulse.x, impulse.y) > 1e-4) {
+          actions.push({ kind: 'impulse', body: floater.body, vector: { x: impulse.x, y: impulse.y }, point: pose.position });
+        }
+      }
     }
     const hasPlayerPose = actions.some(action => (action.kind === 'pose' && action.body === PLAYER_BODY_ID));
     if (!runtime.motion && !hasPlayerPose) {
@@ -764,7 +984,7 @@ export class PlatformerDynamicLayer {
       runtime.pendingRecord = undefined;
       const previous = runtime.lastEvent;
       if (!previous || previous[1] !== record.qx || previous[2] !== record.qy || previous[3] !== record.mode || previous[4] !== record.flags) {
-        const event: V2InputEvent = [this.world.tick + 1, record.qx, record.qy, record.mode, record.flags];
+        const event: V2InputEvent = [tick, record.qx, record.qy, record.mode, record.flags];
         runtime.inputs.push(event);
         runtime.lastEvent = event;
       }
@@ -773,17 +993,45 @@ export class PlatformerDynamicLayer {
     this.contacts = frame.contacts;
     this.joints = frame.joints;
     this.lit = [];
+    const targetSet = new Set(this.targetSensors);
+    const plates = runtime.profile.plates ?? [];
     for (const event of frame.contacts) {
-      if (!event.sensor || (event.phase !== 'begin' && event.phase !== 'contact')) continue;
-      const other = event.pair.find(id => this.authoredBodies.some(body => body.id === id && body.kind === 'dynamic'));
-      if (!other) continue;
+      if (!event.sensor) continue;
+      const touches = event.phase === 'begin' || event.phase === 'contact';
       for (const id of event.pair) {
-        if (this.exitSensors.includes(id) && !this.active.has(id)) {
+        const other = event.pair.find(candidate => candidate !== id);
+        if (other === undefined || !this.isDynamicActor(other)) continue;
+        if (touches) runtime.sensorTouches.add(id);
+        else if (event.phase === 'end') runtime.sensorTouches.delete(id);
+        const plate = plates.find(entry => entry.sensor === id);
+        if (plate && touches && plate.hold === 'latch') runtime.platesLatched.add(plate.id);
+        if (touches && targetSet.has(id) && !this.active.has(id)) {
           this.active.add(id);
           const pose = frame.poses.find(candidate => candidate.id === id);
           if (pose) this.lit.push({ x: pose.position.x / TILE_METERS, y: pose.position.y / TILE_METERS });
         }
       }
+    }
+    const eventPlateTouches = new Set<string>();
+    for (const event of frame.contacts) {
+      if (!event.sensor || (event.phase !== 'begin' && event.phase !== 'contact')) continue;
+      for (const plate of plates) {
+        if (event.pair.includes(plate.sensor) && event.pair.some(actor => actor !== plate.sensor && this.isDynamicActor(actor))) eventPlateTouches.add(plate.sensor);
+      }
+    }
+    for (const plate of plates) {
+      const touched = this.playerTouchesSensor(plate.sensor) || eventPlateTouches.has(plate.sensor);
+      if (touched) {
+        runtime.sensorTouches.add(plate.sensor);
+        if (plate.hold === 'latch') runtime.platesLatched.add(plate.id);
+      } else {
+        runtime.sensorTouches.delete(plate.sensor);
+      }
+    }
+    for (const id of targetSet) {
+      if (!this.playerTouchesSensor(id) || this.active.has(id)) continue;
+      this.active.add(id);
+      this.lit.push({ x: (runtime.playerCenter.x) / TILE_METERS, y: (runtime.playerCenter.y) / TILE_METERS });
     }
   }
 
@@ -843,13 +1091,15 @@ export class PlatformerDynamicLayer {
       inputs:this.v2.inputs.map(event=>[...event] as unknown as V2InputEvent),start:this.v2.start,motion:this.v2.motion,rope:this.v2.rope,ropeAnchor:this.v2.ropeAnchor,
       staffBraced:this.v2.staffBraced,staffGroundBody:this.v2.staffGroundBody,staffGroundLocal:this.v2.staffGroundLocal,staffRetracting:this.v2.staffRetracting,
       candidateId:this.v2.candidateId,pathPhase:new Map(this.v2.pathPhase),toggled:new Set(this.v2.toggled),lastEvent:this.v2.lastEvent,previousContextHeld:this.v2.previousContextHeld,staffTargetRotation:this.v2.staffTargetRotation,
+      sensorTouches:new Set(this.v2.sensorTouches),platesLatched:new Set(this.v2.platesLatched),broken:new Set(this.v2.broken),playerCenter:{...this.v2.playerCenter},
     } : undefined};}
   restore():void{this.world.restoreCheckpoint(this.saved.token);this.pushes=[...this.saved.pushes];this.active=new Set(this.saved.active);this.joints=this.saved.joints;this.contacts=[];this.lit=[];this.hintUntil=0;this.pending=undefined;this.pendingActions=[];
     if(this.v2&&this.saved.v2){const s=this.saved.v2;this.v2.inputs=s.inputs.map(event=>[...event] as unknown as V2InputEvent);this.v2.start=s.start;this.v2.motion=s.motion;this.v2.rope=s.rope;this.v2.ropeAnchor=s.ropeAnchor;
       this.v2.staffBraced=s.staffBraced;this.v2.staffGroundBody=s.staffGroundBody;this.v2.staffGroundLocal=s.staffGroundLocal;this.v2.staffRetracting=s.staffRetracting;this.v2.candidateId=s.candidateId;
-      this.v2.pathPhase=new Map(s.pathPhase);this.v2.toggled=new Set(s.toggled);this.v2.lastEvent=s.lastEvent;this.v2.previousContextHeld=s.previousContextHeld;this.v2.staffTargetRotation=s.staffTargetRotation;this.v2.pendingRecord=undefined;this.v2.climbGrip=undefined;}}
+      this.v2.pathPhase=new Map(s.pathPhase);this.v2.toggled=new Set(s.toggled);this.v2.lastEvent=s.lastEvent;this.v2.previousContextHeld=s.previousContextHeld;this.v2.staffTargetRotation=s.staffTargetRotation;
+      this.v2.sensorTouches=new Set(s.sensorTouches);this.v2.platesLatched=new Set(s.platesLatched);this.v2.broken=new Set(s.broken);this.v2.playerCenter={...s.playerCenter};this.v2.pendingRecord=undefined;this.v2.climbGrip=undefined;}}
   reset():void{this.world.reset();this.pushes=[];this.active.clear();this.contacts=[];this.lit=[];this.hintUntil=0;this.joints=[];this.pending=undefined;this.pendingActions=[];
-    if(this.v2){this.v2.inputs=[];this.v2.start=this.level.start;this.v2.motion=undefined;this.v2.rope=undefined;this.v2.ropeAnchor=undefined;this.v2.staffBraced=false;this.v2.staffGroundBody=undefined;this.v2.staffGroundLocal=undefined;this.v2.staffRetracting=false;this.v2.candidateId=null;this.v2.climbGrip=undefined;this.v2.pathPhase=new Map(this.v2.profile.paths.map(path=>[path.id,0]));this.v2.toggled.clear();this.v2.lastEvent=undefined;this.v2.previousContextHeld=false;this.v2.staffTargetRotation=0;this.v2.pendingRecord=undefined;this.v2.replaying=false;}
+    if(this.v2){this.v2.inputs=[];this.v2.start=this.level.start;this.v2.motion=undefined;this.v2.rope=undefined;this.v2.ropeAnchor=undefined;this.v2.staffBraced=false;this.v2.staffGroundBody=undefined;this.v2.staffGroundLocal=undefined;this.v2.staffRetracting=false;this.v2.candidateId=null;this.v2.climbGrip=undefined;this.v2.pathPhase=new Map(this.v2.profile.paths.map(path=>[path.id,0]));this.v2.toggled.clear();this.v2.lastEvent=undefined;this.v2.previousContextHeld=false;this.v2.staffTargetRotation=0;this.v2.pendingRecord=undefined;this.v2.replaying=false;this.v2.sensorTouches.clear();this.v2.platesLatched.clear();this.v2.broken.clear();this.v2.playerCenter={x:(this.level.start.column+0.5)*TILE_METERS,y:(this.level.start.row+1-0.6)*TILE_METERS};}
     this.checkpoint();}
   save():string{
     if(this.v2)return JSON.stringify({version:2,hash:this.hash,ticks:this.world.tick,start:[this.v2.start.column,this.v2.start.row],inputs:this.v2.inputs});
@@ -882,11 +1132,19 @@ export class PlatformerDynamicLayer {
       const spec=this.authoredBodies.find(b=>b.id===pose.id),a=this.artMap.get(pose.id);
       if(!spec||!a)return [];
       const active=this.active.has(pose.id);
-      return [{spec,pose,active,highlighted:!active&&this.hintUntil>this.world.tick&&this.exitSensors.includes(pose.id),sprite:this.art(active&&a.reaction?a.reaction:a.sprite)??undefined}];
+      return [{spec,pose,active,highlighted:!active&&this.hintUntil>this.world.tick&&this.targetSensors.includes(pose.id),sprite:this.art(active&&a.reaction?a.reaction:a.sprite)??undefined}];
     });
     const view: DynamicView = {props,joints:this.joints,contacts:this.contacts,canExit:this.canExit};
     const runtime=this.v2;
     if(!runtime)return view;
+    const fluid = runtime.profile.fluid;
+    const extras: Pick<DynamicView, 'water' | 'exits' | 'plates' | 'broken' | 'swimming'> = {
+      ...(this.fluid && fluid ? { water: { definition: fluid.water, tick: this.world.tick } } : {}),
+      exits: runtime.profile.exits.map(exit => ({ id: exit.id, satisfied: this.exitSatisfied(exit) })),
+      plates: Object.fromEntries((runtime.profile.plates ?? []).map(plate => [plate.id, this.switchActive(plate.id)])),
+      broken: [...runtime.broken],
+      swimming: runtime.motion?.mode === 'swim',
+    };
     const poseMap=new Map(poses.map(pose=>[pose.id,pose]));
     const result:{rope?:DynamicView['rope'];staff?:NonNullable<DynamicView['staff']>;candidate?:DynamicView['candidate']}={};
     if(runtime.rope){
@@ -903,7 +1161,7 @@ export class PlatformerDynamicLayer {
       const spec=runtime.profile.anchors.find(anchor=>anchor.id===runtime.candidateId);
       if(found&&spec)result.candidate={anchor:toTiles(found.anchorWorld),reach:spec.reach/TILE_METERS};
     }
-    return {...view,...(result.rope?{rope:result.rope}:{}),...(result.staff?{staff:result.staff}:{}),...(result.candidate?{candidate:result.candidate}:{})};
+    return {...view,...extras,...(result.rope?{rope:result.rope}:{}),...(result.staff?{staff:result.staff}:{}),...(result.candidate?{candidate:result.candidate}:{})};
   }
   dispose():void{this.world.dispose();}
 }

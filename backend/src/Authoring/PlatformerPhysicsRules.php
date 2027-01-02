@@ -197,6 +197,14 @@ final class PlatformerPhysicsRules
             $anchor = $anchors[$switch['anchor']] ?? null;
             $require($anchor !== null && $anchor['mode'] === 'pull', "/switches/$index/anchor");
         }
+        $plateSensors = [];
+        foreach ($p['plates'] ?? [] as $index => $plate) {
+            $require(!isset($switchIds[$plate['id']]) && !isset($plateSensors[$plate['sensor']]), "/plates/$index/id");
+            $sensor = $bodies[$plate['sensor']] ?? null;
+            $require($sensor !== null && !empty($sensor['sensor']) && ($sensor['collision']['mask'] ?? -1) !== 0 && isset($art[$plate['sensor']]), "/plates/$index/sensor");
+            $switchIds[$plate['id']] = true;
+            $plateSensors[$plate['sensor']] = true;
+        }
         $exitIds = [];
         $exitSensors = [];
         foreach ($p['exits'] as $index => $exit) {
@@ -205,6 +213,61 @@ final class PlatformerPhysicsRules
             $exitSensors[$exit['sensor']] = true;
             $sensor = $bodies[$exit['sensor']] ?? null;
             $require($sensor !== null && !empty($sensor['sensor']) && ($sensor['collision']['mask'] ?? -1) !== 0 && isset($art[$exit['sensor']]), "/exits/$index/sensor");
+        }
+        foreach ($p['exits'] as $index => $exit) {
+            foreach ($exit['alternatives'] ?? [] as $altIndex => $alternative) {
+                $listedSwitches = $alternative['switches'] ?? [];
+                $listedTargets = $alternative['targets'] ?? [];
+                $require(count($listedSwitches) + count($listedTargets) >= 1 && count($listedSwitches) <= 8 && count($listedTargets) <= 8, "/exits/$index/alternatives/$altIndex");
+                $require(count(array_unique($listedSwitches)) === count($listedSwitches) && count(array_unique($listedTargets)) === count($listedTargets), "/exits/$index/alternatives/$altIndex");
+                foreach ($listedSwitches as $switchId) {
+                    $require(isset($switchIds[$switchId]), "/exits/$index/alternatives/$altIndex/switches");
+                }
+                foreach ($listedTargets as $target) {
+                    $body = $bodies[$target] ?? null;
+                    $require($body !== null && !empty($body['sensor']) && ($body['collision']['mask'] ?? -1) !== 0 && isset($art[$target]), "/exits/$index/alternatives/$altIndex/targets");
+                }
+            }
+        }
+        $breakIds = [];
+        $breakJoints = [];
+        $jointIds = array_column($w['joints'], 'id');
+        foreach ($p['breaks'] ?? [] as $index => $break) {
+            $require(!isset($breakIds[$break['id']]) && !isset($breakJoints[$break['joint']]) && in_array($break['joint'], $jointIds, true) &&
+                is_int($break['at_tick']) && $break['at_tick'] >= 1 && $break['at_tick'] <= 54000, "/breaks/$index");
+            $breakIds[$break['id']] = true;
+            $breakJoints[$break['joint']] = true;
+        }
+        if (isset($p['fluid'])) {
+            $water = $p['fluid']['water'];
+            $lastTick = -1;
+            foreach ($water['level'] ?? [] as $levelIndex => $point) {
+                $require(is_int($point['tick']) && $point['tick'] > $lastTick, "/fluid/water/level/$levelIndex/tick");
+                $lastTick = $point['tick'];
+            }
+            if (isset($water['waves'])) {
+                $waveIds = [];
+                $hasPhysical = false;
+                foreach ($water['waves'] as $waveIndex => $wave) {
+                    $require(!isset($waveIds[$wave['id']]), "/fluid/water/waves/$waveIndex/id");
+                    $waveIds[$wave['id']] = true;
+                    $hasPhysical = $hasPhysical || $wave['physical'];
+                }
+                $require($hasPhysical, '/fluid/water/waves');
+            }
+            $right = -INF;
+            $flowIds = [];
+            foreach ($water['flows'] ?? [] as $flowIndex => $flow) {
+                $require(!isset($flowIds[$flow['id']]) && $flow['from_x'] < $flow['to_x'] && $flow['from_x'] >= $right, "/fluid/water/flows/$flowIndex");
+                $flowIds[$flow['id']] = true;
+                $right = $flow['to_x'];
+            }
+            $floaterBodies = [];
+            foreach ($p['fluid']['floaters'] ?? [] as $floaterIndex => $floater) {
+                $body = $bodies[$floater['body']] ?? null;
+                $require(!isset($floaterBodies[$floater['body']]) && $body !== null && $body['kind'] === 'dynamic' && empty($body['sensor']), "/fluid/floaters/$floaterIndex/body");
+                $floaterBodies[$floater['body']] = true;
+            }
         }
         if ($movement['tool'] === 'staff') {
             $injected += 2;
@@ -321,7 +384,7 @@ final class PlatformerPhysicsRules
                 return false;
             }
             [$tick, $qx, $qy, $mode, $flags] = $item;
-            if ($tick <= $last || $tick > $r['ticks'] || abs($qx) > 8 || abs($qy) > 8 || $mode < 0 || $mode > 7 || $flags < 0 || $flags > 7) {
+            if ($tick <= $last || $tick > $r['ticks'] || abs($qx) > 8 || abs($qy) > 8 || $mode < 0 || $mode > 8 || $flags < 0 || $flags > 7) {
                 return false;
             }
             $last = $tick;

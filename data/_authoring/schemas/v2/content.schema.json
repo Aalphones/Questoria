@@ -9154,6 +9154,7 @@
         }
       }
     },
+    "water_definition": {"type":"object","additionalProperties":false,"required":["baseline"],"properties":{"baseline":{"type":"number","minimum":-100,"maximum":100},"level":{"type":"array","maxItems":32,"items":{"type":"object","additionalProperties":false,"required":["tick","height"],"properties":{"tick":{"type":"integer","minimum":0,"maximum":54000},"height":{"type":"number","minimum":-100,"maximum":100}}}},"waves":{"type":"array","maxItems":8,"items":{"type":"object","additionalProperties":false,"required":["id","physical","baseline","shares"],"properties":{"id":{"type":"string","pattern":"^[a-zA-Z0-9_-]{1,48}$"},"physical":{"type":"boolean"},"baseline":{"type":"number","minimum":-100,"maximum":100},"shares":{"type":"array","minItems":1,"maxItems":4,"items":{"type":"object","additionalProperties":false,"required":["amplitude","wavelength","direction","period"],"properties":{"amplitude":{"type":"number","minimum":0,"maximum":10},"wavelength":{"type":"number","minimum":0.5,"maximum":200},"direction":{"type":"number","minimum":-1,"maximum":1},"period":{"type":"number","minimum":0.2,"maximum":120},"phase":{"type":"number","minimum":-6.2832,"maximum":6.2832}}}}}}},"flows":{"type":"array","maxItems":8,"items":{"type":"object","additionalProperties":false,"required":["id","from_x","to_x","vx"],"properties":{"id":{"type":"string","pattern":"^[a-zA-Z0-9_-]{1,48}$"},"from_x":{"type":"number","minimum":-100,"maximum":2000},"to_x":{"type":"number","minimum":-100,"maximum":2000},"vx":{"type":"number","minimum":-30,"maximum":30},"vy":{"type":"number","minimum":-30,"maximum":30}}}}}},
     "platformer_physics_profile": {"oneOf": [{"$ref": "#/$defs/platformer_physics_profile_v1"}, {"$ref": "#/$defs/platformer_physics_profile_v2"}]},
     "platformer_physics_profile_v1": {
       "type": "object",
@@ -9744,6 +9745,91 @@
               "sensor": {
                 "type": "string",
                 "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+              },
+              "alternatives": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 4,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "switches": {
+                      "type": "array",
+                      "maxItems": 8,
+                      "uniqueItems": true,
+                      "items": {"type": "string", "pattern": "^[a-zA-Z0-9_-]{1,48}$"}
+                    },
+                    "targets": {
+                      "type": "array",
+                      "maxItems": 8,
+                      "uniqueItems": true,
+                      "items": {"type": "string", "pattern": "^[a-zA-Z0-9_-]{1,48}$"}
+                    }
+                  },
+                  "minProperties": 1
+                }
+              }
+            }
+          }
+        },
+        "plates": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "sensor", "hold"],
+            "properties": {
+              "id": {"type": "string", "pattern": "^[a-zA-Z0-9_-]{1,48}$"},
+              "sensor": {"type": "string", "pattern": "^[a-zA-Z0-9_-]{1,48}$"},
+              "hold": {"enum": ["momentary", "latch"]}
+            }
+          }
+        },
+        "breaks": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "joint", "at_tick"],
+            "properties": {
+              "id": {"type": "string", "pattern": "^[a-zA-Z0-9_-]{1,48}$"},
+              "joint": {"type": "string", "pattern": "^[a-zA-Z0-9_-]{1,48}$"},
+              "at_tick": {"type": "integer", "minimum": 1, "maximum": 54000}
+            }
+          }
+        },
+        "fluid": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["water"],
+          "properties": {
+            "water": {"$ref": "#/$defs/water_definition"},
+            "swimmer": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["surface_band", "stroke_speed", "climb_out_speed"],
+              "properties": {
+                "surface_band": {"type": "number", "minimum": 0.2, "maximum": 4},
+                "stroke_speed": {"type": "number", "minimum": 0.5, "maximum": 8},
+                "climb_out_speed": {"type": "number", "minimum": 0.5, "maximum": 8}
+              }
+            },
+            "floaters": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["body", "mass", "linear_drag", "buoyancy_factor"],
+                "properties": {
+                  "body": {"type": "string", "pattern": "^[a-zA-Z0-9_-]{1,48}$"},
+                  "mass": {"type": "number", "minimum": 0.1, "maximum": 50},
+                  "linear_drag": {"type": "number", "minimum": 0, "maximum": 10},
+                  "buoyancy_factor": {"type": "number", "minimum": 0.2, "maximum": 3}
+                }
               }
             }
           }
@@ -31141,7 +31227,7 @@
       "type": "object",
       "properties": {
         "physics_profile": {
-          "enum": ["hill-rigid-v1", "hill-mount-v1"]
+          "enum": ["hill-rigid-v1", "hill-mount-v1", "hill-sailing-v1"]
         },
         "rigid_mount_art": {
           "type": "object",
@@ -32155,6 +32241,83 @@
         },
         "brake_control": {
           "type": "boolean"
+        },
+        "sailing": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["hull_asset_id", "hull_half_length", "hull_half_height", "mass", "support_points", "spring", "damping", "max_buoyancy_force", "sail_force", "wind_direction", "water_drag", "sail_response", "sail_decay", "water", "safe_marks", "tilt_limit"],
+          "properties": {
+            "hull_asset_id": {"type": "string", "maxLength": 200, "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g)$"},
+            "hull_half_length": {"type": "number", "minimum": 0.3, "maximum": 4},
+            "hull_half_height": {"type": "number", "minimum": 0.1, "maximum": 2},
+            "mass": {"type": "number", "minimum": 0.5, "maximum": 50},
+            "spring": {"type": "number", "minimum": 20, "maximum": 450},
+            "damping": {"type": "number", "minimum": 0.5, "maximum": 120},
+            "max_buoyancy_force": {"type": "number", "minimum": 20, "maximum": 450},
+            "sail_force": {"type": "number", "minimum": 20, "maximum": 450},
+            "wind_direction": {"enum": [-1, 1]},
+            "crosswind": {"type": "number", "minimum": -100, "maximum": 100},
+            "water_drag": {"type": "number", "minimum": 1, "maximum": 60},
+            "sail_response": {"type": "number", "minimum": 0.002, "maximum": 0.05},
+            "sail_decay": {"type": "number", "minimum": 0.002, "maximum": 0.05},
+            "tilt_limit": {"type": "number", "minimum": 0.3, "maximum": 1.5},
+            "support_points": {
+              "type": "array", "minItems": 2, "maxItems": 2,
+              "items": {"type": "object", "additionalProperties": false, "required": ["id", "x", "y"], "properties": {
+                "id": {"enum": ["bow", "stern"]},
+                "x": {"type": "number", "minimum": -4, "maximum": 4},
+                "y": {"type": "number", "minimum": -2, "maximum": 2}
+              }}
+            },
+            "water": {"$ref": "#/$defs/water_definition", "required": ["baseline", "waves"]},
+            "safe_marks": {
+              "type": "array", "minItems": 1, "maxItems": 8,
+              "items": {"type": "object", "additionalProperties": false, "required": ["id", "x", "y"], "properties": {
+                "id": {"type": "string", "pattern": "^[a-zA-Z0-9_-]{1,48}$"},
+                "x": {"type": "number", "minimum": 0, "maximum": 450},
+                "y": {"type": "number", "minimum": -100, "maximum": 100}
+              }}
+            },
+            "paddle": {"type": "object", "additionalProperties": false, "required": ["boost_ticks", "charge_ticks", "thrust_factor"], "properties": {
+              "boost_ticks": {"type": "integer", "minimum": 1, "maximum": 60},
+              "charge_ticks": {"type": "integer", "minimum": 60, "maximum": 600},
+              "thrust_factor": {"type": "number", "minimum": 0.1, "maximum": 1}
+            }},
+            "track_start_x": {"type": "number", "minimum": 0.5, "maximum": 400},
+            "finish": {"enum": ["arrival", "breakthrough"]},
+            "breakthrough": {"type": "object", "additionalProperties": false, "required": ["x", "min_speed"], "properties": {
+              "x": {"type": "number", "minimum": 20, "maximum": 2000},
+              "min_speed": {"type": "number", "minimum": 0, "maximum": 15}
+            }},
+            "pursuit": {"type": "object", "additionalProperties": false, "required": ["start_gap", "speed", "catch_gap", "acceleration"], "properties": {
+              "start_gap": {"type": "number", "minimum": 1, "maximum": 60},
+              "speed": {"type": "number", "minimum": 0.5, "maximum": 10},
+              "catch_gap": {"type": "number", "minimum": 0.5, "maximum": 8},
+              "acceleration": {"type": "number", "minimum": 0.5, "maximum": 30}
+            }},
+            "projectiles": {
+              "type": "array", "minItems": 1, "maxItems": 6,
+              "items": {"type": "object", "additionalProperties": false, "required": ["id", "at_x", "warn_ticks", "flight_ticks", "from", "to", "radius"], "properties": {
+                "id": {"type": "string", "pattern": "^[a-zA-Z0-9_-]{1,48}$"},
+                "at_x": {"type": "number", "minimum": 0, "maximum": 2000},
+                "warn_ticks": {"type": "integer", "minimum": 10, "maximum": 900},
+                "flight_ticks": {"type": "integer", "minimum": 2, "maximum": 600},
+                "radius": {"type": "number", "minimum": 0.2, "maximum": 4},
+                "from": {"type": "object", "additionalProperties": false, "required": ["x", "y"], "properties": {"x": {"type": "number", "minimum": -50, "maximum": 2500}, "y": {"type": "number", "minimum": -100, "maximum": 20}}},
+                "to": {"type": "object", "additionalProperties": false, "required": ["x", "y"], "properties": {"x": {"type": "number", "minimum": -50, "maximum": 2500}, "y": {"type": "number", "minimum": -100, "maximum": 20}}}
+              }}
+            },
+            "obstacles": {
+              "type": "array", "minItems": 1, "maxItems": 8,
+              "items": {"type": "object", "additionalProperties": false, "required": ["id", "from_x", "to_x", "slow"], "properties": {
+                "id": {"type": "string", "pattern": "^[a-zA-Z0-9_-]{1,48}$"},
+                "from_x": {"type": "number", "minimum": 0, "maximum": 2000},
+                "to_x": {"type": "number", "minimum": 0, "maximum": 2000},
+                "slow": {"type": "number", "minimum": 0.05, "maximum": 0.95}
+              }}
+            },
+            "routes": {"type": "array", "minItems": 1, "maxItems": 4, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-zA-Z0-9_-]{1,48}$"}}
+          }
         }
       },
       "required": [
@@ -32171,6 +32334,10 @@
         {
           "if": {"properties": {"physics_profile": {"const": "hill-mount-v1"}}, "required": ["physics_profile"]},
           "then": {"required": ["rigid_mount_art", "vehicle_kind", "allow_upgrades"]}
+        },
+        {
+          "if": {"properties": {"physics_profile": {"const": "hill-sailing-v1"}}, "required": ["physics_profile"]},
+          "then": {"required": ["sailing", "allow_upgrades", "brake_control"]}
         }
       ],
       "dependentRequired": {
@@ -32179,7 +32346,8 @@
         "rigid_vehicle_art": ["physics_profile"],
         "rigid_tuning": ["physics_profile"],
         "rigid_trailer": ["physics_profile"],
-        "rigid_rider": ["physics_profile"]
+        "rigid_rider": ["physics_profile"],
+        "sailing": ["physics_profile"]
       },
       "additionalProperties": false
     },

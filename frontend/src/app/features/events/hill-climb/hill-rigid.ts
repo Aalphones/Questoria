@@ -7,9 +7,13 @@ import {HILL_RIGID_PROFILE} from './hill-rigid.types';
 import {HILL_MOUNT_PROFILE,mountSpec,mountFrame,mountActions,type MountSegment} from './hill-mount';
 import {
   type HillAction,type HillConfig,type HillGarage,type HillInput,type HillReplay,type HillState,
-  HILL_DEFAULT_TICKS,HILL_MAX_CLAIMED,HILL_MAX_COINS,hillCoinsNear,hillGarage,hillGround,
+  HILL_DEFAULT_TICKS,HILL_MAX_CLAIMED,HILL_MAX_COINS,HILL_SAILING_PROFILE,hillCoinsNear,hillGarage,hillGround,
   hillUpgradesAllowed,isHillConfig,isHillGarage,readHillReplay,upgradeCost,
 } from './hill.rules';
+import {
+  HillSailingSession, prepareHillSailing, replayHillSailing, replayHillSailingAsync,
+  restoreHillSailingSession, restoreHillSailingSessionAsync,
+} from './hill-sailing';
 
 const clamp=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v));
 const rear={x:-1.05,attachY:-.24,radius:.62};
@@ -96,6 +100,7 @@ export function hillRigidSpec(config:HillConfig,tires:number):PhysicsSpec<2>{
 }
 export function prepareHillPhysics(config:HillConfig,backend:PhysicsBackend<2>=physicsBackend2d):Promise<void>{
   if(!config.physics_profile)return Promise.resolve();
+  if(config.physics_profile===HILL_SAILING_PROFILE)return prepareHillSailing(config,backend);
   if(!isHillConfig(config))return Promise.reject(new Error('Ungültiges Hill-Physikprofil'));
   const key=profileKey(config);
   let pending=cache.get(key);
@@ -114,6 +119,7 @@ const preloadHill=async(raw:unknown)=>{
 };
 registerPhysicsProfilePreloader(HILL_RIGID_PROFILE,preloadHill);
 registerPhysicsProfilePreloader(HILL_MOUNT_PROFILE,preloadHill);
+export type HillPreparedSession=HillRigidSession|HillSailingSession;
 
 function wheelFrame(config:HillConfig,which:Wheel,frame:PhysicsFrame<2>,previous:HillRigidWheel|undefined):HillRigidWheel{
   const wheelId=which+'_wheel',wheel=frame.poses.find(p=>p.id===wheelId)!,spring=frame.joints.find(j=>j.id===which+'_spring')!;
@@ -225,7 +231,8 @@ export class HillRigidSession {
   }
   dispose():void{this.world.dispose();}
 }
-export function restoreHillRigidSession(config:HillConfig,initial:HillGarage|undefined,raw:string):{session:HillRigidSession;actions:HillAction[]}|null{
+export function restoreHillRigidSession(config:HillConfig,initial:HillGarage|undefined,raw:string):{session:HillPreparedSession;actions:HillAction[]}|null{
+  if(config.physics_profile===HILL_SAILING_PROFILE)return restoreHillSailingSession(config,initial,raw);
   if(!config.physics_profile||!isHillConfig(config)||initial!==undefined&&!isHillGarage(initial))return null;
   const actions=readHillReplay(raw,config.physics_profile===HILL_MOUNT_PROFILE?'mount':'rigid'),garage=hillGarage(config,initial),factory=getFactory(config,garage);if(!actions||!factory)return null;
   let session:HillRigidSession|undefined;
@@ -233,7 +240,8 @@ export function restoreHillRigidSession(config:HillConfig,initial:HillGarage|und
 }
 /** Identical input replay in cancellable small chunks. The synchronous reducer
  * remains authoritative and receives the same verified bounded replay cache. */
-export async function restoreHillRigidSessionAsync(config:HillConfig,initial:HillGarage|undefined,raw:string,signal?:AbortSignal):Promise<{session:HillRigidSession;actions:HillAction[]}|null>{
+export async function restoreHillRigidSessionAsync(config:HillConfig,initial:HillGarage|undefined,raw:string,signal?:AbortSignal):Promise<{session:HillPreparedSession;actions:HillAction[]}|null>{
+  if(config.physics_profile===HILL_SAILING_PROFILE)return restoreHillSailingSessionAsync(config,initial,raw,signal);
   if(!config.physics_profile||!isHillConfig(config)||initial!==undefined&&!isHillGarage(initial))return null;
   const actions=readHillReplay(raw,config.physics_profile===HILL_MOUNT_PROFILE?'mount':'rigid'),garage=hillGarage(config,initial),factory=getFactory(config,garage);
   if(!actions||!factory)return null;
@@ -258,6 +266,7 @@ export async function restoreHillRigidSessionAsync(config:HillConfig,initial:Hil
   }catch{session?.dispose();return null;}
 }
 export async function replayHillRigidAsync(config:HillConfig,initial:HillGarage|undefined,raw:string,signal?:AbortSignal):Promise<HillReplay|null>{
+  if(config.physics_profile===HILL_SAILING_PROFILE)return replayHillSailingAsync(config,initial,raw,signal);
   if(typeof raw!=='string'||raw.length>100000||signal?.aborted)return null;
   const key=JSON.stringify([config,initial??null,raw]),prior=statesCache.get(key);if(prior)return copy(prior);
   const restored=await restoreHillRigidSessionAsync(config,initial,raw,signal);if(!restored)return null;
@@ -266,6 +275,7 @@ export async function replayHillRigidAsync(config:HillConfig,initial:HillGarage|
   statesCache.set(key,copy(result));return result;
 }
 export function replayHillRigid(config:HillConfig,initial:HillGarage|undefined,raw:string):HillReplay|null{
+  if(config.physics_profile===HILL_SAILING_PROFILE)return replayHillSailing(config,initial,raw);
   if(typeof raw!=='string'||raw.length>100000)return null;
   const key=JSON.stringify([config,initial??null,raw]),prior=statesCache.get(key);if(prior)return copy(prior);
   const restored=restoreHillRigidSession(config,initial,raw);if(!restored)return null;const {session,actions}=restored;

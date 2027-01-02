@@ -161,9 +161,12 @@
     },
     "platformer": {
       "reference_rules": {
-        "/physics_profile": "Opt-in Physikprofil. Version 1: fester 2D-Kern (world, art, exit_sensors, contact_sounds). Version 2: movement (tool none/rope/staff, actions), grips, anchors (carry/pull/pivot/push), paths, switches, exits. Alte Level ohne Profil bleiben unverändert.",
+        "/physics_profile": "Opt-in Physikprofil. Version 1: fester 2D-Kern (world, art, exit_sensors, contact_sounds). Version 2: movement (tool none/rope/staff, actions), grips, anchors (carry/pull/pivot/push), paths, switches, exits und optional plates (Druckplatten momentary/latch), breaks (Gelenkbruch zu at_tick), fluid (Wasserdefinition mit Pegel, Wellen, Strömung, Schwimmer, schwimmenden Objekten). exits[].alternatives kombinieren jeweils erforderliche Schalter/Platten und Zielsensoren als Alternativen. Alte Level ohne Profil bleiben unverändert.",
         "/physics_profile/anchors/*": "Genau position in Weltmetern oder body mit local; pull und push brauchen einen dynamischen Körper, carry dynamic oder kinematic, kein freier Wandanker.",
-        "/physics_profile/paths/*": "Körper ist kinematic und startet bei points[0]; gleichförmige Fahrt mit 60 Hz.",
+        "/physics_profile/paths/*": "Körper ist kinematic und startet bei points[0]; gleichförmige Fahrt mit 60 Hz. Bewegte Plattformen und Türen halten an, bevor sie einen dynamischen Körper einklemmen.",
+        "/physics_profile/plates/*": "Platte ist ein statischer Sensor mit Maske ungleich 0 und art; hold momentary gilt nur bei Kontakt, latch rastet beim ersten Kontakt ein.",
+        "/physics_profile/breaks/*": "Bricht genau ein vorab definiertes Weltgelenk einmalig bei at_tick; Wiederholung und Restore duplizieren weder Körper noch Gelenk.",
+        "/physics_profile/fluid/*": "Gemeinsame Wasserdefinition (baseline, optional level mit Pegelkurve, waves mit physischen/dekorativen Zügen, flows Strömungsabschnitte in aufsteigender Reihenfolge); fluid.swimmer surface_band/stroke_speed/climb_out_speed, fluid.floaters als dynamische Körper mit Masse, linear_drag und buoyancy_factor.",
         "/spells/*/at": "Spalte im Level, 0-basiert, Cast in drei Kacheln Entfernung.",
         "/spells/*/effect/cells": "Nur l-Kacheln, Spalte/Zeile ab 0; optionaler Zauberweg.",
         "/variants": "Nur IDs aus world.difficulty_levels. Fehlt die gewählte Stufe, nimmt der Loader die erste vorhandene Variante in JavaScript-Eigenschaftsreihenfolge und warnt.",
@@ -411,7 +414,8 @@
         "/events/*/config/team_power": "Runner-Trupp: Zahl 0–200 oder typgebundene vorherige Heldenausgabe.",
         "/events/*/config/vehicle_asset_id": "hill_climb: transparentes seitliches Sprite des Gefährts oder Reittiers, Rolle sprite.",
         "/events/*/config/vehicle_animation": "hill_climb: echte Lauf-/Radframes und optional ein Luftbild; gleicher Bildausschnitt und normierter Bodenkontakt ground_anchor.",
-        "/events/*/config/physics_profile": "hill_climb: hill-rigid-v1 für physische Radfahrzeuge, hill-mount-v1 für eigenständigen vierbeinigen Ritt; alte Profile bleiben unverändert.",
+        "/events/*/config/physics_profile": "hill_climb: hill-rigid-v1 für physische Radfahrzeuge, hill-mount-v1 für eigenständigen vierbeinigen Ritt, hill-sailing-v1 für endliches Segeln mit Auftrieb, Wellen, Segeldruck, Paddelschub, Verfolgung oder angekündigten Salven; alte Profile bleiben unverändert.",
+        "/events/*/config/sailing": "hill_climb hill-sailing-v1: Rumpfbild, halbe Länge/Höhe, Masse, getrennte Auflagepunkte bow/stern, Feder/Dämpfung, Segelkraft und Windrichtung, water (gemeinsame Wasserdefinition mit mindestens einem physischen Wellenzug), aufsteigende safe_marks (erste am/vor Start), optional paddle (Standard 30/300/0.5), pursuit (nicht mit projectiles), projectiles (feste Flugbahn und Einschlagszone mit Vorwarnung), obstacles, routes-Kennungen und finish breakthrough mit Mindestgeschwindigkeit.",
         "/events/*/config/rigid_vehicle_art": "hill_climb: vier getrennte freigestellte sprite-Layer für Karosserie, Vorder-/Hinterreifen und Federung; body_width in Metern, body_pivot Mittelpunkt des Solver-Chassis als normalisierte Bildkoordinate.",
         "/events/*/config/rigid_tuning": "hill_climb: optionale begrenzte Masse, Schwerpunkt, Trägheit, Feder-/Dämpfungsparameter, Traktion und Motordrehmoment; reale physikalische Effekte, kein Text-/Sprite-Trick.",
         "/events/*/config/background_asset_id": "hill_climb: optionale Hintergrundillustration der Rolle background."

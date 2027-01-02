@@ -342,7 +342,12 @@ final class SavegameValidator
         }
         $actions = json_decode($raw, true);
         if (is_array($actions) && !array_is_list($actions)) {
-            if (!$allowRigid || count($actions) !== 2 || !in_array($actions['profile'] ?? null, ['hill-rigid-v1', 'hill-mount-v1'], true)) {
+            $profile = $actions['profile'] ?? null;
+            $sailing = $profile === 'hill-sailing-v1';
+            $keys = array_keys($actions);
+            $validKeys = $sailing ? ($keys === ['profile', 'actions'] || $keys === ['profile', 'route', 'actions'] || count($keys) === 3 && in_array('profile', $keys, true) && in_array('actions', $keys, true) && in_array('route', $keys, true)) : count($actions) === 2;
+            if (!$allowRigid || !$validKeys || !in_array($profile, ['hill-rigid-v1', 'hill-mount-v1', 'hill-sailing-v1'], true)
+                || $sailing && isset($actions['route']) && (!is_string($actions['route']) || preg_match('/^[a-zA-Z0-9_-]{1,48}$/D', $actions['route']) !== 1)) {
                 $fail();
             }
             $actions = $actions['actions'] ?? null;

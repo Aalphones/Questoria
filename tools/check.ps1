@@ -54,6 +54,8 @@ $steps = @(
     @{ Name = 'Szenen-Medien-Vertrag'; Run = { & $php (Join-Path $repo 'tools/scene-media/probe.php') 2>&1; if ($LASTEXITCODE -eq 0) { & node.exe (Join-Path $repo 'tools/scene-media/run.cjs') 2>&1 } } },
     @{ Name = 'Kampf-und-Kampagnen-Vertrag'; Run = { & $php (Join-Path $repo 'tools/squad/probe.php') 2>&1; if ($LASTEXITCODE -eq 0) { & node.exe (Join-Path $repo 'tools/squad/run.cjs') 2>&1 } } },
     @{ Name = 'Bewegungsprofil-Vertrag'; Run = { & $php (Join-Path $repo 'tools/platformer/physics-v2-probe.php') 2>&1; if ($LASTEXITCODE -eq 0) { & node.exe (Join-Path $repo 'tools/platformer/physics-v2-probe.mjs') 2>&1 } } },
+    @{ Name = 'Flut-und-Verfolgungs-Vertrag'; Run = { & $php (Join-Path $repo 'tools/platformer/flood-probe.php') 2>&1; if ($LASTEXITCODE -eq 0) { & node.exe (Join-Path $repo 'tools/platformer/flood-probe.mjs') 2>&1 } } },
+    @{ Name = 'Segelprofil-Vertrag'; Run = { & $php (Join-Path $repo 'tools/physics-hill/sailing-probe.php') 2>&1; if ($LASTEXITCODE -eq 0) { & node.exe (Join-Path $repo 'tools/physics-hill/sailing-probe.mjs') 2>&1 } } },
     @{ Name = 'Mobile-Layout-und-Lernvertrag'; Run = { Test-MobileLayoutAndLearning } },
     @{ Name = 'Angular-Lint'; Run = { npm.cmd --prefix "$repo\frontend" run lint 2>&1 } }
     @{ Name = 'Angular-Build'; Run = { npm.cmd --prefix "$repo\frontend" run build -- --progress=false 2>&1 } }

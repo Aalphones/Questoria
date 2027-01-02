@@ -1,5 +1,7 @@
 import {materialTimbre,type PhysicsCue} from '../../../services/physics/contact-feedback';
-import { HillConfig, HillState, hillCoinsNear, hillGround } from './hill.rules';
+import { HILL_SAILING_PROFILE, HillConfig, HillState, hillCoinsNear, hillGround } from './hill.rules';
+import { sampleWater } from '../../../services/physics/water-surface';
+import { sailingWater } from './hill-sailing';
 import {hillRigidGround,hillRigidTerrain} from './hill-rigid';
 import type {HillRigidWheel,HillMountArt,MountArtPart,MountSegmentArt} from './hill-rigid.types';
 import {UPPER,LOWER,HOOF,type MountLegFrame,type MountSegment} from './hill-mount';
@@ -18,6 +20,7 @@ export class HillRenderer {
   private readonly trailerArt?:{body:HTMLImageElement;wheel:HTMLImageElement;suspension:HTMLImageElement};
   private readonly riderArt?:HTMLImageElement;
   private mountArt?:Map<keyof HillMountArt,HTMLImageElement>;
+  private readonly sailingHull?:HTMLImageElement;
   private background?:HTMLImageElement;
   private terrain?:HTMLImageElement;
   private terrainPattern?:CanvasPattern;
@@ -38,6 +41,7 @@ export class HillRenderer {
     if(config.rigid_trailer){const t=config.rigid_trailer;this.trailerArt={body:img(t.body_asset_id),wheel:img(t.tire_asset_id),suspension:img(t.suspension_asset_id)};}
     if(config.rigid_rider)this.riderArt=img(config.rigid_rider.sprite);
     if(config.rigid_mount_art)this.mountArt=new Map(Object.entries(config.rigid_mount_art).map(([k,a])=>[k as keyof HillMountArt,img(a.sprite)]));
+    if(config.physics_profile===HILL_SAILING_PROFILE&&config.sailing)this.sailingHull=img(config.sailing.hull_asset_id);
     if(config.background_asset_id&&!externalBackground)this.background=img(config.background_asset_id);
     if(config.terrain_texture)this.terrain=img(config.terrain_texture.texture_asset_id);
     if(config.coin_sprite_asset_id)this.coin=img(config.coin_sprite_asset_id);
@@ -50,8 +54,12 @@ export class HillRenderer {
   needsRedraw():boolean{return this.dirty||(!this.observer&&(this.canvas.clientWidth!==this.width||this.canvas.clientHeight!==this.height));}
   dispose():void{this.observer?.disconnect();for(const image of this.images){image.onload=null;image.onerror=null;}this.backgroundCache=undefined;this.terrainPattern=undefined;this.terrainTransform=undefined;}
   private layerImages():readonly HTMLImageElement[]{return this.rigImages;}
-  rigidArtReady():boolean{return !this.config.physics_profile||!!(this.rigidArt||this.mountArt)&&this.layerImages().every(im=>this.ready(im))&&!this.rigidArtFailed();}
+  rigidArtReady():boolean{
+    if(this.config.physics_profile===HILL_SAILING_PROFILE)return this.ready(this.sailingHull)&&!this.rigidArtFailed();
+    return !this.config.physics_profile||!!(this.rigidArt||this.mountArt)&&this.layerImages().every(im=>this.ready(im))&&!this.rigidArtFailed();
+  }
   rigidArtFailed():boolean{
+    if(this.config.physics_profile===HILL_SAILING_PROFILE)return !this.sailingHull||this.sailingHull.complete&&!this.sailingHull.naturalWidth;
     if(!this.config.physics_profile)return false;
     const art=this.rigidArt;if(!art&&!this.mountArt)return true;
     if(this.layerImages().some(im=>im.complete&&!im.naturalWidth))return true;
@@ -159,6 +167,7 @@ export class HillRenderer {
         for(let col=0;col<4;col++)for(let row=0;row<3;row++){ctx.fillStyle=(col+row)%2?'#314743':'#fff8df';ctx.fillRect(x+col*px*.23,y-px*3+row*px*.23,px*.24,px*.24);}}
 
     }
+    if(this.config.physics_profile===HILL_SAILING_PROFILE){this.drawSailing(state,px,sx,sy,start,end);return;}
     if(state.boost){ctx.strokeStyle='#ffe5ad';ctx.lineCap='round';for(let i=0;i<(this.economy?3:7);i++){const f=(state.ticks+i*7)%25/25,dx=(1+f*3)*px;ctx.globalAlpha=(1-f)*.8;ctx.lineWidth=px*.08*(1-f);ctx.beginPath();ctx.moveTo(sx(state.x)-dx,sy(state.y)+(i-3)*px*.18);ctx.lineTo(sx(state.x)-dx-px*.6,sy(state.y)+(i-3)*px*.18);ctx.stroke();}ctx.globalAlpha=1;}
     if(this.config.physics_profile){
       if(!this.reducedMotion)for(const {cue,tick} of this.contactParticles){
@@ -250,6 +259,69 @@ export class HillRenderer {
     if(rider&&ra){const rw=rider.width*px,rh=rw*ra.naturalHeight/ra.naturalWidth;c.drawImage(ra,rider.anchor.x*px-rw*rider.pivot.x,-rider.anchor.y*px-rh*rider.pivot.y,rw,rh);}
     c.restore();
     if(!smallRollers){tire(art.rear,rigid.rear);tire(art.front,rigid.front);}
+  }
+  /** Wasserlinie, Schaum, Segelform und angekündigte Gefahren für das Segelprofil. */
+  private drawSailing(state:HillState,px:number,sx:(x:number)=>number,sy:(y:number)=>number,start:number,end:number):void {
+    const c=this.ctx,frame=state.sailing,cfg=this.config.sailing;
+    if(!frame||!cfg)return;
+    const water=sailingWater(this.config),tick=frame.waterTick;
+    const step=Math.max(.15,(end-start)/120);
+    c.save();
+    const surface=(x:number)=>sampleWater(water,x,tick).height;
+    c.beginPath();c.moveTo(sx(start),sy(surface(start)));
+    for(let x=start;x<=end+step;x+=step)c.lineTo(sx(x),sy(surface(x)));
+    c.lineTo(sx(end+step),this.height+12);c.lineTo(sx(start),this.height+12);c.closePath();
+    const sea=c.createLinearGradient(0,sy(surface((start+end)/2))-20,0,this.height);
+    sea.addColorStop(0,'rgba(93,205,214,.82)');sea.addColorStop(1,'rgba(16,95,128,.94)');
+    c.fillStyle=sea;c.fill();
+    c.beginPath();for(let x=start;x<=end+step;x+=step){const y=sy(surface(x));if(x===start)c.moveTo(sx(x),y);else c.lineTo(sx(x),y);}
+    c.strokeStyle='rgba(232,252,250,.92)';c.lineWidth=Math.max(1.5,px*.08);c.stroke();
+    c.restore();
+    // Segelform und Windrichtung: Breite und Farbe folgen dem Segeldruck.
+    c.save();c.translate(sx(state.x),sy(state.y));c.rotate(-state.angle);
+    const hl=cfg.hull_half_length*px,hh=cfg.hull_half_height*px;
+    c.fillStyle='#7b4d29';c.beginPath();c.moveTo(-hl,hh*.2);c.quadraticCurveTo(0,hh*1.35,hl,hh*.15);c.quadraticCurveTo(hl*.92,-hh*.9,0,-hh);c.quadraticCurveTo(-hl*.9,-hh*.8,-hl,hh*.2);c.fill();
+    c.strokeStyle='#4b2c15';c.lineWidth=Math.max(1,px*.04);c.stroke();
+    c.strokeStyle='#3d2a1f';c.lineWidth=Math.max(1.5,px*.06);c.beginPath();c.moveTo(0,-hh);c.lineTo(0,-hh-px*2.2);c.stroke();
+    const dir=cfg.wind_direction,billow=(.35+frame.pressure*.9)*px*(1.3+cfg.hull_half_length*.4);
+    c.fillStyle=frame.pressure>.65?'#f4f0dc':'#e6e3d2';
+    c.beginPath();c.moveTo(0,-hh-px*2.1);
+    c.quadraticCurveTo(dir*billow,-hh-px*1.2,dir*px*.2,-hh-px*.1);
+    c.closePath();c.fill();c.strokeStyle='rgba(52,73,74,.55)';c.lineWidth=Math.max(1,px*.025);c.stroke();
+    if(frame.boostLeft>0){
+      c.strokeStyle='rgba(232,252,250,.9)';c.lineCap='round';
+      for(let i=0;i<(this.economy?2:5);i++){const f=(state.ticks+i*7)%25/25;c.globalAlpha=(1-f)*.8;c.lineWidth=px*.07*(1-f);c.beginPath();c.moveTo(-hl-px*.25*(i+1),-hh*.2+(i-2)*hh*.4);c.lineTo(-hl-px*(.5+f*1.5),-hh*.2+(i-2)*hh*.4);c.stroke();}
+      c.globalAlpha=1;
+    }
+    if(this.ready(this.sailingHull)){
+      const w=hl*2.05,h=w*this.sailingHull.naturalHeight/this.sailingHull.naturalWidth;
+      c.drawImage(this.sailingHull,-w*.5,-h*.5,w,h);
+    }
+    c.restore();
+    // Schaum am eintauchenden Bug, Richtung folgt der Fahrt.
+    if((frame.bowSubmerged||frame.sternSubmerged)&&Math.abs(frame.vx)>.2){
+      const bowX=sx(frame.bow.x),bowY=sy(frame.bow.y),back=frame.vx>0?-1:1;
+      c.save();c.strokeStyle='rgba(240,255,252,.78)';c.lineWidth=Math.max(1.5,px*.07);c.lineCap='round';
+      for(let i=0;i<(this.economy?3:6);i++){const a=state.ticks*.11+i*.9;c.beginPath();c.arc(bowX+back*px*(.25+i*.16),bowY+Math.sin(a)*px*.08,px*(.09+i*.025),0,Math.PI*2);c.stroke();}
+      c.restore();
+    }
+    if(frame.volley){
+      const impact=frame.volley.impact;
+      c.save();
+      if(frame.volley.phase==='warning'){
+        c.strokeStyle='#ffd36a';c.setLineDash([px*.2,px*.14]);c.lineWidth=Math.max(1.5,px*.07);
+        c.beginPath();c.ellipse(sx(impact.x),sy(frame.waveHeight),frame.volley.radius*px,px*.22,0,0,Math.PI*2);c.stroke();
+      }else if(frame.volley.projectile){
+        c.fillStyle='#ff8c4a';c.beginPath();c.arc(sx(frame.volley.projectile.x),sy(frame.volley.projectile.y),Math.max(2,px*.2),0,Math.PI*2);c.fill();
+      }
+      c.restore();
+    }
+    if(frame.pursuit){
+      const x=sx(frame.pursuit.x),y=sy(surface(frame.pursuit.x));
+      c.save();c.fillStyle=frame.pursuit.closing==='closing'?'#ffb04f':'#f5f1d8';
+      c.beginPath();c.moveTo(x-px*.35,y-px*.4);c.lineTo(x+px*.35,y-px*.4);c.lineTo(x,y-px*.05);c.closePath();c.fill();
+      c.fillStyle='#fff';c.font=`${Math.max(10,px*.32)}px sans-serif`;c.fillText(`${Math.max(0,Math.round(frame.pursuit.gap))} m`,x,y-px*.55);c.restore();
+    }
   }
   private ready(im:HTMLImageElement|undefined):im is HTMLImageElement{return !!im&&im.complete&&im.naturalWidth>0&&im.naturalHeight>0;}
   private drawArt(im:HTMLImageElement,x:number,y:number,maxW:number,maxH:number,baseline:boolean):void{

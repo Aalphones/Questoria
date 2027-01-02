@@ -24,6 +24,8 @@ const LAYER_ALPHA = 1 - (1 - DARKNESS) ** (1 / FEATHER_STEPS);
 
 export interface Light extends Point {
   readonly radius: number;
+  /** Lokale Lichtquelle mit lesbarem Rand statt weichem Verlauf. */
+  readonly readableEdge?: boolean;
 }
 
 interface DarkArea {
@@ -152,11 +154,16 @@ function isInView(area: DarkArea, camera: PlatformerCamera): boolean {
   );
 }
 
-function cutLight(context: CanvasRenderingContext2D, { x, y, radius }: Light): void {
+function cutLight(context: CanvasRenderingContext2D, { x, y, radius, readableEdge }: Light): void {
   const glow = context.createRadialGradient(x, y, 0, x, y, radius);
 
   glow.addColorStop(0, '#000');
-  glow.addColorStop(0.62, '#000');
+  if (readableEdge) {
+    glow.addColorStop(0.82, '#000');
+    glow.addColorStop(0.95, '#777');
+  } else {
+    glow.addColorStop(0.62, '#000');
+  }
   glow.addColorStop(1, 'transparent');
   context.fillStyle = glow;
   context.fillRect(x - radius, y - radius, radius * 2, radius * 2);

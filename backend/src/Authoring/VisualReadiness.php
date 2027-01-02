@@ -164,7 +164,9 @@ final class VisualReadiness
                     $list($c['items'] ?? [], 'items', 'sprite', 'Freigestellte Kleidung.');
                     break;
                 case 'hill_climb':
-                    if (($c['physics_profile'] ?? null) === 'hill-mount-v1') {
+                    if (($c['physics_profile'] ?? null) === 'hill-sailing-v1') {
+                        $need($a($c['sailing']['hull_asset_id'] ?? null), 'sailing/hull_asset_id', 'Freigestelltes Rumpfbild.');
+                    } elseif (($c['physics_profile'] ?? null) === 'hill-mount-v1') {
                         foreach (['body', 'head', 'tail', 'rider', 'fore_upper', 'fore_lower', 'fore_hoof', 'hind_upper', 'hind_lower', 'hind_hoof'] as $part) {
                             $need($a($c['rigid_mount_art'][$part]['sprite'] ?? null), "rigid_mount_art/$part/sprite", 'Registrierter separater Reittier-/Beinteil.');
                         }

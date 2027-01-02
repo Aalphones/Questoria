@@ -1,0 +1,11 @@
+import { build } from '../../frontend/node_modules/esbuild/lib/main.js';
+import { fileURLToPath } from 'node:url';
+import { unlinkSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+const base=fileURLToPath(new URL('.',import.meta.url));
+const file=base+'flood-probe-generated.mjs';
+try {
+  await build({entryPoints:[base+'flood-probe.ts'],outfile:file,bundle:true,platform:'node',format:'esm',target:'node22'});
+  const run=spawnSync(process.execPath,[file],{stdio:'inherit'});
+  if(run.status!==0)process.exitCode=run.status??1;
+} finally {try {unlinkSync(file)}catch{}}

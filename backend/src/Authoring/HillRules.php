@@ -48,7 +48,7 @@ final class HillRules
                     }
                 }
             } elseif ($config['physics_profile'] === 'hill-rigid-v1') {
-                if (($config['vehicle_kind'] ?? 'wheeled') !== 'wheeled' || !isset($config['rigid_vehicle_art']) || isset($config['rigid_mount_art'])) {
+                if (($config['vehicle_kind'] ?? 'wheeled') !== 'wheeled' || !isset($config['rigid_vehicle_art']) || isset($config['rigid_mount_art']) || isset($config['sailing'])) {
                     throw new DraftError('invalid_value', "$path/physics_profile", hint: 'hill-rigid-v1 benötigt das echte Radfahrzeug mit vier Raster-Layern.');
                 }
                 $art = $config['rigid_vehicle_art'];
@@ -63,16 +63,115 @@ final class HillRules
                         throw new DraftError('invalid_value', "$path/rigid_trailer", hint: 'Anhängerkörper getrennt von Rad, Feder und Traktor.');
                     }
                 }
+            } elseif ($config['physics_profile'] === 'hill-sailing-v1') {
+                self::checkSailing($config, $path);
             } else {
                 throw new DraftError('invalid_value', "$path/physics_profile");
             }
-        } elseif (isset($config['rigid_vehicle_art']) || isset($config['rigid_tuning']) || isset($config['rigid_trailer']) || isset($config['rigid_rider']) || isset($config['rigid_mount_art'])) {
+        } elseif (isset($config['rigid_vehicle_art']) || isset($config['rigid_tuning']) || isset($config['rigid_trailer']) || isset($config['rigid_rider']) || isset($config['rigid_mount_art']) || isset($config['sailing'])) {
             throw new DraftError('invalid_value', "$path/physics_profile");
         }
         $limit = ($config['mode'] ?? 'distance') === 'endless' ? $points[count($points) - 1]['x'] : $config['goal'];
         foreach ($config['coins'] ?? [] as $i => $coin) {
             if ($coin['x'] > $limit) {
                 throw new DraftError('out_of_bounds', "$path/coins/$i/x");
+            }
+        }
+    }
+
+    /** Segelprofil: dieselben Regeln wie isHillConfig im Browser. */
+    private static function checkSailing(array $config, string $path): void
+    {
+        $p = "$path/sailing";
+        $s = $config['sailing'] ?? null;
+        if (!is_array($s)
+            || ($config['vehicle_kind'] ?? null) === 'mount'
+            || isset($config['rigid_mount_art']) || isset($config['rigid_vehicle_art']) || isset($config['rigid_tuning'])
+            || isset($config['rigid_trailer']) || isset($config['rigid_rider']) || isset($config['vehicle_animation'])
+            || ($config['allow_upgrades'] ?? null) !== false
+            || (!empty($config['coins']))
+            || (isset($config['initial_upgrades']) && array_filter($config['initial_upgrades'], static fn ($value): bool => $value !== 0) !== [])) {
+            throw new DraftError('invalid_value', "$path/physics_profile", hint: 'hill-sailing-v1 ist ein endliches Segelprofil ohne Reifen, Aufrüstung, Münzpflicht, Anhänger oder Endlosmischung.');
+        }
+        $points = $s['support_points'] ?? null;
+        if (!is_array($points) || count($points) !== 2) {
+            throw new DraftError('invalid_value', "$p/support_points", hint: 'Genau zwei getrennte Auflagepunkte: Bug und Heck.');
+        }
+        $ids = [];
+        foreach ($points as $index => $point) {
+            if (isset($ids[$point['id']]) || !in_array($point['id'], ['bow', 'stern'], true)
+                || abs($point['x']) > $s['hull_half_length'] + .001 || abs($point['y']) > $s['hull_half_height'] + .001) {
+                throw new DraftError('invalid_value', "$p/support_points/$index");
+            }
+            $ids[$point['id']] = $point;
+        }
+        if (!isset($ids['bow'], $ids['stern']) || $ids['bow']['x'] <= $ids['stern']['x']) {
+            throw new DraftError('invalid_value', "$p/support_points", hint: 'Bug liegt vor Heck und beide Punkte sind getrennt.');
+        }
+        $water = $s['water'];
+        $waveIds = [];
+        $physical = false;
+        foreach ($water['waves'] as $index => $wave) {
+            if (isset($waveIds[$wave['id']]) || !isset($wave['shares'][0])) {
+                throw new DraftError('invalid_value', "$p/water/waves/$index/id");
+            }
+            $waveIds[$wave['id']] = true;
+            $physical = $physical || $wave['physical'];
+        }
+        if (!$physical) {
+            throw new DraftError('invalid_value', "$p/water/waves", hint: 'Mindestens ein physischer Wellenzug trägt den Rumpf.');
+        }
+        $right = -INF;
+        $flowIds = [];
+        foreach ($water['flows'] ?? [] as $index => $flow) {
+            if (isset($flowIds[$flow['id']]) || $flow['from_x'] >= $flow['to_x'] || $flow['from_x'] < $right) {
+                throw new DraftError('invalid_value', "$p/water/flows/$index", hint: 'Strömungsabschnitte in aufsteigender Reihenfolge und ohne Überlappung.');
+            }
+            $flowIds[$flow['id']] = true;
+            $right = $flow['to_x'];
+        }
+        $marks = $s['safe_marks'];
+        $startX = $s['track_start_x'] ?? 1.5;
+        $markIds = [];
+        $lastX = -1;
+        foreach ($marks as $index => $mark) {
+            if (isset($markIds[$mark['id']]) || $mark['x'] <= $lastX) {
+                throw new DraftError('invalid_value', "$p/safe_marks/$index", hint: 'Sichere Streckenmarken streng nach x aufsteigend.');
+            }
+            $markIds[$mark['id']] = true;
+            $lastX = $mark['x'];
+        }
+        if ($marks[0]['x'] > $startX + .001) {
+            throw new DraftError('invalid_value', "$p/safe_marks/0", hint: 'Die erste sichere Marke liegt am oder vor dem Start.');
+        }
+        if (($s['finish'] ?? 'arrival') === 'breakthrough') {
+            if (!isset($s['breakthrough']) || $s['breakthrough']['x'] < $config['goal']) {
+                throw new DraftError('invalid_value', "$p/breakthrough", hint: 'Durchbruch verlangt ein Ziel hinter dem Durchbruch und eine Mindestgeschwindigkeit.');
+            }
+        } elseif (isset($s['breakthrough'])) {
+            throw new DraftError('invalid_value', "$p/breakthrough", hint: 'breakthrough nur mit finish breakthrough.');
+        }
+        if (isset($s['pursuit']) && isset($s['projectiles'])) {
+            throw new DraftError('invalid_value', "$p/pursuit", hint: 'Verfolgung und Projektile schließen sich im selben Profil aus.');
+        }
+        foreach ($s['projectiles'] ?? [] as $index => $volley) {
+            $hasMark = array_filter($marks, static fn (array $mark): bool => $mark['x'] <= $volley['at_x']) !== [];
+            if (!$hasMark || $volley['at_x'] < $startX) {
+                throw new DraftError('invalid_value', "$p/projectiles/$index/at_x", hint: 'Vor jeder Salve liegt eine sichere Marke; die Salve liegt nach dem Start.');
+            }
+        }
+        $obstacleIds = [];
+        $right = -INF;
+        foreach ($s['obstacles'] ?? [] as $index => $obstacle) {
+            if (isset($obstacleIds[$obstacle['id']]) || $obstacle['from_x'] >= $obstacle['to_x'] || $obstacle['from_x'] < $right) {
+                throw new DraftError('invalid_value', "$p/obstacles/$index", hint: 'Hindernisse in aufsteigender Reihenfolge und ohne Überlappung.');
+            }
+            $obstacleIds[$obstacle['id']] = true;
+            $right = $obstacle['to_x'];
+        }
+        if (isset($s['routes'])) {
+            if (count(array_unique($s['routes'])) !== count($s['routes'])) {
+                throw new DraftError('invalid_value', "$p/routes", hint: 'Varianten-Kennungen sind eindeutig.');
             }
         }
     }

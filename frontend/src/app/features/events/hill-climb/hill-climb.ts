@@ -16,9 +16,9 @@ import { GameSound } from '../../../services/game-sound.service';
 import { EpisodeRun } from '../../episode/episode-run';
 import { VisibleDelay } from '../../../ui/reward-stage/visible-delay';
 import { StagePause } from '../../episode/stage-pause';
-import { appendHillTick,applyHillAction,encodeHillSession,HillAction,HillConfig,HillGarage,HillInput,HillPart,HillState,HILL_MAX_ACTIONS,HILL_MAX_DRIVE_TICKS,HILL_MAX_RAW,HILL_TICK_MS,hillUpgradesAllowed,replayHill,stepHill,upgradeCost } from './hill.rules';
+import { appendHillTick,applyHillAction,encodeHillSession,HillAction,HillConfig,HillGarage,HillInput,HillPart,HillState,HILL_MAX_ACTIONS,HILL_MAX_DRIVE_TICKS,HILL_MAX_RAW,HILL_SAILING_PROFILE,HILL_TICK_MS,hillUpgradesAllowed,replayHill,sailingPaddle,stepHill,upgradeCost } from './hill.rules';
 import { HillRenderer } from './hill-render';
-import {prepareHillPhysics,restoreHillRigidSessionAsync,replayHillRigidAsync,hillRigidMaxSpeed,type HillRigidSession} from './hill-rigid';
+import {prepareHillPhysics,restoreHillRigidSessionAsync,replayHillRigidAsync,hillRigidMaxSpeed,type HillPreparedSession} from './hill-rigid';
 
 type Pedal=keyof HillInput;
 const PARTS:readonly {id:HillPart;label:string;icon:string}[]=[{id:'engine',label:'Motor',icon:'⚙'},{id:'tires',label:'Reifen',icon:'◉'},{id:'nitro',label:'Nitro',icon:'⚡'}];
@@ -65,12 +65,18 @@ export class HillClimb {
   protected readonly pedalGas=signal(false);
   protected readonly pedalBrake=signal(false);
   protected readonly pedalNitro=signal(false);
+  protected readonly sailing=computed(()=>this.config().physics_profile===HILL_SAILING_PROFILE);
+  protected readonly sailChargePercent=computed(()=>{const frame=this.state()?.sailing;if(!frame)return 0;const total=sailingPaddle(this.config()).charge_ticks;return Math.max(0,Math.min(100,100*frame.charge/total));});
+  protected readonly sailBoostActive=computed(()=>(this.state()?.sailing?.boostLeft??0)>0);
+  protected readonly trailMarks=computed(()=>{const markX=this.state()?.sailing?.safeMarkX??0;const goal=this.config().goal;
+    return [...(this.config().sailing?.safe_marks??[]).map(mark=>({id:mark.id,x:Math.max(0,Math.min(100,100*mark.x/goal)),kind:'mark' as const})),{id:'goal',x:100,kind:'goal' as const},{id:'boat',x:Math.max(0,Math.min(100,100*markX/goal)),kind:'boat' as const}];});
   protected readonly parts=computed(()=>PARTS.map(part=>({...part,label:this.config().upgrade_labels?.[part.id]??(this.config().vehicle_kind==='mount'?({engine:'Kondition',tires:'Hufe',nitro:'Galopp'} as const)[part.id]:part.label),level:this.garage()[part.id],cost:upgradeCost(this.garage(),part.id)})));
   protected readonly canUpgrade=computed(()=>hillUpgradesAllowed(this.config()));
   protected readonly endless=computed(()=>this.config().mode==='endless');
-  protected readonly vehicleLabel=computed(()=>this.config().vehicle_label??(this.config().vehicle_kind==='mount'?'Pferd':'Traktor'));
-  protected readonly gasLabel=computed(()=>this.config().gas_label??(this.config().vehicle_kind==='mount'?'Reiten':'Gas'));
-  protected readonly boostLabel=computed(()=>this.config().boost_label??(this.config().vehicle_kind==='mount'?'Galopp':'Nitro'));
+  protected readonly vehicleLabel=computed(()=>this.config().vehicle_label??(this.sailing()?'Boot':this.config().vehicle_kind==='mount'?'Pferd':'Traktor'));
+  protected readonly gasLabel=computed(()=>this.config().gas_label??(this.sailing()?'Segel anziehen':this.config().vehicle_kind==='mount'?'Reiten':'Gas'));
+  protected readonly boostLabel=computed(()=>this.config().boost_label??(this.sailing()?'Paddel':this.config().vehicle_kind==='mount'?'Galopp':'Nitro'));
+  protected readonly brakeLabel=computed(()=>this.sailing()?'Segel lösen':this.config().vehicle_kind==='mount'?'Zügel':'Bremse');
   protected readonly sceneBackground=computed(()=>{const id=this.config().background_asset_id;return id?'url('+JSON.stringify(this.content.assetUrl(this.context(),id))+')':null;});
   protected readonly speed=computed(()=>Math.round(Math.abs(this.state()?.vx??0)*3.6));
   protected readonly distance=computed(()=>Math.floor(this.state()?.distance??0));
@@ -79,7 +85,9 @@ export class HillClimb {
   private actions:HillAction[]=[];
   private driveTicks=0;
   private core:HillState|null=null;
-  private rigid:HillRigidSession|null=null;
+  private rigid:HillPreparedSession|null=null;
+  private sailLatch:'gas'|'brake'|null=null;
+  private pedalDownAt=0;
   private loadEpoch=0;private restoreAbort?:AbortController;
   private preparing=false;
   private destroyed=false;
@@ -227,18 +235,22 @@ export class HillClimb {
     event.preventDefault();
     const el=event.currentTarget as HTMLElement;
     try{el.setPointerCapture(event.pointerId);}catch{/* Window-level pointerup/cancel still releases this pedal. */}
-    this.pointers.set(event.pointerId,{pedal,el});this.syncPedals();this.feedback();
+    this.pointers.set(event.pointerId,{pedal,el});this.pedalDownAt=performance.now();if(this.sailing()&&(pedal==='gas'||pedal==='brake'))this.sailLatch=null;
+    this.syncPedals();this.feedback();
   }
   protected release(event:PointerEvent):void{
     const p=this.pointers.get(event.pointerId);if(!p)return;
     this.pointers.delete(event.pointerId);try{if(p.el.hasPointerCapture(event.pointerId))p.el.releasePointerCapture(event.pointerId);}catch{/* OS cancellation */}
+    if(this.sailing()&&(p.pedal==='gas'||p.pedal==='brake')&&performance.now()-this.pedalDownAt<260&&this.core?.phase==='driving'&&!this.paused()){
+      this.sailLatch=this.sailLatch===p.pedal?null:p.pedal;
+    }
     this.syncPedals();
   }
   private clearPointers():void {
     for(const [id,p] of this.pointers){try{if(p.el.hasPointerCapture(id))p.el.releasePointerCapture(id);}catch{/* OS cancellation */}}
     this.pointers.clear();this.syncPedals();
   }
-  private clearControls(blockPad=true):void {this.keys.clear();this.clearPointers();if(blockPad){this.padGate.block();this.activePad=null;this.gamepadAction=false;this.gamepadPause=false;}}
+  private clearControls(blockPad=true):void {this.keys.clear();this.clearPointers();this.sailLatch=null;if(blockPad){this.padGate.block();this.activePad=null;this.gamepadAction=false;this.gamepadPause=false;}}
   private syncPedals():void{
     const has=(p:Pedal)=>[...this.pointers.values()].some(v=>v.pedal===p);
     this.pedalGas.set(has('gas'));this.pedalBrake.set(has('brake'));this.pedalNitro.set(has('nitro'));
@@ -262,7 +274,10 @@ export class HillClimb {
   private resumeFromStage():void{const resume=this.resumeAfterStage;this.resumeAfterStage=false;if(resume&&!document.hidden)this.resume();}
   protected resume():void{if(!this.optionsOpen()&&!this.externalPaused()&&this.core?.phase==='driving'&&!this.stage?.isOpen()&&!this.busy()){this.paused.set(false);this.last=0;this.accumulator=0;}}
   protected visibility():void{if(document.hidden){this.resumeAfterOptions=false;this.resumeAfterStage=false;this.pause();}}
-  private inputFor():HillInput{return readHillControls(this.keys,{gas:this.pedalGas(),brake:this.pedalBrake(),nitro:this.pedalNitro()},this.autoGas(),this.activePad);}
+  private inputFor():HillInput{
+    if(this.sailing())return readHillControls(this.keys,{gas:this.pedalGas()||this.sailLatch==='gas',brake:this.pedalBrake()||this.sailLatch==='brake',nitro:this.pedalNitro()},false,this.activePad,true);
+    return readHillControls(this.keys,{gas:this.pedalGas(),brake:this.pedalBrake(),nitro:this.pedalNitro()},this.autoGas(),this.activePad);
+  }
   private loop=(time:number):void=>{
     if(this.config().physics_profile&&this.rigid&&!this.preparing&&this.loading()&&this.renderer){
       if(this.renderer.rigidArtFailed()){this.loading.set(false);this.loadFailure.set(true);this.fault.set(true);this.pause();}
@@ -308,9 +323,10 @@ export class HillClimb {
         const rigid=this.core.rigid,mount=this.core.mount;
         const speed=rigid?Math.max(Math.abs(this.core.vx),Math.abs(rigid.front.omega*rigid.front.radius),Math.abs(rigid.rear.omega*rigid.rear.radius)):this.core.vx;
         const load=rigid?Math.min(1,(rigid.front.load+rigid.rear.load)/((this.config().rigid_tuning?.mass??14)+3.35)/9.81):mount?Math.min(1,mount.legs.reduce((n,l)=>n+l.load,0)/180):Math.max(0,Math.sin(this.core.angle))*Number(input.gas);
-        soundFrame={active:true,speed,maxSpeed:rigid?hillRigidMaxSpeed(this.config(),this.wallet):mount?5:14+this.wallet.engine*1.5,throttle:Number(input.gas),brake:Number(input.brake),grounded:this.core.grounded,boost:this.core.boost,load,...(rigid?{contactDriven:true,slip:Math.min(1,Math.max(rigid.rear.slip,rigid.front.slip)/6)}:mount?{contactDriven:true}:{})};
+        const topSpeed=this.sailing()?Math.max(4,Math.abs(this.core.vx)+2):rigid?hillRigidMaxSpeed(this.config(),this.wallet):mount?5:14+this.wallet.engine*1.5;
+        soundFrame={active:true,speed,maxSpeed:topSpeed,throttle:Number(input.gas),brake:Number(input.brake),grounded:this.core.grounded,boost:this.core.boost,load,...(rigid&&!this.sailing()?{contactDriven:true,slip:Math.min(1,Math.max(rigid.rear.slip,rigid.front.slip)/6)}:mount?{contactDriven:true}:{})};
         if(this.wallet.coins>coins){this.sound.play('collect');this.feedback(18);this.publish();}
-        if(rigid){
+        if(rigid&&!this.sailing()){
           const wheels=[rigid.rear,rigid.front,...(rigid.trailer?[rigid.trailer.wheel]:[])];
           const cues=this.contactFeedback.consume(this.core.ticks,wheels.flatMap((wheel,i)=>{
             const point={x:wheel.x,y:wheel.y-wheel.radius};
@@ -322,6 +338,7 @@ export class HillClimb {
           if(cues.some(c=>c.kind==='landing'&&c.gain>.16))this.feedback(9);
           if(cues.length)this.renderer?.physicsFeedback(cues,this.core.ticks);
         }
+        else if(this.sailing()){/* Segelprofil: Wasser und Gefahren liefern die gemeinsamen Kerne, kein Radkontakt. */}
         else if(mount){
           const profile=this.config().sound_profile;
           const cues=this.contactFeedback.consume(this.core.ticks,mount.legs.map(l=>({key:l.id,kind:'impact' as const,material:'soil',speed:Math.max(Math.abs(this.core!.vx),Math.abs(before.vy),l.impulse/2),impulse:l.impulse,point:{x:l.hoof.x,y:l.hoof.y}})));

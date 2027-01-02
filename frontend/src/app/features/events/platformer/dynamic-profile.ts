@@ -1,6 +1,7 @@
 import type { BodySpec, PhysicsSpec, Vec2 } from '../../../services/physics/physics-types';
 import { record, validatePhysicsSpec } from '../../../services/physics/physics-validation';
 import { ANCHOR_MODES, type AnchorMode } from '../../../services/physics/attachment';
+import type { WaterDefinition, WaterLevelPoint, WaterFlowSection, WaterWaveShare, WaterWaveTrain } from '../../../services/physics/water-surface';
 import type { Level } from './level';
 
 export interface PlatformerPhysicsProfileV1 {
@@ -74,9 +75,35 @@ export interface SwitchSpec {
   readonly anchor: string;
   readonly hold: 'hold' | 'toggle';
 }
+export interface ExitAlternative {
+  readonly switches: readonly string[];
+  readonly targets: readonly string[];
+}
+export interface PlateSpec {
+  readonly id: string;
+  readonly sensor: string;
+  readonly hold: 'momentary' | 'latch';
+}
+export interface BreakSpec {
+  readonly id: string;
+  readonly joint: string;
+  readonly at_tick: number;
+}
+export interface FluidFloaterSpec {
+  readonly body: string;
+  readonly mass: number;
+  readonly linear_drag: number;
+  readonly buoyancy_factor: number;
+}
+export interface FluidSpec {
+  readonly water: WaterDefinition;
+  readonly swimmer?: { readonly surface_band: number; readonly stroke_speed: number; readonly climb_out_speed: number };
+  readonly floaters?: readonly FluidFloaterSpec[];
+}
 export interface ExitSpec {
   readonly id: string;
   readonly sensor: string;
+  readonly alternatives?: readonly ExitAlternative[];
 }
 export interface PlatformerPhysicsProfileV2 {
   readonly version: 2;
@@ -89,6 +116,9 @@ export interface PlatformerPhysicsProfileV2 {
   readonly paths: readonly PathSpec[];
   readonly switches: readonly SwitchSpec[];
   readonly exits: readonly ExitSpec[];
+  readonly plates?: readonly PlateSpec[];
+  readonly breaks?: readonly BreakSpec[];
+  readonly fluid?: FluidSpec;
 }
 export type PlatformerPhysicsProfile = PlatformerPhysicsProfileV1 | PlatformerPhysicsProfileV2;
 
@@ -107,6 +137,13 @@ const MAX_ANCHORS = 12;
 const MAX_PATHS = 8;
 const MAX_SWITCHES = 8;
 const MAX_EXITS = 8;
+const MAX_PLATES = 8;
+const MAX_BREAKS = 4;
+const MAX_WATER_LEVEL = 32;
+const MAX_WATER_WAVES = 8;
+const MAX_WATER_SHARES = 4;
+const MAX_WATER_FLOWS = 8;
+const MAX_FLOATERS = 8;
 
 const requireValid = (ok: unknown): void => { if (!ok) throw new Error('Invalid platformer physics profile'); };
 const isId = (value: unknown): value is string => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,48}$/.test(value);
@@ -150,11 +187,13 @@ export interface PlatformerProfileV2Spec {
   readonly spec: PhysicsSpec<2>;
   /** Zugehöriger Körper und lokaler Punkt je Anker-ID; Marker haben ihren Ort als lokalen Nullpunkt. */
   readonly anchors: ReadonlyMap<string, { readonly body: string; readonly local: Vec2 }>;
+  /** Alle Sensoren, auf die sich Ausgänge und ihre Alternativen beziehen. */
+  readonly targetSensors: readonly string[];
 }
 
 /** Prüft Version 2 vollständig und liefert das angereicherte Physikprofil für die Laufzeit. */
 export function platformerProfileV2(raw: unknown, level: Level): PlatformerProfileV2Spec {
-  const p = record(raw, ['version','world','art','contact_sounds','movement','grips','anchors','paths','switches','exits'], 'platformer physics');
+  const p = record(raw, ['version','world','art','contact_sounds','movement','grips','anchors','paths','switches','exits','plates','breaks','fluid'], 'platformer physics');
   requireValid(p['version'] === 2);
   const world = validatePhysicsSpec(p['world']);
   requireValid(world.gravity.x === 0 && world.gravity.y === 22);
@@ -200,16 +239,68 @@ export function platformerProfileV2(raw: unknown, level: Level): PlatformerProfi
   });
   requireValid(new Set(switches.map(entry => entry.id)).size === switches.length);
 
+  const rawPlates = p['plates'];
+  const plates: PlateSpec[] = [];
+  if (rawPlates !== undefined) {
+    requireValid(Array.isArray(rawPlates) && rawPlates.length <= MAX_PLATES);
+    for (const item of rawPlates as unknown[]) {
+      const entry = record(item, ['id','sensor','hold'], 'plate');
+      requireValid(isId(entry['id']) && typeof entry['sensor'] === 'string' && isId(entry['sensor']) &&
+        (entry['hold'] === 'momentary' || entry['hold'] === 'latch'));
+      const sensor = bodyById.get(entry['sensor'] as string);
+      requireValid(sensor !== undefined && sensor.sensor === true && sensor.collision?.mask !== 0 && art.has(sensor.id));
+      plates.push({ id: entry['id'] as string, sensor: entry['sensor'] as string, hold: entry['hold'] as 'momentary' | 'latch' });
+    }
+  }
+  requireValid(new Set(plates.map(plate => plate.id)).size === plates.length && new Set(plates.map(plate => plate.sensor)).size === plates.length);
+
   const rawExits = p['exits'];
   requireValid(Array.isArray(rawExits) && rawExits.length >= 1 && rawExits.length <= MAX_EXITS);
+  const switchIds = new Set(switches.map(entry => entry.id));
+  for (const plate of plates) switchIds.add(plate.id);
+  const targetSensors = new Set<string>();
   const exits = (rawExits as unknown[]).map((item: unknown) => {
-    const entry = record(item, ['id','sensor'], 'exit');
+    const entry = record(item, ['id','sensor','alternatives'], 'exit');
     requireValid(isId(entry['id']) && typeof entry['sensor'] === 'string' && isId(entry['sensor']));
     const sensor = bodyById.get(entry['sensor'] as string);
-    requireValid(sensor !== undefined && sensor.sensor === true && sensor.collision?.mask !== 0 && art.has(sensor.id));
-    return { id: entry['id'] as string, sensor: entry['sensor'] as string };
+    if (sensor === undefined || sensor.sensor !== true || sensor.collision?.mask === 0 || !art.has(sensor.id)) throw new Error('Invalid platformer physics profile');
+    targetSensors.add(sensor.id);
+    let alternatives: ExitAlternative[] | undefined;
+    if (entry['alternatives'] !== undefined) {
+      requireValid(Array.isArray(entry['alternatives']) && entry['alternatives'].length >= 1 && entry['alternatives'].length <= 4);
+      alternatives = (entry['alternatives'] as unknown[]).map((rawAlternative: unknown): ExitAlternative => {
+        const alternative = record(rawAlternative, ['switches','targets'], 'exit alternative');
+        const switches = alternative['switches'] ?? [];
+        const targets = alternative['targets'] ?? [];
+        requireValid(Array.isArray(switches) && switches.length <= 8 && switches.every(value => typeof value === 'string' && switchIds.has(value)) &&
+          Array.isArray(targets) && targets.length <= 8 && targets.every(value => typeof value === 'string' && isId(value)) && switches.length + targets.length >= 1);
+        for (const target of targets as string[]) {
+          const targetBody = bodyById.get(target);
+          if (targetBody === undefined || targetBody.sensor !== true || targetBody.collision?.mask === 0 || !art.has(targetBody.id)) throw new Error('Invalid platformer physics profile');
+          targetSensors.add(targetBody.id);
+        }
+        return { switches: [...switches as string[]], targets: [...targets as string[]] };
+      });
+    }
+    return { id: entry['id'] as string, sensor: entry['sensor'] as string, ...(alternatives ? { alternatives } : {}) };
   });
   requireValid(new Set(exits.map(entry => entry.id)).size === exits.length && new Set(exits.map(entry => entry.sensor)).size === exits.length);
+
+  const rawBreaks = p['breaks'];
+  const breaks: BreakSpec[] = [];
+  if (rawBreaks !== undefined) {
+    const jointIds = new Set(world.joints.map(joint => joint.id));
+    requireValid(Array.isArray(rawBreaks) && rawBreaks.length <= MAX_BREAKS);
+    for (const item of rawBreaks as unknown[]) {
+      const entry = record(item, ['id','joint','at_tick'], 'break');
+      requireValid(isId(entry['id']) && typeof entry['joint'] === 'string' && jointIds.has(entry['joint']) &&
+        typeof entry['at_tick'] === 'number' && Number.isInteger(entry['at_tick']) && entry['at_tick'] >= 1 && entry['at_tick'] <= 54000);
+      breaks.push({ id: entry['id'] as string, joint: entry['joint'] as string, at_tick: entry['at_tick'] as number });
+    }
+    requireValid(new Set(breaks.map(entry => entry.id)).size === breaks.length && new Set(breaks.map(entry => entry.joint)).size === breaks.length);
+  }
+
+  const fluid = p['fluid'] === undefined ? undefined : readFluid(p['fluid'], bodyById);
 
   // Eingebaute Körper und Materialien: Figur, Marker, Stab.
   const startX = (level.start.column + 0.5) * TILE_METERS;
@@ -265,8 +356,88 @@ export function platformerProfileV2(raw: unknown, level: Level): PlatformerProfi
   const profile: PlatformerPhysicsProfileV2 = {
     version: 2, world, art: p['art'] as PlatformerPhysicsProfileV1['art'], ...(p['contact_sounds'] !== undefined ? { contact_sounds: p['contact_sounds'] as PlatformerPhysicsProfileV1['contact_sounds'] } : {}),
     movement, grips, anchors, paths, switches, exits,
+    ...(rawPlates !== undefined ? { plates } : {}),
+    ...(rawBreaks !== undefined ? { breaks } : {}),
+    ...(fluid !== undefined ? { fluid } : {}),
   };
-  return { profile, spec, anchors: anchorMap };
+  return { profile, spec, anchors: anchorMap, targetSensors: [...targetSensors].sort() };
+}
+
+function readFluid(raw: unknown, bodies: ReadonlyMap<string, BodySpec<2>>): FluidSpec {
+  const fluid = record(raw, ['water','swimmer','floaters'], 'fluid');
+  const water = record(fluid['water'], ['baseline','level','waves','flows'], 'water');
+  requireValid(isNumber(water['baseline'], -100, 100));
+  const level: WaterLevelPoint[] = [];
+  if (water['level'] !== undefined) {
+    requireValid(Array.isArray(water['level']) && water['level'].length <= MAX_WATER_LEVEL);
+    let previousTick = -1;
+    for (const item of water['level'] as unknown[]) {
+      const point = record(item, ['tick','height'], 'water level');
+      requireValid(typeof point['tick'] === 'number' && Number.isInteger(point['tick']) && point['tick'] >= 0 && point['tick'] <= 54000 &&
+        point['tick'] > previousTick && isNumber(point['height'], -100, 100));
+      previousTick = point['tick'] as number;
+      level.push({ tick: point['tick'] as number, height: point['height'] as number });
+    }
+  }
+  const waves: WaterWaveTrain[] = [];
+  if (water['waves'] !== undefined) {
+    requireValid(Array.isArray(water['waves']) && water['waves'].length <= MAX_WATER_WAVES);
+    for (const item of water['waves'] as unknown[]) {
+      const train = record(item, ['id','physical','baseline','shares'], 'water wave');
+      requireValid(isId(train['id']) && typeof train['physical'] === 'boolean' && isNumber(train['baseline'], -100, 100) &&
+        Array.isArray(train['shares']) && train['shares'].length >= 1 && train['shares'].length <= MAX_WATER_SHARES);
+      const shares: WaterWaveShare[] = (train['shares'] as unknown[]).map((rawShare: unknown) => {
+        const share = record(rawShare, ['amplitude','wavelength','direction','period','phase'], 'water wave share');
+        requireValid(isNumber(share['amplitude'], 0, 10) && isNumber(share['wavelength'], 0.5, 200) && isNumber(share['direction'], -1, 1) &&
+          isNumber(share['period'], 0.2, 120) && (share['phase'] === undefined || isNumber(share['phase'], -6.2832, 6.2832)));
+        return {
+          amplitude: share['amplitude'] as number, wavelength: share['wavelength'] as number, direction: share['direction'] as number,
+          period: share['period'] as number, ...(share['phase'] !== undefined ? { phase: share['phase'] as number } : {}),
+        };
+      });
+      waves.push({ id: train['id'] as string, physical: train['physical'] as boolean, baseline: train['baseline'] as number, shares });
+    }
+    requireValid(new Set(waves.map(train => train.id)).size === waves.length && waves.some(train => train.physical));
+  }
+  const flows: WaterFlowSection[] = [];
+  if (water['flows'] !== undefined) {
+    requireValid(Array.isArray(water['flows']) && water['flows'].length <= MAX_WATER_FLOWS);
+    let previousRight = -Infinity;
+    for (const item of water['flows'] as unknown[]) {
+      const section = record(item, ['id','from_x','to_x','vx','vy'], 'water flow');
+      requireValid(isId(section['id']) && isNumber(section['from_x'], -100, 2000) && isNumber(section['to_x'], -100, 2000) &&
+        (section['from_x'] as number) < (section['to_x'] as number) && (section['from_x'] as number) >= previousRight &&
+        isNumber(section['vx'], -30, 30) && (section['vy'] === undefined || isNumber(section['vy'], -30, 30)));
+      previousRight = section['to_x'] as number;
+      flows.push({
+        id: section['id'] as string, from_x: section['from_x'] as number, to_x: section['to_x'] as number,
+        vx: section['vx'] as number, ...(section['vy'] !== undefined ? { vy: section['vy'] as number } : {}),
+      });
+    }
+    requireValid(new Set(flows.map(section => section.id)).size === flows.length);
+  }
+  let swimmer: FluidSpec['swimmer'];
+  if (fluid['swimmer'] !== undefined) {
+    const entry = record(fluid['swimmer'], ['surface_band','stroke_speed','climb_out_speed'], 'swimmer');
+    requireValid(isNumber(entry['surface_band'], 0.2, 4) && isNumber(entry['stroke_speed'], 0.5, 8) && isNumber(entry['climb_out_speed'], 0.5, 8));
+    swimmer = { surface_band: entry['surface_band'] as number, stroke_speed: entry['stroke_speed'] as number, climb_out_speed: entry['climb_out_speed'] as number };
+  }
+  const floaters: FluidFloaterSpec[] = [];
+  if (fluid['floaters'] !== undefined) {
+    requireValid(Array.isArray(fluid['floaters']) && fluid['floaters'].length <= MAX_FLOATERS);
+    for (const item of fluid['floaters'] as unknown[]) {
+      const entry = record(item, ['body','mass','linear_drag','buoyancy_factor'], 'floater');
+      const body = typeof entry['body'] === 'string' ? bodies.get(entry['body']) : undefined;
+      requireValid(body !== undefined && body.kind === 'dynamic' && !body.sensor &&
+        isNumber(entry['mass'], 0.1, 50) && isNumber(entry['linear_drag'], 0, 10) && isNumber(entry['buoyancy_factor'], 0.2, 3));
+      floaters.push({ body: entry['body'] as string, mass: entry['mass'] as number, linear_drag: entry['linear_drag'] as number, buoyancy_factor: entry['buoyancy_factor'] as number });
+    }
+    requireValid(new Set(floaters.map(floater => floater.body)).size === floaters.length);
+  }
+  return {
+    water: { baseline: water['baseline'] as number, ...(level.length ? { level } : {}), ...(waves.length ? { waves } : {}), ...(flows.length ? { flows } : {}) },
+    ...(swimmer ? { swimmer } : {}), ...(floaters.length ? { floaters } : {}),
+  };
 }
 
 function readMovement(raw: unknown): MovementSettings {

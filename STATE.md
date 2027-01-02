@@ -1,7 +1,7 @@
 # STATE
 
-**Aktiver Plan:** `docs/planning/2027-01-01_kapitelmechaniken/` — Phasen 0 bis 3 teilweise umgesetzt
-**Nächster Schritt:** Offene Punkte aus Phase 0, 1+2 und 3 (Live-MCP-Nachweis für alle Laborvarianten, vertikale Kameravorhaltung, Touch-Hoch-/Runter-Achse, echtes Umfallen des offenen Stabs, Bildabnahme Turm/Dächer) sowie Phase 4+5 aus dem Plan abarbeiten. Neue Vertragsproben: `tools/platformer/physics-v2-probe.mjs`, `tools/platformer/physics-v2-probe.php`; Laborvarianten unter `tools/platformer/v2/`.
+**Aktiver Plan:** `docs/planning/2027-01-01_kapitelmechaniken/` — Phasen 0 bis 5 teilweise umgesetzt
+**Nächster Schritt:** Offene Punkte aus Phase 0 bis 5 (Live-MCP-Nachweis und Vorschau für alle Laborvarianten, Anbindung der Schalterregeln an `LevelGraph.php`, Wachen-/Begleiter-/Gefahrendarstellung und Töne im Kletterlevel, R22-Reitwechsel, Bild- und Geräteabnahme) sowie Phase 6+7 aus dem Plan abarbeiten. Neue Vertragsproben: `tools/platformer/flood-probe.mjs`/`.php` (Laborvarianten `tools/platformer/v3/`), `tools/physics-hill/sailing-probe.mjs`/`.php` (Laborvarianten `tools/physics-hill/sailing-*.json`). Gemeinsame Kerne: `services/physics/water-surface.ts`, `features/events/hazards/{warning-window,pursuit-state}.ts`. Phase 5 im Kern belegt: `hill-sailing-v1` mit Replay, Verfolgung und angekündigter Salve.
 
 **Mission-Fehler im gemeinsamen Aufruf gekennzeichnet (01.01.2027, auf questoria.info ausgeliefert):** Commit `b9523581`. Neue Objekte brauchen keine eigene ID oder eine `local_id`; eine angegebene `episode_id` ohne `local_id` bleibt bei unbekanntem Ziel `not_found`, der Fehler nennt jetzt `/operations/N/definition/episode_id` samt Hinweis.
 

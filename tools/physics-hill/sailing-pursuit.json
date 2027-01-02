@@ -1,0 +1,137 @@
+{
+  "question": "Segel durch das Labor",
+  "garage_id": "sailing_lab",
+  "track": [
+    {
+      "x": 0,
+      "y": 0
+    },
+    {
+      "x": 10,
+      "y": 0
+    },
+    {
+      "x": 40,
+      "y": 0
+    }
+  ],
+  "goal": 30,
+  "physics_profile": "hill-sailing-v1",
+  "brake_control": true,
+  "allow_upgrades": false,
+  "sailing": {
+    "hull_asset_id": "lab-boat.png",
+    "hull_half_length": 1.2,
+    "hull_half_height": 0.35,
+    "mass": 6,
+    "support_points": [
+      {
+        "id": "stern",
+        "x": -1,
+        "y": -0.3
+      },
+      {
+        "id": "bow",
+        "x": 1,
+        "y": -0.3
+      }
+    ],
+    "spring": 180,
+    "damping": 18,
+    "max_buoyancy_force": 300,
+    "sail_force": 60,
+    "wind_direction": 1,
+    "water_drag": 12,
+    "sail_response": 0.02,
+    "sail_decay": 0.015,
+    "tilt_limit": 0.7,
+    "water": {
+      "baseline": 1.2,
+      "waves": [
+        {
+          "id": "swell-a",
+          "physical": true,
+          "baseline": 0,
+          "shares": [
+            {
+              "amplitude": 0.25,
+              "wavelength": 4,
+              "direction": 1,
+              "period": 2.2
+            }
+          ]
+        },
+        {
+          "id": "swell-b",
+          "physical": true,
+          "baseline": 0,
+          "shares": [
+            {
+              "amplitude": 0.15,
+              "wavelength": 2.5,
+              "direction": -1,
+              "period": 1.7,
+              "phase": 1.1
+            }
+          ]
+        },
+        {
+          "id": "foam",
+          "physical": false,
+          "baseline": 0.4,
+          "shares": [
+            {
+              "amplitude": 0.6,
+              "wavelength": 1.5,
+              "direction": 1,
+              "period": 1
+            }
+          ]
+        }
+      ],
+      "flows": [
+        {
+          "id": "ebb",
+          "from_x": 12,
+          "to_x": 18,
+          "vx": -0.6
+        }
+      ]
+    },
+    "safe_marks": [
+      {
+        "id": "start",
+        "x": 0,
+        "y": 1.2
+      },
+      {
+        "id": "mid",
+        "x": 14,
+        "y": 1.2
+      },
+      {
+        "id": "near_goal",
+        "x": 24,
+        "y": 1.2
+      }
+    ],
+    "pursuit": {
+      "start_gap": 8,
+      "speed": 1.6,
+      "catch_gap": 2.2,
+      "acceleration": 1.2
+    },
+    "obstacles": [
+      {
+        "id": "sandbar",
+        "from_x": 10,
+        "to_x": 10.5,
+        "slow": 0.6
+      }
+    ],
+    "routes": [
+      "upper",
+      "lower"
+    ]
+  }
+}

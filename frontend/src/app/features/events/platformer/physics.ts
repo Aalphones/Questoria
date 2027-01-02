@@ -105,12 +105,12 @@ export interface PlatformerInput {
 }
 
 /** Exklusive Bewegungszustände des Profils Version 2. */
-export type MovementMode = 'ground' | 'air' | 'climb' | 'hang' | 'swing' | 'pull' | 'staff_brace' | 'staff_push';
-export const MOVEMENT_MODES: readonly MovementMode[] = ['ground', 'air', 'climb', 'hang', 'swing', 'pull', 'staff_brace', 'staff_push'];
+export type MovementMode = 'ground' | 'air' | 'climb' | 'hang' | 'swing' | 'pull' | 'staff_brace' | 'staff_push' | 'swim';
+export const MOVEMENT_MODES: readonly MovementMode[] = ['ground', 'air', 'climb', 'hang', 'swing', 'pull', 'staff_brace', 'staff_push', 'swim'];
 export interface MovementState {
   readonly mode: MovementMode;
   readonly anchorId: string | null;
-  readonly tool: 'rope' | 'staff';
+  readonly tool: 'rope' | 'staff' | 'none';
 }
 
 export interface PlatformerState {

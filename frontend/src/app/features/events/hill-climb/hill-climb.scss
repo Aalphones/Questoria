@@ -61,3 +61,18 @@ button:disabled{opacity:.55;cursor:default;}
 
 /* Static authored scene composited independently from the dynamic canvas. */
 .hill-stage{background-color:#b1cf8e;background-size:cover;background-position:center;background-repeat:no-repeat;}
+
+/* Segelprofil: oben nur Wegleiste mit Marken und Pause, unten drei Holzmedaillons. */
+.sail-trail{position:absolute;inset:max(.5rem,env(safe-area-inset-top)) max(4.4rem,calc(env(safe-area-inset-right) + 3.4rem)) auto max(4.4rem,calc(env(safe-area-inset-left) + 3.4rem));height:1.15rem;display:flex;align-items:center;pointer-events:none;z-index:4;}
+.sail-trail__line{position:relative;width:100%;height:.4rem;border-radius:1rem;background:#173e35cc;box-shadow:0 0 0 2px #f6e3aa55;}
+.sail-trail__mark{position:absolute;top:50%;width:.22rem;height:.95rem;translate:-50% -50%;border-radius:.3rem;background:#f4e8b8cc;}
+.sail-trail__mark.goal{width:.65rem;height:.65rem;border-radius:50%;background:#7cf5df;box-shadow:0 0 10px #7cf5dfcc;}
+.sail-trail__mark.boat{width:.8rem;height:.8rem;border-radius:.25rem 60% 60% 25%;rotate:45deg;background:#f8d27a;box-shadow:0 0 0 2px #173e35;}
+.sail-pause{left:auto;right:max(.5rem,env(safe-area-inset-right));}
+.sail-pedals .pedal{font-size:clamp(1.2rem,3.4cqw,2rem);}
+.sail-boost{width:clamp(62px,15cqw,96px);height:auto;aspect-ratio:1;background:#5a3a22cc;}
+.sail-charge{position:absolute;inset:.25rem;width:calc(100% - .5rem);height:calc(100% - .5rem);transform:rotate(-90deg);pointer-events:none;}
+.sail-charge__track{fill:none;stroke:#112c29cc;stroke-width:4;}
+.sail-charge__value{fill:none;stroke:#ffd76f;stroke-width:4;stroke-linecap:round;transition:stroke-dasharray .08s linear;}
+.sail-boost__label{position:relative;z-index:1;}
+.sail-start{justify-self:center;min-width:auto;padding:0 1rem;height:auto;min-height:44px;font-size:clamp(1rem,3cqw,1.25rem);}

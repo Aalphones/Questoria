@@ -1,0 +1,136 @@
+{
+  "question": "Segel durch das Labor",
+  "garage_id": "sailing_lab",
+  "track": [
+    {
+      "x": 0,
+      "y": 0
+    },
+    {
+      "x": 10,
+      "y": 0
+    },
+    {
+      "x": 40,
+      "y": 0
+    }
+  ],
+  "goal": 30,
+  "physics_profile": "hill-sailing-v1",
+  "brake_control": true,
+  "allow_upgrades": false,
+  "sailing": {
+    "hull_asset_id": "lab-skiff.webp",
+    "hull_half_length": 1.4,
+    "hull_half_height": 0.3,
+    "mass": 5.5,
+    "support_points": [
+      {
+        "id": "stern",
+        "x": -1.1,
+        "y": -0.25
+      },
+      {
+        "id": "bow",
+        "x": 1.1,
+        "y": -0.25
+      }
+    ],
+    "spring": 200,
+    "damping": 20,
+    "max_buoyancy_force": 320,
+    "sail_force": 62,
+    "wind_direction": 1,
+    "crosswind": -4,
+    "water_drag": 13,
+    "sail_response": 0.022,
+    "sail_decay": 0.016,
+    "tilt_limit": 0.75,
+    "water": {
+      "baseline": 1.4,
+      "waves": [
+        {
+          "id": "swell-c",
+          "physical": true,
+          "baseline": 0,
+          "shares": [
+            {
+              "amplitude": 0.3,
+              "wavelength": 5,
+              "direction": 1,
+              "period": 2
+            }
+          ]
+        },
+        {
+          "id": "glint",
+          "physical": false,
+          "baseline": 0.35,
+          "shares": [
+            {
+              "amplitude": 0.5,
+              "wavelength": 1.2,
+              "direction": -1,
+              "period": 0.9
+            }
+          ]
+        }
+      ],
+      "flows": [
+        {
+          "id": "quiet-drift",
+          "from_x": 0,
+          "to_x": 6,
+          "vx": -0.15
+        }
+      ]
+    },
+    "safe_marks": [
+      {
+        "id": "start",
+        "x": 0,
+        "y": 1.4
+      },
+      {
+        "id": "before_volley",
+        "x": 12,
+        "y": 1.4
+      },
+      {
+        "id": "after_volley",
+        "x": 20,
+        "y": 1.4
+      }
+    ],
+    "paddle": {
+      "boost_ticks": 30,
+      "charge_ticks": 300,
+      "thrust_factor": 0.5
+    },
+    "projectiles": [
+      {
+        "id": "rock-1",
+        "at_x": 14,
+        "warn_ticks": 60,
+        "flight_ticks": 30,
+        "from": {
+          "x": 28,
+          "y": 8
+        },
+        "to": {
+          "x": 18,
+          "y": 1.4
+        },
+        "radius": 1
+      }
+    ],
+    "finish": "breakthrough",
+    "breakthrough": {
+      "x": 30,
+      "min_speed": 2.5
+    },
+    "routes": [
+      "safe"
+    ]
+  }
+}

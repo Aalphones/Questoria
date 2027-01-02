@@ -5,7 +5,7 @@ export interface PlatformerReplay { version:1; hash:string; ticks:number; pushes
 export const MAX_PLATFORMER_TICKS = 54000;
 export const MAX_PUSHES = 1000;
 export const MAX_V2_INPUTS = 4000;
-export const MAX_V2_MODES = 8;
+export const MAX_V2_MODES = 9;
 export const MAX_V2_FLAGS = 7;
 /** Eingabeänderung: Tick, quantisierte Achsen, beobachteter Modus, gehaltene Aktionen. */
 export type V2InputEvent = readonly [tick:number, qx:number, qy:number, mode:number, flags:number];

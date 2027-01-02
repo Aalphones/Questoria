@@ -134,6 +134,12 @@ export function validateActions(raw: unknown,spec?: PhysicsSpec<2>,activeJoints?
       record(a,['kind','joint'],'joint remove');
       return {kind:'jointRemove',joint:id(a['joint'])} satisfies PhysicsAction<2>;
     }
+    if(a['kind']==='jointBreak'){
+      record(a,['kind','joint'],'joint break');
+      const jointId=id(a['joint']);
+      if(joints&&!joints.has(jointId))fail('break joint');
+      return {kind:'jointBreak',joint:jointId} satisfies PhysicsAction<2>;
+    }
     if(a['kind']==='pose'){
       record(a,['kind','body','position','rotation','velocity','angularVelocity'],'pose action');
       const bodyId=id(a['body']),body=bodies?.get(bodyId);if(bodies&&body?.kind!=='dynamic')fail('pose body');

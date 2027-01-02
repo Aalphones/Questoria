@@ -1,4 +1,5 @@
 import { TILE_METERS } from './dynamic-profile';
+import { sampleWaterYDown } from '../../../services/physics/water-surface';
 import { AnswerSigns, SignState } from './answer-sign';
 import { Backdrop } from './backdrop';
 import { BODY_HEIGHT } from './body';
@@ -206,7 +207,7 @@ export class PlatformerRenderer {
       this.drawDoor(door);
       this.context.restore();
     });
-    if(frame.dynamic){this.drawDynamic(frame.dynamic);this.drawLinks(frame.dynamic);}
+    if(frame.dynamic){this.drawDynamic(frame.dynamic);this.drawLinks(frame.dynamic);this.drawWater(frame.dynamic, view);}
     this.drawCheckpoints(state.respawn, view);
     this.level.gates.forEach((gate: Gate) => this.drawGate(gate, state, frame.shake, view));
     this.level.glows.forEach((glow: Glow) => this.drawGlow(glow, state.firmGlows.includes(glow)));
@@ -246,7 +247,7 @@ export class PlatformerRenderer {
     }
   }
 
-  private lights({ state, figure, critters }: PlatformerFrame): readonly Light[] {
+  private lights({ state, figure, critters, dynamic }: PlatformerFrame): readonly Light[] {
     const { level } = this;
     const lightAt = ({ column, row }: Cell, radius: number): Light => ({
       x: column + 0.5,
@@ -259,6 +260,7 @@ export class PlatformerRenderer {
         x: figure.x,
         y: figure.y - BODY_HEIGHT / 2,
         radius: state.skills.hasLantern ? LANTERN_RADIUS + LANTERN_FRINGE : HERO_LIGHT,
+        ...(dynamic?.swimming ? { readableEdge: true } : {}),
       },
       ...critters
         .filter((critter: CritterState) => critter.carriesLight)
@@ -354,6 +356,40 @@ export class PlatformerRenderer {
       context.stroke();
       context.restore();
     }
+  }
+
+  /** Flut und Strömung aus derselben Wasserabfrage wie die Bootsfahrt, hier in Kachelachsen. */
+  private drawWater(frame: NonNullable<PlatformerFrame['dynamic']>, view: View): void {
+    if (!frame.water) return;
+    const { context } = this;
+    const definition = frame.water.definition;
+    const tick = frame.water.tick;
+    const left = view.left;
+    const right = view.right;
+    const bottom = view.bottom;
+    context.save();
+    context.beginPath();
+    context.moveTo(left, bottom);
+    const step = Math.max(0.25, (right - left) / 160);
+    for (let x = left; x <= right + step; x += step) {
+      const sample = sampleWaterYDown(definition, x * TILE_METERS, tick);
+      context.lineTo(x, sample.height / TILE_METERS);
+    }
+    context.lineTo(right + step, bottom);
+    context.closePath();
+    context.fillStyle = 'rgba(38, 139, 171, .38)';
+    context.fill();
+    context.beginPath();
+    for (let x = left; x <= right + step; x += step) {
+      const sample = sampleWaterYDown(definition, x * TILE_METERS, tick);
+      const y = sample.height / TILE_METERS;
+      if (x === left) context.moveTo(x, y);
+      else context.lineTo(x, y);
+    }
+    context.strokeStyle = 'rgba(214, 247, 250, .85)';
+    context.lineWidth = .07;
+    context.stroke();
+    context.restore();
   }
 
   private drawDynamic(frame: NonNullable<PlatformerFrame['dynamic']>):void {

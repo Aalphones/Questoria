@@ -1,4 +1,10 @@
-# Hill Climb rigid v1 (reproduzierbare lokale Adapterabnahme)
+# Hill Climb Profile (reproduzierbare lokale Adapterabnahme)
+
+## hill-sailing-v1 (Paket 5)
+
+Aktivierung: `physics_profile:"hill-sailing-v1"` mit `mode distance` (oder weggelassen), `brake_control:true`, `allow_upgrades:false`, ohne `coins`, `vehicle_animation`, Anhänger oder Endlosmodus. `sailing` trägt Rumpfbild, getrennte Auflagepunkte `bow`/`stern`, Masse, Feder, Dämpfung, Segelkraft, Windrichtung, gemeinsame Wasserdefinition (`water` mit mindestens einem physischen Wellenzug; dekorative Züge wirken nicht), aufsteigende `safe_marks` (erste am oder vor `track_start_x`), optional `paddle` (Standard 30 Ticks Schub mit halber Segelkraft, 300 aktive Ticks bis voll, Ladung startet voll), `pursuit` (nicht zusammen mit `projectiles`), `projectiles` (feste Flugbahn und Einschlagszone, `at_x` nach dem Start, Vorwarnung ≥10 Ticks), `obstacles` in aufsteigender Reihenfolge, `routes` als erlaubte Varianten-Kennungen und `finish:"breakthrough"` mit `breakthrough {x, min_speed}`. Die Replay-Hülle ist `{"profile":"hill-sailing-v1","route"?:...,"actions":[...]}`; nur Eingaben werden gespeichert, die Wasserphase beginnt deterministisch bei Tick 0 und wird bei jeder sicheren Rücksetzung mit Schub und Ladung zurückgesetzt. Laborfixtures: `sailing-pursuit.json` und `sailing-projectiles.json`; Proben: `php tools/physics-hill/sailing-probe.php` und `node tools/physics-hill/sailing-probe.mjs`. Live-MCP, Gerätegefühl und Bildabnahme bleiben offen.
+
+## Hill Climb rigid v1 (reproduzierbare lokale Adapterabnahme)
 
 Aktivierung: ausschließlich Mission/event hill_climb, physics_profile:"hill-rigid-v1",
 mode:"distance" (oder Modus weggelassen), vehicle_kind:"wheeled", brake_control:true.

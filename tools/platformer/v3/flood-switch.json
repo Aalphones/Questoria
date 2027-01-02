@@ -1,0 +1,335 @@
+{
+  "level": [
+    "....................",
+    "....................",
+    "..S.................",
+    "....................",
+    "....................",
+    "....................",
+    "....................",
+    "..............T###..",
+    "..##############....",
+    "####################"
+  ],
+  "physics_profile": {
+    "version": 2,
+    "world": {
+      "version": 1,
+      "dimension": 2,
+      "gravity": {
+        "x": 0,
+        "y": 22
+      },
+      "materials": [
+        {
+          "id": "stone",
+          "density": 1.2,
+          "friction": 0.6,
+          "restitution": 0
+        },
+        {
+          "id": "wood",
+          "density": 0.4,
+          "friction": 0.5,
+          "restitution": 0.1
+        }
+      ],
+      "bodies": [
+        {
+          "id": "door",
+          "kind": "kinematic",
+          "position": {
+            "x": 2.4,
+            "y": 3.7
+          },
+          "rotation": 0,
+          "shape": {
+            "kind": "box",
+            "half": {
+              "x": 0.35,
+              "y": 0.3
+            }
+          },
+          "material": "wood"
+        },
+        {
+          "id": "wood",
+          "kind": "dynamic",
+          "position": {
+            "x": 5.5,
+            "y": 3.3
+          },
+          "rotation": 0,
+          "shape": {
+            "kind": "box",
+            "half": {
+              "x": 0.25,
+              "y": 0.25
+            }
+          },
+          "material": "wood",
+          "ccd": true
+        },
+        {
+          "id": "post",
+          "kind": "static",
+          "position": {
+            "x": 8.3,
+            "y": 2.8
+          },
+          "rotation": 0,
+          "shape": {
+            "kind": "circle",
+            "radius": 0.08
+          },
+          "material": "stone"
+        },
+        {
+          "id": "plank",
+          "kind": "dynamic",
+          "position": {
+            "x": 8.85,
+            "y": 2.8
+          },
+          "rotation": 0,
+          "shape": {
+            "kind": "box",
+            "half": {
+              "x": 0.5,
+              "y": 0.08
+            }
+          },
+          "material": "wood"
+        },
+        {
+          "id": "plate_sensor",
+          "kind": "static",
+          "position": {
+            "x": 6.5,
+            "y": 3.92
+          },
+          "rotation": 0,
+          "shape": {
+            "kind": "box",
+            "half": {
+              "x": 0.4,
+              "y": 0.06
+            }
+          },
+          "material": "stone",
+          "sensor": true
+        },
+        {
+          "id": "upper_target",
+          "kind": "static",
+          "position": {
+            "x": 4,
+            "y": 2.6
+          },
+          "rotation": 0,
+          "shape": {
+            "kind": "box",
+            "half": {
+              "x": 0.4,
+              "y": 0.2
+            }
+          },
+          "material": "stone",
+          "sensor": true
+        },
+        {
+          "id": "exit_low",
+          "kind": "static",
+          "position": {
+            "x": 7,
+            "y": 3.9
+          },
+          "rotation": 0,
+          "shape": {
+            "kind": "box",
+            "half": {
+              "x": 0.35,
+              "y": 0.1
+            }
+          },
+          "material": "stone",
+          "sensor": true
+        }
+      ],
+      "joints": [
+        {
+          "id": "plank_hinge",
+          "kind": "hinge",
+          "a": "post",
+          "b": "plank",
+          "anchorA": {
+            "x": 0,
+            "y": 0
+          },
+          "anchorB": {
+            "x": -0.5,
+            "y": 0
+          },
+          "limits": [
+            -0.8,
+            0.8
+          ]
+        }
+      ]
+    },
+    "art": [
+      {
+        "body": "door",
+        "sprite": "lab-a-door.webp"
+      },
+      {
+        "body": "wood",
+        "sprite": "lab-a-wood.webp"
+      },
+      {
+        "body": "post",
+        "sprite": "lab-a-post.webp"
+      },
+      {
+        "body": "plank",
+        "sprite": "lab-a-plank.webp"
+      },
+      {
+        "body": "plate_sensor",
+        "sprite": "lab-a-plate_sensor.webp"
+      },
+      {
+        "body": "upper_target",
+        "sprite": "lab-a-upper_target.webp"
+      },
+      {
+        "body": "exit_low",
+        "sprite": "lab-a-exit_low.webp"
+      }
+    ],
+    "movement": {
+      "tool": "none",
+      "actions": [
+        "move",
+        "jump"
+      ]
+    },
+    "grips": [],
+    "anchors": [],
+    "paths": [
+      {
+        "id": "door_path",
+        "body": "door",
+        "points": [
+          {
+            "x": 2.4,
+            "y": 3.7
+          },
+          {
+            "x": 3,
+            "y": 3.7
+          }
+        ],
+        "speed": 1,
+        "loop": true
+      }
+    ],
+    "switches": [],
+    "plates": [
+      {
+        "id": "plate_latch",
+        "sensor": "plate_sensor",
+        "hold": "latch"
+      }
+    ],
+    "exits": [
+      {
+        "id": "goal",
+        "sensor": "exit_low",
+        "alternatives": [
+          {
+            "switches": [
+              "plate_latch"
+            ]
+          },
+          {
+            "targets": [
+              "upper_target"
+            ]
+          }
+        ]
+      }
+    ],
+    "breaks": [
+      {
+        "id": "plank_break",
+        "joint": "plank_hinge",
+        "at_tick": 30
+      }
+    ],
+    "fluid": {
+      "water": {
+        "baseline": -4.3,
+        "level": [
+          {
+            "tick": 0,
+            "height": 0
+          },
+          {
+            "tick": 300,
+            "height": 0.7
+          }
+        ],
+        "waves": [
+          {
+            "id": "swell",
+            "physical": true,
+            "baseline": 0,
+            "shares": [
+              {
+                "amplitude": 0.08,
+                "wavelength": 2,
+                "direction": 1,
+                "period": 1.5
+              }
+            ]
+          },
+          {
+            "id": "foam",
+            "physical": false,
+            "baseline": 0.1,
+            "shares": [
+              {
+                "amplitude": 0.3,
+                "wavelength": 1.5,
+                "direction": -1,
+                "period": 0.8
+              }
+            ]
+          }
+        ],
+        "flows": [
+          {
+            "id": "stream",
+            "from_x": 1,
+            "to_x": 8,
+            "vx": -0.8
+          }
+        ]
+      },
+      "swimmer": {
+        "surface_band": 1.2,
+        "stroke_speed": 2.5,
+        "climb_out_speed": 1.5
+      },
+      "floaters": [
+        {
+          "body": "wood",
+          "mass": 1.2,
+          "linear_drag": 2.5,
+          "buoyancy_factor": 1.4
+        }
+      ]
+    }
+  }
+}

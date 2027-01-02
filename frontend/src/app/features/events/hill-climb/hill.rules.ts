@@ -1,5 +1,6 @@
 import {HILL_RIGID_PROFILE,isHillRigidArt,isHillRigidTuning,isHillTrailerRig,isHillRigidRider,isHillMountArt,type HillMountArt,type HillTrailerRig,type HillRigidRider,type HillRigidArt,type HillRigidFrame,type HillRigidTuning} from './hill-rigid.types';
 import {replayHillRigid} from './hill-rigid';
+import {replayHillSailing} from './hill-sailing';
 import {HILL_MOUNT_PROFILE,type MountFrame} from './hill-mount';
 import {isControlArt,type ControlArt} from '../../../services/control-art';
 import {isVehicleSoundProfile,type VehicleSoundProfile} from '../../../services/vehicle-audio.rules';
@@ -7,6 +8,55 @@ import {isVehicleSoundProfile,type VehicleSoundProfile} from '../../../services/
  * replaying the recorded inputs, never from a browser-provided wallet. */
 export interface HillPoint { readonly x:number; readonly y:number; }
 export interface HillCoin extends HillPoint { readonly value:number; }
+export const HILL_SAILING_PROFILE='hill-sailing-v1' as const;
+export interface SailingWaveShare { readonly amplitude:number; readonly wavelength:number; readonly direction:number; readonly period:number; readonly phase?:number; }
+export interface SailingWaveTrain { readonly id:string; readonly physical:boolean; readonly baseline:number; readonly shares:readonly SailingWaveShare[]; }
+export interface SailingFlow { readonly id:string; readonly from_x:number; readonly to_x:number; readonly vx:number; readonly vy?:number; }
+export interface SailingWater { readonly baseline:number; readonly waves:readonly SailingWaveTrain[]; readonly flows?:readonly SailingFlow[]; }
+export interface SailingSupportPoint { readonly id:'bow'|'stern'; readonly x:number; readonly y:number; }
+export interface SailingSafeMark extends HillPoint { readonly id:string; }
+export interface SailingPaddle { readonly boost_ticks:number; readonly charge_ticks:number; readonly thrust_factor:number; }
+export interface SailingPursuit { readonly start_gap:number; readonly speed:number; readonly catch_gap:number; readonly acceleration:number; }
+export interface SailingVolley { readonly id:string; readonly at_x:number; readonly warn_ticks:number; readonly flight_ticks:number; readonly from:HillPoint; readonly to:HillPoint; readonly radius:number; }
+export interface SailingObstacle { readonly id:string; readonly from_x:number; readonly to_x:number; readonly slow:number; }
+export interface SailingSettings {
+  readonly hull_asset_id:string;
+  readonly hull_half_length:number;
+  readonly hull_half_height:number;
+  readonly mass:number;
+  readonly support_points:readonly SailingSupportPoint[];
+  readonly spring:number;
+  readonly damping:number;
+  readonly max_buoyancy_force:number;
+  readonly sail_force:number;
+  readonly wind_direction:-1|1;
+  readonly crosswind?:number;
+  readonly water_drag:number;
+  readonly sail_response:number;
+  readonly sail_decay:number;
+  readonly water:SailingWater;
+  readonly safe_marks:readonly SailingSafeMark[];
+  readonly paddle?:SailingPaddle;
+  readonly track_start_x?:number;
+  readonly finish?:'arrival'|'breakthrough';
+  readonly breakthrough?:{readonly x:number;readonly min_speed:number};
+  readonly pursuit?:SailingPursuit;
+  readonly projectiles?:readonly SailingVolley[];
+  readonly obstacles?:readonly SailingObstacle[];
+  readonly routes?:readonly string[];
+  readonly tilt_limit:number;
+}
+export interface SailingVolleyFrame { readonly id:string; readonly phase:'warning'|'flight'|'spent'; readonly phaseTick:number; readonly impact:HillPoint; readonly radius:number; readonly projectile?:HillPoint; }
+export interface SailingPursuitFrame { readonly x:number; readonly gap:number; readonly closing:'closing'|'falling'|'even'; }
+export interface SailingFrame {
+  readonly x:number; readonly y:number; readonly angle:number; readonly vx:number; readonly vy:number; readonly omega:number;
+  readonly pressure:number; readonly charge:number; readonly boostLeft:number; readonly waterTick:number;
+  readonly safeMarkId:string; readonly safeMarkX:number; readonly resets:number;
+  readonly bow:HillPoint; readonly stern:HillPoint; readonly bowSubmerged:boolean; readonly sternSubmerged:boolean;
+  readonly trainBow:string|null; readonly trainStern:string|null; readonly waveHeight:number;
+  readonly route:string|null; readonly breakthroughPassed:boolean;
+  readonly pursuit?:SailingPursuitFrame; readonly volley?:SailingVolleyFrame;
+}
 export interface HillConfig {
   readonly control_art?:ControlArt;
   readonly question:string;
@@ -27,7 +77,8 @@ export interface HillConfig {
   readonly music_asset_id?:string;
   readonly vehicle_kind?:'wheeled'|'mount';
   readonly stability?:'balanced'|'challenging'|'forgiving';
-  readonly physics_profile?:typeof HILL_RIGID_PROFILE|typeof HILL_MOUNT_PROFILE;
+  readonly physics_profile?:typeof HILL_RIGID_PROFILE|typeof HILL_MOUNT_PROFILE|typeof HILL_SAILING_PROFILE;
+  readonly sailing?:SailingSettings;
   readonly rigid_mount_art?:HillMountArt;
   readonly rigid_vehicle_art?:HillRigidArt;
   readonly rigid_tuning?:HillRigidTuning;
@@ -56,6 +107,7 @@ export interface HillState {
   readonly claimed:readonly number[];readonly earned:number;readonly tipping:number;
   readonly rigid?:HillRigidFrame;
   readonly mount?:MountFrame;
+  readonly sailing?:SailingFrame;
 }
 export interface HillReplay { readonly garage:HillGarage;readonly won:boolean;readonly state:HillState;readonly actions:readonly HillAction[]; }
 
@@ -118,16 +170,132 @@ export function isHillConfig(raw:unknown):raw is HillConfig {
     const t=track as HillPoint[],last=t[t.length-1];
     if(raw['mode']==='endless'||raw['brake_control']!==true||last.x>450||t[1].x<4||Math.abs((t[1].y-t[0].y)/t[1].x)>.12)return false;
     if(raw['physics_profile']===HILL_MOUNT_PROFILE){
-      if(raw['vehicle_kind']!=='mount'||!isHillMountArt(raw['rigid_mount_art'])||raw['rigid_vehicle_art']!==undefined||raw['rigid_tuning']!==undefined||raw['rigid_trailer']!==undefined||raw['rigid_rider']!==undefined||raw['allow_upgrades']!==false)return false;
+      if(raw['vehicle_kind']!=='mount'||!isHillMountArt(raw['rigid_mount_art'])||raw['rigid_vehicle_art']!==undefined||raw['rigid_tuning']!==undefined||raw['rigid_trailer']!==undefined||raw['rigid_rider']!==undefined||raw['allow_upgrades']!==false||raw['sailing']!==undefined)return false;
+    }else if(raw['physics_profile']===HILL_SAILING_PROFILE){
+      if(raw['vehicle_kind']==='mount'||raw['rigid_mount_art']!==undefined||raw['rigid_vehicle_art']!==undefined||raw['rigid_tuning']!==undefined||raw['rigid_trailer']!==undefined||raw['rigid_rider']!==undefined||
+        raw['allow_upgrades']!==false||raw['initial_upgrades']!==undefined&&Object.values(raw['initial_upgrades'] as Record<string,unknown>).some(value=>value!==0)||
+        raw['vehicle_animation']!==undefined||raw['coins']!==undefined&&(raw['coins'] as unknown[]).length>0||!validSailing(raw))return false;
     }else{
-      if(raw['physics_profile']!==HILL_RIGID_PROFILE||raw['vehicle_kind']==='mount'||raw['rigid_mount_art']!==undefined||
+      if(raw['physics_profile']!==HILL_RIGID_PROFILE||raw['sailing']!==undefined||raw['vehicle_kind']==='mount'||raw['rigid_mount_art']!==undefined||
         !isHillRigidArt(raw['rigid_vehicle_art'])||!isHillRigidTuning(raw['rigid_tuning'])||raw['rigid_trailer']!==undefined&&!isHillTrailerRig(raw['rigid_trailer'])||raw['rigid_rider']!==undefined&&!isHillRigidRider(raw['rigid_rider']))return false;
       const tArt=raw['rigid_trailer'] as HillTrailerRig|undefined,art=raw['rigid_vehicle_art'];
       if(tArt&&[art.body_asset_id,art.rear_tire_asset_id,art.front_tire_asset_id,art.suspension_asset_id].includes(tArt.body_asset_id))return false;
     }
-  }else if(raw['rigid_vehicle_art']!==undefined||raw['rigid_tuning']!==undefined||raw['rigid_trailer']!==undefined||raw['rigid_rider']!==undefined||raw['rigid_mount_art']!==undefined)return false;
+  }else if(raw['rigid_vehicle_art']!==undefined||raw['rigid_tuning']!==undefined||raw['rigid_trailer']!==undefined||raw['rigid_rider']!==undefined||raw['rigid_mount_art']!==undefined||raw['sailing']!==undefined)return false;
   const coins=raw['coins'];
   return coins===undefined||Array.isArray(coins)&&coins.length<=100&&coins.every(p=>record(p)&&finite(p['x'],0,raw['mode']==='endless'?(track.at(-1) as HillPoint).x:raw['goal'] as number)&&finite(p['y'],0,8)&&int(p['value'],1,100));
+}
+export const SAILING_PADDLE_DEFAULTS:SailingPaddle={boost_ticks:30,charge_ticks:300,thrust_factor:.5};
+export const SAILING_MIN_WARN_TICKS=10;
+const isSailingId=(value:unknown):value is string=>typeof value==='string'&&/^[a-zA-Z0-9_-]{1,48}$/.test(value);
+export function sailingPaddle(config:HillConfig):SailingPaddle {
+  return config.sailing?.paddle??SAILING_PADDLE_DEFAULTS;
+}
+function validSailing(raw:Record<string,unknown>):boolean {
+  const s=raw['sailing'];
+  if(!record(s))return false;
+  const allowed=['hull_asset_id','hull_half_length','hull_half_height','mass','support_points','spring','damping','max_buoyancy_force','sail_force','wind_direction','crosswind','water_drag','sail_response','sail_decay','water','safe_marks','paddle','track_start_x','finish','breakthrough','pursuit','projectiles','obstacles','routes','tilt_limit'];
+  if(!Object.keys(s).every(key=>allowed.includes(key))||!raster(s['hull_asset_id'])||
+    !finite(s['hull_half_length'],.3,4)||!finite(s['hull_half_height'],.1,2)||!finite(s['mass'],.5,50)||
+    !finite(s['spring'],20,450)||!finite(s['damping'],.5,120)||!finite(s['max_buoyancy_force'],20,450)||
+    !finite(s['sail_force'],20,450)||(s['wind_direction']!==-1&&s['wind_direction']!==1)||
+    s['crosswind']!==undefined&&!finite(s['crosswind'],-100,100)||
+    !finite(s['water_drag'],1,60)||!finite(s['sail_response'],.002,.05)||!finite(s['sail_decay'],.002,.05)||
+    !finite(s['tilt_limit'],.3,1.5))return false;
+  const points=s['support_points'];
+  if(!Array.isArray(points)||points.length!==2)return false;
+  const ids=new Set<string>();
+  for(const item of points){
+    if(!record(item)||!Object.keys(item).every(key=>['id','x','y'].includes(key))||(item['id']!=='bow'&&item['id']!=='stern')||
+      ids.has(item['id'])||!finite(item['x'],-4,4)||!finite(item['y'],-2,2)||Math.abs(item['x'])>(s['hull_half_length'] as number)+.001||Math.abs(item['y'])>(s['hull_half_height'] as number)+.001)return false;
+    ids.add(item['id']);
+  }
+  const bow=points.find((p:HillPoint&{id:string})=>p.id==='bow') as {x:number}|undefined,stern=points.find((p:HillPoint&{id:string})=>p.id==='stern') as {x:number}|undefined;
+  if(!bow||!stern||bow.x<=stern.x)return false;
+  const water=s['water'];
+  if(!record(water)||!Object.keys(water).every(key=>['baseline','waves','flows'].includes(key))||!finite(water['baseline'],-100,100)||
+    !Array.isArray(water['waves'])||water['waves'].length<1||water['waves'].length>8)return false;
+  const waveIds=new Set<string>();
+  for(const item of water['waves']){
+    if(!record(item)||!Object.keys(item).every(key=>['id','physical','baseline','shares'].includes(key))||!isSailingId(item['id'])||waveIds.has(item['id'])||
+      typeof item['physical']!=='boolean'||!finite(item['baseline'],-100,100)||!Array.isArray(item['shares'])||item['shares'].length<1||item['shares'].length>4)return false;
+    waveIds.add(item['id']);
+    for(const share of item['shares']){
+      if(!record(share)||!Object.keys(share).every(key=>['amplitude','wavelength','direction','period','phase'].includes(key))||
+        !finite(share['amplitude'],0,10)||!finite(share['wavelength'],.5,200)||!finite(share['direction'],-1,1)||
+        !finite(share['period'],.2,120)||share['phase']!==undefined&&!finite(share['phase'],-6.2832,6.2832))return false;
+    }
+  }
+  if(!(water['waves'] as {physical:boolean}[]).some(train=>train.physical))return false;
+  if(water['flows']!==undefined){
+    if(!Array.isArray(water['flows'])||water['flows'].length>8)return false;
+    const flowIds=new Set<string>();let right=-Infinity;
+    for(const item of water['flows']){
+      if(!record(item)||!Object.keys(item).every(key=>['id','from_x','to_x','vx','vy'].includes(key))||!isSailingId(item['id'])||flowIds.has(item['id'])||
+        !finite(item['from_x'],-100,2000)||!finite(item['to_x'],-100,2000)||(item['from_x'] as number)>=(item['to_x'] as number)||(item['from_x'] as number)<right||
+        !finite(item['vx'],-30,30)||item['vy']!==undefined&&!finite(item['vy'],-30,30))return false;
+      flowIds.add(item['id']);right=item['to_x'] as number;
+    }
+  }
+  const startX=s['track_start_x']===undefined?1.5:s['track_start_x'];
+  if(!finite(startX,.5,400))return false;
+  const marks=s['safe_marks'];
+  if(!Array.isArray(marks)||marks.length<1||marks.length>8)return false;
+  let lastX=-1;const markIds=new Set<string>();
+  for(const item of marks){
+    if(!record(item)||!Object.keys(item).every(key=>['id','x','y'].includes(key))||!isSailingId(item['id'])||markIds.has(item['id'])||
+      !finite(item['x'],0,450)||(item['x'] as number)<=lastX||!finite(item['y'],-100,100))return false;
+    markIds.add(item['id']);lastX=item['x'] as number;
+  }
+  const firstMark=marks[0] as {x:number};
+  if((firstMark.x as number)>startX+.001)return false;
+  if(s['paddle']!==undefined){
+    const p=s['paddle'];
+    if(!record(p)||!Object.keys(p).every(key=>['boost_ticks','charge_ticks','thrust_factor'].includes(key))||
+      !int(p['boost_ticks'],1,60)||!int(p['charge_ticks'],60,600)||!finite(p['thrust_factor'],.1,1))return false;
+  }
+  if(s['finish']!==undefined&&s['finish']!=='arrival'&&s['finish']!=='breakthrough')return false;
+  if(s['finish']==='breakthrough'){
+    const b=s['breakthrough'];
+    if(!record(b)||!Object.keys(b).every(key=>['x','min_speed'].includes(key))||!finite(b['x'],20,2000)||!finite(b['min_speed'],0,15)||(b['x'] as number)<(raw['goal'] as number))return false;
+  }else if(s['breakthrough']!==undefined)return false;
+  if(s['pursuit']!==undefined){
+    const p=s['pursuit'];
+    if(!record(p)||!Object.keys(p).every(key=>['start_gap','speed','catch_gap','acceleration'].includes(key))||
+      !finite(p['start_gap'],1,60)||!finite(p['speed'],.5,10)||!finite(p['catch_gap'],.5,8)||!finite(p['acceleration'],.5,30))return false;
+    if(s['projectiles']!==undefined)return false;
+  }
+  if(s['projectiles']!==undefined){
+    const list=s['projectiles'];
+    if(!Array.isArray(list)||list.length<1||list.length>6)return false;
+    const ids=new Set<string>();
+    for(const item of list){
+      if(!record(item)||!Object.keys(item).every(key=>['id','at_x','warn_ticks','flight_ticks','from','to','radius'].includes(key))||!isSailingId(item['id'])||ids.has(item['id'])||
+        !finite(item['at_x'],0,2000)||(item['at_x'] as number)<startX||!int(item['warn_ticks'],SAILING_MIN_WARN_TICKS,900)||!int(item['flight_ticks'],2,600)||!finite(item['radius'],.2,4))return false;
+      ids.add(item['id']);
+      for(const point of [item['from'],item['to']]){
+        if(!record(point)||!Object.keys(point).every(key=>['x','y'].includes(key))||!finite(point['x'],-50,2500)||!finite(point['y'],-100,20))return false;
+      }
+      const atX=item['at_x'] as number;
+      if(!marks.some((mark:{x:number})=>mark.x<=atX))return false;
+    }
+  }
+  if(s['obstacles']!==undefined){
+    const list=s['obstacles'];
+    if(!Array.isArray(list)||list.length<1||list.length>8)return false;
+    const ids=new Set<string>();let right=-Infinity;
+    for(const item of list){
+      if(!record(item)||!Object.keys(item).every(key=>['id','from_x','to_x','slow'].includes(key))||!isSailingId(item['id'])||ids.has(item['id'])||
+        !finite(item['from_x'],0,2000)||!finite(item['to_x'],0,2000)||(item['from_x'] as number)>=(item['to_x'] as number)||(item['from_x'] as number)<right||
+        !finite(item['slow'],.05,.95))return false;
+      ids.add(item['id']);right=item['to_x'] as number;
+    }
+  }
+  if(s['routes']!==undefined){
+    const routes=s['routes'];
+    if(!Array.isArray(routes)||routes.length<1||routes.length>4||!routes.every(isSailingId)||new Set(routes).size!==routes.length)return false;
+  }
+  return true;
 }
 export function hillGarage(config:HillConfig, prior?:HillGarage):HillGarage {
   return prior?{...prior}:{coins:config.initial_coins??0,engine:config.initial_upgrades?.engine??0,tires:config.initial_upgrades?.tires??0,nitro:config.initial_upgrades?.nitro??0};
@@ -277,14 +445,18 @@ export function stepHill(config:HillConfig,garage:HillGarage,state:HillState,inp
   return {garage:wallet===garage.coins?garage:{...garage,coins:wallet},state:{phase,distance:Math.max(state.distance,x),x,y,vx,vy,angle,omega,wheel:state.wheel+(grounded?vx:state.vx)*DT/.48,
     grounded,nitroLeft:Math.max(0,state.nitroLeft-Number(boost)),boost,ticks,attempt:state.attempt,claimed,earned,tipping}};
 }
-export function readHillReplay(raw:unknown,expected:'legacy'|'rigid'|'mount'|'either'='either'):HillAction[]|null {
+export function readHillReplay(raw:unknown,expected:'legacy'|'rigid'|'mount'|'sailing'|'either'='either'):HillAction[]|null {
   if(typeof raw!=='string'||raw.length>HILL_MAX_RAW)return null;
   let value:unknown;
   try{value=raw===''?[]:JSON.parse(raw);}catch{return null;}
   if(record(value)){
-    if(expected==='legacy'||Object.keys(value).length!==2||![HILL_RIGID_PROFILE,HILL_MOUNT_PROFILE].includes(value['profile'] as typeof HILL_RIGID_PROFILE|typeof HILL_MOUNT_PROFILE)||expected==='rigid'&&value['profile']!==HILL_RIGID_PROFILE||expected==='mount'&&value['profile']!==HILL_MOUNT_PROFILE||!Array.isArray(value['actions']))return null;
+    const keys=Object.keys(value).sort().join(',');
+    const profile=value['profile'];
+    const known=profile===HILL_RIGID_PROFILE||profile===HILL_MOUNT_PROFILE||profile===HILL_SAILING_PROFILE;
+    const keysOk=keys==='actions,profile'||(profile===HILL_SAILING_PROFILE&&keys==='actions,profile,route'&&typeof value['route']==='string'&&/^[a-zA-Z0-9_-]{1,48}$/.test(value['route']));
+    if(expected==='legacy'||!keysOk||!known||expected==='rigid'&&profile!==HILL_RIGID_PROFILE||expected==='mount'&&profile!==HILL_MOUNT_PROFILE||expected==='sailing'&&profile!==HILL_SAILING_PROFILE||!Array.isArray(value['actions']))return null;
     value=value['actions'];
-  }else if((expected==='rigid'||expected==='mount')&&Array.isArray(value)&&value.length>0)return null;
+  }else if((expected==='rigid'||expected==='mount'||expected==='sailing')&&Array.isArray(value)&&value.length>0)return null;
   if(!Array.isArray(value)||value.length>HILL_MAX_ACTIONS)return null;
   let ticks=0;
   const result:HillAction[]=[];
@@ -325,6 +497,7 @@ export function applyHillAction(config:HillConfig,garage:HillGarage,state:HillSt
 }
 export function replayHill(config:HillConfig,initialGarage:HillGarage|undefined,raw:string):HillReplay|null {
   if(!isHillConfig(config)||initialGarage!==undefined&&!isHillGarage(initialGarage))return null;
+  if(config.physics_profile===HILL_SAILING_PROFILE)return replayHillSailing(config,initialGarage,raw);
   if(config.physics_profile)return replayHillRigid(config,initialGarage,raw);
   const actions=readHillReplay(raw,'legacy');
   if(!actions)return null;
@@ -337,7 +510,11 @@ export function replayHill(config:HillConfig,initialGarage:HillGarage|undefined,
   }
   return {...next,won:next.state.phase==='won',actions};
 }
-export function encodeHillSession(config:HillConfig,actions:readonly HillAction[]):string{
+export function encodeHillSession(config:HillConfig,actions:readonly HillAction[],route?:string):string{
+  if(config.physics_profile===HILL_SAILING_PROFILE){
+    const chosen=route??config.sailing?.routes?.[0];
+    return JSON.stringify({profile:config.physics_profile,...(chosen?{route:chosen}:{}),actions});
+  }
   return JSON.stringify(config.physics_profile?{profile:config.physics_profile,actions}:actions);
 }
 export function appendHillTick(actions:HillAction[],input:HillInput):boolean {

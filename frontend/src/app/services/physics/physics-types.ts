@@ -76,6 +76,8 @@ export type PhysicsAction<D extends PhysicsDimension> =
   /** Adds or removes a joint during the same step as impulses and motors. */
   | { kind: 'jointAdd'; joint: JointSpec<D> }
   | { kind: 'jointRemove'; joint: string }
+  /** Releases a pre-defined joint once at this tick; repeated breaks are harmless. */
+  | { kind: 'jointBreak'; joint: string }
   /** Hands a dynamic body over to the solver with the exact pose and velocity. */
   | { kind: 'pose'; body: string; position: PhysicsVector<D>; rotation: PhysicsRotation<D>; velocity?: PhysicsVector<D>; angularVelocity?: PhysicsAngular<D> };
 export interface ContactEvent<D extends PhysicsDimension> {

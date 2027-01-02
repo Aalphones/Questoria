@@ -97,7 +97,7 @@ check(PlatformerPhysicsRules::validReplay($validReplay), 'valid v2 replay accept
 $badReplays = [
     json_encode(['version' => 2, 'hash' => $hash, 'ticks' => 2, 'start' => [2, 13], 'inputs' => [[0, 0, 0, 0, 0]]], JSON_THROW_ON_ERROR),
     json_encode(['version' => 2, 'hash' => $hash, 'ticks' => 2, 'start' => [2, 13], 'inputs' => [[1, 9, 0, 0, 0]]], JSON_THROW_ON_ERROR),
-    json_encode(['version' => 2, 'hash' => $hash, 'ticks' => 2, 'start' => [2, 13], 'inputs' => [[1, 0, 0, 8, 0]]], JSON_THROW_ON_ERROR),
+    json_encode(['version' => 2, 'hash' => $hash, 'ticks' => 2, 'start' => [2, 13], 'inputs' => [[1, 0, 0, 9, 0]]], JSON_THROW_ON_ERROR),
     json_encode(['version' => 2, 'hash' => $hash, 'ticks' => 2, 'start' => [2, 13], 'inputs' => [[1, 0, 0, 0, 8]]], JSON_THROW_ON_ERROR),
     json_encode(['version' => 2, 'hash' => $hash, 'ticks' => 2, 'start' => [2, 40], 'inputs' => []], JSON_THROW_ON_ERROR),
     json_encode(['version' => 2, 'hash' => $hash, 'ticks' => 2, 'start' => [2, 13], 'inputs' => [], 'extra' => 1], JSON_THROW_ON_ERROR),
