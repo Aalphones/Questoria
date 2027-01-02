@@ -2152,19 +2152,34 @@ Der Kampf ist ein Inline-Schritt außerhalb von Rundenschleifen. `roster_id` bes
 
 Verweise auf Gegenstände und Rohstoffe für Rekrutierung, Training, Rang und Ausrüstung dürfen nach der Aliasauflösung mit einer Ziffer beginnen. Für Helden, Teams und Ausrüstungsplätze bleiben Buchstabe oder Unterstrich am Anfang Pflicht.
 
-`team_size` erlaubt 1–5 Helden, `waves` 1–5 Gegnergruppen mit jeweils 1–5 Gegnern. Die ersten zwei Positionen stehen vorne und werden von Einzelangriffen zuerst anvisiert. `sprite` ist optional (vorhandenes Sprite aus derselben Welt).
+`team_size` erlaubt 1–6 Helden, `waves` 1–5 Gegnergruppen mit jeweils 1–6 Gegnern. Die ersten zwei Positionen stehen vorne und werden von Einzelangriffen zuerst anvisiert. `sprite` ist optional (vorhandenes Sprite aus derselben Welt).
 
 Jede Einheit enthält `hp`, `attack`, `speed`, Rolle, optionale Tags und 1–4
 `abilities` (stabile ID, Label, Effekt, Ziel, Stärke, Abklingzeit).
-Effekte: damage, heal, shield, poison, weakness. Ziele: enemy, ally, self,
+Effekte: damage, heal, shield, poison, weakness, cleanse, drain, taunt, expose, regenerate. Ziele: enemy, ally, self,
 all_enemies, all_allies. Ein Einzel-Grundangriff ohne Bedingung und Abklingzeit ist
 Pflicht. `requires_tag` verlangt eine andere lebende verbündete Figur mit dem Tag;
 `bonus_below_half` verstärkt den Effekt bei schwachen Zielen in Prozent.
 `synergy` gibt beim Start ein Schild, wenn genug Verbündete denselben Tag besitzen.
+Statuswerte: Schwäche (`weakness`) multipliziert den Schaden mit 0,7, Entblößung (`expose`) mit 1,3. Gift und Regeneration wirken mit 8 Prozent der maximalen LP je eigenem Zug, aufgerundet. Bei poison, weakness, expose, taunt, regenerate und cleanse ist `power` keine frei skalierbare Prozentangabe; die Wirkdauer folgt aus `duration`. `cleanse` entfernt Gift, Schwäche und Entblößung. Objektwahl, Befreiung und gezielte Zerstörung bleiben eigene Interaktionen außerhalb des Kampfes; einmal je Begegnung (`once_per_encounter`) gilt nur für eindeutig benannte Aktionen mit ihrer Wirkdauer, nicht für abgeleitete Abklingzeit-Zähler.
 `reinforcements` (0–200; Schildbonus maximal 20) kann statisch angegeben oder als Zahlenwert eines vorigen
 Schritts gebunden werden, etwa das begrenzte Ergebnis eines Tor-Läufers.
 Zugfolge wird deterministisch nach Tempo sortiert; Abklingzeiten zählen eigene
 Züge. Manuelle Auswahl oder Autoplay, Wiederholung nach Niederlage ohne Kosten.
+
+Optionales Profil `tactics`: `party` ist die geordnete Besetzung aus bekannten
+eindeutigen Katalogmitgliedern (höchstens `team_size`, freie Grundattacke immer
+enthalten), je Figur listet `abilities` die erlaubten Aktionen. `once_per_encounter`
+nennt Aktionen aus dieser Besetzung, die je Begegnung nur einmal wirken.
+`training: true` kennzeichnet eine Trainingsbegegnung mit freier Auswahl aus dem
+eigenen Kader und ohne Pflichtvergütung. Mit aktivem Profil wartet der Heldenzug
+ohne Zeitgeber auf Fähigkeit und Ziel; ein Basisschlag lädt 50, Spezialaktionen
+ab 100 Ladung und leeren sie, Vorderreihe, Provokation, Gruppenziele und
+Verbrauch gelten über Wellen hinweg. Unzulässige Züge ändern nichts; Vorschau,
+Ausführung, Automatik und Nachspielen nutzen dieselben zulässigen Züge. Der
+Storyeinsatz verändert nie das gespeicherte Wunschteam. Ohne `tactics` gilt der
+bisherige Ablauf. Die MCP-Beispiele `tactics_story` und `tactics_training` in
+`get_schema(squad_battle, 2)` zeigen beide Varianten mit derselben Mechanik.
 
 Optionale deklarierte Ausgabe: `completed` und `victory` (boolean),
 `rounds`, `survivors`, `team_power` (number; Summe überlebender Heldenstufen).
@@ -2175,10 +2190,11 @@ zweite Buchung. Während des Spiels wird der Zugverlauf im Missionsschritt
 gesichert. Rangaufstieg: `max_rank` 2–5, `rank_cost` und genau eine
 `rank_item_id` oder `rank_resource_id`. Jeder Rang erhöht LP und Stärke um
 15 % der Grundwerte, zusätzlich zum Stufenbonus. Optionale `equipment`-Liste:
-bis zu 12 Optionen für höchstens vier Slots mit `slot`, `item_id`, `label` und
+bis zu 12 Optionen für höchstens sechs Slots mit `slot`, `item_id`, `label` und
 einem oder mehreren Boni `hp`, `attack`, `speed`, `shield`. Ein vorhandenes Item
 wird aus dem Inventar in den Slot übernommen; Ablegen oder Wechsel gibt das alte
-Item zurück. Alle Buchungen laufen atomar beim Sieg. Gegner verwenden die
+Item in derselben Buchung zurück. Bestehende Vierplatzstände bleiben unverändert
+lesbar. Alle Buchungen laufen atomar beim Sieg. Gegner verwenden die
 festgelegten Grundwerte. Fähigkeitsbäume und dedizierte Stadt-Trainingsgebäude
 sind noch nicht Teil dieses Vertrags. Der Mechanikenkatalog enthält ein vollständiges
 Konfigurationsbeispiel (Ressourcen/Items dort bei Bedarf vorher anlegen).
@@ -2453,7 +2469,7 @@ Das reale Tablet-Performancebudget und die Geräteabnahme bleiben offen.
 
 ### Eigenständige Helden-RPG-Welt (`world_type: hero_rpg`)
 
-`world.hero_rpg` enthält `roster_id`, `team_size` (1–5) und `heroes` nach dem
+`world.hero_rpg` enthält `roster_id`, `team_size` (1–6) und `heroes` nach dem
 Heldenkatalog der squad_battle-Mechanik. Jede Kampfmission übernimmt dieselben
 drei Werte exakt, legt aber eigene Gegnerwellen, Titel und Synergien fest.
 Die RPG-Startseite verwendet vorhandene Etappen, Ortsknoten, optionale Missionen
@@ -2470,6 +2486,27 @@ denselben Heldenbestand; bei geändertem Team beginnt eine laufende
 Kampfbegegnung neu. Normale Abenteuer mit eingebettetem squad_battle ändern sich
 nicht. Bezahlte Heldenstufen, Ränge und Ausrüstung dürfen bei einem Releasewechsel
 nicht verschwinden.
+
+Optionales gemischtes Profil `campaign_policy`: `{"mode":"mixed","roster_after_node":{"map_id":"…","node_id":"…"}}`.
+Damit verlangt jede Hauptmission (Knoten außer Truhen, nicht `optional`) ein Feld
+`encounter: "story" | "battle"`. `story` verbietet squad_battle-Begegnungen in
+der Mission, `battle` verlangt mindestens eine. Vor dem Freischaltungsknoten darf
+keine erreichbare Begegnung liegen, die Freischaltung selbst ist eine
+Pflichtmission ohne Kampf (`story`), und danach muss mindestens eine spätere
+Pflichtbegegnung folgen. Ein optionaler Knoten mit Erzählung oder Begegnung
+blockiert nie den Pflichtweg; zwei freiwillige Knoten zwischen zwei Pflichtmissionen
+bleiben getrennt erreichbar. Fehler nennen den konkreten Missionspfad.
+Die Freischaltung liefert der Server als `hero_rpg.rosterUnlocked` (Mission-ID);
+der Browser leitet sie zusätzlich aus der abgeschlossenen Pflichtmission ab. Vor
+der Freischaltung ruft der Hub weder `prepare` noch Team- oder
+Ausrüstungsvorschauen auf und zeigt weder leere Kampfwerte noch Spoiler; Kampagne
+und Inventar bleiben zugänglich. Direkte Aufrufe, Vorbereitung, Training und
+Speichern lehnen dasselbe Zugangsrecht ab. Ein bestehender Kader bleibt auch
+nachträglich zugänglich. Ohne `campaign_policy` gilt das alte Profil: Kader von
+Beginn an, jede Hauptmission außer Truhen und Freiwilligen braucht einen Kampf.
+Trainingsbegegnungen tragen `tactics: {"training": true}` und zählen nicht als
+Pflichtbegegnung. Je Held eigene Trainings- und Rangressourcen (Kosten je zwei,
+Marks nur beim Erstabschluss) sind reine Inhaltsdaten der Missionen.
 
 ## Drei Welttypen (Schema 2)
 
@@ -2491,10 +2528,12 @@ Keine Weltkarten, Kapitel, Lernstufenauswahl oder künstlichen Missionen nötig:
 und rechnet konservativ die Prämie aus zwei beendeten Niederlagen.
 
 Eine Helden-RPG-Welt enthält Karten und Kapitel und zusätzlich
-`hero_rpg: {roster_id,team_size,heroes}`. Dieser Katalog ist derselbe wie
-in den `squad_battle`-Begegnungen der Kampagne; Hauptlevel benötigen einen
-Kampf. Der RPG-Hub ermöglicht Ausrüstung, Training, Rang und freie
-Teamaufstellung vor dem Kampf. Ein neues Release erhält erworbene Helden
+`hero_rpg: {roster_id,team_size,heroes}` samt optionalem `campaign_policy`.
+Dieser Katalog ist derselbe wie in den `squad_battle`-Begegnungen der Kampagne;
+im alten Profil benötigen Hauptlevel einen Kampf, im gemischten Profil
+entscheidet `encounter` je Hauptmission. Der RPG-Hub ermöglicht Ausrüstung,
+Training, Rang und freie Teamaufstellung vor dem Kampf, im gemischten Profil
+erst nach dem Freischaltungsknoten. Ein neues Release erhält erworbene Helden
 und Ausrüstung. Beide Typen verwenden die gemeinsame Stadt und den
 bestehenden Belohnungs- und Inventarkatalog.
 

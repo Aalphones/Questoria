@@ -72,11 +72,41 @@ final readonly class ContentReader
         }
         $result['maps'] = array_map(self::forPlayers(...), $result['maps'] ?? []);
         $result['cards'] = self::forPlayers($objects["cards/$world"]['definition'] ?? []);
+        if (WorldTypeRules::type($result) === WorldTypeRules::HERO_RPG && isset($result['hero_rpg'])) {
+            $result['hero_rpg']['rosterUnlocked'] = self::rosterUnlockMission($result, $objects, $result['hero_rpg']);
+        }
         if (($result['schema_version'] ?? 1) === 2) {
             $result['economy'] = self::economy($objects);
         }
 
         return $result;
+    }
+
+    /** Die Pflichtmission am referenzierten Knoten schaltet den Kader frei; der Spieler leitet daraus seinen Stand ab. */
+    private static function rosterUnlockMission(array $world, array $objects, array $config): ?string
+    {
+        $after = $config['campaign_policy']['roster_after_node'] ?? null;
+        if (!is_array($after)) {
+            return null;
+        }
+        $maps = $world['maps'] ?? [];
+        foreach ($objects as $object) {
+            if (($object['kind'] ?? '') === 'area') {
+                $maps[] = $object['definition'];
+            }
+        }
+        foreach ($maps as $map) {
+            if (($map['id'] ?? null) !== ($after['map_id'] ?? null)) {
+                continue;
+            }
+            foreach ($map['nodes'] ?? [] as $node) {
+                if (($node['id'] ?? null) === ($after['node_id'] ?? null)) {
+                    return is_string($node['episode_ref'] ?? null) ? $node['episode_ref'] : null;
+                }
+            }
+        }
+
+        return null;
     }
 
     private static function economy(array $objects): array
@@ -90,7 +120,7 @@ final readonly class ContentReader
             'base' => ['columns', 'rows', 'hq_building_id', 'hq_x', 'hq_y', 'starting_resources', 'starting_blueprint_ids', 'atelier_asset_id', 'city'],
             // required_path bleibt privat, Übergänge braucht der Browser für Altprofile.
             'progression' => ['areas', 'missions', 'transitions'],
-            'mission' => ['objectives', 'first_clear_reward_ids', 'repeat_reward_ids', 'second_trophy_reward_ids', 'third_trophy_reward_ids','star_mode', 'optional', 'collectible', 'celebration', 'discovery'],
+            'mission' => ['objectives', 'first_clear_reward_ids', 'repeat_reward_ids', 'second_trophy_reward_ids', 'third_trophy_reward_ids','star_mode', 'optional', 'collectible', 'celebration', 'discovery', 'encounter'],
             'motion' => ['tags','duration_ms','delay_ms','iterations','direction','easing','tracks'],
             'animation' => ['frames', 'still_asset_id', 'sound_asset_id', 'description', 'description_audio_path'],
             'reward' => ['resources', 'items', 'blueprint_ids', 'medal_ids', 'card_ids', 'image_asset_id', 'feedback_asset_id'],

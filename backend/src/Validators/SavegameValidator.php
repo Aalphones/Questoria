@@ -134,6 +134,9 @@ final class SavegameValidator
                 $this->singleGame($progress['singleGame'], $release);
             }
             $this->heroRosters($progress['heroRosters'] ?? []);
+            if (array_key_exists('rosterUnlocked', $progress) && $progress['rosterUnlocked'] !== true) {
+                throw new ApiException(422, 'Ungültige Kaderfreischaltung');
+            }
             $this->hillGarages($progress['hillGarages'] ?? []);
             $this->strategyCampaigns($progress['strategyCampaigns'] ?? []);
             $this->assemblyProjects($progress['assemblyProjects'] ?? []);
@@ -1591,7 +1594,7 @@ final class SavegameValidator
             if (!is_string($id) || !preg_match('/^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/D', $id) || in_array($id, ['__proto__','constructor','prototype'], true)
                 || !is_array($row) || !is_int($row['revision'] ?? null) || $row['revision'] < 1 || $row['revision'] > 1_000_000_000 || !is_array($row['levels'] ?? null)
                 || count($row['levels']) > 64 || !is_array($row['team'] ?? null) || !array_is_list($row['team'])
-                || count($row['team']) < 1 || count($row['team']) > 5 || count(array_filter($row['team'], 'is_string')) !== count($row['team']) || count(array_unique($row['team'])) !== count($row['team'])) {
+                || count($row['team']) < 1 || count($row['team']) > 6 || count(array_filter($row['team'], 'is_string')) !== count($row['team']) || count(array_unique($row['team'])) !== count($row['team'])) {
                 throw new ApiException(422, 'Ungültiges Heldenteam');
             }
             foreach ($row['levels'] as $hero => $level) {
@@ -1611,7 +1614,7 @@ final class SavegameValidator
                 }
             }
             foreach ($equipment as $hero => $slots) {
-                if (!isset($row['levels'][$hero]) || !is_array($slots) || count($slots) > 4) {
+                if (!isset($row['levels'][$hero]) || !is_array($slots) || count($slots) > 6) {
                     throw new ApiException(422, 'Ungültige Heldenausrüstung');
                 }
                 foreach ($slots as $slot => $item) {

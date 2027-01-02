@@ -5,7 +5,7 @@
 | Phase | Ergebnis und erster spielbarer Ausschnitt | Nach | Aufwand | Status |
 |---|---|---|---|---|
 | [0](phase-0-erzaehlen.md) | Responsive Erzählung, Bedienung und MCP-Medien vor den Spielen | – | standard | pending |
-| [1](phase-1-kampagne.md) + [2](phase-2-taktik.md) | Kampagne, Freischaltung, Kader, Taktik und Ausrüstung gemeinsam | 0 | standard | pending |
+| [1](phase-1-kampagne.md) + [2](phase-2-taktik.md) | Kampagne, Freischaltung, Kader, Taktik und Ausrüstung gemeinsam | 0 | standard | teilweise umgesetzt |
 | [3](phase-3-bewegung.md) | Turm auf und ab, Schwingen und Ziehen sowie Balance und Druck mit dem Stab | 1+2 | heikel | pending |
 | [4](phase-4-verfolgung.md) + [5](phase-5-segeln.md) | Verfolgung, Rätsel, Begleitung, Flut und Segeln mit gemeinsamer Wasserabfrage und Gefahrensteuerung | 3 | standard | pending |
 | [6](phase-6-schutz-wissen.md) + [7](phase-7-atelier.md) | Schutz, Entdeckung, Wissen und Atelier mit gemeinsamem Fund und Rückweg | 1+2, 3, 4+5 | standard | pending |

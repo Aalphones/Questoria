@@ -52,6 +52,7 @@ $steps = @(
     @{ Name = 'Robot-Block-Vertrag'; Run = { & $php (Join-Path $repo 'tools/m3/robot-blocks-probe.php') 2>&1 } },
     @{ Name = 'Semantic-Speicher-Vertrag'; Run = { & $php (Join-Path $repo 'tools/m3/semantic-save-probe.php') 2>&1 } },
     @{ Name = 'Szenen-Medien-Vertrag'; Run = { & $php (Join-Path $repo 'tools/scene-media/probe.php') 2>&1; if ($LASTEXITCODE -eq 0) { & node.exe (Join-Path $repo 'tools/scene-media/run.cjs') 2>&1 } } },
+    @{ Name = 'Kampf-und-Kampagnen-Vertrag'; Run = { & $php (Join-Path $repo 'tools/squad/probe.php') 2>&1; if ($LASTEXITCODE -eq 0) { & node.exe (Join-Path $repo 'tools/squad/run.cjs') 2>&1 } } },
     @{ Name = 'Mobile-Layout-und-Lernvertrag'; Run = { Test-MobileLayoutAndLearning } },
     @{ Name = 'Angular-Lint'; Run = { npm.cmd --prefix "$repo\frontend" run lint 2>&1 } }
     @{ Name = 'Angular-Build'; Run = { npm.cmd --prefix "$repo\frontend" run build -- --progress=false 2>&1 } }

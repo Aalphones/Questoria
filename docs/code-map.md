@@ -215,7 +215,7 @@ Visuelles Zielbild dazu: `docs/design/README.md`.
 ### Eigenständige Welttypen
 - Welttyp-Vertrag: world_type in ContentSchemaCatalog, WorldTypeRules, DraftGraph und ContentReader (API-Lesesicht ohne künstliche Karten).
 - Direkte Partiewelt: frontend/src/app/features/single-game, single-game.rules.ts, SingleGameRules, SavegameValidator; der echte Kartenduell-Kern ist derselbe wie bei Missionsduellen.
-- Helden-RPG: frontend/src/app/features/hero-rpg, HeroRpgRules, hero_prepared in world-actions; gemeinsam mit squad_battle gespeicherter Heldenbestand.
+- Helden-RPG: frontend/src/app/features/hero-rpg, HeroRpgRules, hero_prepared in world-actions; gemeinsam mit squad_battle gespeicherter Heldenbestand. Kaderfreischaltung (`campaign_policy` mixed, `rosterUnlocked`) und taktischer Kampf (`tactics`, `legalMoves`, `battleBinding`) nach ADR-069; neutrale Proben unter `tools/squad/`.
 - Galaxie und typbezogener Einstieg: world-type.rules.ts, world-config.resolver.ts und app.routes.ts.
 
 - **Micro Rally (V2)**: `frontend/src/app/features/events/micro-rally/` (Fahrkernel, diagonaler Canvas-Renderer, Eingabe, Missions-/Direktspieladapter); `backend/src/Authoring/RallyRules.php` (nur Autorenprüfung), V2-Mechanik-/Schema-Katalog.

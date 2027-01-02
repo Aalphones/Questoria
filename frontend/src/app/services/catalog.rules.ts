@@ -18,7 +18,7 @@ import type {
   RewardPackage,
   WorldRules,
 } from '../models/world-actions.types';
-import { isHeroRpgConfig, keepsHeroRoster } from '../features/hero-rpg/hero-rpg.types';
+import { isHeroRpgConfig, keepsHeroRoster, rosterUnlockMission } from '../features/hero-rpg/hero-rpg.types';
 import type { WorldProgress } from '../models/world-progress.types';
 import { isConnectionLot, parseLot } from './city-land.rules';
 import { isOptionalMission } from './progress.rules';
@@ -205,7 +205,8 @@ export function catalogRules(config: WorldConfig): WorldRules {
     ),
   );
   const cards = new Set((config.cards?.cards ?? []).map(({ id }) => id));
-  const heroRpg = config.world_type === 'hero_rpg' && isHeroRpgConfig(config.hero_rpg) ? config.hero_rpg : undefined;
+  const heroRpgBase = config.world_type === 'hero_rpg' && isHeroRpgConfig(config.hero_rpg) ? config.hero_rpg : undefined;
+  const heroRpg = heroRpgBase && { ...heroRpgBase, rosterUnlocked: rosterUnlockMission(config, heroRpgBase) };
   const rules = { ...direct, buildings, items, ideas, rewards, cards, missions: data.mission, labels: labelsOf(config, data), ...(heroRpg?{heroRpg}:{}) };
   if (!config.base_id) return rules;
   const base = data.base[config.base_id];

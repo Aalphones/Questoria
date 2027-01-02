@@ -12,3 +12,5 @@ h3{margin:.5rem 0;font-size:1rem}
 .reserve-head{display:flex;align-items:center;justify-content:space-between}.reserve-head button{min-width:44px;min-height:44px}.formation li.drop-hover:not(.selected){outline:2px solid #ffe4a0;outline-offset:-3px;background:#506748}.hero-portrait.selected{outline:2px solid #ffe4a0;outline-offset:-3px}.hero-details summary,.encounter summary{min-height:44px;display:flex;align-items:center;gap:.3rem}.rpg button:active:not(:disabled), .rpg .action:active{filter:brightness(1.15)}
 @media (max-width:620px){.formation{grid-template-columns:repeat(auto-fit,minmax(58px,1fr));gap:.2rem}.formation-photo{padding:.1rem;min-height:58px}.formation-photo small{font-size:.6rem;padding:.1rem .2rem}.formation li{padding:.12rem}.formation li>b{font-size:.68rem}.team-reserve{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));}.formation-dock{z-index:2;}.tabs .tab-label{font-size:.65rem;overflow:hidden;text-overflow:ellipsis;max-width:100%;color:inherit}}
 .tabs .tab-label{font:inherit;color:inherit;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+
+.formation.six{grid-template-columns:repeat(3,minmax(0,1fr))}

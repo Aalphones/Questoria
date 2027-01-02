@@ -17,3 +17,6 @@
 
 .roster-pick.picked:not(:focus-visible),.roster-pick.selected:not(:focus-visible) {outline:none;border-color:transparent;box-shadow:none;}
 .roster-pick.picked img,.roster-pick.selected img {filter:drop-shadow(0 0 .35rem #ffe494);}
+
+.formation-preview.six{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:.25rem}
+.formation-preview.six .formation-hero{max-width:none}

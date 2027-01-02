@@ -15,3 +15,15 @@
 
 .special{border-radius:50%;aspect-ratio:1;width:clamp(44px,9vmin,62px);height:auto;position:relative;background-image:var(--skill-bezel,none);background-size:100% 100%}.special .skill-art{width:74%;height:74%;object-fit:contain;z-index:1;pointer-events:none}.special .queued-mark{position:absolute;inset:auto 2px 2px auto;border-radius:50%;background:#345c39;color:#fff4af;padding:0 3px;font-size:.8rem;z-index:3}.special .skill-symbol{z-index:1;line-height:1}.special:disabled .skill-art{opacity:.55}.special.ready .skill-art{opacity:1}.special .charge-fill{height:100%;inset:0;border-radius:50%;background:conic-gradient(#f7c35c var(--charge,0%),#1c323d99 0);z-index:0;opacity:.7;mask:radial-gradient(transparent 62%,black 65%);}.special.queued .charge-fill{background:conic-gradient(#8edc77 100%,transparent 0)}
 .special.ready,.special.queued{background-image:var(--skill-bezel,none);background-size:100% 100%}
+
+.action-bar{position:absolute;z-index:11;left:50%;bottom:max(.45rem,env(safe-area-inset-bottom));transform:translateX(-50%);display:grid;gap:.3rem;justify-items:center;max-width:min(96%,44rem);padding:.4rem .55rem;background:#132a32e6;border:1px solid #cfa972;border-radius:.8rem;box-shadow:0 .3rem .8rem #081f25aa}
+.action-bar__turn{font-size:clamp(.7rem,1.8vw,.95rem);color:#ffe4a6;text-align:center}
+.action-bar__abilities{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center}
+.action-bar__ability{position:relative;min-height:44px;min-width:44px;padding:.35rem .6rem;font-size:clamp(.72rem,1.8vw,.95rem);background:#284b45;border:1px solid #aebca8;border-radius:.65rem;color:inherit}
+.action-bar__ability.selected{border-color:#ffd173;background:#526d42;box-shadow:0 0 .45rem #ffd7769c}
+.action-bar__ability small{position:absolute;inset:2px 4px auto auto;font-size:.6rem;opacity:.8}
+.action-bar__cancel{min-height:44px;min-width:44px;padding:.35rem .6rem;font-size:clamp(.72rem,1.8vw,.95rem);background:#4a3a33;border:1px solid #e8bc78;border-radius:.65rem;color:inherit}
+.unit.targetable{cursor:pointer;outline:2px solid #ffd173;outline-offset:-2px;border-radius:.6rem}
+.unit.targetable:focus-visible{outline:3px solid #fff3c4}
+.target-preview{display:block;margin-top:2px;padding:.1rem .2rem;border-radius:.3rem;background:#102b30e0;color:#ffe6a9;font-size:clamp(.55rem,1.3vw,.72rem);line-height:1.15;white-space:nowrap}
+@media(max-height:420px) and (orientation:landscape){.action-bar{bottom:.25rem;padding:.25rem .45rem;gap:.15rem}.action-bar__turn{font-size:.65rem}}

@@ -94,6 +94,8 @@ export interface WorldProgress {
   readonly strategyCampaigns?: Readonly<Record<string, StrategyCampaign>>;
   readonly hillGarages?: Readonly<Record<string, HillGarage>>;
   readonly heroRosters?: Readonly<Record<string, Roster>>;
+  /** Bestätigt der Abschluss der referenzierten Pflichtmission den Kaderzugang der RPG-Welt. */
+  readonly rosterUnlocked?: boolean;
   readonly singleGame?: SingleGameProgress;
   readonly assemblyProjects?: Readonly<Record<string, AssemblyProject>>;
   readonly completedMissions: readonly string[];

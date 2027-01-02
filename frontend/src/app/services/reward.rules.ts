@@ -458,6 +458,7 @@ export function completeMission(
           ...payout.world,
           completedMissions: [...new Set([...world.completedMissions, episodeId])],
           receipts: [...new Set([...world.receipts, receipt, ...trophyReceipts])],
+          ...(rules.heroRpg?.rosterUnlocked === episodeId ? { rosterUnlocked: true } : {}),
           ...(found.length
             ? { foundButtons: { ...world.foundButtons, [episodeId]: found } }
             : {}),

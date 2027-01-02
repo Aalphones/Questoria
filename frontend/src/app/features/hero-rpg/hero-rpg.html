@@ -14,11 +14,12 @@
    @if(selected()==='campaign'){
     <section aria-label="Kampagne">
       <div class="campaign-feature">
-       <div class="featured-team" aria-label="Dein Team">@for(h of team();track h.id){@if(picture(h.sprite);as url){<img [src]="url" [alt]="h.name">}@else{<span class="avatar">{{h.name.slice(0,1)}}</span>}}</div>
+       @if(rosterUnlocked()){<div class="featured-team" aria-label="Dein Team">@for(h of team();track h.id){@if(picture(h.sprite);as url){<img [src]="url" [alt]="h.name">}@else{<span class="avatar">{{h.name.slice(0,1)}}</span>}}</div>}
+       @else{<p class="notice feature-lock">{{unlockNotice()}}</p>}
        <div class="feature-actions">
         @if(activeRun();as run){<a data-board-target data-gamepad-default class="action next-mission" [routerLink]="['/theme',themeId(),'episode',run.episodeId]">▶ Fortsetzen</a>}
         @else if(nextMission();as mission){<a data-board-target data-gamepad-default class="action next-mission" [routerLink]="['/theme',themeId(),'episode',mission.id]"><span><small>Nächste Begegnung</small><b>{{mission.name}}</b></span> ▶</a>}
-        <button (click)="select('team')">♟ Team</button>
+        @if(rosterUnlocked()){<button (click)="select('team')">♟ Team</button>}
        </div>
       </div>
       <div class="chapters">
@@ -33,7 +34,7 @@
            @for(mission of chapter.missions;track mission.id){
             @if(mission.state==='locked'||mission.requirement){<div class="mission locked"><span>🔒 {{mission.name}}</span>@if(mission.kind==='boss'){<strong>BOSS</strong>}@if(mission.requirement){<small>{{mission.requirement}}</small>}</div>}
             @else{<div class="mission-wrap"><a data-board-target class="mission action" [routerLink]="['/theme',themeId(),'episode',mission.id]"><span>{{mission.state==='done'?'✓':'▶'}} {{mission.name}}</span>@if(mission.kind==='boss'){<strong>BOSS</strong>}</a>
-             @if(encounter(mission.id);as info){<details class="encounter"><summary>Details</summary><span>{{info.waves}} Wellen · {{info.enemies}} Gegner</span>@for(s of info.synergy;track $index){<small>{{s.active?'✓':'○'}} {{s.count}} × {{s.tag}} · +{{s.shield}} Schild</small>}@if(info.rewards.length){<small>{{info.rewards.join(' · ')}}</small>}</details>}
+             @if(encounter(mission.id);as info){<details class="encounter"><summary>Details</summary>@if(info.waves){<span>{{info.waves}} Wellen · {{info.enemies}} Gegner</span>@for(s of info.synergy;track $index){<small>{{s.active?'✓':'○'}} {{s.count}} × {{s.tag}} · +{{s.shield}} Schild</small>}}@if(info.rewards.length){<small>{{info.rewards.join(' · ')}}</small>}</details>}
             </div>}
            }@empty{<p>Noch keine Missionen.</p>}
           </div>
@@ -44,6 +45,8 @@
     </section>
    }@else if(selected()==='heroes'){
     <section aria-label="Helden">
+     @if(!rosterUnlocked()){<p class="notice">{{unlockNotice()}}</p>}
+     @else{
      <div class="section-top"><b>✦ {{ownedCount()}}/{{c.heroes.length}}</b><div class="filters"><select aria-label="Besitz" #ownedFilter (change)="heroFilter.set(ownedFilter.value)"><option value="all">Alle</option><option value="owned">Freigeschaltet</option><option value="locked">Gesperrt</option></select><select aria-label="Rolle" #roles (change)="roleFilter.set(roles.value)"><option value="all">Alle Rollen</option><option value="tank">Schutz</option><option value="attacker">Angriff</option><option value="healer">Heilung</option><option value="support">Unterstützung</option><option value="controller">Störung</option></select></div></div>
      <div class="hero-grid">
       @for(h of heroList();track h.id){
@@ -68,11 +71,14 @@
        </article>
       }@empty{<p>Keine passenden Helden.</p>}
      </div>
+     }
     </section>
    }@else if(selected()==='team'){
     <section aria-label="Team">
+     @if(!rosterUnlocked()){<p class="notice">{{unlockNotice()}}</p>}
+     @else{
      <div class="section-top"><b>Team {{team().length}}/{{c.team_size}}</b><div class="stats"><span>♥ {{teamHealth()}}</span><span>✦ {{teamAttack()}}</span></div></div>
-     <div class="formation-dock"><ol class="formation" [class.drag-active]="!!drag.ghost()">
+     <div class="formation-dock"><ol class="formation" [class.six]="c.team_size>4" [class.drag-active]="!!drag.ghost()">
       @for(h of teamSlots();track $index){
        <li [class.empty]="!h" [class.selected]="!!h&&selectedMember()===h.id" [class.drop-hover]="drag.hover()===$index || validSlot($index)" [attr.data-formation-slot]="$index">
         <button class="formation-photo" (click)="tapSlot($index)" (pointerdown)="h&&drag.start($event,h.id)" (pointermove)="drag.move($event)" (pointerup)="drag.end($event)" (pointercancel)="drag.interrupt($event)" (lostpointercapture)="drag.interrupt($event)" [attr.aria-pressed]="!!h&&selectedMember()===h.id" [attr.aria-label]="(h?.name??'Freier Platz')+', '+($index<2?'Vorne':'Hinten')">
@@ -94,9 +100,10 @@
       }}
      </div>
      @if(drag.ghost();as ghost){@if(dragHero();as h){<div class="formation-ghost" aria-hidden="true" [style.left.px]="ghost.x" [style.top.px]="ghost.y">@if(picture(h.sprite);as url){<img [src]="url" alt="">}@else{<span>{{h.name.slice(0,1)}}</span>}</div>}}
+     }
     </section>
    }@else if(selected()==='equipment'){
-    <section aria-label="Ausrüstung"><div class="hero-grid">
+    <section aria-label="Ausrüstung">@if(!rosterUnlocked()){<p class="notice">{{unlockNotice()}}</p>}@else{<div class="hero-grid">
      @for(h of c.heroes;track h.id){@if(level(h)>0&&(h.equipment?.length||equipped(h).length)){
       <article class="hero"><button class="hero-portrait" (click)="toggleHero(h)" [attr.aria-expanded]="detailHero()===h.id">@if(picture(h.sprite);as url){<img [src]="url" alt="">}@else{<span class="avatar">{{h.name.slice(0,1)}}</span>}<span class="hero-label"><b>{{h.name}}</b><small>{{equipped(h).length}} ausgerüstet</small></span></button>
        @if(detailHero()===h.id){<div class="hero-details">
@@ -105,7 +112,7 @@
        </div>}
       </article>
      }}
-    </div></section>
+    </div>}</section>
    }@else{
     <section aria-label="Inventar"><h3>Rohstoffe</h3><div class="inventory">@for(row of resourceRows();track row.id){<div>@if(picture(row.icon);as url){<img [src]="url" alt="">}<b>{{row.name}}</b><span>{{row.amount}}</span></div>}@empty{<p>Noch keine Rohstoffe.</p>}</div><h3>Gegenstände & Fragmente</h3><div class="inventory">@for(row of itemRows();track row.id){<div>@if(picture(row.icon);as url){<img [src]="url" alt="">}<b>{{row.name}}</b><span>{{row.amount}}</span></div>}@empty{<p>Noch keine Gegenstände.</p>}</div></section>
    }

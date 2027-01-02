@@ -12958,6 +12958,12 @@
         "optional": {
           "type": "boolean"
         },
+        "encounter": {
+          "enum": [
+            "story",
+            "battle"
+          ]
+        },
         "collectible": {
           "oneOf": [
             {
@@ -23880,7 +23886,7 @@
         "team_size": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 5
+          "maximum": 6
         },
         "heroes": {
           "type": "array",
@@ -23889,6 +23895,38 @@
           },
           "minItems": 1,
           "maxItems": 64
+        },
+        "campaign_policy": {
+          "type": "object",
+          "description": "Optionales gemischtes Kampagnenprofil: Hauptmissionen sind Erzählung (story) oder Pflichtbegegnung (battle); der Kader wird erst am genannten Knoten freigeschaltet.",
+          "properties": {
+            "mode": {
+              "enum": [
+                "mixed"
+              ]
+            },
+            "roster_after_node": {
+              "type": "object",
+              "properties": {
+                "map_id": {
+                  "$ref": "#/$defs/id"
+                },
+                "node_id": {
+                  "$ref": "#/$defs/id"
+                }
+              },
+              "required": [
+                "map_id",
+                "node_id"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "mode",
+            "roster_after_node"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -24137,7 +24175,7 @@
         "team_size": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 5
+          "maximum": 6
         },
         "heroes": {
           "type": "array",
@@ -24155,10 +24193,56 @@
               "$ref": "#/$defs/squad_hero"
             },
             "minItems": 1,
-            "maxItems": 5
+            "maxItems": 6
           },
           "minItems": 1,
           "maxItems": 5
+        },
+        "tactics": {
+          "type": "object",
+          "description": "Optionales taktisches Profil: vorgegebene geordnete Besetzung mit erlaubten Aktionen je Figur oder freies Training aus dem eigenen Kader. Die freie Grundattacke bleibt immer enthalten.",
+          "properties": {
+            "training": {
+              "type": "boolean"
+            },
+            "party": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "hero": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "abilities": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "minItems": 0,
+                    "maxItems": 4,
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "hero",
+                  "abilities"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 0,
+              "maxItems": 6
+            },
+            "once_per_encounter": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 0,
+              "maxItems": 64,
+              "uniqueItems": true
+            }
+          },
+          "additionalProperties": false
         },
         "reinforcements": {
           "anyOf": [

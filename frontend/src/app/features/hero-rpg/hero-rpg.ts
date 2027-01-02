@@ -11,9 +11,10 @@ import { ContentError } from '../../ui/content-error/content-error';
 import { pulseHaptic } from '../../services/haptics';
 import { FormationDrag, formationDrop, type FormationTarget } from '../events/squad-battle/formation-drag';
 import { BoardNavigation } from '../events/assembly/board-navigation';
+import { ActionOwnership } from '../events/scene-media/action-input';
 import { Ability, abilityDescription, Gear, Hero, heroStats, prepare, Purchase } from '../events/squad-battle/squad.rules';
-import { rpgCampaign } from './hero-rpg.rules';
-import { isHeroRpgConfig } from './hero-rpg.types';
+import { rpgCampaign, rpgRosterUnlocked } from './hero-rpg.rules';
+import { isHeroRpgConfig, rosterUnlockMission } from './hero-rpg.types';
 
 type Tab='campaign'|'heroes'|'team'|'equipment'|'inventory';
 
@@ -29,6 +30,7 @@ export class HeroRpg {
   private readonly savegame=inject(SavegameService);
   private readonly actions=inject(WorldActions);
   private readonly host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly actionOwner=new ActionOwnership();
 
   readonly themeId=input.required<string>();
   readonly world=input<WorldContext|null>(null);
@@ -50,9 +52,22 @@ export class HeroRpg {
   protected readonly state=computed(()=>this.progress.worldProgressOf(this.themeId()));
   protected readonly activeRun=computed(()=>this.savegame.stateFor(this.themeId()).run);
   protected readonly ready=computed(()=>this.state().releaseId===this.world()?.release_id);
+  protected readonly complete=(id:string)=>this.progress.isEpisodeCompleted(this.themeId(),id);
+  protected readonly rosterUnlocked=computed(()=>{
+    const w=this.world();
+    return !!w&&rpgRosterUnlocked(w,this.state(),this.complete);
+  });
+  protected readonly unlockNotice=computed(()=>{
+    const w=this.world(),c=this.config();
+    if(!w||!c||this.rosterUnlocked())return '';
+    const mission=rosterUnlockMission(w,c);
+    const name=mission?w.maps.flatMap(m=>m.nodes).find(n=>n.episode_ref===mission)?.name:null;
+    return name?'Das Team wird nach „'+name+'“ freigeschaltet.':'Das Team wird nach der nächsten Pflichtmission freigeschaltet.';
+  });
   protected readonly owned=computed(()=>{
     const c=this.config(),s=this.state();
-    return c?prepare(c,s.heroRosters?.[c.roster_id],s.resources,s.items,[]):null;
+    if(!c||!this.rosterUnlocked())return null;
+    return prepare(c,s.heroRosters?.[c.roster_id],s.resources,s.items,[]);
   });
   protected readonly campaign=computed(()=>{
     const world = this.world();
@@ -60,7 +75,7 @@ export class HeroRpg {
     const rules = this.content.rulesFor(world.world_id, world.release_id);
     const progress = this.state();
     const active = this.activeRun()?.episodeId;
-    const chapters = rpgCampaign(world, progress, id => this.progress.isEpisodeCompleted(this.themeId(), id));
+    const chapters = rpgCampaign(world, progress, this.complete);
     return chapters.map(chapter => ({
       ...chapter,
       missions: chapter.missions.map(mission => {
@@ -84,16 +99,24 @@ export class HeroRpg {
     drop:(id,target)=>this.dropHero(id,target),
   });
   protected readonly dragHero=computed(()=>this.config()?.heroes.find(h=>h.id===this.drag.ghost()?.id));
-  protected readonly heroList=computed(()=>this.config()?.heroes.filter(h=>
-    (this.heroFilter()==='all'||(this.heroFilter()==='owned'?this.level(h)>0:this.level(h)===0))&&
-    (this.roleFilter()==='all'||this.roleFilter()===h.role))??[]);
+  protected readonly heroList=computed(()=>{
+    const c=this.config();
+    if(!c)return [];
+    if(!this.rosterUnlocked())return [];
+    return c.heroes.filter(h=>
+      (this.heroFilter()==='all'||(this.heroFilter()==='owned'?this.level(h)>0:this.level(h)===0))&&
+      (this.roleFilter()==='all'||this.roleFilter()===h.role));
+  });
   protected readonly ownedCount=computed(()=>this.config()?.heroes.filter(h=>this.level(h)>0).length??0);
   protected readonly teamAttack=computed(()=>this.team().reduce((sum,h)=>sum+this.stats(h).attack,0));
-  protected readonly nextMission=computed(()=>this.campaign().flatMap(c=>c.missions).find(m=>m.state==='current'&&!m.requirement));
+  protected readonly nextMission=computed(()=>{
+    const open=this.campaign().flatMap(c=>c.missions).filter(m=>m.state==='current'&&!m.requirement);
+    return open.find(m=>!m.optional)??open[0];
+  });
   protected readonly teamHealth=computed(()=>this.team().reduce((sum,h)=>sum+this.stats(h).hp,0));
   protected encounter(id:string){
     const w=this.world(),mission=w?.economy?.mission[id];
-    const battles=Object.values(mission?.heroBattles??{});
+    const battles=Object.values(mission?.heroBattles??{}).filter(b=>b.waves.length>0);
     const waves=battles.reduce((n,b)=>n+b.waves.length,0);
     const enemies=battles.flatMap(b=>b.waves.flat()).length;
     const bonus=battles.flatMap(b=>b.synergy?[b.synergy]:[]);
@@ -107,9 +130,11 @@ export class HeroRpg {
   protected readonly resourceRows=computed(()=>this.inventory('resources'));
   protected readonly itemRows=computed(()=>this.inventory('items'));
   constructor(){
+    this.actionOwner.claim('focus');
     const detach=new BoardNavigation(this.host,true).attach();
     inject(DestroyRef).onDestroy(detach);
     inject(DestroyRef).onDestroy(this.drag.attach());
+    inject(DestroyRef).onDestroy(()=>this.actionOwner.release('focus'));
     const cancel=(e:KeyboardEvent)=>{if(e.key==='Escape'&&(this.selectedReserve()||this.selectedMember())){this.clearPick();e.preventDefault();e.stopPropagation();}};
     this.host.addEventListener('keydown',cancel);
     inject(DestroyRef).onDestroy(()=>this.host.removeEventListener('keydown',cancel));
@@ -121,7 +146,7 @@ export class HeroRpg {
   protected picture(id?:string){const w=this.world();return w&&id?this.content.assetUrl(w,id):null;}
   protected description(a:Ability){return abilityDescription(a);}
   protected role(h:Hero){return ({tank:'Schutz',attacker:'Angriff',healer:'Heilung',support:'Unterstützung',controller:'Störung'})[h.role];}
-  protected level(h:Hero){return this.owned()?.roster.levels[h.id]??0;}
+  protected level(h:Hero){return this.rosterUnlocked()?this.owned()?.roster.levels[h.id]??0:0;}
   protected rank(h:Hero){return this.owned()?.roster.ranks?.[h.id]??1;}
   protected stats(h:Hero){return heroStats(h,this.level(h)||1,this.rank(h),this.owned()?.roster.equipment?.[h.id]);}
   protected amount(kind:'resources'|'items',id?:string){return id?this.state()[kind][id]??0:0;}
@@ -164,12 +189,12 @@ export class HeroRpg {
   private async change(purchases:Purchase[],team=this.owned()?.roster.team){
     const r=this.owned()?.roster,c=this.config();if(!r||!c||!team||this.busy()||!this.ready())return;
     if(!prepare(c,r,this.state().resources,this.state().items,purchases,[...team])){this.notice.set('Die Materialien oder Voraussetzungen fehlen.');return;}
-    this.busy.set(true);this.notice.set('');
+    this.busy.set(true);this.actionOwner.lock();this.notice.set('');
     try{
       const result=await this.actions.dispatch(this.themeId(),{type:'hero_prepared',expectedRevision:r.revision,purchases,team});
       this.notice.set(result.ok?'Heldenteam gespeichert.':result.error==='run'?'Der Bestand wurde gleichzeitig geändert. Bitte versuche es erneut.':'Die Änderung konnte nicht gespeichert werden.');
     }catch{this.notice.set('Die Änderung konnte nicht gespeichert werden.');}
-    finally{this.busy.set(false);}
+    finally{this.busy.set(false);this.actionOwner.unlock();}
   }
   private inventory(kind:'resources'|'items'){
     const w=this.world(),data=w?.economy;

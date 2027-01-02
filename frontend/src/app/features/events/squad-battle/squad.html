@@ -3,7 +3,7 @@
  @if (preparing()) {
  <div class="preparation">
   <header class="prep-head"><b>Team {{p.roster.team.length}}/{{config().team_size}}</b><button (click)="closePreparation()">Zurück</button><button class="primary" data-gamepad-default (click)="begin()">▶ Kämpfen</button></header>
-  <div class="formation-preview" aria-label="Aufstellung" [class.drag-active]="!!drag.ghost()">
+  <div class="formation-preview" aria-label="Aufstellung" [class.drag-active]="!!drag.ghost()" [class.six]="config().team_size>4">
    @for(h of teamSlots();track $index){
     <button class="formation-hero" [attr.data-formation-slot]="$index" [class.drop-hover]="drag.hover()===$index || validSlot($index)"
      (click)="tapSlot($index)" (pointerdown)="h&&drag.start($event,h.id)" (pointermove)="drag.move($event)" (pointerup)="drag.end($event)" (pointercancel)="drag.interrupt($event)" (lostpointercapture)="drag.interrupt($event)"
@@ -68,18 +68,28 @@
   <div class="field" [attr.inert]="optionsOpen()?'':null" [class.animating]="!!motion()" [class.paused]="pauseOpen()" [class.reduced]="reduced()" [style.background-image]="background()">
    <div class="fx-layer" aria-hidden="true">@for(fx of flights();track fx.key){<span class="flight" [class]="fx.kind" [style.left.px]="fx.x" [style.top.px]="fx.y" [style.width.px]="fx.length" [style.transform]="'rotate('+fx.angle+'deg)'"><i></i><b></b></span>}</div>
    @if(motion();as frame){@if(specialTitle(frame.action)){<div class="cast-name" role="status">{{frame.action.name}}</div>}}
+   @if(manualTurn()){<div class="action-bar" [attr.inert]="pauseOpen()?'':null">
+    <span class="action-bar__turn"><b>{{current()?.hero?.name}}</b> · {{selectedAbilityLabel()}}</span>
+    <div class="action-bar__abilities">
+     @for(a of turnAbilities();track a.id;let index=$index){
+      <button class="action-bar__ability" [class.selected]="selectedAbility()===a.id" (click)="tapAbility(a)" [attr.aria-pressed]="selectedAbility()===a.id" [attr.title]="description(a)" [attr.aria-label]="a.label+' – '+effectLabel(a)">{{a.label}}@if(keyboard()&&index<6){<small aria-hidden="true">{{index+1}}</small>}</button>
+     }
+     @if(selectedAbility()){<button class="action-bar__cancel" (click)="cancelSelection()">Zurück</button>}
+    </div>
+   </div>}
    @for(side of [allies(),enemies()];track $index;let sideIndex=$index){
     <div class="team" [class.foes]="sideIndex===1" [class.crowded]="side.length>2"><div class="combat-row">
      @for(u of side;track u.key;let heroIndex=$index){
-      <div class="unit" [class.front]="u.front" [class.knocked]="u.hp===0" [class.active]="!motion()&&current()?.key===u.key"
-       [class.source]="actionSource(u)" [class.impacted]="!!impact(u)" [attr.data-effect]="motion()?.action?.effect" [attr.data-unit]="u.key">
-       <span class="unit-health"><strong>{{u.hero.name}}</strong><progress [max]="u.max" [value]="u.hp" [attr.aria-label]="u.hero.name+' Leben'"></progress>@if(u.shield){<progress class="shield-meter" [max]="u.max" [value]="u.shield" aria-label="Schild"></progress>}</span>
+      <div class="unit" [class.front]="u.front" [class.knocked]="u.hp===0" [class.active]="!motion()&&current()?.key===u.key" [class.targetable]="targetable(u)" [class.targeted]="selectedTarget(u)"
+       [class.source]="actionSource(u)" [class.impacted]="!!impact(u)" [attr.data-effect]="motion()?.action?.effect" [attr.data-unit]="u.key"
+       [attr.role]="targetable(u)?'button':null" [attr.tabindex]="targetable(u)?0:null" [attr.aria-label]="targetable(u)?u.hero.name+', Ziel für '+preview(u):null" (click)="tapUnit(u)" (keydown.enter)="tapUnit(u)">
+       <span class="unit-health"><strong>{{u.hero.name}}</strong><progress [max]="u.max" [value]="u.hp" [attr.aria-label]="u.hero.name+' Leben'"></progress>@if(u.shield){<progress class="shield-meter" [max]="u.max" [value]="u.shield" aria-label="Schild"></progress>}@if(preview(u);as pv){<small class="target-preview">{{pv}}</small>}</span>
        <span class="combat-avatar"><span class="base-shadow"></span>@if(picture(u.hero);as src){<img [src]="src" alt="">}@else{<span class="portrait-fallback">{{u.hero.name.slice(0,1)}}</span>}
         @if(impact(u);as fx){<span class="combat-impact" [class.helpful]="fx.health>0||fx.shield>0">@if(fx.health){<b>{{fx.health>0?'+':''}}{{fx.health}}</b>}@if(fx.shield){<small>{{fx.shield>0?'+':''}}{{fx.shield}}</small>}@if(fx.status){<small>{{fx.status}}</small>}</span>}
        </span>
-       @if(sideIndex===0&&!session()?.auto&&hasSpecial(u)){
+       @if(!config().tactics&&sideIndex===0&&!session()?.auto&&hasSpecial(u)){
         <button class="special" [class.ready]="specialReady(u)" [class.queued]="queued(u)" [disabled]="!specialReady(u)||session()?.auto||b.status!=='playing'" (click)="special(u)" [attr.aria-label]="specialLabel(u)" [attr.title]="specialLabel(u)" [attr.aria-pressed]="queued(u)" [style.--charge]="(u.charge??0)+'%'" [style.--skill-bezel]="skillBezel()">
-         @if(specialSprite(u);as skill){<img class="skill-art" [src]="skill" alt="" draggable="false">}@else{<span class="skill-symbol" aria-hidden="true">✦</span>}@if(queued(u)){<b class="queued-mark" aria-hidden="true">✓</b>}<span class="charge-fill" aria-hidden="true"></span>@if(keyboard()&&heroIndex<5){<small class="ability-key" aria-hidden="true">{{heroIndex+1}}</small>}
+         @if(specialSprite(u);as skill){<img class="skill-art" [src]="skill" alt="" draggable="false">}@else{<span class="skill-symbol" aria-hidden="true">✦</span>}@if(queued(u)){<b class="queued-mark" aria-hidden="true">✓</b>}<span class="charge-fill" aria-hidden="true"></span>@if(keyboard()&&heroIndex<6){<small class="ability-key" aria-hidden="true">{{heroIndex+1}}</small>}
         </button>
        }
       </div>

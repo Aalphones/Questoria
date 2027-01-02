@@ -206,6 +206,8 @@ export interface MissionRule {
   readonly star_mode?: 'tasks' | 'finds';
   /** Freiwillige Mission. Keine andere wartet auf sie. */
   readonly optional?: boolean;
+  /** Gemischtes Kampagnenprofil: Erzählung ohne Kampf oder Pflichtbegegnung. */
+  readonly encounter?: 'story' | 'battle';
   readonly collectible?: CollectibleGoal;
   readonly celebration?: Readonly<Partial<Record<CelebrationKind, string>>>;
   readonly discovery?: Discovery;

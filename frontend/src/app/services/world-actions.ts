@@ -41,7 +41,8 @@ import type { Settlement } from './production.rules';
 import { deriveUnlocks, grantTransitions, missionBlocker } from './progression.rules';
 import { deriveRunSeed } from './variation';
 import { EMPTY_CONTEXT, resolveBindings } from './data-context';
-import { prepare, replay as replayBattle, readSession, isSquadConfig, isPurchase, isRoster, validId } from '../features/events/squad-battle/squad.rules';
+import { prepare, replay as replayBattle, readSession, isSquadConfig, isPurchase, isRoster, validId, battleBinding } from '../features/events/squad-battle/squad.rules';
+import { rosterReady } from '../features/hero-rpg/hero-rpg.types';
 import { assemblyProjectBytes, assemblyResult, checkBoard, isProjectSlot, MAX_ASSEMBLY_PROJECT_BYTES, MAX_ASSEMBLY_PROJECTS, projectDefinition, restoredBoard } from '../features/events/assembly/assembly.rules';
 
 /** Wie viele zuletzt benutzte Fassungs-IDs je Aufgabe gemieden werden. */
@@ -305,6 +306,7 @@ function applyAction(
       // Dieser Zug ist ausschließlich im eigenständigen Helden-RPG durch dessen Release freigegeben.
       const c=rules?.heroRpg;
       if (!c || !worldProgress.releaseId || worldProgress.releaseId!==action.releaseId) return reject('release','heroRoster');
+      if (!rosterReady(c,worldProgress)) return reject('requirement','heroRoster.unlocked');
       const rosters=worldProgress.heroRosters??{};
       const existing=Object.hasOwn(rosters,c.roster_id)?rosters[c.roster_id]:undefined;
       const {expectedRevision,team,purchases}=input;
@@ -426,17 +428,20 @@ function applyAction(
         let battleConfig: unknown;
         try { battleConfig=resolveBindings(c,state.run.data?.context??EMPTY_CONTEXT); } catch { return reject('invalid','heroRoster.config'); }
         if (!isSquadConfig(battleConfig)) return reject('invalid', 'heroRoster.config');
+        if (!rosterReady(rules?.heroRpg,nextWorld)) return reject('requirement','heroRoster.unlocked');
         const rosters = nextWorld.heroRosters ?? {};
         const existing = Object.hasOwn(rosters, c.roster_id) ? rosters[c.roster_id] : undefined;
         const { expectedRevision, purchases, team } = input.heroRoster;
         if ((existing?.revision ?? 0) !== expectedRevision || !Array.isArray(team) || !Array.isArray(purchases)) return reject('run', 'heroRoster.revision');
         const session = readSession(input.heroRoster.session);
         if (!session) return reject('invalid','heroRoster.battle');
+        const binding = battleBinding(battleConfig);
+        if ((session.binding !== undefined && session.binding !== binding) || (battleConfig.tactics && session.binding !== binding)) return reject('invalid', 'heroRoster.battle');
         const p = prepare(battleConfig, existing, nextWorld.resources, nextWorld.items, session.purchases,session.team);
         // Das gespeicherte Spiel hält den Zugverlauf; das Ende muss ein Sieg sein.
         if (!p || session.revision!==expectedRevision || JSON.stringify(session.purchases)!==JSON.stringify(purchases)
           || JSON.stringify(session.team)!==JSON.stringify(team) || !session.started
-          || replayBattle(battleConfig,p.roster,session.moves)?.status!=='won') return reject('invalid','heroRoster.battle');
+          || replayBattle(battleConfig,p.roster,session.moves,session.team)?.status!=='won') return reject('invalid','heroRoster.battle');
         if (Object.keys(rosters).length >= 24 && !existing) return reject('limit','heroRoster');
         const roster = { ...p.roster, revision: expectedRevision + 1 };
         if (!isRoster(roster)) return reject('limit', 'heroRoster');
