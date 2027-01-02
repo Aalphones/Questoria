@@ -77,6 +77,15 @@ final class AssemblyRules
             throw new DraftError('invalid_value', "$path/labelled_pieces", hint: 'Beschriftete Bildstreifen brauchen ein Konturenpuzzle mit sichtbaren Zielplätzen.');
         }
 
+        if (isset($config['image_sets'])) {
+            $pictures = array_column($config['image_sets'], 'illustration');
+            if ($type !== 'puzzle' || $mode !== 'contour' || !($config['labelled_pieces'] ?? false)
+                || count($pictures) < 2 || count($pictures) !== count(array_unique($pictures))
+                || !in_array($config['illustration'] ?? null, $pictures, true)) {
+                throw new DraftError('invalid_value', "$path/image_sets", hint: 'Bildstreifen: mindestens zwei unterschiedliche vollständige Illustrationen, einschließlich des Grundbilds.');
+            }
+        }
+
         if ($mode === 'grid') {
             if (!isset($config['grid'], $config['illustration'])) {
                 throw new DraftError('missing_value', "$path/grid", hint: 'Bild und Raster angeben.');

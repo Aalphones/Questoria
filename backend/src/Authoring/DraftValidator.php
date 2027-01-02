@@ -149,6 +149,31 @@ final readonly class DraftValidator
                     }
                 }
             }
+            // All alternatives are complete registered raster illustrations with
+            // the authored board ratio; automatic strip crops never stretch
+            // images or mix assets from different selected alternatives.
+            foreach ($objects as $key => $object) {
+                if ($object['kind'] !== 'mission') {
+                    continue;
+                }
+                foreach ($object['definition']['events'] ?? [] as $eventIndex => $event) {
+                    if (($event['type'] ?? null) !== 'puzzle') {
+                        continue;
+                    }
+                    $config = $event['config'];
+                    foreach ($config['image_sets'] ?? [] as $setIndex => $set) {
+                        $item = $media[$set['illustration']]['illustration'] ?? null;
+                        if ($item === null) {
+                            continue;
+                        }
+                        $width = $item['metadata']['width'] ?? 0;
+                        $height = $item['metadata']['height'] ?? 0;
+                        if ($width <= 0 || $height <= 0 || abs($width / $height - ($config['ratio'] ?? 0)) > .002) {
+                            $blockers[] = self::issue('invalid_asset', "/$key/events/$eventIndex/config/image_sets/$setIndex/illustration", 'Vollständiges Rasterbild im Seitenverhältnis des Bildstreifenpuzzles wählen.');
+                        }
+                    }
+                }
+            }
             if ($full) {
                 $checkedMasks = [];
                 foreach ($objects as $key => $object) {

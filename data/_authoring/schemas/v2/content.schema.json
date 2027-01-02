@@ -7864,6 +7864,20 @@
         "labelled_pieces": {
           "type": "boolean"
         },
+        "image_sets": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 12,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "properties": {
+              "illustration": {"$ref": "#/$defs/relativeMedia"}
+            },
+            "required": ["illustration"],
+            "additionalProperties": false
+          }
+        },
         "ratio": {
           "type": "number",
           "minimum": 0.5,

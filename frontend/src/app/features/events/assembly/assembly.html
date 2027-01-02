@@ -1,3 +1,4 @@
+@if (labelledPieces() && photoGrid()) { <div class="strip-table-edge" aria-hidden="true"></div> }
 <qst-task-card [autoAdvance]="!embedded" tag="Werkstatt" [question]="questionText()" [questionAudioUrl]="questionAudio()"
   [notice]="notice()" [successBadge]="!warming() && !labelledPieces()" [successDelayMs]="warming() ? 1400 : 850" [solved]="done() && !embedded" [fill]="true" [class.illustrated-sequence-card]="!!sequenceArt()" (next)="finish()">
   @if (!done()) {
@@ -17,7 +18,7 @@
       @if (embedded || (config().allow_incomplete && mayStore)) { <button type="button" (click)="saveDraft()">Entwurf speichern</button> }
     </div></details>
   }
-  <div class="workspace" [class.compact-sequence]="compactSequence()" [class.illustrated-sequence]="!!sequenceArt()" [style.--sequence-frame]="sequenceFrame()" [style.--sequence-tile]="sequenceTile()" [class.photo-grid]="photoGrid()" [class.labelled-pieces]="labelledPieces()" [class.composition]="!!composition()" [class.warm-composition]="warming()" [class.workspace--done]="done()" [class.workspace--segment]="segment()">
+  <div class="workspace" [class.compact-sequence]="compactSequence()" [class.illustrated-sequence]="!!sequenceArt()" [style.--sequence-frame]="sequenceFrame()" [style.--sequence-tile]="sequenceTile()" [class.photo-grid]="photoGrid()" [class.labelled-pieces]="labelledPieces()" [style.--strip-count]="partList().length" [style.--strip-rows]="stripRows()" [class.composition]="!!composition()" [class.warm-composition]="warming()" [class.workspace--done]="done()" [class.workspace--segment]="segment()">
     @if (projectMessage(); as message) { <p class="project-message" role="status">{{ message }}</p> }
     @if (segment()) {
       <div class="segment-row" aria-label="Zeichen trennen">
@@ -43,8 +44,8 @@
           [style.background-image]="config().background ? 'url(' + url(config().background ?? '') + ')' : 'none'"
           (click)="clickBoard($event)" (keydown)="boardKey($event)" (keydown.enter)="!composition() && placeFree(cursor()[0],cursor()[1])"
           [attr.data-board-canvas]="composition() ? '' : null" [attr.aria-label]="composition() ? 'Bildfläche. Pfeile bewegen, Eingabe platziert.' : photoGrid() ? 'Puzzle: ' + filledSlots() + ' von ' + requiredSlots().length + ' Teilen eingesetzt' : null" tabindex="0">
-          @if (config().illustration && (assistance() === 'full' || preview())) {
-            <img class="reference" [src]="url(config().illustration ?? '')" alt="" />
+          @if (illustration() && (assistance() === 'full' || preview())) {
+            <img class="reference" [src]="url(illustration() ?? '')" alt="" />
           }
           @for (slot of activeSlots(); track slot.id) {
             <button type="button" class="slot" [class.invisible]="assistance() === 'none' && !sequence() && !labelledPieces()"
@@ -70,7 +71,7 @@
                 [style.transform]="'translate(-50%, -50%) rotate(' + placement.angle + 'deg) scaleX(' + (placement.mirror ? -1 : 1) + ')'"
                 [attr.aria-label]="item.label + (free() || sequence() ? ' verschieben oder entfernen' : ' entfernen')" (click)="usePlaced(placement,$event)">
                 @if (labelledPieces() && (item.sprite ?? item.image); as image) {
-                  <span class="labelled-strip"><img [src]="url(image)" alt="" draggable="false"><span class="piece-caption" aria-hidden="true">{{ item.label }}</span></span>
+                  <span class="labelled-strip">@if (item.crop) { <span class="strip-picture crop" [style.background-image]="cropImage(item)" [style.background-size]="crop(item)" [style.background-position]="cropPosition(item)"></span> } @else { <img [src]="url(image)" alt="" draggable="false"> }<span class="piece-caption" aria-hidden="true">{{ item.label }}</span></span>
                 } @else if (item.crop) {
                   <span class="crop" [style.clip-path]="clip(item)" [style.background-image]="cropImage(item)" [style.background-size]="crop(item)"
                     [style.background-position]="cropPosition(item)"></span>
@@ -80,8 +81,8 @@
               </button>
             }
           }
-          @if (done() && photoGrid() && config().illustration) {
-            <img class="finished-picture" [src]="url(config().illustration ?? '')" alt="Fertiges Puzzle" />
+          @if (done() && photoGrid() && illustration()) {
+            <img class="finished-picture" [src]="url(illustration() ?? '')" alt="Fertiges Puzzle" />
           }
           @if (free() && selected()) {
             <span class="cursor" [style.left.%]="cursor()[0]*100" [style.top.%]="cursor()[1]*100">+</span>
@@ -100,7 +101,7 @@
             (click)="clickPart(item,$event)" (pointerdown)="startDrag($event,item)" (pointermove)="dragMove($event)"
             (pointerup)="endDrag($event)" (pointercancel)="cancelDrag($event)" (lostpointercapture)="cancelDrag($event)">
             @if (labelledPieces() && (item.sprite ?? item.image); as image) {
-              <span class="labelled-strip"><img [src]="url(image)" alt="" draggable="false"><span class="piece-caption" aria-hidden="true">{{ item.label }}</span></span>
+              <span class="labelled-strip">@if (item.crop) { <span class="strip-picture crop" [style.background-image]="cropImage(item)" [style.background-size]="crop(item)" [style.background-position]="cropPosition(item)"></span> } @else { <img [src]="url(image)" alt="" draggable="false"> }<span class="piece-caption" aria-hidden="true">{{ item.label }}</span></span>
             } @else if (item.crop) {
               <span class="crop" [style.clip-path]="clip(item)" [style.background-image]="cropImage(item)" [style.background-size]="crop(item)"
                 [style.background-position]="cropPosition(item)"></span>
@@ -122,7 +123,7 @@
           <div class="ghost" [style.left.px]="drag.x" [style.top.px]="drag.y" [style.width.px]="ghostSize().width"
             [style.height.px]="ghostSize().height" [style.transform]="ghostTransform()" [class.snapped]="snapped() !== null" [class.returning]="returning()">
             @if (labelledPieces() && (item.sprite ?? item.image); as image) {
-              <span class="labelled-strip"><img [src]="url(image)" alt="" draggable="false"><span class="piece-caption" aria-hidden="true">{{ item.label }}</span></span>
+              <span class="labelled-strip">@if (item.crop) { <span class="strip-picture crop" [style.background-image]="cropImage(item)" [style.background-size]="crop(item)" [style.background-position]="cropPosition(item)"></span> } @else { <img [src]="url(image)" alt="" draggable="false"> }<span class="piece-caption" aria-hidden="true">{{ item.label }}</span></span>
             } @else if (item.crop) { <span class="crop" [style.clip-path]="clip(item)" [style.background-image]="cropImage(item)" [style.background-size]="crop(item)"
               [style.background-position]="cropPosition(item)"></span> }
             @else if (item.sprite ?? item.image; as image) { <img [src]="url(image)" alt="" /> }

@@ -15,7 +15,7 @@ import { photoTrayLayout } from './photo-tray-layout';
 import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { BoardConfig, BoardPart, BoardSlot, Placement, arrangementAnswer, assemblyResult, availableCount, automaticBoard, completedBoard, validGridPlacements, fullBoard, cropClip, initialState, restoredBoard, projectDefinition, assemblyProjectBytes, MAX_ASSEMBLY_PROJECT_BYTES, MAX_ASSEMBLY_RESULT_BYTES, MAX_ASSEMBLY_PROJECTS,
-  isAvailable, isSequence, matches, metricValue, nearestSlot, compactSequenceLayout, assemblyOutputParts, assemblyRecipeFinished, assemblyRecipeTransform, rearrangePlacement, clampFreePlacement, compositionFits, compositionState, parentOf, partsFor, pictureTrayOrder, sequenceTrayOrder, removeTree, slotPosition, slotsFor } from './assembly.rules';
+  isAvailable, isSequence, matches, metricValue, nearestSlot, compactSequenceLayout, assemblyOutputParts, assemblyRecipeFinished, assemblyRecipeTransform, rearrangePlacement, clampFreePlacement, compositionFits, compositionState, parentOf, partsFor, stripIllustration, stripCropPart, pictureTrayOrder, sequenceTrayOrder, removeTree, slotPosition, slotsFor } from './assembly.rules';
 
 /** Embedded product workbench uses the same board without claiming the episode cursor. */
 export const ASSEMBLY_EMBEDDED=new InjectionToken<boolean>('assemblyEmbedded');
@@ -48,8 +48,10 @@ export class Assembly {
   protected readonly done = signal(false);
   private readonly resumedSolved = signal(false);
   private submitted = false;
+  protected readonly stripRows = computed(() => Math.ceil(this.partList().length / 2));
   protected readonly labelledPieces = computed(() => this.config().mode === 'contour' && this.config().labelled_pieces === true);
-  protected readonly photoGrid = computed(() => (this.config().mode === 'grid' || this.labelledPieces()) && !!this.config().illustration);
+  protected readonly illustration = computed(() => stripIllustration(this.config(), this.run.layoutOrdinal()));
+  protected readonly photoGrid = computed(() => (this.config().mode === 'grid' || this.labelledPieces()) && !!this.illustration());
   private readonly pieceRail = viewChild<ElementRef<HTMLElement>>('pieceRail');
   private readonly photoTrayBounds = signal({width:0,height:0,horizontal:false});
   protected readonly photoTray = computed(() => {
@@ -60,7 +62,7 @@ export class Assembly {
     return photoTrayLayout(width,height,this.tray().length,ratio,horizontal);
   });
   private readonly started = signal(false);
-  protected readonly partList = computed(() => partsFor(this.config()));
+  protected readonly partList = computed(() => partsFor(this.config()).map(part => stripCropPart(this.config(), part)));
   protected readonly slotList = computed(() => slotsFor(this.config()));
   protected readonly activeSlots = computed(() => this.slotList().filter(slot => isAvailable(slot, this.placed()) && (!this.labelledPieces() || !this.placed().some(p=>p.slot===slot.id))));
   protected readonly tray = computed(() => {
@@ -586,7 +588,7 @@ export class Assembly {
     return 100*(width === 0 ? 0 : (x-t)/width)+'% '+100*(height === 0 ? 0 : (y-t)/height)+'%';
   }
   protected cropImage(part: BoardPart): string {
-    const image = this.config().illustration;
+    const image = this.illustration();
     return part.crop && image ? 'url("' + this.url(image) + '")' : 'none';
   }
 }

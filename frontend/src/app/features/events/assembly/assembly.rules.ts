@@ -89,6 +89,8 @@ export interface BoardConfig {
   readonly background?: string;
   readonly illustration?: string;
   readonly labelled_pieces?: boolean;
+  /** Alternative complete illustrations for registered horizontal strips. */
+  readonly image_sets?: readonly { readonly illustration: string }[];
   readonly ratio?: number;
   readonly composition?: CompositionZone;
   readonly recipe?:RecipeSpec;
@@ -107,6 +109,21 @@ export interface BoardConfig {
   readonly exclusions?: readonly (readonly string[])[];
   readonly segments?: readonly string[];
   readonly cuts?: readonly (readonly number[])[];
+}
+
+/** One whole image per persisted attempt/round; consecutive attempts cycle.
+ * The authored slot registration, not a separately shuffled row/image list,
+ * defines the corresponding horizontal crop for each part ID. */
+export function stripIllustration(config: BoardConfig, ordinal: number): string | undefined {
+  const sets = config.mode === 'contour' && config.labelled_pieces ? config.image_sets : undefined;
+  if (!sets?.length) return config.illustration;
+  return sets[Math.max(0, Math.floor(ordinal)) % sets.length]?.illustration ?? config.illustration;
+}
+export function stripCropPart(config: BoardConfig, part: BoardPart): BoardPart {
+  if (!config.labelled_pieces || !config.image_sets?.length) return part;
+  const slots = [...(config.slots ?? [])].sort((a,b) => a.y-b.y);
+  const row = slots.findIndex(slot => slot.accept?.length === 1 && slot.accept[0] === part.id);
+  return row < 0 ? part : {...part, crop:[0,row,1,slots.length,0]};
 }
 
 export function partsFor(config: BoardConfig): readonly BoardPart[] {

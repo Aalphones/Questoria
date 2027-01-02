@@ -29,6 +29,31 @@ if (count(array_filter($media, static fn ($row) => $row[2] === 'answer')) !== 5
     || count(array_filter($media, static fn ($row) => $row[2] === 'illustration')) !== 1) {
     throw new RuntimeException('Strip or illustration references lost.');
 }
+// Each replay alternative is a complete illustration, not extra puzzle pieces.
+$sets = $cfg;
+$sets['image_sets'] = [['illustration' => 'example.png'], ['illustration' => 'second.webp']];
+DefinitionSchema::validate($schema, 'puzzle_config', $sets, '/config');
+AssemblyRules::check('puzzle', $sets, '/config');
+$refs = iterator_to_array(DraftValidator::media(['events'=>[['type'=>'puzzle','config'=>$sets]]], '/mission/p', 'mission'), false);
+foreach (['example.png', 'second.webp'] as $image) {
+    if (!array_filter($refs, static fn(array $ref): bool => $ref[1] === $image && $ref[2] === 'illustration')) {
+        throw new RuntimeException('Missing registered full image alternative '.$image);
+    }
+}
+foreach ([
+    array_replace($sets, ['image_sets'=>[['illustration'=>'example.png'],['illustration'=>'example.png']]]),
+    array_replace($sets, ['image_sets'=>[['illustration'=>'example.png']]]),
+    array_replace($sets, ['illustration'=>'missing.png']),
+    array_replace($sets, ['labelled_pieces'=>false]),
+] as $broken) {
+    try {
+        DefinitionSchema::validate($schema, 'puzzle_config', $broken, '/config');
+        AssemblyRules::check('puzzle', $broken, '/config');
+    } catch (DraftError) {
+        continue;
+    }
+    throw new RuntimeException('Invalid image-set alternative accepted.');
+}
 $bad = $cfg; $bad['mode'] = 'grid'; $invalid = [$bad];
 $bad = $cfg; $bad['slots'][1]['y'] = .5; $invalid[] = $bad;
 $bad = $cfg; $bad['parts'][1]['label'] = '5'; $invalid[] = $bad;
@@ -56,3 +81,5 @@ if (isset($argv[1])) {
     AssemblyRules::check('puzzle', $actual, '/config');
 }
 echo "PASS labelled puzzle schema, fixed independent row geometry, exact media roles, rejected invalid labels/registration/mode and unchanged grid.\n";
+
+require __DIR__."/../m3/illustrated-sequence-probe.php";
