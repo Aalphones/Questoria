@@ -35,16 +35,16 @@
     @if ((textVisible() || !voice.soundOn() || voice.taskHearing().audioFailed || voice.autoplayBlocked() || !voice.spokenLine())) {
       <div class="cinema-caption"><p class="story-caption-copy" aria-live="polite">{{ segment().text }}</p><qst-read-aloud-button [text]="segment().text" [audioUrl]="segmentAudioUrl()" [replay]="true" [externalReplay]="true" (replayRequested)="repeatSegment()" /></div>
     }
-    @if (!cutscene() || voice.autoplayBlocked()) {
       <div class="cinema-bottom">
         <nav class="cinema-controls" aria-label="Film fortsetzen">
           @if (voice.autoplayBlocked()) { <button type="button" class="story-advance" data-gamepad-default (click)="autoControl()"><span aria-hidden="true">♪</span> Ton starten</button> }
-          @if (!cutscene()) {
+          @if (cutscene()) {
+            <button type="button" class="story-advance" [attr.data-gamepad-default]="voice.autoplayBlocked()?null:''" (click)="finish()" aria-label="Film überspringen">Überspringen <span aria-hidden="true">›</span></button>
+          } @else {
             <button type="button" class="story-advance" [attr.data-gamepad-default]="voice.autoplayBlocked()?null:''" [disabled]="turning()!==0" [attr.aria-label]="pageIndex()+1===config().pages.length?'Geschichte abschließen':'Nächstes Bild'" (click)="turn(1)">{{pageIndex()+1===config().pages.length?'Fertig':'Weiter'}} <span aria-hidden="true">{{pageIndex()+1===config().pages.length?'✓':'›'}}</span></button>
           }
         </nav>
       </div>
-    }
   </section>
 } @else {
 <section class="book" [class.book--dark]="config().paper === 'dark'" [class.book--white]="config().paper === 'white'" aria-label="Bilderbuch">

@@ -14,14 +14,25 @@
   <div class="light-sequence" [class.performing]="playingRecording()" [class.music-studio]="studio()" [class.art-studio]="artStudio()" [class.count-mode]="countMode()" [class.count-instrument]="countMode() && scenePads()" [style.--instrument-aspect]="instrumentAspect()" [class.completed]="solved() && !free()" tabindex="0" (keydown)="tapKey($event)">
     @if (studio(); as music) {
     @if (artStudio()) {
-      <div class="studio-aux studio-art-aux"><button type="button" class="pad-toggle" [disabled]="recordCount()===0 || playingRecording()" (click)="replayRecording()" aria-label="Eigene Klänge wiedergeben">▶ ♪ {{recordCount()}}</button><button type="button" class="pad-toggle" (click)="togglePadBank()" aria-label="Große Tasten anzeigen">Pads</button></div>
+      <div class="studio-aux studio-art-aux">
+        <button type="button" class="studio-playback" [class.studio-recording]="archiveRecording()" [disabled]="!archiveRecording() && !canStartArchive() || archiveFinishing()" (click)="archiveRecording() ? finishArchiveRecording() : startArchiveRecording()" [attr.aria-label]="archiveRecording()?'Aufnahme beenden':'Musik aufnehmen'"><span aria-hidden="true">{{archiveRecording()?'■':'●'}}</span><span>{{archiveRecording()?'Beenden':'Aufnehmen'}}</span></button>
+        <button type="button" class="studio-playback" [disabled]="!archiveBlob() || archiveRecording() || archiveFinishing() || archiveSaving() || artInputBlocked()" (click)="archivePlaying()?stopArchivePlayback():playArchiveRecording()" [attr.aria-label]="archivePlaying()?'Aufnahme stoppen':'Aufnahme abspielen'"><span aria-hidden="true">{{archivePlaying()?'■':'▶'}}</span><span>{{archivePlaying()?'Stopp':'Abspielen'}}</span></button>
+        @if(archiveBlob()&&!archiveSaved()){
+          <div class="studio-archive-save">
+            <label><span>Musikstück</span><input aria-label="Titel deines Musikstücks" [value]="archiveTitle()" maxlength="120" (input)="setArchiveTitle($event)" [disabled]="archiveSaving()||archivePlaying()"></label>
+            <button type="button" class="studio-playback" [disabled]="archiveSaving()||archivePlaying()" (click)="saveArchiveRecording()"><span>Speichern</span></button>
+            <button type="button" class="studio-playback" [disabled]="archiveSaving()||archivePlaying()" (click)="discardArchiveRecording()"><span>Verwerfen</span></button>
+          </div>
+        }
+        @if(archiveNotice()){<p role="status" class="studio-archive-notice">{{archiveNotice()}}</p>}
+      </div>
     } @else {
     <div class="studio-controls" role="group" aria-label="Klangmischpult">
       <div class="studio-bank" role="group" aria-label="Instrumente">@for(bank of music.banks;track bank.id){<button type="button" [attr.aria-pressed]="studioBank()===bank.id" (click)="selectBank(bank.id)">{{studioBankName(bank.id)}}</button>}</div>
       <div class="studio-bank" role="group" aria-label="Beat">@for(beat of music.beats;track beat.id){<button type="button" [attr.aria-pressed]="studioBeat()===beat.id" (click)="selectBeat(beat.id)">{{studioBeatName(beat.id)}}</button>}<button type="button" (click)="toggleStudioBeat()" [attr.aria-pressed]="studioPlaying()" [attr.aria-label]="studioPlaying() ? 'Beat stoppen' : 'Beat starten'">{{studioPlaying() ? '■' : '▶'}}</button></div>
       <div class="studio-sliders"><label><span>Lautstärke {{studioVolume()}}%</span><input type="range" min="0" max="100" step="1" [value]="studioVolume()" (input)="setStudioVolume($event)"></label><label><span>{{studioBpm()}} BPM</span><input type="range" min="60" max="180" step="1" [value]="studioBpm()" (input)="setStudioBpm($event)"></label></div>
       <button type="button" class="studio-platter" aria-label="Platte vorwärts oder rückwärts drehen, Pfeiltasten links und rechts" (pointerdown)="scratchDown($event)" (pointermove)="scratchMove($event)" (pointerup)="scratchEnd($event)" (pointercancel)="scratchEnd($event)" (lostpointercapture)="scratchEnd($event)" (keydown)="scratchKey($event)">@if(music.scratch.sprite; as sprite){<img [src]="imageUrl(sprite)" [style.rotate.deg]="platterAngle()" alt="" draggable="false">}
-      @else if(music.art_controls; as art){<span class="fallback-platter-crop" [style.background-image]="'url('+instrumentUrl()+')'" [style.background-size]="cropSize(art.platter)" [style.background-position]="cropPosition(art.platter)" [style.rotate.deg]="platterAngle()">@if(instrumentFailed()){↻}</span>}</button>
+</button>
       <div class="studio-aux"><button type="button" [disabled]="recordCount()===0 || playingRecording()" (click)="replayRecording()" aria-label="Eigene Klänge wiedergeben">▶ ♪ {{recordCount()}}</button><button type="button" [attr.aria-pressed]="padBank()" (click)="togglePadBank()" [attr.aria-label]="padBank() ? 'Klavier anzeigen' : 'Große Tasten anzeigen'">{{padBank() ? 'Klavier' : 'Pads'}}</button></div>
     </div>
     }
@@ -65,22 +76,30 @@
 
     <div class="sound-stage">
     <div class="light-sequence__signals" [class.instrument]="scenePads()" [class.pad-bank]="instrument()&&padBank()" [class.many-pads]="signals().length > 6" [style.--pad-count]="signals().length" role="group" aria-label="Klangflächen">
-      @if(scenePads() && instrumentUrl(); as url){<img class="instrument-image" [src]="url" alt="" draggable="false" (load)="instrumentLoaded($event,url)" (error)="instrumentError(url)">}
+      @if(scenePads() && (!artStudio() || !instrumentFailed()) && instrumentUrl(); as url){<img class="instrument-image" [src]="url" alt="" draggable="false" (load)="instrumentLoaded($event,url)" (error)="instrumentError(url)">}
+      @if (artInputBlocked()) {
+        <div class="studio-art-loading" role="status">
+          @if(instrumentFailed()){
+            <p>Das Mischpult konnte nicht geladen werden.</p>
+            <button type="button" class="studio-playback" (click)="retryInstrument()">Noch einmal laden</button>
+          } @else {<p>Mischpult wird geladen …</p>}
+        </div>
+      } @else {
       @if (artStudio(); as art) {
-        <button type="button" class="studio-art-control studio-art-platter" aria-label="Platte vorwärts oder rückwärts drehen, Pfeiltasten links und rechts"
+        <button type="button" class="studio-art-control studio-art-platter" [disabled]="archivePlaying()" aria-label="Platte vorwärts oder rückwärts drehen, Pfeiltasten links und rechts"
           [style.left.%]="art.platter.x" [style.top.%]="art.platter.y" [style.width.%]="art.platter.width" [style.height.%]="art.platter.height"
           (pointerdown)="scratchDown($event)" (pointermove)="scratchMove($event)" (pointerup)="scratchEnd($event)" (pointercancel)="scratchEnd($event)" (lostpointercapture)="scratchEnd($event)" (keydown)="scratchKey($event)">
           <span [style.background-image]="'url('+instrumentUrl()+')'" [style.background-size]="cropSize(art.platter)" [style.background-position]="cropPosition(art.platter)" [style.rotate.deg]="platterAngle()"></span>
         </button>
         @for(bank of studio()!.banks;track bank.id){
-          <button type="button" class="studio-art-control studio-art-toggle" [attr.aria-label]="studioBankName(bank.id)" [attr.aria-pressed]="studioBank()===bank.id"
+          <button type="button" class="studio-art-control studio-art-toggle" [disabled]="archivePlaying()" [attr.aria-label]="studioBankName(bank.id)" [attr.aria-pressed]="studioBank()===bank.id"
             [style.left.%]="art.banks[bank.id].x" [style.top.%]="art.banks[bank.id].y" [style.width.%]="art.banks[bank.id].width" [style.height.%]="art.banks[bank.id].height" (click)="selectBank(bank.id)"></button>
         }
         @for(beat of studio()!.beats;track beat.id){
-          <button type="button" class="studio-art-control studio-art-toggle" [attr.aria-label]="studioBeatName(beat.id)" [attr.aria-pressed]="studioBeat()===beat.id&&studioPlaying()"
+          <button type="button" class="studio-art-control studio-art-toggle" [disabled]="archivePlaying()" [attr.aria-label]="studioBeatName(beat.id)" [attr.aria-pressed]="studioBeat()===beat.id&&studioPlaying()"
             [style.left.%]="art.beats[beat.id].x" [style.top.%]="art.beats[beat.id].y" [style.width.%]="art.beats[beat.id].width" [style.height.%]="art.beats[beat.id].height" (click)="selectArtBeat(beat.id)"></button>
         }
-        <button type="button" class="studio-art-control studio-art-toggle" [attr.aria-label]="studioPlaying()?'Beat stoppen':'Beat starten'" [attr.aria-pressed]="studioPlaying()" [style.left.%]="art.stop.x" [style.top.%]="art.stop.y" [style.width.%]="art.stop.width" [style.height.%]="art.stop.height" (click)="toggleStudioBeat()"></button>
+        <button type="button" class="studio-art-control studio-art-toggle" [disabled]="archivePlaying()" [attr.aria-label]="studioPlaying()?'Beat stoppen':'Beat starten'" [attr.aria-pressed]="studioPlaying()" [style.left.%]="art.stop.x" [style.top.%]="art.stop.y" [style.width.%]="art.stop.width" [style.height.%]="art.stop.height" (click)="toggleStudioBeat()"></button>
         @for(kind of ['volume','tempo'];track kind){
           @let slider = kind==='volume'?art.volume:art.tempo;
           @let fraction = kind==='volume'?studioVolume()/100:(studioBpm()-60)/120;
@@ -89,9 +108,9 @@
             <span class="studio-art-handle" [style.top.%]="artSliderTop(slider,fraction)" [style.width.%]="slider.handle.width/slider.track.width*100" [style.height.%]="slider.handle.height/slider.track.height*100"
               [style.background-image]="'url('+instrumentUrl()+')'" [style.background-size]="cropSize(slider.handle)" [style.background-position]="cropPosition(slider.handle)"></span>
             @if(kind==='volume'){
-              <input aria-label="Lautstärke" type="range" min="0" max="100" step="1" [value]="studioVolume()" (input)="setStudioVolume($event)">
+              <input aria-label="Lautstärke" [disabled]="archivePlaying()" type="range" min="0" max="100" step="1" [value]="studioVolume()" (input)="setStudioVolume($event)">
             } @else {
-              <input aria-label="Tempo BPM" type="range" min="60" max="180" step="1" [value]="studioBpm()" (input)="setStudioBpm($event)">
+              <input aria-label="Tempo BPM" [disabled]="archivePlaying()" type="range" min="60" max="180" step="1" [value]="studioBpm()" (input)="setStudioBpm($event)">
             }
           </div>
         }
@@ -105,7 +124,7 @@
           [attr.aria-label]="view.label"
           [class.light-sequence__signal--lit]="lit()?.id === view.id || showHint()===view.id"
           [class.light-sequence__signal--pressed]="pressed().includes(view.id) || heldStudioKeys().includes(view.id)"
-          [attr.aria-disabled]="locked() || null"
+          [disabled]="!!artStudio() && archivePlaying()" [attr.aria-disabled]="locked() || archivePlaying() || null"
           [class.positioned]="scenePads() && view.x !== undefined && view.y !== undefined"
           [class.geometric]="useHitShape() && view.hit_shape"
           [class.registered-key]="scenePads() && view.height !== undefined" [class.studio-black-key]="studio()?.black_keys?.includes(view.id)"
@@ -135,6 +154,7 @@
           @if (showSignalCaption(view)) {<span class="light-sequence__label">{{ view.label }}</span>}
         </button>
       }
+      }
     </div>
 
     </div>
@@ -152,7 +172,7 @@
       @if (instrument() && !studio()) { <button type="button" [attr.aria-pressed]="padBank()" (click)="togglePadBank(); options.open=false">{{ padBank() ? 'Instrument anzeigen' : 'Große Pads anzeigen' }}</button> }
       @if ((isRepeat() || guided()) && !solved()) { <button type="button" [disabled]="locked()" (click)="show(); options.open=false">Folge erneut hören / zeigen</button> }
       @if (guided() && !solved()) { <button type="button" (click)="slower(); options.open=false">Tempo wechseln</button> }
-      @if (free()) { <button type="button" [disabled]="recordCount()===0" (click)="clearRecording(); options.open=false">Aufnahme leeren</button> }
+      @if (free() && !artStudio()) { <button type="button" [disabled]="recordCount()===0" (click)="clearRecording(); options.open=false">Aufnahme leeren</button> }
     </div></details>
   }
 </qst-task-card>

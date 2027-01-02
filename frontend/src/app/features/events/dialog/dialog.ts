@@ -10,8 +10,6 @@ import {
   input,
   signal,
   untracked,
-  afterNextRender,
-  viewChild,
 } from '@angular/core';
 
 import { DialogConfig, DialogueLine } from '../../../models/content.types';
@@ -21,10 +19,7 @@ import { NarrationService } from '../../../services/narration.service';
 import { bindGamepadFocus } from '../scene-media/gamepad-focus';
 import { StagePause } from '../../episode/stage-pause';
 import { Icon } from '../../../ui/icon/icon';
-import { SceneLayerView } from '../scene-media/scene-layer';
-import {sceneDecorActors,sampleStageActor} from '../storybook/cinematic-stage';
-import {multiplaneCamera} from '../storybook/cinema-camera';
-import { dialogSceneFrame,dialogActors,dialogActorPose,type DialogSceneSize } from './dialog-scene';
+import { DialogStage } from './dialog-stage';
 import { ReadAloudButton } from '../../../ui/read-aloud-button/read-aloud-button';
 import { EpisodeRun } from '../../episode/episode-run';
 import { autoAdvanceDelay, VoiceStatus } from './dialog-playback';
@@ -39,7 +34,7 @@ import { autoAdvanceDelay, VoiceStatus } from './dialog-playback';
  */
 @Component({
   selector: 'qst-dialog',
-  imports: [SceneLayerView, Icon, ReadAloudButton],
+  imports: [DialogStage, Icon, ReadAloudButton],
   templateUrl: './dialog.html',
   styleUrl: './dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -57,58 +52,8 @@ export class Dialog {
   readonly config = input.required<DialogConfig>();
   readonly context = input.required<EventContext>();
 
-  private readonly lineIndex = signal(0);
+  protected readonly lineIndex = signal(0);
   readonly sceneBackground=input<string|null>(null);
-  private readonly scene=viewChild<ElementRef<HTMLElement>>('stage');
-  private readonly sceneSize=signal<DialogSceneSize>({width:0,height:0});
-  private readonly natural=signal<{url:string;size:DialogSceneSize}|null>(null);
-  protected readonly multiplan=computed(()=>this.config().scene?.viewport===true);
-  protected readonly frame=computed(()=>{
-    const source=this.natural(),url=this.sceneBackground();
-    return dialogSceneFrame(this.sceneSize(),source?.url===url?source.size:null,this.multiplan());
-  });
-  private readonly reduced=signal(typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches);
-  private readonly sceneClock=signal(0);
-  private readonly sceneryClock=signal(0);
-  private readonly sceneryActors=computed(()=>sceneDecorActors(this.config().scene?.layers??[]).map(l=>({...l,depth:l.depth??.5})));
-  protected readonly sceneryViews=computed(()=>{
-    const scene=this.config().scene,time=this.sceneryClock(),camera=scene?.camera?multiplaneCamera(scene.camera.start,scene.camera.end,Math.min(1,time/(scene.duration_ms??6000)),this.reduced()):{x:0,y:0,zoom:1,multiplan:true as const};
-    return this.sceneryActors().map(actor=>({actor,pose:sampleStageActor(actor,time,Math.max(1,time),this.reduced(),camera,this.context().motionCatalog)}));
-  });
-  private initialScenery=true;
-  private readonly restoreScenery=effect(()=>{
-    const scene=this.config().scene;
-    if(!this.initialScenery)return;
-    this.initialScenery=false;
-    if(scene?.camera)untracked(()=>this.sceneryClock.set(this.lineIndex()/Math.max(1,this.config().lines.length)*(scene.duration_ms??6000)));
-  });
-  private readonly actors=computed(()=>dialogActors(this.config(),this.lineIndex(),this.frame(),this.sceneSize().height,this.isSpeaking(),this.reduced()));
-  protected readonly actorViews=computed(()=>this.actors().map(actor=>({actor,pose:dialogActorPose(actor,this.sceneClock(),this.reduced(),this.context().motionCatalog)})));
-  protected imageLoaded(event:Event,url:string):void {
-    const img=event.target as HTMLImageElement;
-    if(url===this.sceneBackground()&&img.naturalWidth>0&&img.naturalHeight>0)this.natural.set({url,size:{width:img.naturalWidth,height:img.naturalHeight}});
-  }
-  protected imageFailed(url:string):void {
-    if(url===this.sceneBackground())this.natural.set(null);
-  }
-  private readonly resetClock=effect(()=>{this.lineIndex();this.sceneClock.set(0);});
-  private readonly animateScene=effect(cleanup=>{
-    this.lineIndex();
-    const paused=this.isPaused(),speaking=this.isSpeaking(),reduced=this.reduced(),scene=this.config().scene;
-    const loops=this.sceneryActors().some(l=>!!l.motion_id||!!l.frames?.length);
-    const sceneryActive=()=>loops||!!scene?.camera&&this.sceneryClock()<(scene.duration_ms??6000);
-    if(paused||reduced||!speaking&&untracked(this.sceneClock)>=260&&!untracked(sceneryActive))return;
-    let previous=performance.now(),raf=0;
-    const tick=(now:number):void=>{
-      const delta=Math.max(0,Math.min(100,now-previous));
-      if(delta<30){raf=requestAnimationFrame(tick);return;}
-      previous=now;
-      this.sceneClock.update(t=>Math.min(86400000,t+delta));
-      if(sceneryActive())this.sceneryClock.update(t=>Math.min(86400000,t+delta));
-      if(speaking||this.sceneClock()<260||sceneryActive())raf=requestAnimationFrame(tick);
-    };
-    raf=requestAnimationFrame(tick);cleanup(()=>cancelAnimationFrame(raf));
-  });
   // Player-owned preference for every dialog. Legacy author flags cannot disable it.
   protected readonly auto = signal(true);
   protected readonly paused = signal(false);
@@ -124,18 +69,10 @@ export class Dialog {
     const detach=bindGamepadFocus(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,()=>this.menu.isOpen());
     const owner=inject(DestroyRef);
     owner.onDestroy(detach);
-    let resize:ResizeObserver|undefined;
-    afterNextRender(()=>{
-      const stage=this.scene()?.nativeElement;
-      if(!stage)return;
-      const measure=()=>{const {width,height}=stage.getBoundingClientRect();this.sceneSize.set({width,height});};
-      measure();resize=new ResizeObserver(measure);resize.observe(stage);
-    });
-    owner.onDestroy(()=>resize?.disconnect());
     this.run.trackInteraction({ lineIndex: this.lineIndex });
     effect(()=>{
       const previous=this.atStart()?[]:[{label:'Vorherige Zeile',icon:'previous' as const,run:()=>this.previous()}];
-      this.menu.ways.set([...previous,...(this.narration.soundOn()&&this.narration.canSpeak(this.lineText(),this.audioUrl())?[{label:'Noch einmal anhören',icon:'sound' as const,run:()=>this.playVoice(false)}]:[]),{label:this.auto()?'Auto ausschalten':'Auto einschalten',icon:'next',run:()=>this.toggleAuto()}]);
+      this.menu.ways.set([...previous,...(this.narration.soundOn()&&this.narration.canSpeak(this.lineText(),this.audioUrl())?[{label:'Noch einmal anhören',icon:'sound' as const,run:()=>this.playVoice(false)}]:[]),{label:this.auto()?'Auto ausschalten':'Auto einschalten',icon:'next',run:()=>this.toggleAuto()},{label:'Gespräch überspringen',icon:'next',run:()=>this.skip()}]);
     });
     inject(DestroyRef).onDestroy(()=>this.menu.ways.set([]));
     const onVisibility = ():void => this.hidden.set(this.document.hidden);
@@ -181,7 +118,9 @@ export class Dialog {
   protected readonly subtitleText = computed(() => this.currentLine()?.text ?? '');
 
   protected previous(): void {
-    if (!this.menu.isOpen() && !this.finished && !this.atStart()) this.lineIndex.update(index => index - 1);
+    if (this.menu.isOpen() || this.finished || this.atStart()) return;
+    this.stopLine();
+    this.lineIndex.update(index => index - 1);
   }
 
 
@@ -285,6 +224,7 @@ export class Dialog {
   protected next(): void {
     if (this.finished || this.menu.isOpen()) return;
     if (this.lineIndex() + 1 < this.lines().length) {
+      this.stopLine();
       this.lineIndex.update((index: number) => index + 1);
       return;
     }
@@ -294,10 +234,17 @@ export class Dialog {
   protected skip():void {
     if(this.finished || this.menu.isOpen())return;
     this.finished=true;
+    this.stopLine();
+    this.finishStep({kind:'story'});
+  }
+
+  /** Invalidate an old callback and cancel its pending unlock synchronously,
+   * before manual navigation can start the next line or event. */
+  private stopLine():void {
     this.generation++;
+    this.waitingToStart=false;
     this.narration.stop();
     this.voiceStatus.set('idle');
-    this.finishStep({kind:'story'});
   }
 
   protected onKey(event: KeyboardEvent): void {

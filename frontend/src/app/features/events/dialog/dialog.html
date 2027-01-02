@@ -1,19 +1,4 @@
-@if(sceneBackground();as background){
-  <img class="dialog__fill" [class.dialog__fill--multiplan]="multiplan()" [src]="background" alt="" aria-hidden="true" draggable="false">
-}
-<div #stage class="dialog__scene" aria-hidden="true">
-  <div class="dialog__world" [style.left.px]="frame().x" [style.top.px]="frame().y" [style.width.px]="frame().width" [style.height.px]="frame().height">
-    @if(!multiplan() && sceneBackground();as background){
-      <img class="dialog__background" [src]="background" alt="" draggable="false" (load)="imageLoaded($event,background)" (error)="imageFailed(background)">
-    }
-    @for(view of sceneryViews();track view.actor.id){
-      <qst-scene-layer [layer]="view.actor" [context]="context()" [position]="view.pose.position" [motion]="view.pose.motion" [clock]="view.pose.clock" [anchor]="view.pose.anchor" [active]="true" [loop]="true" [zOrder]="view.actor.z+33"/>
-    }
-    @for(view of actorViews();track view.actor.id){
-      <qst-scene-layer [layer]="view.actor" [context]="context()" [position]="view.pose.position" [motion]="view.pose.motion" [clock]="view.pose.clock" [anchor]="view.pose.anchor" [zOrder]="view.actor.z+40" objectPosition="center bottom"/>
-    }
-  </div>
-</div>
+<qst-dialog-stage [config]="config()" [context]="context()" [background]="sceneBackground()" [lineIndex]="lineIndex()" [speaking]="isSpeaking()" [paused]="isPaused()"/>
 
 <span class="visually-hidden" aria-live="polite">{{ speakerName() }}: {{ currentLine()?.text }}</span>
 <div class="dialog__cinema-caption" tabindex="0">
@@ -27,5 +12,8 @@
 </div>
 
 <nav class="dialog__controls" aria-label="Gespräch fortsetzen">
-  <button type="button" class="dialog__nav dialog__nav--next" data-gamepad-default (click)="next()" [attr.aria-label]="atEnd() ? 'Gespräch abschließen' : 'Nächste Zeile'"><qst-icon name="next"/></button>
+  @if (!atEnd()) {
+    <button type="button" class="dialog__nav dialog__nav--skip" (click)="skip()" aria-label="Gespräch überspringen">Überspringen</button>
+  }
+  <button type="button" class="dialog__nav dialog__nav--next" data-gamepad-default (click)="next()" [attr.aria-label]="atEnd() ? 'Gespräch abschließen' : 'Nächste Zeile'">Weiter <qst-icon name="next"/></button>
 </nav>

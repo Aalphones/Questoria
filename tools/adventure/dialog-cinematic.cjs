@@ -131,11 +131,13 @@ for(const fixture of configs){
 assert.equal(scaled,13);assert.equal(flipped,11);assert.equal(lifted,11);
 const template=fs.readFileSync(path.join(root,'frontend/src/app/features/events/dialog/dialog.html'),'utf8');
 const component=fs.readFileSync(path.join(root,'frontend/src/app/features/events/dialog/dialog.ts'),'utf8');
+const stageTemplate=fs.readFileSync(path.join(root,'frontend/src/app/features/events/dialog/dialog-stage.html'),'utf8');
+const stageStyles=fs.readFileSync(path.join(root,'frontend/src/app/features/events/dialog/dialog-stage.scss'),'utf8');
 const styles=fs.readFileSync(path.join(root,'frontend/src/app/features/events/dialog/dialog.scss'),'utf8');
-assert(template.includes('qst-scene-layer')&&!template.includes('qst-image-slot')&&!template.includes('dialog__figure'));
+assert(template.includes('qst-dialog-stage')&&stageTemplate.includes('qst-scene-layer')&&!template.includes('qst-image-slot')&&!template.includes('dialog__figure'));
 assert(component.includes('trackInteraction({ lineIndex: this.lineIndex })'));
 assert(component.includes("this.finishStep({kind:'story'})"));
-assert(styles.includes('grid-template-rows:minmax(0,1fr) auto auto')&&styles.includes('object-fit:contain')&&styles.includes('filter:blur'));
+assert(styles.includes('grid-template-rows:minmax(0,1fr) auto auto')&&stageStyles.includes('object-fit:contain')&&stageStyles.includes('filter:blur'));
 console.log('PASS '+cases+' deterministic actual-authoring/viewport dialog combinations (62/155), legacy side reveal, scales/lift/flip, shared stage anchors, visible full text and unchanged cursor/finish wiring.');
 
 const audios=[],utterances=[];

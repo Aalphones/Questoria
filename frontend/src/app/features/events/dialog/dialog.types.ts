@@ -10,7 +10,9 @@ export function isDialogConfig(config: unknown): config is DialogConfig {
   const lines=candidate?.lines;
   const oneOf=(value:unknown,choices:readonly unknown[]):boolean=>value===undefined||choices.includes(value);
 
+  if(!oneOf(candidate?.scene_preset,['dialogue','illustrated']))return false;
   const scene=candidate?.scene;
+  if(scene!==undefined&&candidate?.scene_preset==='illustrated')return false;
   if(scene!==undefined){
     const layers=scene?.layers??[];
     if(!scene||scene.viewport!==true||!Array.isArray(layers)||layers.length>24||new Set(layers.map(l=>l.id)).size!==layers.length||layers.some(l=>!validSceneDecoration(l,true,true))||layers.reduce((n,l)=>n+1+(l.frames?.length??0),0)>144)return false;

@@ -2,9 +2,9 @@
 
 :host {
   --size-frame-touch: 44px;
-  display: flex;
-  align-items:center;
-  gap:.65em;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
   padding:clamp(17px,2.4vmin,26px) clamp(20px,3.8vmin,38px);
   text-align:center;
   max-inline-size: 100%;
@@ -18,16 +18,16 @@
 
   qst-read-aloud-button {
     flex: 0 0 auto;
-    position: sticky;
-    inset-block-start: 0;
-    align-self: start;
+    align-self: center;
   }
 }
 
 .question-strip {
   &__lines {
-    flex: 1 1 0;
+    grid-column: 1;
+    grid-row: 1;
     min-inline-size: 0;
+    align-self: center;
   }
 
   &__question {
@@ -70,23 +70,40 @@
 
 @media (max-height: 480px) { :host {padding:16px 20px;border-image-width:12px;} }
 
-/* Equal gutters keep the prompt centred on its parchment even with a speaker.
-   A deliberately text-free scene uses only a small, tactile speaker. */
+/* Equal, explicitly addressed gutters keep the text centred on the entire
+   parchment. Never rely on a generated pseudo-element to occupy the first
+   grid column: scoped selectors and auto-placement can move the text. */
 :host(.question-strip--replay) {
   --instruction-button-size:clamp(44px,7vmin,56px);
   --size-frame-touch:var(--instruction-button-size);
   --size-spoken-touch:var(--instruction-button-size);
-  display:grid;
   grid-template-columns:var(--instruction-button-size) minmax(0,1fr) var(--instruction-button-size);
-  align-items:start;
-  gap:.35rem;
-  padding-inline:clamp(10px,2.4vmin,24px);
+  column-gap:.35rem;
+  padding-inline:clamp(18px,3vmin,30px);
+
+  .question-strip__lines {
+    grid-column: 2;
+  }
 }
-:host(.question-strip--replay:not(.question-strip--replay-only))::before {content:'';}
-.question-strip__instruction-replay {pointer-events:auto;justify-self:end;}
+.question-strip__instruction-replay {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: center;
+  justify-self: center;
+  pointer-events: auto;
+}
+
+/* A deliberately text-free scene uses only a small, tactile speaker. */
 :host(.question-strip--replay-only) {
-  display:block;width:max-content;min-block-size:0;padding:0;border:0;border-image:none;border-radius:999px;
+  display:none;
+  grid-template-columns: auto;
+  column-gap: 0;
+  width:max-content;min-block-size:0;padding:0;border:0;border-image:none;border-radius:999px;
   background:var(--look-paper);color:var(--look-on-paper);box-shadow:none;
+
+  .question-strip__instruction-replay {
+    grid-column: 1;
+  }
 }
-:host(.question-strip--replay-only:not(.question-strip--replay)) {display:none;}
+:host(.question-strip--replay-only.question-strip--replay) {display:grid;}
 .question-strip__sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}

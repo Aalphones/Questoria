@@ -92,6 +92,7 @@
 }
 @if (shownCelebration(); as sequence) {
   <qst-picture-sequence class="result__celebration" [sequence]="sequence" [release]="release()" [isNarrated]="false" />
+  <div class="result__readability" aria-hidden="true"></div>
 }
 <div class="result__actions" [class.result__actions--reveal]="!!reveal()" [class.result__actions--has-next]="!reveal() && !!nextStep()">
   @if (reveal()) {

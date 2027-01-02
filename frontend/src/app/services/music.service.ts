@@ -61,6 +61,24 @@ export class MusicService {
 
   private readonly mission = signal<PlayingMission | null>(null);
   private readonly cinematic = signal<{ url: string | null; volume: number; paused: boolean } | null>(null);
+  private readonly playbackOwners=signal(0);
+  /** A personal recording owns audible playback until its caller releases
+   * the lease. Stop both soundtrack decks immediately, not a long fade. */
+  suspendForPlayback():()=>void {
+    this.playbackOwners.update(n=>n+1);
+    const player=this.player;
+    if(player){
+      for(const deck of [player.active,player.idle]){
+        clearTimeout(deck.pauseTimer);deck.level=0;
+        deck.gain.gain.cancelScheduledValues(player.context.currentTime);
+        deck.gain.gain.setValueAtTime(0,player.context.currentTime);
+        deck.audio.pause();
+      }
+    }
+    let released=false;
+    return ()=>{if(!released){released=true;this.playbackOwners.update(n=>Math.max(0,n-1));}};
+  }
+
   /** A story owns the music bus only while it is active. No second track can overlap. */
   enterCinematic(url: string | null, volume: number): void {
     this.cinematic.set({url, volume: Math.max(0, Math.min(1, volume)), paused:false});
@@ -82,7 +100,7 @@ export class MusicService {
     computation: (wanted, previous) => (wanted === undefined ? (previous?.value ?? null) : wanted),
   });
   private readonly target = computed(() =>
-    this.narration.soundOn() && this.isOn() ? (this.cinematic() ? this.cinematic()?.url ?? null : this.url()) : null,
+    this.playbackOwners()===0 && this.narration.soundOn() && this.isOn() ? (this.cinematic() ? this.cinematic()?.url ?? null : this.url()) : null,
   );
 
   private player: Player | null = null;

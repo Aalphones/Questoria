@@ -5,10 +5,10 @@ const esbuild=require('../../frontend/node_modules/esbuild');
 const root=path.resolve(__dirname,'../../frontend/src/app');
 const modules={
  core:`export const Component=()=>t=>t,Directive=()=>t=>t,Service=()=>t=>t,ElementRef=Symbol('element'),DestroyRef=Symbol('destroy'),ChangeDetectionStrategy={OnPush:0};export const inject=t=>globalThis.qstInject.get(t);export const signal=v=>{const f=()=>v;f.set=n=>v=n;f.update=g=>v=g(v);f.asReadonly=()=>f;return f};export const input=Object.assign(v=>signal(v),{required:()=>signal(undefined)}),computed=f=>f,linkedSignal=f=>signal(f()),output=()=>{const a=[];return{emit:v=>a.forEach(f=>f(v)),subscribe:f=>a.push(f)}};export const effect=f=>globalThis.effects.push(f);export const untracked=f=>f();export const afterNextRender=()=>{};`,
- common:'export const DOCUMENT=Symbol("document");',content:'export const ContentService=Symbol("content");',sound:'export const GameSound=Symbol("sound");',audio:'export const AudioOutputService=Symbol("audio");',narration:'export const NarrationService=Symbol("narration");',task:'export const TaskCard=Symbol("task");',run:'export const EpisodeRun=Symbol("run");',pause:'export const StagePause=Symbol("pause");',controls:'export const learningControls=()=>{};',haptic:'export const learningHaptic=()=>()=>{};',question:'export const questionAudioUrlOf=()=>undefined;',image:'export const ImageSlot=Symbol("image");',read:'export const ReadAloudButton=Symbol("read");'
+ common:'export const DOCUMENT=Symbol("document");',content:'export const ContentService=Symbol("content");',sound:'export const GameSound=Symbol("sound");',audio:'export const AudioOutputService=Symbol("audio");',state:'export const GameStateService=Symbol("state");',archive:'export const MusicArchiveService=Symbol("archive");',music:'export const MusicService=Symbol("music");',narration:'export const NarrationService=Symbol("narration");',task:'export const TaskCard=Symbol("task");',run:'export const EpisodeRun=Symbol("run");',pause:'export const StagePause=Symbol("pause");',controls:'export const learningControls=()=>{};',haptic:'export const learningHaptic=()=>()=>{};',question:'export const questionAudioUrlOf=()=>undefined;',image:'export const ImageSlot=Symbol("image");',read:'export const ReadAloudButton=Symbol("read");'
 };
 (async()=>{
-const r=await esbuild.build({stdin:{contents:`export * from './features/events/light-sequence/light-sequence';export * from './features/events/light-sequence/light-sequence.types';export * from './features/events/interaction-scene/interaction-rules';export * from './ui/pick-place/pick-place';export * from './ui/pick-place/pick-source';export * from './ui/pick-place/pick-target';export * from './features/events/attention/attention';export * from './features/events/word-match/word-match';export * from './ui/solved-transition/solved-transition';export {DestroyRef,signal} from '@angular/core';export {DOCUMENT} from '@angular/common';export {ContentService} from './services/content.service';export {GameSound} from './services/game-sound.service';export {AudioOutputService} from './services/audio-output.service';export {NarrationService} from './services/narration.service';export {EpisodeRun} from './features/episode/episode-run';export {StagePause} from './features/episode/stage-pause';`,resolveDir:root,loader:'ts'},bundle:true,format:'cjs',platform:'node',write:false,plugins:[{name:'stubs',setup(b){b.onResolve({filter:/^@angular\/(core|common)$/},a=>({path:a.path.endsWith('core')?'core':'common',namespace:'mock'}));for(const [file,key] of Object.entries({'content.service':'content','game-sound.service':'sound','audio-output.service':'audio','narration.service':'narration','task-card':'task','episode-run':'run','stage-pause':'pause','learning-controls':'controls','learning-haptic':'haptic','question-audio':'question','image-slot':'image','read-aloud-button':'read'}))b.onResolve({filter:new RegExp('(^|/)'+file.replace('.','\\.')+'$')},()=>({path:key,namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},a=>({contents:modules[a.path],loader:'js'}));}}]});
+const r=await esbuild.build({stdin:{contents:`export * from './features/events/light-sequence/light-sequence';export * from './features/events/light-sequence/light-sequence.types';export * from './features/events/interaction-scene/interaction-rules';export * from './ui/pick-place/pick-place';export * from './ui/pick-place/pick-source';export * from './ui/pick-place/pick-target';export * from './features/events/attention/attention';export * from './features/events/word-match/word-match';export * from './ui/solved-transition/solved-transition';export {DestroyRef,signal} from '@angular/core';export {DOCUMENT} from '@angular/common';export {ContentService} from './services/content.service';export {GameSound} from './services/game-sound.service';export {AudioOutputService} from './services/audio-output.service';export {GameStateService} from './services/game-state.service';export {MusicArchiveService} from './services/music-archive.service';export {MusicService} from './services/music.service';export {NarrationService} from './services/narration.service';export {EpisodeRun} from './features/episode/episode-run';export {StagePause} from './features/episode/stage-pause';`,resolveDir:root,loader:'ts'},bundle:true,format:'cjs',platform:'node',write:false,plugins:[{name:'stubs',setup(b){b.onResolve({filter:/^@angular\/(core|common)$/},a=>({path:a.path.endsWith('core')?'core':'common',namespace:'mock'}));for(const [file,key] of Object.entries({'content.service':'content','game-sound.service':'sound','audio-output.service':'audio','game-state.service':'state','music-archive.service':'archive','music.service':'music','narration.service':'narration','task-card':'task','episode-run':'run','stage-pause':'pause','learning-controls':'controls','learning-haptic':'haptic','question-audio':'question','image-slot':'image','read-aloud-button':'read'}))b.onResolve({filter:new RegExp('(^|/)'+file.replace('.','\\.')+'$')},()=>({path:key,namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},a=>({contents:modules[a.path],loader:'js'}));}}]});
 const exp={exports:{}};new Function('module','exports',r.outputFiles[0].text)(exp,exp.exports);const m=exp.exports;
 const geometry=[[7.2591145833,11.1979166667],[19.3684895833,11.71875],[31.640625,11.3932291667],[43.3268229167,10.8072916667],[55.3385416667,11.2630208333],[67.3177083333,11.3932291667],[79.3294270833,11.4583333333],[91.89453125,12.3697916667]];
 // Released Heimat mission 3450a983d24a4c9752632c55031c23a0, release 2f6ded1cde4138c49952fbb0adc7ce54.
@@ -99,6 +99,53 @@ studioGame.togglePadBank();assert(studioGame.scenePads());
 studioGame.finish();assert.deepEqual(studioOutcomes,[{kind:'story'}]);assert(sessionClosed);
 globalThis.effects.splice(musicEffectStart);
 console.log('PASS actual studio component independent two pointers, own release/cancel, keyboard note-off, no click duplicate, 4-bank sample selection and unscored finish.');
+// Authored on-art mode is a separate, permanent surface. A failed raster
+// cannot expose either the old keyboard/pad switch or phantom musical input.
+const artConfig=JSON.parse(fs.readFileSync(path.join(__dirname,'music-studio-art-fixture.json')));
+const archiveLog=[],artNotes=[],sessions=[],capturedBlob=new Blob(['mixer render'],{type:'audio/webm;codecs=opus'});
+let latestAudio;
+doc.createElement=(tag)=>{assert.equal(tag,'audio');return latestAudio={src:'',onended:null,onerror:null,play(){archiveLog.push('audio-play');return Promise.resolve()},pause(){archiveLog.push('audio-pause')},removeAttribute(){}};};
+globalThis.qstInject.set(m.GameStateService,{activeProfileId:()=>7,playerKey:()=>7});
+globalThis.qstInject.set(m.MusicService,{suspendForPlayback(){archiveLog.push('background-stop');return ()=>archiveLog.push('background-release');}});
+globalThis.qstInject.set(m.MusicArchiveService,{save:async(profile,payload)=>{archiveLog.push(['save',profile,payload]);return {id:'saved'};}});
+globalThis.qstInject.set(m.GameSound,{musicSession:()=>{
+  let closed=false,cb=null,recording=false;
+  const x={get active(){return !closed;},get recording(){return recording;},setVolume(){},setTempo(){},prepare(){},
+    note(url){artNotes.push(url);return ()=>{};},stopBeat(){archiveLog.push('beat-stop');},stopScratch(){archiveLog.push('scratch-stop');},
+    startBeat:async()=>{archiveLog.push('beat-start');return true;},scratch(){archiveLog.push('scratch');},
+    recordingAvailable:()=>true,startRecording(fn){cb=fn;recording=true;archiveLog.push('capture-start');return true;},
+    finishRecording:async()=>{recording=false;archiveLog.push('capture-finish');cb?.(capturedBlob);return capturedBlob;},
+    cancelRecording(){if(recording){recording=false;archiveLog.push('capture-cancel');cb?.(null);}},
+    stop(){closed=true;archiveLog.push('session-stop');}};
+  sessions.push(x);return x;},stop(){},playFile(){throw Error('art studio uses mixer');},tone(){throw Error('no synth fallback');}});
+const artGame=new m.LightSequence();artGame.config.set(artConfig);artGame.context.set({world_id:'world',release_id:'release'});const av=artGame.signals();
+assert(artGame.artInputBlocked()&&artGame.scenePads()&&!artGame.padBank());
+artGame.togglePadBank();assert(artGame.scenePads()&&!artGame.padBank());
+artGame.pointerPad(e(av[0],51),av[0]);assert.equal(artNotes.length,0);
+artGame.instrumentLoaded({target:{naturalWidth:1536,naturalHeight:1024}},artConfig.instrument_background);
+assert(!artGame.artInputBlocked()&&artGame.scenePads());
+artGame.togglePadBank();assert(!artGame.padBank());
+artGame.pointerPad(e(av[0],52),av[0]);artGame.pointerPad(e(av[8],53),av[8]);
+assert.equal(artNotes.length,2);assert.equal(artGame.heldStudioKeys().length,2);
+artGame.endSweep(e(av[0],52,'pointerup'));artGame.endSweep(e(av[8],53,'pointercancel'));assert.equal(artGame.heldStudioKeys().length,0);
+artGame.instrumentError(artConfig.instrument_background);assert(artGame.instrumentFailed()&&artGame.artInputBlocked()&&artGame.scenePads()&&!artGame.padBank());
+artGame.pointerPad(e(av[1],54),av[1]);artGame.tapKey({key:av[1].key,preventDefault(){}});assert.equal(artNotes.length,2);
+artGame.retryInstrument();assert(!artGame.instrumentFailed()&&artGame.artInputBlocked());artGame.instrumentLoaded({target:{naturalWidth:1536,naturalHeight:1024}},artConfig.instrument_background);assert(!artGame.artInputBlocked());
+artGame.startArchiveRecording();assert(artGame.archiveRecording());artGame.selectArtBeat('pop');
+artGame.pointerPad(e(av[1],55),av[1]);artGame.endSweep(e(av[1],55,'pointerup'));await Promise.resolve();
+artGame.finishArchiveRecording();await Promise.resolve();assert(artGame.archiveBlob()===capturedBlob&&!artGame.archiveRecording());
+artGame.playArchiveRecording();await Promise.resolve();assert(artGame.archivePlaying()&&artGame.musicInputBlocked());assert.equal(archiveLog.at(-1),'audio-play');assert(archiveLog.includes('session-stop'));assert.equal(archiveLog.at(-2),'background-stop');
+const before=artNotes.length,logBefore=archiveLog.length,sessionCount=sessions.length;
+artGame.pointerPad(e(av[0],56),av[0]);artGame.tapKey({key:av[0].key,preventDefault(){}});artGame.selectArtBeat('pop');artGame.scratchKey({key:'ArrowRight',preventDefault(){},stopPropagation(){}});artGame.startArchiveRecording();
+assert.equal(artNotes.length,before);assert.equal(archiveLog.length,logBefore);assert.equal(sessions.length,sessionCount);
+latestAudio.onended();assert.equal(archiveLog.at(-1),'background-release');assert(!artGame.archivePlaying()&&!artGame.musicInputBlocked()&&!artGame.studioPlaying());assert.equal(sessions.length,sessionCount);
+artGame.pointerPad(e(av[0],57),av[0]);artGame.endSweep(e(av[0],57,'pointerup'));
+assert.equal(artNotes.length,before+1);assert.equal(sessions.length,sessionCount+1);assert(!artGame.studioPlaying());
+await artGame.saveArchiveRecording();assert(artGame.archiveSaved());const save=archiveLog.find(v=>Array.isArray(v)&&v[0]==='save');assert.equal(save[1],7);assert.equal(save[2].worldId,'world');assert.equal(save[2].releaseId,'release');assert.equal(save[2].blob,capturedBlob);
+assert(artGame.archiveBlob()===capturedBlob);await artGame.saveArchiveRecording();assert.equal(archiveLog.filter(v=>Array.isArray(v)&&v[0]==='save').length,1);
+artGame.startArchiveRecording();assert(artGame.archiveRecording());artGame.halt();assert(!artGame.archiveRecording()&&archiveLog.includes('capture-cancel'));
+console.log('PASS art-only runtime no pad toggle or phantom raster input, two independent pointer notes, recovery, full-mix save, exclusive playback blocks note/beat/scratch/capture, no auto beat restart, resume deliberate note, capture cancel.');
+
 const click={detail:1,isPrimary:false,pointerType:'touch'};
 const pp=new m.PickPlace(),source=Object.create(m.PickSource.prototype),target=Object.create(m.PickTarget.prototype);
 Object.assign(source,{pickPlace:pp,itemId:()=>'fruit',suppressNextClick:false});Object.assign(target,{pickPlace:pp,targetId:()=>'basket'});
@@ -133,11 +180,13 @@ assert(css.includes('justify-content: var(--main-button-justify, center)') && cs
 assert(css.includes('min-block-size: max(68px, var(--size-frame-way))'));
 assert(css.includes('max(20px, 0.85em)')||css.includes('max(20px, .85em)'));
 assert(menuCss.includes('inline-size: min(100%, 28rem, 86vw)')&&menuCss.includes('justify-self: center'));
-assert(/--dialog-next-size:\s*clamp\(56px,\s*12vmin,\s*72px\)/.test(dialogCss)&&dialogCss.includes('place-items: center')&&dialogCss.includes('min-block-size: 56px'));
+assert(dialogCss.includes('min-inline-size: max(56px, 8rem)')&&dialogCss.includes('justify-content: center')&&dialogCss.includes('min-block-size: 56px')&&dialogCss.includes('--look-ui-button-fallback'));
+const dialogTemplate=fs.readFileSync(path.join(root,'features/events/dialog/dialog.html'),'utf8');
+assert(dialogTemplate.includes('(click)="next()"')&&dialogTemplate.includes('(click)="skip()"')&&dialogTemplate.includes('Weiter')&&dialogTemplate.includes('Überspringen'));
 for(const [width,height,available] of [[320,560,288],[390,844,358],[740,320,330],[768,1024,728],[1920,1080,800]]){
-  const buttonSize=Math.min(72,Math.max(56,Math.min(width,height)*.12));
-  const iconSize=Math.min(34,Math.max(26,Math.min(width,height)*.05));
-  assert(buttonSize>=56&&buttonSize<=72&&(buttonSize-iconSize)/2>=11);
+  const fontSize=Math.max(16,Math.min(21.6,Math.min(width,height)*.03));
+  const iconSize=fontSize*1.35;
+  assert((56-iconSize)/2>=11&&available>=128+56+8); // labelled story controls, wrapping when necessary
   const menuWidth=Math.min(available,448,width*.86);
   assert(menuWidth<=available&&menuWidth<=448&&menuWidth>=224);
   assert((menuWidth-48)-28>=140); // two 24px pads, 28px icon, ample label area

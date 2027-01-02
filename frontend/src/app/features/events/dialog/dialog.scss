@@ -1,8 +1,6 @@
 @use '../../../../styles/frame';
 
-/* One contained source stage; scene-layer is shared with the film and
-   Wimmelbild. The full-screen blurred plate only fills unused surround.
-   Captions and navigation never sit on top of a character's face. */
+/* Dialog flow and controls; shared scene visuals live in DialogStage. */
 :host {
   display:grid;
   position:relative;
@@ -15,14 +13,6 @@
   gap:.35rem;
   padding:max(.35rem,env(safe-area-inset-top)) max(.45rem,env(safe-area-inset-right)) max(.45rem,env(safe-area-inset-bottom)) max(.45rem,env(safe-area-inset-left));
 }
-.dialog__fill {
-  position:absolute;inset:0;width:100%;height:100%;
-  object-fit:cover;object-position:center;
-  filter:blur(20px) brightness(.53);scale:1.04;pointer-events:none;z-index:-1;
-}
-.dialog__scene {grid-row:1;position:relative;min-width:0;min-height:0;overflow:hidden;pointer-events:none;}
-.dialog__world {position:absolute;isolation:isolate;}
-.dialog__background {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;pointer-events:none;}
 .dialog__cinema-caption {
   @include frame.story-caption;
   grid-row:2;position:relative;z-index:3;justify-self:center;align-self:end;
@@ -35,18 +25,9 @@
   p {margin:0;overflow-wrap:anywhere;}
   qst-read-aloud-button {flex:none;}
 }
-.dialog__controls {grid-row:3;position:relative;z-index:4;justify-self:end;display:flex;justify-content:flex-end;}
-.dialog__nav {
-  @include frame.control;
-  @include frame.art(var(--look-ui-button,none),14px);
-  display:grid;place-items:center;box-sizing:border-box;border:0;border-radius:var(--look-radius);font:inherit;font-weight:700;cursor:pointer;
-  background-color:var(--look-ui-button-underlay,var(--look-primary));color:var(--look-ui-button-ink,var(--look-on-primary));
-  --dialog-next-size:clamp(56px,12vmin,72px);inline-size:var(--dialog-next-size);block-size:var(--dialog-next-size);min-block-size:56px;padding:0;
-  qst-icon {inline-size:clamp(26px,5vmin,34px);block-size:clamp(26px,5vmin,34px);}
-  &:disabled {opacity:.42;cursor:default;}
-}
+.dialog__controls {grid-row:3;position:relative;z-index:4;justify-self:stretch;display:flex;justify-content:flex-end;flex-wrap:wrap;gap:.45rem;min-inline-size:0;}
+.dialog__nav {@include frame.narrative-control;}
+.dialog__nav--skip {min-inline-size:56px;}
 @media (orientation:landscape) and (max-height:30rem) {
   .dialog__cinema-caption {font-size:1rem;}
 }
-
-.dialog__fill--multiplan {filter:none;scale:1;}

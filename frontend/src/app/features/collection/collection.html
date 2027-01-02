@@ -3,8 +3,8 @@
   <div><p class="eyebrow">Mein Spielerprofil</p><h1>Trophäenzimmer</h1></div>
   @if(tab()==='collection'){<div class="summary"><span>✦ <strong>{{owned()}}</strong> / {{entries().length}}</span><progress [max]="entries().length||1" [value]="owned()" aria-label="Sammlungsfortschritt"></progress></div>}
 </header>
-<nav class="album-tabs" aria-label="Trophäenzimmer"><button type="button" (click)="tab.set('collection')" [attr.aria-pressed]="tab()==='collection'"><qst-icon name="collection"/> Sammlung</button><button type="button" (click)="tab.set('artworks')" [attr.aria-pressed]="tab()==='artworks'"><qst-icon name="brush"/> Kunstwerke</button></nav>
-@if(tab()==='artworks'){<qst-artwork-gallery [origins]="origins()"/>} @else if(album().status==='loading'){
+<nav class="album-tabs" aria-label="Trophäenzimmer"><button type="button" (click)="tab.set('collection')" [attr.aria-pressed]="tab()==='collection'"><qst-icon name="collection"/> Sammlung</button><button type="button" (click)="tab.set('artworks')" [attr.aria-pressed]="tab()==='artworks'"><qst-icon name="brush"/> Kunstwerke</button><button type="button" (click)="tab.set('music')" [attr.aria-pressed]="tab()==='music'"><span aria-hidden="true">♫</span> Musik</button></nav>
+@if(tab()==='artworks'){<qst-artwork-gallery [origins]="origins()"/>} @else if(tab()==='music'){<qst-music-gallery [origins]="origins()"/>} @else if(album().status==='loading'){
  <p class="state" role="status">Dein Album wird geöffnet …</p>
 } @else if(album().status==='error'){
  <div class="state" role="alert"><p>Die Sammlung konnte nicht geladen werden. Dein Besitz bleibt gespeichert.</p><button (click)="refresh()">Erneut versuchen</button></div>

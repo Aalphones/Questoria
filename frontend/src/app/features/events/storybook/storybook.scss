@@ -51,21 +51,11 @@
   padding:0 max(16px,env(safe-area-inset-right)) max(clamp(16px,3vmin,28px),env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
 }
 .cinema-controls,.book-controls{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:clamp(8px,2vmin,16px);}
-.cinema-controls button,.book-controls button{
-  @include frame.art(var(--look-ui-button,none),14px);
-  background-color:var(--look-ui-button-underlay,#fff9e9);color:var(--look-ui-button-ink,#392a1b);
-  cursor:pointer;font:inherit;font-weight:600;box-sizing:border-box;touch-action:manipulation;
-}
-.cinema-controls button{background-color:var(--look-ui-button-underlay,#151515bf);color:var(--look-ui-button-ink,white);}
-button:disabled{opacity:.55;cursor:default;}
-button:focus-visible{outline:3px solid #d87c24;}
+.cinema-controls button,.book-controls button{@include frame.narrative-control;}
 .cinema-controls .story-advance,.book-controls .story-advance{
-  display:inline-flex;align-items:center;justify-content:center;gap:.45em;
-  min-width:clamp(132px,22vmin,208px);min-height:clamp(56px,8vmin,76px);
-  padding:.55em 1.15em;font-size:clamp(1.05rem,3vmin,1.5rem);line-height:1.1;white-space:nowrap;
+  min-inline-size:clamp(132px,22vmin,208px);min-block-size:clamp(56px,8vmin,76px);
 }
 .story-advance span{font-size:1.3em;line-height:1;pointer-events:none;}
-.cinema--cutscene:not(:has(.cinema-bottom)) .cinema-caption{grid-row:3;margin-bottom:max(clamp(16px,3vmin,28px),env(safe-area-inset-bottom));}
 @keyframes sentence-enter{from{opacity:.4;transform:translateY(.25rem)}to{opacity:1;transform:none}}
 @media (max-height:360px){
   .book .overlay,.cinema-caption{max-height:35cqh;margin-bottom:6px;}

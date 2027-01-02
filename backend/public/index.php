@@ -17,6 +17,7 @@ use App\Controllers\GuideController;
 use App\Controllers\HealthController;
 use App\Controllers\LearningController;
 use App\Controllers\MigrateController;
+use App\Controllers\MusicController;
 use App\Controllers\ProfileController;
 use App\Controllers\ReportController;
 use App\Controllers\SavegameController;
@@ -176,6 +177,10 @@ $dispatcher = FastRoute\simpleDispatcher(static function (RouteCollector $routes
     $routes->addRoute('POST', '/api/profiles/{profileId}/artworks', [ArtworkController::class, 'create']);
     $routes->addRoute('GET', '/api/profiles/{profileId}/artworks/{id}/image', [ArtworkController::class, 'image']);
     $routes->addRoute('DELETE', '/api/profiles/{profileId}/artworks/{id}', [ArtworkController::class, 'delete']);
+    $routes->addRoute('GET', '/api/profiles/{profileId}/music', [MusicController::class, 'index']);
+    $routes->addRoute('POST', '/api/profiles/{profileId}/music', [MusicController::class, 'create']);
+    $routes->addRoute('GET', '/api/profiles/{profileId}/music/{id}/audio', [MusicController::class, 'audio']);
+    $routes->addRoute('DELETE', '/api/profiles/{profileId}/music/{id}', [MusicController::class, 'delete']);
     $routes->addRoute(
         'PUT',
         '/api/profiles/{profileId}/savegames/{themeId}',
@@ -305,7 +310,7 @@ if (!in_array($requestMethod . ' ' . $requestPath, OPEN_ROUTES, true)) {
     }
 
     if (in_array($route[1][0], [
-        ContentController::class, DraftPreviewController::class, ReportController::class, SavegameController::class, ArtworkController::class,
+        ContentController::class, DraftPreviewController::class, ReportController::class, SavegameController::class, ArtworkController::class, MusicController::class,
     ], true)) {
         $authenticatedUser = Access::session($sessionToken);
     } else {

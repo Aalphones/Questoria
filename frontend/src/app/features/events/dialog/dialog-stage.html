@@ -1,0 +1,20 @@
+@if(background();as picture){
+  <img class="dialog__fill" [class.dialog__fill--multiplan]="standard()" [src]="picture" [style.transform]="standard()?backdrop():null" alt="" aria-hidden="true" draggable="false">
+}
+@if(standard()&&sceneryViews().length){
+  <div class="dialog__scenery" aria-hidden="true">
+    @for(view of sceneryViews();track view.actor.id){
+      <qst-scene-layer [layer]="view.actor" [context]="context()" [position]="view.pose.position" [motion]="view.pose.motion" [clock]="view.pose.clock" [anchor]="view.pose.anchor" [active]="true" [loop]="true" [zOrder]="view.actor.z+33"/>
+    }
+  </div>
+}
+<div #stage class="dialog__scene" aria-hidden="true">
+  <div class="dialog__world" [style.left.px]="frame().x" [style.top.px]="frame().y" [style.width.px]="frame().width" [style.height.px]="frame().height">
+    @if(!standard()&&background();as picture){
+      <img class="dialog__background" [src]="picture" alt="" draggable="false" (load)="imageLoaded($event,picture)" (error)="imageFailed(picture)">
+    }
+    @for(view of actorViews();track view.actor.id){
+      <qst-scene-layer [layer]="view.actor" [context]="context()" [position]="view.pose.position" [motion]="view.pose.motion" [clock]="view.pose.clock" [anchor]="view.pose.anchor" [zOrder]="view.actor.z+40" objectPosition="center bottom"/>
+    }
+  </div>
+</div>

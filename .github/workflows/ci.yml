@@ -64,6 +64,7 @@ jobs:
           node tools/reward/visible-delay-probe.cjs
           node tools/m3/p0-audio-instrument-probe.cjs
           node tools/m3/music-studio-probe.cjs
+          node tools/m3/music-archive-browser-probe.cjs
           node tools/ui/instruction-replay-probe.cjs
           node tools/grid-puzzle/probe.cjs
           node tools/repeat-group/probe.cjs
@@ -144,6 +145,7 @@ jobs:
           php tools/m3/learning-attempt-save-probe.php
           php tools/m3/light-swing-media-probe.php
           php tools/m3/music-studio-probe.php
+          php tools/m3/music-archive-probe.php
           php tools/m3/tactile-atelier-probe.php
           php tools/adventure/dress-up-atelier.php
           php tools/image-search/stage-interactive-probe.php

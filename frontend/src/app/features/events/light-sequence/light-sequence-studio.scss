@@ -30,7 +30,7 @@
   }
   .sound-stage{min-height:0;display:grid;place-items:center;container-type:size;}
   .light-sequence__signals.instrument{width:min(100cqw,calc(100cqh * var(--instrument-aspect,1.777778)));}
-  // Compact fallback keeps every one of the 13 samples on a separate full
+  // The legacy studio (without registered artwork) keeps all 13 samples on a separate full
   // native button, without black/white overlap or tiny chromatic hit targets.
   .light-sequence__signals.pad-bank {
     display:grid;grid-template-columns:repeat(5,minmax(44px,1fr));grid-template-rows:repeat(3,minmax(44px,1fr));
@@ -65,6 +65,31 @@
   .sound-stage{grid-column:1;grid-row:1;}
   .studio-art-aux{grid-area:2/1;align-self:end;justify-self:center;}
   .studio-art-aux button{flex:0 0 auto;}
+  // Use the active world's authored button skin, not a bare HTML control.
+  .studio-playback{
+    @include frame.control;
+    display:inline-flex;align-items:center;justify-content:center;gap:.45rem;
+    min-inline-size:clamp(112px,28cqw,180px);min-block-size:48px;
+    padding:.55rem .9rem;font:inherit;font-weight:650;line-height:1.15;text-align:center;
+    background:var(--look-ui-button,none) center/100% 100% no-repeat;
+    background-color:var(--look-ui-button-underlay,var(--look-paper));
+    color:var(--look-ui-button-ink,var(--look-on-paper));
+    border:0;border-radius:var(--look-radius);touch-action:manipulation;
+    &:active:not(:disabled){filter:brightness(.91);}
+    &:disabled{opacity:.6;cursor:default;}
+    &:focus-visible{outline:2px solid var(--look-focus-inner);outline-offset:2px;}
+  }
+  .studio-art-loading{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:.5rem;}
+  .studio-art-aux{max-inline-size:100%;gap:.3rem;align-items:center;}
+  .studio-recording{color:var(--look-on-paper);filter:brightness(1.05);box-shadow:inset 0 0 0 2px #c84232;}
+  .studio-archive-save{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.3rem;flex:1 1 100%;
+    label{display:flex;align-items:center;gap:.25rem;min-inline-size:0;}
+    input{min-block-size:44px;width:min(12rem,54cqw);font:inherit;padding:.35rem .5rem;border-radius:.5rem;border:1px solid var(--look-line,var(--look-primary));background:var(--look-paper);color:var(--look-on-paper);user-select:text;}
+  }
+  .studio-archive-notice{margin:0;flex:1 1 100%;text-align:center;line-height:1.15;font-size:clamp(.75rem,2cqw,1rem);}
+
+  button,input{-webkit-tap-highlight-color:transparent;}
+  button:focus:not(:focus-visible),input:focus:not(:focus-visible){outline:none;}
   .studio-art-control{
     position:absolute;z-index:3;transform:translate(-50%,-50%);padding:0;border:0;margin:0;
     background-repeat:no-repeat;background-color:transparent;cursor:pointer;min-width:0;min-height:0;
@@ -87,10 +112,9 @@
       writing-mode:vertical-lr;direction:rtl;appearance:none;touch-action:none;cursor:ns-resize;
       &::-webkit-slider-thumb{appearance:none;width:100%;height:var(--handle-height,35%);}
     }
-    &:focus-within{outline:2px solid #fff;outline-offset:2px;}
+    &:has(input:focus-visible){outline:2px solid #fff;outline-offset:2px;}
   }
 }
-.light-sequence.music-studio .fallback-platter-crop{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background-repeat:no-repeat;pointer-events:none;}
 
 // The separately authored mission scenery remains visible behind transparent instrument art.
 :host(.art-studio-host.episode-stage-fill){background:transparent;}

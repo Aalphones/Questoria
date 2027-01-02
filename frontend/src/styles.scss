@@ -28,14 +28,20 @@
     font-family: var(--font-body);
     font-size: var(--font-size-root);
     line-height: var(--line-height-body);
-    // App statt Dokument: langes Drücken soll nicht versehentlich Text markieren.
+  }
+
+  // Native Android/WebKit tap colouring and selection rectangles are not game feedback.
+  // Set them on app descendants, not just body (native controls can reset selection).
+  // Custom pressed feedback and :focus-visible remain intact; editable/copyable exceptions follow.
+  :where(body, qst-root, qst-root *) {
+    -webkit-tap-highlight-color: transparent;
     -webkit-user-select: none;
     user-select: none;
   }
 
   // Safari/iOS blendet beim langen Drücken sonst trotz user-select ein Link-/Bild-Menü ein.
   // Nur Spieloberflächen; Admin-Ansichten behalten ihre normalen Browser-Menüs.
-  :where([data-game-surface], [data-game-surface] *) {
+  :where([data-game-surface], [data-game-surface] *, qst-game-menu, qst-game-menu *) {
     -webkit-touch-callout: none;
   }
 
@@ -43,7 +49,7 @@
     touch-action: manipulation;
   }
 
-  :where([data-game-surface]) :where(img:not([draggable='true'])) {
+  :where([data-game-surface], qst-game-menu) :where(img:not([draggable='true'])) {
     -webkit-user-drag: none;
   }
 

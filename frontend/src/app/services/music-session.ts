@@ -6,6 +6,21 @@ const limits: Record<MusicLane, number> = {keys:16, beat:12, scratch:2};
 const levels: Record<MusicLane, number> = {keys:.22, beat:.20, scratch:.24};
 const clamp = (n:number,min:number,max:number):number => Math.max(min,Math.min(max,n));
 
+export const MUSIC_RECORDING_MIME = 'audio/webm;codecs=opus';
+export const MUSIC_RECORDING_MAX_BYTES = 2 * 1024 * 1024;
+export const MUSIC_RECORDING_MAX_MS = 90_000;
+interface MixerCapture {
+  recorder:MediaRecorder;
+  destination:MediaStreamAudioDestinationNode;
+  chunks:Blob[];
+  bytes:number;
+  cancelled:boolean;
+  completed:boolean;
+  timer?:ReturnType<typeof setTimeout>;
+  resolve:(blob:Blob|null)=>void;
+  onFinished?:(blob:Blob|null)=>void;
+}
+
 export class MusicSession {
   private readonly bus:GainNode;
   private readonly compressor:DynamicsCompressorNode;
@@ -23,6 +38,63 @@ export class MusicSession {
   private scratchOffset=0;
   private scratchGeneration=0;
   private closed=false;
+  private capture:MixerCapture|null=null;
+  private lastCapture:Promise<Blob|null>=Promise.resolve(null);
+  get recording():boolean{return this.capture?.recorder.state==='recording';}
+  recordingAvailable():boolean {
+    return this.active&&typeof MediaRecorder!=='undefined'&&typeof this.context.createMediaStreamDestination==='function'
+      &&typeof MediaRecorder.isTypeSupported==='function'&&MediaRecorder.isTypeSupported(MUSIC_RECORDING_MIME);
+  }
+  /** Capture the post-mixer compressor only; never request microphone access
+   * or include global narration/music, and do not route playback into it. */
+  startRecording(onFinished?:(blob:Blob|null)=>void):boolean {
+    if(!this.recordingAvailable()||!this.canPlay()||this.capture)return false;
+    let destination:MediaStreamAudioDestinationNode|undefined;
+    try{
+      destination=this.context.createMediaStreamDestination();
+      const recorder=new MediaRecorder(destination.stream,{mimeType:MUSIC_RECORDING_MIME,audioBitsPerSecond:96_000});
+      let resolve!:(blob:Blob|null)=>void;
+      this.lastCapture=new Promise(r=>resolve=r);
+      const capture:MixerCapture={recorder,destination,chunks:[],bytes:0,cancelled:false,completed:false,resolve,onFinished};
+      this.capture=capture;
+      recorder.ondataavailable=event=>{
+        if(capture.completed||capture.cancelled||!event.data.size)return;
+        capture.bytes+=event.data.size;
+        if(capture.bytes>MUSIC_RECORDING_MAX_BYTES){this.cancelRecording();return;}
+        capture.chunks.push(event.data);
+      };
+      recorder.onstop=()=>this.completeRecording(capture);
+      recorder.onerror=()=>{capture.cancelled=true;this.completeRecording(capture);};
+      this.compressor.connect(destination);
+      recorder.start(250);
+      capture.timer=setTimeout(()=>{if(this.capture===capture)void this.finishRecording();},MUSIC_RECORDING_MAX_MS);
+      return true;
+    }catch{
+      if(this.capture){this.capture.cancelled=true;this.completeRecording(this.capture);}
+      else if(destination){for(const track of destination.stream.getTracks())track.stop();}
+      return false;
+    }
+  }
+  finishRecording():Promise<Blob|null>{
+    const c=this.capture;
+    if(c?.recorder.state==='recording'){clearTimeout(c.timer);try{c.recorder.stop();}catch{c.cancelled=true;this.completeRecording(c);}}
+    return this.lastCapture;
+  }
+  cancelRecording():void{
+    const c=this.capture;if(!c)return;
+    c.cancelled=true;clearTimeout(c.timer);
+    try{if(c.recorder.state!=='inactive')c.recorder.stop();}catch{/* disconnect below */}
+    this.completeRecording(c);
+  }
+  private completeRecording(c:MixerCapture):void{
+    if(c.completed)return;c.completed=true;clearTimeout(c.timer);
+    c.recorder.ondataavailable=null;c.recorder.onstop=null;c.recorder.onerror=null;
+    try{this.compressor.disconnect(c.destination);}catch{/* already disconnected */}
+    for(const track of c.destination.stream.getTracks())track.stop();
+    const blob=!c.cancelled&&c.bytes>0&&c.bytes<=MUSIC_RECORDING_MAX_BYTES?new Blob(c.chunks,{type:MUSIC_RECORDING_MIME}):null;
+    c.chunks=[];if(this.capture===c)this.capture=null;c.resolve(blob);c.onFinished?.(blob);
+  }
+
   get active():boolean{return !this.closed;}
   constructor(private readonly context:AudioContext, output:AudioNode, private readonly load:(url:string)=>Promise<AudioBuffer|null>, private readonly allowed:()=>boolean, private readonly onClose:()=>void){
     this.bus=context.createGain();this.bus.gain.value=.65;
@@ -135,7 +207,7 @@ export class MusicSession {
   }
   stopScratch():void{this.scratchGeneration++;this.stopLane('scratch');this.lastScratch=-Infinity;}
   stop():void{
-    if(this.closed)return;this.closed=true;this.stopBeat();this.stopScratch();
+    if(this.closed)return;this.cancelRecording();this.closed=true;this.stopBeat();this.stopScratch();
     for(const source of [...this.voices.keys()])this.release(source,true);
     this.bus.disconnect();this.compressor.disconnect();this.loaded.clear();this.pending.clear();this.reversed.clear();this.onClose();
   }

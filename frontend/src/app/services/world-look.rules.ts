@@ -53,7 +53,7 @@ export function lookVariables(look: WorldLook | null, urlOf?: (id: string) => st
     '--look-radius': RADII[look.corner],
     '--look-seam': SEAMS[look.seam],
     '--look-seam-color': mix(look.primary, onPrimary, 0.5),
-    ...artVariables(look.ui_art, urlOf, artInk(look.ui_art_ink?.button,onPrimary), artInk(look.ui_art_ink?.panel,onSurface), artInk(look.ui_art_ink?.caption,inkOn(look.paper)), artInk(look.ui_art_ink?.story_caption,inkOn(look.paper))),
+    ...artVariables(look.ui_art, urlOf, artInk(look.ui_art_ink?.button,onPrimary), look.primary, artInk(look.ui_art_ink?.panel,onSurface), artInk(look.ui_art_ink?.caption,inkOn(look.paper)), artInk(look.ui_art_ink?.story_caption,inkOn(look.paper))),
   };
 }
 
@@ -67,7 +67,7 @@ function artInk(value:'dark'|'light'|undefined, fallback:string):string {
 }
 
 function artVariables(art: WorldUiArt | undefined, urlOf: ((id: string) => string) | undefined,
-    buttonInk: string, panelInk: string, captionInk: string, storyInk: string): Record<string, string> {
+    buttonInk: string, buttonPrimary: string, panelInk: string, captionInk: string, storyInk: string): Record<string, string> {
   const vars: Record<string, string> = {};
   if (!art || !urlOf) return vars;
   for (const [field, token] of Object.entries(UI_ART_TOKENS)) {
@@ -75,7 +75,14 @@ function artVariables(art: WorldUiArt | undefined, urlOf: ((id: string) => strin
     if (!id || !/^[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:png|webp|jpe?g)$/.test(id)) continue;
     vars[`--look-ui-${token}`]=`url(${JSON.stringify(urlOf(id))})`;
     vars[`--look-ui-${token}-underlay`]='transparent';
-    if (token==='button') { vars['--look-ui-button-ink']=buttonInk; vars['--look-ui-button-seam']='0'; }
+    if (token==='button') {
+      vars['--look-ui-button-ink']=buttonInk;
+      vars['--look-ui-button-seam']='0';
+      // A transparent/missing author key must not hide a narrative action on a dark scene.
+      // Keep the authored ink, choose an opaque underlay that actually contrasts with it.
+      vars['--look-ui-button-fallback']=contrast(buttonPrimary,buttonInk)>=MINIMUM_CONTRAST
+        ? buttonPrimary : buttonInk===DARK_INK ? LIGHT_INK : DARK_INK;
+    }
     if (token==='panel') vars['--look-ui-panel-ink']=panelInk;
     if (token==='caption') vars['--look-ui-caption-ink']=captionInk;
     if (token==='story-caption') { vars['--look-ui-story-caption-ink']=storyInk; vars['--look-ui-story-caption-underlay']=storyInk===DARK_INK?'#f7ecd5':'#253445'; }

@@ -50,6 +50,9 @@ final class SceneViewportRules
         if (!isset($config['scene'])) {
             return;
         }
+        if (($config['scene_preset'] ?? null) === 'illustrated') {
+            throw new DraftError('invalid_value', "$path/scene_preset", hint: 'Illustrierte Altbühne und Multiplan-Szene nicht kombinieren.');
+        }
         $layers = $config['scene']['layers'] ?? [];
         VariantRules::unique($layers, 'id', "$path/scene/layers");
         $count = 0;

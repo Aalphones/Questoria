@@ -2139,6 +2139,9 @@
             "hidden"
           ]
         },
+        "scene_preset": {
+          "enum": ["dialogue", "illustrated"]
+        },
         "scene": {
           "type": "object",
           "properties": {

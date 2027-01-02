@@ -5,7 +5,7 @@ const sass=require('../../frontend/node_modules/sass'),postcss=require('../../fr
 const root=path.resolve(__dirname,'../../frontend/src');
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const css=f=>postcss.parse(sass.compile(path.join(root,f)).css);
-const story=css('app/features/events/storybook/storybook.scss'),dialog=css('app/features/events/dialog/dialog.scss');
+const story=css('app/features/events/storybook/storybook.scss'),dialog=css('app/features/events/dialog/dialog.scss'),dialogStage=css('app/features/events/dialog/dialog-stage.scss');
 const rules=(tree,selector)=>{const result={};tree.walkRules(rule=>{if(rule.selector===selector&&rule.parent.type!=='atrule')rule.walkDecls(d=>result[d.prop]=d.value);});return result;};
 const common=[rules(story,'.cinema-caption, .overlay'),rules(dialog,'.dialog__cinema-caption')];
 for(const r of common){
@@ -21,17 +21,17 @@ assert.equal(rules(story,'.cinema')['grid-template-rows'],'minmax(0, 1fr) auto a
 assert.equal(rules(story,'.book .page, .cinema-screen').position,'absolute');
 assert.equal(rules(story,'.book .page, .cinema-screen').inset,'0');
 assert.equal(rules(story,'.book .page, .cinema-screen').height,'100%');
-assert.equal(rules(dialog,'.dialog__scene').position,'relative');
-assert.equal(rules(dialog,'.dialog__scene')['grid-row'],'1');
-assert.equal(rules(dialog,'.dialog__world').position,'absolute');
-assert.equal(rules(dialog,'.dialog__background')['object-fit'],'contain');
-assert.equal(rules(dialog,'.dialog__fill')['object-fit'],'cover');
+assert.equal(rules(dialogStage,'.dialog__scene').position,'relative');
+assert.equal(rules(dialogStage,'.dialog__scene')['grid-row'],'1');
+assert.equal(rules(dialogStage,'.dialog__world').position,'absolute');
+assert.equal(rules(dialogStage,'.dialog__background')['object-fit'],'contain');
+assert.equal(rules(dialogStage,'.dialog__fill')['object-fit'],'cover');
 assert.equal(rules(story,'.cinema-caption')['grid-row'],'2');
 assert.equal(rules(story,'.cinema-bottom')['grid-row'],'3');
 assert.equal(rules(dialog,':host')['grid-template-rows'],'minmax(0, 1fr) auto auto');
 assert.equal(rules(dialog,'.dialog__controls')['grid-row'],'3');
 assert.equal(rules(dialog,'.dialog__cinema-caption')['grid-row'],'2');
-assert(read('app/features/events/dialog/dialog.html').includes('qst-scene-layer'));
+assert(read('app/features/events/dialog/dialog.html').includes('qst-dialog-stage')&&read('app/features/events/dialog/dialog-stage.html').includes('qst-scene-layer'));
 assert(!read('app/features/events/dialog/dialog.html').includes('dialog__bubble'));
 assert(read('app/features/events/dialog/dialog-scene.ts').includes('sampleStageActor'));
 const template=read('app/features/events/storybook/storybook.html');

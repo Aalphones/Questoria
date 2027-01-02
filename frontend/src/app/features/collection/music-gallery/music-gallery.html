@@ -1,0 +1,29 @@
+<div class="music-gallery-count"><span>Meine Musikstücke</span>@if(state().status==='ready'){<strong>{{state().music.length}} / {{state().limit}}</strong>}</div>
+<div class="music-player" [hidden]="!active()">
+  @if(active();as song){<strong aria-live="polite">{{song.title}}</strong>}
+  <audio #player controls preload="none" aria-label="Dein Musikstück" (ended)="stop()" (error)="failed()"></audio>
+  <button type="button" (click)="stop()" aria-label="Wiedergabe stoppen">■ Stopp</button>
+</div>
+@if(error()){<p role="alert" class="music-status">{{error()}}</p>}
+@if(state().status==='loading'){
+  <p role="status" class="music-status">Deine Musikstücke werden geladen …</p>
+}@else if(state().status==='error'){
+  <p role="alert" class="music-status">Deine Musik konnte nicht geladen werden.</p><button type="button" class="refresh" (click)="refresh()">Erneut versuchen</button>
+}@else if(!state().music.length){
+  <div class="music-empty"><span aria-hidden="true">♫</span><p>Hier hörst du deine selbst aufgenommenen Musikstücke.</p><p>Spiele und speichere ein Lied im Musikstudio!</p></div>
+}@else{
+  <ul class="music-list">
+    @for(item of state().music;track item.id){
+      <li class="music-card">
+        <span class="music-art" aria-hidden="true">♫</span>
+        <div class="music-desc"><strong>{{item.title}}</strong><small>{{origin(item)}} · {{date(item)}}</small></div>
+        <button type="button" class="music-play" [attr.aria-label]="active()?.id===item.id?'Wiedergabe stoppen':item.title+' abspielen'" (click)="play(item)">{{active()?.id===item.id?'■ Stopp':'▶ Abspielen'}}</button>
+        @if(confirmingDelete()===item.id){
+          <div class="remove-choice"><span>Musikstück löschen?</span><button type="button" [disabled]="busy()" (click)="confirmingDelete.set(null)">Behalten</button><button type="button" class="remove" [disabled]="busy()" (click)="remove(item)">Löschen</button></div>
+        }@else{
+          <button type="button" class="remove" [disabled]="busy()" (click)="confirmingDelete.set(item.id)">Löschen</button>
+        }
+      </li>
+    }
+  </ul>
+}

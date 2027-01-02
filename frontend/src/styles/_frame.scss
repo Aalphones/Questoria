@@ -155,3 +155,31 @@
   overscroll-behavior:contain;
   line-height:1.45;
 }
+
+// Story navigation reuses the world key but remains legible and hit-safe even
+// while its transparent artwork is loading or absent. Never gate it on audio.
+@mixin narrative-control {
+  @include control;
+  @include art(var(--look-ui-button,none),14px);
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:.35em;
+  box-sizing:border-box;
+  min-inline-size:max(56px,8rem);
+  min-block-size:56px;
+  max-inline-size:100%;
+  padding:.55em .9em;
+  border:0;
+  border-radius:var(--look-radius);
+  background-color:var(--look-ui-button-fallback,var(--look-primary,#f7ecd5));
+  color:var(--look-ui-button-ink,var(--look-on-primary,#14202c));
+  font:inherit;
+  font-size:clamp(1rem,3vmin,1.35rem);
+  font-weight:700;
+  line-height:1.15;
+  text-align:center;
+  filter:drop-shadow(0 2px 3px #0006);
+  qst-icon {inline-size:1.35em;block-size:1.35em;pointer-events:none;}
+  &:disabled {opacity:.55;cursor:default;}
+}

@@ -46,3 +46,9 @@
 .album-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:48px;padding:.5rem 1.15rem;border:1px solid #b99458;border-radius:.55rem;background:#253e3f;color:#fff4dc;font:inherit;cursor:pointer;}
 .album-tabs button[aria-pressed=true]{background:#e8bc73;color:#1b3032;font-weight:800;}
 .album-tabs qst-icon{width:1.25rem;height:1.25rem;}
+/* Three personal album categories remain fully reachable on a phone. */
+@media(max-width:440px){
+  .album-tabs{gap:.25rem;padding:.4rem .3rem;}
+  .album-tabs button{flex:1 1 0;min-width:0;padding:.4rem .25rem;font-size:clamp(.78rem,3.8vw,.95rem);gap:.2rem;}
+  .album-tabs qst-icon{flex:none;width:1rem;height:1rem;}
+}

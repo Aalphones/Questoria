@@ -600,6 +600,8 @@ export interface DialogueLine {
 
 /** Die aufgelöste Konfiguration eines `dialog`-Events (Abschnitt 5.1, inline). */
 export interface DialogConfig {
+  /** Shared stage by default when all portraits really have alpha; illustrated is the legacy opt-out. */
+  scene_preset?: 'dialogue' | 'illustrated';
   /** Optional viewport-native multiplane scenery, independent of the decorative sky. */
   scene?: {viewport:true;layers?:readonly SceneDecoration[];camera?:{start:StorybookCameraPoint;end:StorybookCameraPoint};duration_ms?:number};
   /** ersetzt das Hintergrundbild der Mission, solange dieser Dialog läuft */

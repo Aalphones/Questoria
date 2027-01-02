@@ -35,7 +35,7 @@ aside{font-size:.82rem;text-align:center;color:#e1e4d6}.table{display:grid;grid-
 @media(prefers-reduced-motion:reduce){.card,.hit{animation:none;transition:none}}
 /* Touch input is local to the hand: swipe horizontally, drag upward to play.
    All other controls retain scrolling and pinch zoom. */
-button{min-height:44px;touch-action:manipulation;-webkit-tap-highlight-color:#ffdc8055}
+button{min-height:44px;touch-action:manipulation}
 .hand{touch-action:pan-x pinch-zoom;overscroll-behavior-x:contain;scroll-snap-type:none}
 .hand-card{touch-action:pan-x pinch-zoom;min-width:5.5rem}
 .card-dock{display:grid;gap:.35rem;min-width:0}

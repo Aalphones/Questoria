@@ -137,10 +137,24 @@
   .result__actions--has-next .result__next {grid-column:1/-1;}
 }
 
-/* A narrative reward illustration is full-stage, with the result itself as a
-   compact, scrollable overlay. Other ordinary results keep their own layout. */
+/* The illustration and the readability gradient share the full stage, not
+   the bounds of the scrollable result text. The upper artwork stays clear;
+   the soft darkening starts at the bottom, behind the actual controls. */
 :host(.result--celebrating) {
-  .result__celebration {position:absolute;inset:0;z-index:0;}
-  .result__content {grid-area:1/1/auto/-1;position:relative;z-index:1;align-self:end;max-height:48%;overflow-y:auto;overflow-x:hidden;justify-content:safe start;background:linear-gradient(transparent,#0b2129d9);}
-  .result__actions {position:relative;z-index:2;}
+  isolation: isolate;
+  .result__celebration {position:absolute;inset:0;z-index:0;pointer-events:none;}
+  .result__readability {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(to top, #0b2129d9 0%, #0b2129b3 22%, #0b21296b 42%, #0b21291f 60%, transparent 76%);
+  }
+  .result__content {grid-area:1/1/auto/-1;position:relative;z-index:2;align-self:end;max-height:48%;overflow-y:auto;overflow-x:hidden;justify-content:safe start;}
+  .result__heading, .result__heading h2, .result__record {
+    text-shadow: 0 1px 3px #0b2129, 0 2px 6px #000b;
+  }
+  .result__record {color:#fff3d4;}
+  qst-confetti {z-index:2;}
+  .result__actions {position:relative;z-index:3;}
 }

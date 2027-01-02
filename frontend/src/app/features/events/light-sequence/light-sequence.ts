@@ -19,6 +19,9 @@ import type { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { GameSound } from '../../../services/game-sound.service';
 import { AudioOutputService } from '../../../services/audio-output.service';
+import { GameStateService } from '../../../services/game-state.service';
+import { MusicArchiveService } from '../../../services/music-archive.service';
+import { MusicService } from '../../../services/music.service';
 import type { MusicSession } from '../../../services/music-session';
 import { NarrationService } from '../../../services/narration.service';
 import { TaskCard } from '../../../ui/task-card/task-card';
@@ -96,7 +99,132 @@ export class LightSequence {
   private readonly audioOutput=inject(AudioOutputService);
   protected readonly studio=computed(()=>this.config().music_studio);
   protected readonly studioBank=signal('piano');
-  protected readonly artStudio=computed(()=>this.scenePads() ? this.studio()?.art_controls : undefined);
+  protected readonly artStudio=computed(()=>this.studio()?.art_controls);
+  // Authored artwork is the sole instrument input surface. Until its exact
+  // raster is loaded there is no invisible musical input or fallback grid.
+  protected readonly artInputBlocked=computed(()=>!!this.artStudio()&&
+    (this.instrumentFailed()||this.instrumentDimensions()?.url!==this.instrumentUrl()));
+  private readonly musicArchive=inject(MusicArchiveService);
+  private readonly backgroundMusic=inject(MusicService);
+  private readonly game=inject(GameStateService);
+  protected readonly archivePlaying=signal(false);
+  protected readonly archiveRecording=signal(false);
+  protected readonly archiveFinishing=signal(false);
+  protected readonly archiveSaving=signal(false);
+  protected readonly archiveSaved=signal(false);
+  protected readonly archiveBlob=signal<Blob|null>(null);
+  protected readonly archiveTitle=signal('Mein Musikstück');
+  protected readonly archiveNotice=signal('');
+  private captureToken=0;
+  private captureOwner:{profile:number;worldId:string;releaseId:string}|null=null;
+  private archiveAudio:HTMLAudioElement|null=null;
+  private archiveAudioUrl:string|null=null;
+  private archiveMusicRelease:(()=>void)|null=null;
+  private captureMusicRelease:(()=>void)|null=null;
+  private destroyed=false;
+  protected readonly musicInputBlocked=computed(()=>this.artInputBlocked()||this.archivePlaying());
+  protected readonly canStartArchive=computed(()=>!this.musicInputBlocked()&&!this.archiveRecording()&&
+    !this.archiveFinishing()&&!this.archiveSaving()&&(!this.archiveBlob()||this.archiveSaved()));
+  protected setArchiveTitle(event:Event):void{
+    this.archiveTitle.set(Array.from((event.target as HTMLInputElement).value).slice(0,120).join(''));
+  }
+  protected startArchiveRecording():void{
+    if(!this.artStudio()||!this.canStartArchive()||this.menu?.isOpen())return;
+    const profile=this.game.activeProfileId(),context=this.context();
+    if(typeof profile!=='number'||this.game.playerKey()!==profile){
+      this.archiveNotice.set('Melde dich in deinem Spielprofil an, um Musik aufzunehmen.');return;
+    }
+    const session=this.ensureStudio();
+    if(!session||!session.recordingAvailable()){
+      this.archiveNotice.set('Musikaufnahme ist hier nicht verfügbar. Aktiviere den Ton und versuche es noch einmal.');return;
+    }
+    const token=++this.captureToken;
+    this.captureMusicRelease=this.backgroundMusic.suspendForPlayback();
+    if(!session.startRecording(blob=>{
+      if(this.destroyed||token!==this.captureToken)return;
+      this.captureMusicRelease?.();this.captureMusicRelease=null;
+      this.archiveRecording.set(false);this.archiveFinishing.set(false);
+      if(!blob?.size){this.captureOwner=null;this.archiveNotice.set('Die Aufnahme konnte nicht beendet werden. Versuche es noch einmal.');return;}
+      this.archiveBlob.set(blob);this.archiveSaved.set(false);
+      this.archiveNotice.set('Deine Aufnahme ist fertig. Hör sie an oder speichere sie.');
+    })){
+      this.captureMusicRelease?.();this.captureMusicRelease=null;
+      this.archiveNotice.set('Musikaufnahme konnte nicht gestartet werden. Versuche es noch einmal.');return;
+    }
+    this.captureOwner={profile,worldId:context.world_id,releaseId:context.release_id};
+    this.archiveBlob.set(null);this.archiveSaved.set(false);
+    this.archiveTitle.set('Mein Musikstück');this.archiveRecording.set(true);
+    this.archiveNotice.set('Aufnahme läuft · bis zu 90 Sekunden');
+    this.haptic(12);
+  }
+  protected finishArchiveRecording():void{
+    if(!this.archiveRecording()||this.archiveFinishing())return;
+    this.archiveFinishing.set(true);
+    this.archiveNotice.set('Aufnahme wird beendet …');
+    const token=this.captureToken;
+    void this.studioSession?.finishRecording().catch(()=>{
+      if(token!==this.captureToken||this.destroyed)return;
+      this.cancelArchiveCapture();this.archiveNotice.set('Die Aufnahme konnte nicht beendet werden.');
+    });
+  }
+  private cancelArchiveCapture():void{
+    if(!this.archiveRecording()&&!this.archiveFinishing())return;
+    this.captureToken++;
+    this.studioSession?.cancelRecording();
+    this.captureMusicRelease?.();this.captureMusicRelease=null;
+    this.archiveRecording.set(false);this.archiveFinishing.set(false);
+    this.captureOwner=null;
+    this.archiveNotice.set('Aufnahme beendet. Du kannst eine neue Aufnahme starten.');
+  }
+  protected discardArchiveRecording():void{
+    if(this.archiveRecording()||this.archiveFinishing()||this.archiveSaving()||this.archivePlaying())return;
+    this.archiveBlob.set(null);this.archiveSaved.set(false);this.captureOwner=null;
+    this.archiveNotice.set('');
+  }
+  protected async saveArchiveRecording():Promise<void>{
+    const blob=this.archiveBlob(),owner=this.captureOwner;
+    if(!blob||!owner||this.archiveSaved()||this.archiveSaving()||this.archivePlaying()||
+      this.archiveRecording()||this.archiveFinishing())return;
+    if(this.game.activeProfileId()!==owner.profile||this.game.playerKey()!==owner.profile){
+      this.archiveNotice.set('Wechsle zurück zu deinem Spielprofil, um die Aufnahme zu speichern.');return;
+    }
+    this.archiveSaving.set(true);this.archiveNotice.set('Dein Musikstück wird gespeichert …');
+    try{
+      await this.musicArchive.save(owner.profile,{worldId:owner.worldId,releaseId:owner.releaseId,
+        title:this.archiveTitle().trim()||'Mein Musikstück',blob});
+      if(!this.destroyed&&this.game.playerKey()===owner.profile){this.archiveSaved.set(true);this.archiveNotice.set('Dein Musikstück liegt in deinem Musikalbum.');}
+    }catch(error:unknown){
+      if(!this.destroyed)this.archiveNotice.set(error&&typeof error==='object'&&'status' in error&&error.status===409?
+        'Dein Musikalbum ist voll. Die Aufnahme bleibt hier zum Anhören.':
+        'Speichern hat nicht geklappt. Deine Aufnahme bleibt hier — versuche es erneut.');
+    }finally{if(!this.destroyed)this.archiveSaving.set(false);}
+  }
+  protected playArchiveRecording():void{
+    const blob=this.archiveBlob();
+    if(!blob||this.musicInputBlocked()||this.menu?.isOpen()||!this.narration.soundOn()||
+      this.archiveRecording()||this.archiveFinishing()||this.archiveSaving())return;
+    // Exclusively play the finished complete mix. No suspended beat is
+    // resumed after playback; the next live note/beat is deliberate input.
+    this.resumeBeat=false;this.halt();this.narration.stop();this.resumeBeat=false;
+    const audio=this.document.createElement('audio'),url=URL.createObjectURL(blob);
+    this.archiveAudio=audio;this.archiveAudioUrl=url;
+    this.archiveMusicRelease=this.backgroundMusic.suspendForPlayback();
+    audio.src=url;this.archivePlaying.set(true);
+    audio.onended=()=>this.stopArchivePlayback();
+    audio.onerror=()=>{this.stopArchivePlayback();this.archiveNotice.set('Die Aufnahme konnte nicht abgespielt werden.');};
+    void audio.play().catch(()=>{
+      if(this.archiveAudio!==audio)return;
+      this.stopArchivePlayback();this.archiveNotice.set('Die Aufnahme konnte nicht abgespielt werden.');
+    });
+  }
+  protected stopArchivePlayback():void{
+    const audio=this.archiveAudio,url=this.archiveAudioUrl;
+    this.archiveAudio=null;this.archiveAudioUrl=null;
+    if(audio){audio.onended=null;audio.onerror=null;audio.pause();audio.removeAttribute('src');}
+    if(url)URL.revokeObjectURL(url);
+    this.archiveMusicRelease?.();this.archiveMusicRelease=null;
+    this.archivePlaying.set(false);
+  }
   protected cropSize(r:StudioArtRect):string{return (10000/r.width)+'% '+(10000/r.height)+'%';}
   protected cropPosition(r:StudioArtRect):string{
     const x=r.width===100?0:(r.x-r.width/2)*100/(100-r.width);
@@ -108,7 +236,7 @@ export class LightSequence {
     return handle/2+(100-handle)*(1-value);
   }
   protected selectArtBeat(id:string):void{
-    if(!this.studio()?.beats.some(b=>b.id===id))return;
+    if(this.musicInputBlocked()||!this.studio()?.beats.some(b=>b.id===id))return;
     if(this.studioBeat()!==id)this.selectBeat(id);
     if(!this.studioPlaying()&&!this.beatRequested)this.startStudioBeat();
     this.haptic(10);
@@ -131,7 +259,7 @@ export class LightSequence {
   protected studioBankName(id:string):string{return ({piano:'Klavier',guitar:'Gitarre',synth:'Synth',drums:'Drums'} as Record<string,string>)[id]??id;}
   protected studioBeatName(id:string):string{return ({pop:'Pop',edm:'EDM',lofi:'Lo-Fi',hiphop:'Hip-Hop'} as Record<string,string>)[id]??id;}
   private ensureStudio():MusicSession|null{
-    if(!this.studio()||this.menu?.isOpen()||this.document.hidden||!this.narration.soundOn())return null;
+    if(!this.studio()||this.musicInputBlocked()||this.menu?.isOpen()||this.document.hidden||!this.narration.soundOn())return null;
     if(this.studioSession?.active)return this.studioSession;
     const session=this.sound.musicSession();if(!session)return null;
     this.studioSession=session;session.setVolume(this.studioVolume());session.setTempo(this.studioBpm());
@@ -143,22 +271,24 @@ export class LightSequence {
     if(bank)this.studioSession?.prepare(bank.samples.map(x=>this.imageUrl(x.sound_asset_id)));
   }
   protected selectBank(id:string):void{
-    if(!this.studio()?.banks.some(b=>b.id===id))return;
+    if(this.musicInputBlocked()||!this.studio()?.banks.some(b=>b.id===id))return;
     this.studioBank.set(id);this.ensureStudio();this.prepareBank();this.haptic(10);
   }
   protected selectBeat(id:string):void{
-    const beat=this.studio()?.beats.find(b=>b.id===id);if(!beat)return;
+    const beat=this.studio()?.beats.find(b=>b.id===id);if(this.musicInputBlocked()||!beat)return;
     const running=this.beatRequested||this.studioPlaying();
     this.stopStudioBeat();this.studioBeat.set(id);this.studioBpm.set(beat.bpm);
     if(running)this.startStudioBeat();this.haptic(10);
   }
   protected setStudioVolume(event:Event):void{
+    if(this.musicInputBlocked())return;
     this.studioVolume.set(Number((event.target as HTMLInputElement).value));this.ensureStudio()?.setVolume(this.studioVolume());
   }
   protected setStudioBpm(event:Event):void{
+    if(this.musicInputBlocked())return;
     this.studioBpm.set(Number((event.target as HTMLInputElement).value));this.ensureStudio()?.setTempo(this.studioBpm());
   }
-  protected toggleStudioBeat():void{if(this.studioPlaying()||this.beatRequested)this.stopStudioBeat();else this.startStudioBeat();this.haptic(10);}
+  protected toggleStudioBeat():void{if(this.musicInputBlocked())return;if(this.studioPlaying()||this.beatRequested)this.stopStudioBeat();else this.startStudioBeat();this.haptic(10);}
   private startStudioBeat():void{
     this.beatRequested=true;const session=this.ensureStudio(),beat=this.studio()?.beats.find(b=>b.id===this.studioBeat());
     if(!session||!beat)return;
@@ -182,7 +312,7 @@ export class LightSequence {
     else if(this.narration.soundOn()&&!this.document.hidden&&!this.menu?.isOpen())this.pendingNotes=[...this.pendingNotes.slice(-15),{url,at:performance.now(),owner,token,semitones}];
   }
   protected scratchDown(event:PointerEvent):void{
-    if(event.button!==0||this.scratchPointer||this.menu?.isOpen())return;
+    if(event.button!==0||this.musicInputBlocked()||this.scratchPointer||this.menu?.isOpen())return;
     const element=event.currentTarget as HTMLElement;
     this.scratchPointer={id:event.pointerId,x:event.clientX,y:event.clientY,at:performance.now(),element};
     try{element.setPointerCapture(event.pointerId);}catch{/* pointer ended */}
@@ -202,7 +332,7 @@ export class LightSequence {
     if(this.scratchPointer?.id!==event.pointerId)return;this.cancelScratch();
   }
   protected scratchKey(event:KeyboardEvent):void{
-    if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
+    if(this.musicInputBlocked()||!['ArrowLeft','ArrowRight'].includes(event.key))return;
     const studio=this.studio();if(!studio)return;event.preventDefault();event.stopPropagation();
     const delta=event.key==='ArrowLeft'?-40:40;
     this.platterAngle.update(n=>(n+delta)%360);this.ensureStudio()?.scratch(this.imageUrl(studio.scratch.sound_asset_id),delta,80);
@@ -230,8 +360,9 @@ export class LightSequence {
   private readonly compactTouchState=signal(this.compactTouch?.matches??false);
   private readonly manualPadMode=signal<boolean|null>(null);
   // Free instruments are real playable scenes first, including coarse phones.
-  // Large accessible pad bank stays available as an explicit alternate view.
-  protected readonly padBank=computed(()=>this.manualPadMode()??(!(this.free()&&this.instrument())&&this.compactTouchState()));
+  // Legacy unregistered artwork retains its existing optional large pad bank.
+  // Registered studio artwork never switches to a separate instrument UI.
+  protected readonly padBank=computed(()=>!this.artStudio()&&(this.manualPadMode()??(!(this.free()&&this.instrument())&&this.compactTouchState())));
   protected readonly scenePads=computed(()=>this.instrument()&&!this.padBank());
   protected readonly instrumentUrl=computed(()=> {
     const asset=this.config().instrument_background;
@@ -253,11 +384,24 @@ export class LightSequence {
   protected instrumentError(url:string):void {
     if(url!==this.instrumentUrl())return;
     this.failedInstrumentUrl.set(url);
-    this.cancelSweeps();
-    this.manualPadMode.set(true);
+    if(this.artStudio()){
+      this.instrumentDimensions.set(null);
+      this.halt();
+    }else{
+      this.cancelSweeps();
+      this.manualPadMode.set(true);
+    }
   }
   protected readonly useHitShape=computed(()=>!this.instrument()||this.scenePads());
-  protected togglePadBank():void {this.cancelSweeps();this.cancelScratch();this.manualPadMode.set(!this.padBank());}
+  protected retryInstrument():void{
+    if(!this.artStudio()||!this.instrumentFailed())return;
+    this.instrumentDimensions.set(null);
+    this.failedInstrumentUrl.set(null);
+  }
+  protected togglePadBank():void {
+    if(this.artStudio())return;
+    this.cancelSweeps();this.cancelScratch();this.manualPadMode.set(!this.padBank());
+  }
 
 
   protected readonly isRepeat = computed(() => this.config().mode === 'repeat');
@@ -338,6 +482,7 @@ export class LightSequence {
     const onVisibilityChange = (): void => this.followVisibility();
     this.document.addEventListener('visibilitychange', onVisibilityChange);
     inject(DestroyRef).onDestroy(() => {
+      this.destroyed=true;
       this.document.removeEventListener('visibilitychange', onVisibilityChange);
       this.halt();
     });
@@ -392,7 +537,7 @@ export class LightSequence {
   protected pointerPad(event: PointerEvent, view: LightSignalView): void {
     // Count taps are discrete native clicks, so touch and assistive activation
     // use exactly one path. Rhythm/instrument pads still sound on pointerdown.
-    if(this.countMode()||event.button!==0||!this.withinPad(event,view)||this.menu?.isOpen())return;
+    if(this.musicInputBlocked()||this.countMode()||event.button!==0||!this.withinPad(event,view)||this.menu?.isOpen())return;
     if(this.free()&&this.scenePads()&&view.hit_shape==='rectangle'&&view.height!==undefined){
       const owner=event.currentTarget as HTMLElement,stage=owner.parentElement;
       const point=stage&&this.instrumentPoint(stage,event);
@@ -436,10 +581,10 @@ export class LightSequence {
   }
 
   protected tap(view: LightSignalView,owner?:number|string): void {
-    if (this.locked()||this.menu?.isOpen()) return;
+    if (this.musicInputBlocked()||this.locked()||this.menu?.isOpen()) return;
     if(this.playingRecording()) { clearTimeout(this.timer); this.playingRecording.set(false); }
     this.playPad(view,undefined,owner);this.haptic(10);
-    if(this.free()) {if(this.recordingStart===null)this.recordingStart=performance.now(); if(this.recorded().length<64) this.recorded.update(r=>[...r,{id:view.id,at:performance.now()-(this.recordingStart??0),...(this.studio()?{bank:this.studioBank()}: {})}]);return;}
+    if(this.free()) {if(this.artStudio())return;if(this.recordingStart===null)this.recordingStart=performance.now(); if(this.recorded().length<64) this.recorded.update(r=>[...r,{id:view.id,at:performance.now()-(this.recordingStart??0),...(this.studio()?{bank:this.studioBank()}: {})}]);return;}
     if(this.countMode()) {this.feedback.set(null);this.taps.update(n=>Math.min(64,n+1));return;}
     if (this.isRepeat()) this.repeat(view.id);
     else if(this.guided()) this.guide(view.id);
@@ -467,7 +612,7 @@ export class LightSequence {
     else {this.haptic(10);this.mistakes.update(n=>n+1);this.feedback.set('miss');}
   }
   protected tapKey(event: KeyboardEvent): void {
-    if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.isComposing || event.key==='Enter'||event.key===' ') return;
+    if (this.musicInputBlocked() || event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.isComposing || event.key==='Enter'||event.key===' ') return;
     if((event.target as HTMLElement|null)?.matches("input,textarea,select"))return;
     const view = this.signals().find(v => v.key?.toLowerCase() === event.key.toLowerCase());
     if(view) {event.preventDefault();this.tap(view,this.studio()?event.key.toLowerCase():undefined);}
@@ -480,7 +625,7 @@ export class LightSequence {
   protected clearRecording():void {this.halt();this.recorded.set([]);this.recordingStart=null;}
   protected replayRecording():void {
     const pads=this.recorded();
-    if(!this.free() || pads.length===0) return;
+    if(this.musicInputBlocked() || !this.free() || pads.length===0) return;
     clearTimeout(this.timer);
     this.playingRecording.set(true);
     const step=(i:number):void=>{
@@ -605,7 +750,7 @@ export class LightSequence {
     }
   }
 
-  private stopStudio():void{this.stopStudioBeat();this.cancelScratch();this.cancelSweeps();this.pendingNotes=[];this.studioSession?.stop();this.studioSession=null;}
+  private stopStudio():void{this.cancelArchiveCapture();this.stopArchivePlayback();this.stopStudioBeat();this.cancelScratch();this.cancelSweeps();this.pendingNotes=[];this.studioSession?.stop();this.studioSession=null;}
 
   private halt(): void {
     this.stopStudio();
@@ -626,7 +771,7 @@ export class LightSequence {
   /** Verdeckt steht alles still, bei der Rückkehr beginnt das Zeigen von vorn. */
   private followVisibility(): void {
     if (this.document.hidden) {
-      this.resumeBeat=this.resumeBeat||this.studioPlaying()||this.beatRequested;
+      this.resumeBeat=!this.archivePlaying()&&(this.resumeBeat||this.studioPlaying()||this.beatRequested);
       this.halt();
       if (!this.isRepeat()) this.feedback.set(null);
     } else if(this.studio()&&this.resumeBeat){
