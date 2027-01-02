@@ -1,3 +1,5 @@
+import type { InstructionAudioConfig } from './instruction.types';
+
 /** A single continuous stroke, in the unit square of the drawing surface. */
 export type GesturePoint = readonly [number, number];
 
@@ -31,5 +33,5 @@ export interface GestureSpell<Effect = SceneMagicEffect | PlatformerMagicEffect>
   readonly sound?: 'collect' | 'gate_right' | 'mission_done';
 }
 
-export type GestureConfig = GestureSpell<SceneMagicEffect>;
+export type GestureConfig = GestureSpell<SceneMagicEffect> & InstructionAudioConfig;
 export type PlatformerSpell = GestureSpell<PlatformerMagicEffect> & { readonly at: number };

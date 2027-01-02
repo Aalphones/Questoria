@@ -2277,6 +2277,7 @@
       ],
       "notes": [
         "Punkte liegen im Einheitsquadrat. Finger, Maus oder Stift. guide trace, faint oder memory; tolerance 0.06–0.22; optionale zusätzliche Striche, Abdeckung, Maximalgröße und Lagebindung; alternative standardmäßig erlaubt.",
+        "label ist die sichtbare kurze Anweisung; question_audio_path verweist optional auf die genau dazu passende Sprachaufnahme (voice). Gemeinsame Fragezeile mit Lautsprecher und Vorlesemodus, ohne Lernwertung. Fehlende Altaufnahme fällt auf Computerstimme zurück.",
         "Platformer: spells[].at ist eine Spalte; in drei Kacheln Entfernung verfügbar. Brücke aktiviert nur selbst genannte l-Kacheln. Der geprüfte Hauptweg bleibt ohne optionale Zauber erreichbar."
       ],
       "examples": {

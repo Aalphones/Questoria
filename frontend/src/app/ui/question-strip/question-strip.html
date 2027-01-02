@@ -19,4 +19,4 @@
   }
 </div>
 } @else if (question().trim()) {<span class="question-strip__sr">{{question()}}</span>}
-@if (hasInstructionReplay()) {<qst-read-aloud-button class="question-strip__instruction-replay" [text]="question()" [audioUrl]="audioUrl()" [replay]="true" [assistance]="false" [externalReplay]="externalInstructionReplay()" (replayRequested)="instructionReplayRequested.emit()" />}
+@if (hasInstructionReplay()) {<qst-read-aloud-button #instructionButton class="question-strip__instruction-replay" [text]="question()" [audioUrl]="audioUrl()" [replay]="true" [assistance]="false" [externalReplay]="externalInstructionReplay()" (replayRequested)="instructionReplayRequested.emit()" />}

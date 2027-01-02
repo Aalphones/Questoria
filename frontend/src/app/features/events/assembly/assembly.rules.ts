@@ -147,17 +147,22 @@ export function isAvailable(slot: BoardSlot, state: readonly Placement[]): boole
     (slot.after ?? []).every(id => state.some(placement => placement.slot === id));
 }
 
-/** Keep a ranked strip order mixed even if its rank equals the solution. */
 /** Full sequence tray order is derived before filtering placed pieces, so
  * interrupted/resumed or repeated pointer interactions never move other cards. */
 export function sequenceTrayOrder(config:BoardConfig,parts:readonly BoardPart[],seed:number):readonly BoardPart[]{
   return config.mode==='sequence'&&config.shuffle_parts?shuffle([...parts],seededRandom(seed)):parts;
 }
 
+/** Keep both photo and labelled strip trays mixed even if the draw equals
+ * the solution. Derive the whole order once from the persisted event seed. */
 export function mixedPictureOrder(config:BoardConfig,ranked:readonly BoardPart[]):readonly BoardPart[] {
-  if(!config.labelled_pieces||ranked.length<2)return ranked;
-  const answer=[...slotsFor(config)].sort((a,b)=>a.y-b.y).map(slot=>slot.accept?.[0]);
-  return ranked.every((part,i)=>part.id===answer[i]) ? [...ranked.slice(1),ranked[0]] : ranked;
+  if((config.mode!=='grid'&&!config.labelled_pieces)||ranked.length<2)return ranked;
+  const answer=[...slotsFor(config)].sort((a,b)=>a.y-b.y||a.x-b.x).map(slot=>slot.accept?.[0]);
+  return ranked.length===answer.length&&ranked.every((part,i)=>part.id===answer[i]) ? [...ranked.slice(1),ranked[0]] : ranked;
+}
+
+export function pictureTrayOrder(config:BoardConfig,parts:readonly BoardPart[],seed:number):readonly BoardPart[]{
+  return mixedPictureOrder(config,shuffle([...parts],seededRandom(seed)));
 }
 
 export function matches(part: BoardPart, slot: BoardSlot, angle: number): boolean {

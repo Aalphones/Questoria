@@ -15,7 +15,7 @@ import { photoTrayLayout } from './photo-tray-layout';
 import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { BoardConfig, BoardPart, BoardSlot, Placement, arrangementAnswer, assemblyResult, availableCount, automaticBoard, completedBoard, validGridPlacements, fullBoard, cropClip, initialState, restoredBoard, projectDefinition, assemblyProjectBytes, MAX_ASSEMBLY_PROJECT_BYTES, MAX_ASSEMBLY_RESULT_BYTES, MAX_ASSEMBLY_PROJECTS,
-  isAvailable, isSequence, matches, metricValue, nearestSlot, compactSequenceLayout, assemblyOutputParts, assemblyRecipeFinished, assemblyRecipeTransform, rearrangePlacement, clampFreePlacement, compositionFits, compositionState, parentOf, partsFor, mixedPictureOrder, sequenceTrayOrder, removeTree, slotPosition, slotsFor } from './assembly.rules';
+  isAvailable, isSequence, matches, metricValue, nearestSlot, compactSequenceLayout, assemblyOutputParts, assemblyRecipeFinished, assemblyRecipeTransform, rearrangePlacement, clampFreePlacement, compositionFits, compositionState, parentOf, partsFor, pictureTrayOrder, sequenceTrayOrder, removeTree, slotPosition, slotsFor } from './assembly.rules';
 
 /** Embedded product workbench uses the same board without claiming the episode cursor. */
 export const ASSEMBLY_EMBEDDED=new InjectionToken<boolean>('assemblyEmbedded');
@@ -69,15 +69,9 @@ export class Assembly {
     if(this.config().mode==='sequence' && this.config().shuffle_parts)
       return sequenceTrayOrder(this.config(),this.partList(),this.run.eventSeed()??0).filter(part=>parts.includes(part));
     if (this.config().mode !== 'grid' && !this.labelledPieces()) return parts;
-    return mixedPictureOrder(this.config(),[...this.partList()].sort((a,b) => this.pieceOrder(a.id) - this.pieceOrder(b.id)))
+    return pictureTrayOrder(this.config(),this.partList(),this.run.eventSeed()??0)
       .filter(part => parts.includes(part));
   });
-  private pieceOrder(id: string): number {
-    let n = 2166136261;
-    for (const ch of this.config().question + ':' + id) n = Math.imul(n ^ ch.charCodeAt(0), 16777619);
-    n ^= n >>> 16;
-    return Math.imul(n, 0x7feb352d) >>> 0;
-  }
   protected readonly requiredSlots = computed(() => this.slotList().filter(slot => slot.required !== false));
   protected readonly filledSlots = computed(() => this.requiredSlots().filter(slot =>
     this.placed().some(p => p.slot === slot.id)).length);

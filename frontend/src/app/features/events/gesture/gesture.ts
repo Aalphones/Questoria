@@ -6,6 +6,7 @@ import { GameSound } from '../../../services/game-sound.service';
 import { EpisodeRun } from '../../episode/episode-run';
 import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { GestureTrace } from './gesture-trace';
+import { questionAudioUrlOf } from '../question-audio';
 
 @Component({
   selector: 'qst-gesture',
@@ -28,7 +29,8 @@ import { GestureTrace } from './gesture-trace';
         @if (sprite(); as url) { <img [src]="url" alt="" /> }
       </div>
     } @else {
-      <qst-gesture-trace [spell]="config()" (attempted)="recordAttempt()" (casted)="apply($event)" />
+      <qst-gesture-trace [spell]="config()" [instructionAudioUrl]="instructionAudio()"
+        [autoNarrate]="true" (attempted)="recordAttempt()" (casted)="apply($event)" />
     }
     @if (cast()) { <p class="notice" role="status">Zauber gewirkt!</p> }
     <qst-solved-transition [solved]="cast()" [badge]="false" [delayMs]="1750" (completed)="finishCast()" />
@@ -68,6 +70,7 @@ export class Gesture {
   private readonly finish = this.run.bindFinish(() => this.context().output);
   readonly config = input.required<GestureConfig>();
   readonly context = input.required<EventContext>();
+  protected readonly instructionAudio = computed(() => questionAudioUrlOf(this.content, this.context(), this.config().question_audio_path));
   protected readonly cast = signal(false);
   protected readonly attempts = signal(0);
   private readonly strokes = signal<readonly (readonly GesturePoint[])[]>([]);

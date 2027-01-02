@@ -71,6 +71,8 @@ export class TaskCard {
   readonly questionFinished = output<void>();
   private readonly awaitingQuestion = signal(false);
   readonly contextReplay=input(true);
+  readonly externalInstructionReplay=input(false);
+  readonly instructionReplayRequested=output<void>();
   protected readonly instructionReplayAvailable=computed(()=>this.contextReplay()&&this.narration.canSpeak(this.question(),this.questionAudioUrl()));
   private readonly audioFailed=signal(false);
   private questionEpoch=0;
@@ -100,6 +102,7 @@ export class TaskCard {
    */
   protected replayInstruction():void {
     if(!this.instructionReplayAvailable()||!this.narration.soundOn())return;
+    if(this.externalInstructionReplay()){this.instructionReplayRequested.emit();return;}
     this.narration.markHeard();this.repeatQuestion();
   }
   private repeatQuestion():void {

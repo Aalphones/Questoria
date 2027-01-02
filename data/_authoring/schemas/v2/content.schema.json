@@ -8750,6 +8750,9 @@
           "pattern": "\\S",
           "maxLength": 100
         },
+        "question_audio_path": {
+          "$ref": "#/$defs/relativeMedia"
+        },
         "path": {
           "type": "array",
           "items": {

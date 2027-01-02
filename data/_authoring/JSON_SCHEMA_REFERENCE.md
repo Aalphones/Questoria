@@ -769,6 +769,7 @@ Ein einziger datengetriebener Nachspur-Baustein für Finger, Maus und Stift.
   "config": {
     "id": "sonnenbogen",
     "label": "Ein Licht herbeizaubern",
+    "question_audio_path": "licht-anweisung.mp3",
     "path": [[0.15, 0.75], [0.3, 0.25], [0.5, 0.15], [0.7, 0.25], [0.85, 0.75]],
     "effect": {"kind": "light", "x": 0.5, "y": 0.35},
     "sound": "gate_right"
@@ -786,6 +787,9 @@ Lage und Größe, prüft beide Pfadabdeckungen und Weglänge. `guide` ist
 die vorgegebene Richtung. `alternative` ist standardmäßig wahr und ermöglicht
 die Tastatur-/Hilfseingabe. Es gibt keine Zeitwertung. `sound` ist freiwillig
 und bezeichnet den vorhandenen Weltklang collect, gate_right oder mission_done.
+`question_audio_path` ist die passende Sprachaufnahme (voice) des sichtbaren `label`.
+Die gemeinsame Fragezeile bietet Wiederholung und automatisches Vorlesen gemäß
+Einstellungen; bestehende Gesten ohne Aufnahme behalten die Computerstimme.
 Szenen-Effekt `light` zeigt Licht an x/y (0–1, Mitte als Vorgabe);
 `reveal` zeigt zusätzlich ein eigenes Sprite per `sprite` an dieser Stelle.
 Ein optionaler Story-Output liefert `completed: true`, `spell_id` und `attempts` (ohne Lernwertung).

@@ -1,4 +1,4 @@
-<qst-task-card [tag]="'Schreibwerkstatt'" [question]="question()" [questionAudioUrl]="questionAudio()" [questionVisible]="false" [fill]="true"
+<qst-task-card [tag]="'Schreibwerkstatt'" [question]="question()" [questionAudioUrl]="questionAudio()" [fill]="true"
   [solved]="solved()" [autoAdvance]="false" [successBadge]="false" (questionFinished)="questionReady.set(true)" (next)="done()">
   <div class="story-stage" [class.story-stage--result]="!!result()">
     <div #sheet class="story-sheet" [class.story-sheet--fallback]="!paper()||paperFailed()">

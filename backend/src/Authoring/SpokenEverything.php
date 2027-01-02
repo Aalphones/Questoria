@@ -51,6 +51,23 @@ final class SpokenEverything
         }
     }
 
+    /** Legacy gestures previously could not carry a recording. Expose the gap
+     * to the creator without preventing unrelated edits to existing releases. */
+    public static function instructionWarnings(array $objects): array
+    {
+        $warnings = [];
+        foreach ($objects['mission'] ?? [] as $id => $mission) {
+            foreach ($mission['events'] ?? [] as $index => $event) {
+                $config = $event['config'] ?? [];
+                if (($event['type'] ?? '') === 'gesture' && self::hasText($config['label'] ?? null)
+                    && !self::hasText($config['question_audio_path'] ?? null)) {
+                    $warnings[] = ['code' => 'missing_instruction_voice', 'path' => "/mission/$id/events/$index/config/question_audio_path", 'message' => 'Gestenanweisung mit einer passenden Sprachaufnahme ergänzen (Altbestand bleibt spielbar).'];
+                }
+            }
+        }
+        return $warnings;
+    }
+
     private static function variant(string $kind, array $variant, string $path): void
     {
         if (isset($variant['pool']) && is_array($variant['pool'])) {

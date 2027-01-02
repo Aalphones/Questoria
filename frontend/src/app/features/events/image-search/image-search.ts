@@ -80,6 +80,7 @@ export class ImageSearch implements OnInit {
   readonly config = input.required<ImageSearchConfig>();
   readonly context = input.required<EventContext>();
   private readonly area=viewChild<ElementRef<HTMLElement>>('area');
+  private readonly instruction = viewChild(QuestionStrip);
 
   protected readonly zoom = signal(1);
   protected readonly pan = signal({x:0,y:0});
@@ -208,9 +209,9 @@ export class ImageSearch implements OnInit {
 
   private readonly awaitingPrompt = signal(false);
   private readonly questionNarration = effect(() => {
-    const question=this.questionText();
+    const question=this.questionText(), audio=this.questionAudioUrl();
     untracked(()=>{
-      if(this.narration.mode()==='listen')this.narration.speak(question,this.questionAudioUrl());
+      if(this.narration.autoSpeaks())this.narration.speak(question,audio);
       else this.narration.stop();
       this.awaitingPrompt.set(true);
     });
@@ -270,7 +271,7 @@ export class ImageSearch implements OnInit {
     });
     if(this.pause)effect(cleanup=>{
       const ways:PauseWay[]=[];
-      if(this.narration.canSpeak(this.questionText(),this.questionAudioUrl()))ways.push({label:'Anleitung anhören',icon:'sound',run:()=>{if(this.narration.soundOn()){this.narration.markHeard();this.narration.speak(this.questionText(),this.questionAudioUrl());}}});
+      if(this.narration.canSpeak(this.questionText(),this.questionAudioUrl()))ways.push({label:'Anleitung anhören',icon:'sound',run:()=>this.instruction()?.replayInstruction()});
       if(this.advanced()&&this.imageReady()){
         if(this.zoom()<this.maxZoom())ways.push({label:'Bild vergrößern',icon:'search',run:()=>{const el=this.area()?.nativeElement;if(el)this.changeZoom(1.25,el);}});
         if(this.zoom()>1)ways.push({label:'Bild verkleinern',icon:'search',run:()=>{const el=this.area()?.nativeElement;if(el)this.changeZoom(.8,el);}});

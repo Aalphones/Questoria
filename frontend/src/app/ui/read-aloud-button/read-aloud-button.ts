@@ -53,7 +53,7 @@ export class ReadAloudButton {
     return 'Vorlesen';
   });
 
-  protected toggle(): void {
+  toggle(): void {
     if (!this.available()) return;
     if (!this.soundOn()) {
       this.toast().show('Ton ist aus');

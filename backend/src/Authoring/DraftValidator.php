@@ -109,6 +109,7 @@ final readonly class DraftValidator
                 $warnings = DraftGraph::check($definitions, $world, $full, $this->legacyMissions($world, $row['base_release_id']));
                 if ($full && ($definitions['world'][$world]['spoken_everything'] ?? false) === true) {
                     SpokenEverything::check($definitions);
+                    array_push($warnings, ...SpokenEverything::instructionWarnings($definitions));
                 }
                 StoryCanon::deprecatedReferences($objects);
                 $steps['references'] = 'passed';

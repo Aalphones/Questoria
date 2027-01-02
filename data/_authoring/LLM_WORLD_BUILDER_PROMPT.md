@@ -61,6 +61,8 @@ Jede Mission ist mehr als ein Rätsel: mindestens zwei getrennt gewertete Aufgab
 
 Ablauf: Dialog, Handlung, Konsequenz, Dialog. Die Zeile danach greift auf, was geschehen ist, statt nur zu loben. Dialoge haben zwei Plätze (left, right) und bekommen kein pool, jede Variante kostet eine Aufnahme. Für Leseanfänger jede Zeile auch als text_simple: kurze Hauptsätze, etwa 12 Wörter.
 
+Alle Lernmechaniken brauchen eine kurze sichtbare, passende Aufgabenbeschreibung und denselben Lautsprecher zur Wiederholung; bei neuen Aufgaben die exakte Sprachaufnahme der Rolle voice über das vorgesehene `question_audio_path` (bei `gesture` zum `label`) hinterlegen. Keine eigene HUD- oder Vorlese-Implementierung, sondern Questorias gemeinsame Fragezeile. Reine Action-, Renn- oder Kletterspiele benötigen keine künstliche Fragezeile. Alte Konfigurationen ohne Aufnahme bleiben kompatibel; fehlende Lernaufnahmen gezielt nachrüsten.
+
 Aufgaben: Memory (3 bis 8 Paare, Bilder mit Rolle answer, Texte und Bilder kehren nur im selben Paar wieder), Lichterfolge (2 bis 5 Signale mit label, Folge aus 3 bis 10 IDs; Farbe und Form sind durch die Reihenfolge fest: blauer Kreis, oranges Dreieck, grünes Quadrat, lila Raute, gelbes Sechseck) und die übrigen Typen aus get_capabilities. Brauchen mehrere Missionen dieselben Zahlen oder Begriffe, lege einmal einen Datenpool an. Mehrere Fassungen derselben Aufgabe gehören in pool, Rechenaufgaben in generated.
 
 Jede Mission bekommt:

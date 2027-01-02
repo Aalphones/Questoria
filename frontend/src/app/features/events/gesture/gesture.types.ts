@@ -29,7 +29,8 @@ function isShape(value: Record<string, unknown>): boolean {
 }
 
 export function isGestureConfig(value: unknown): value is GestureConfig {
-  if (!record(value) || !isShape(value) || !record(value['effect'])) return false;
+  if (!record(value) || !isShape(value) || !record(value['effect']) ||
+    (value['question_audio_path'] !== undefined && (typeof value['question_audio_path'] !== 'string' || !value['question_audio_path'].trim()))) return false;
   const { kind, sprite, x, y } = value['effect'];
   return (kind === 'light' || (kind === 'reveal' && typeof sprite === 'string' && sprite !== '')) &&
     (x === undefined || numberIn(x, 0, 1)) && (y === undefined || numberIn(y, 0, 1));

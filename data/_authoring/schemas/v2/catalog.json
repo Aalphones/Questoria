@@ -290,6 +290,7 @@
         "/events/*/config/tools/*/sprite": "Optionales Werkzeug (sprite).",
         "/events/*/config/actions/*/feedback_asset_id": "Gesprochene Erfolgsreaktion (voice).",
         "/events/*/config/actions/*/audio_path": "Vertonung der Aufforderung (voice).",
+        "/events/*/config/question_audio_path": "Passende Aufnahme der sichtbaren Anweisung (voice); bei gesture exakt label. In Lernaufgaben vorsehen, beim Altbestand optional.",
         "/events/*/config/actions/*/sound_asset_id": "Effektton (sfx).",
         "/events/*/config/actions/*/reaction/frames/*/sprite": "Asset-ID eines Frames (sprite).",
         "/events/*/config/effect/sprite": "Asset-ID (sprite), wenn der Zauber ein Objekt enthüllt.",

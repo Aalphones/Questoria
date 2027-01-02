@@ -1,8 +1,7 @@
 import { StagePause } from '../../episode/stage-pause';
 import { QuestionStrip } from '../../../ui/question-strip/question-strip';
-import { NarrationService } from '../../../services/narration.service';
 import { pulseHaptic } from '../../../services/haptics';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, NgZone, computed, effect, untracked, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, NgZone, computed, effect, untracked, inject, input, output, signal, viewChild } from '@angular/core';
 import { GesturePoint, GestureSpell } from '../../../models/gesture.types';
 import { matchesGesture } from './path-match';
 import { BoardNavigation } from '../assembly/board-navigation';
@@ -18,6 +17,8 @@ import { appendStroke, drawingPoint, insideDrawingSquare } from './stroke-input'
 export class GestureTrace {
   readonly spell = input.required<GestureSpell>();
   readonly cancellable = input(false);
+  readonly instructionAudioUrl = input<string>();
+  readonly autoNarrate = input(false);
   readonly casted = output<readonly (readonly GesturePoint[])[]>();
   readonly cancelled = output<void>();
   readonly attempted = output<boolean>();
@@ -46,8 +47,8 @@ export class GestureTrace {
   private frame: number | null = null;
   private readonly zone=inject(NgZone);
   private readonly pause=inject(StagePause,{optional:true});
-  private readonly narration=inject(NarrationService);
-  protected repeatPrompt():void {this.narration.speak(this.spell().label);}
+  private readonly instruction = viewChild(QuestionStrip);
+  protected repeatPrompt():void {this.instruction()?.replayInstruction();}
 
   constructor() {
     const detach=new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,true,()=>this.pause?.isOpen()??false).attach();

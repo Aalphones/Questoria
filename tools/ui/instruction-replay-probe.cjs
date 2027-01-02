@@ -24,7 +24,7 @@ for(const [text,voice] of rap){
     markHeard(){this.heard++},markAssisted(){this.assisted++},
     canSpeak:(t,u)=>m.narrationAvailable(t,u,true,true),stop(){this.stops++},speak(t,u,cb){this.calls.push({t,u,cb})}};
   const q=Object.create(m.TaskCard.prototype);
-  Object.assign(q,{narration:n,question:()=>text,questionAudioUrl:()=>voice,instructionReplayAvailable:()=>true,questionEpoch:0,audioFailed:signal(false)});
+  Object.assign(q,{narration:n,question:()=>text,questionAudioUrl:()=>voice,instructionReplayAvailable:()=>true,questionEpoch:0,audioFailed:signal(false),externalInstructionReplay:()=>false});
   const b=Object.create(m.ReadAloudButton.prototype),toast=[];
   const external=signal(true),replay=signal(true),speaking=signal(false),available=signal(true);
   Object.assign(b,{narration:n,available,soundOn:n.soundOn,toast:()=>({show:x=>toast.push(x)}),externalReplay:external,
@@ -38,6 +38,7 @@ for(const [text,voice] of rap){
   replay.set(false);speaking.set(true);b.toggle();assert.equal(n.stops,1);assert.equal(n.calls.length,3);
  }
 }
+const controlled=Object.create(m.TaskCard.prototype);let delegated=0;Object.assign(controlled,{instructionReplayAvailable:()=>true,narration:{soundOn:()=>true,markHeard(){throw Error('wrong owner')},speak(){throw Error('wrong owner')}},externalInstructionReplay:()=>true,instructionReplayRequested:{emit:()=>delegated++}});controlled.replayInstruction();assert.equal(delegated,1);controlled.narration.soundOn=()=>false;controlled.replayInstruction();assert.equal(delegated,1);
 const scene=Object.create(m.InteractionScene.prototype);let sceneCalls=0,sceneHeard=0;
 Object.assign(scene,{action:()=>({prompt:'Tippe auf die Laterne.',audio_path:'voice.mp3'}),audio:x=>x,
  narration:{soundOn:()=>true,canSpeak:()=>true,markHeard:()=>sceneHeard++,speak:()=>sceneCalls++}});

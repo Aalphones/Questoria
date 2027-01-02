@@ -1,11 +1,11 @@
 import { isTraceStory, type TraceStoryConfig } from './trace-story.rules';
 import type { GesturePoint, GestureShape } from '../../../models/gesture.types';
 import { matchesGesture } from '../gesture/path-match';
+import type { InstructionAudioConfig } from '../../../models/instruction.types';
 
-export interface TraceConfig extends Omit<GestureShape, 'path'> {
+export interface TraceConfig extends Omit<GestureShape, 'path'>, InstructionAudioConfig {
   readonly id: string;
   readonly question: string;
-  readonly question_audio_path?: string;
   readonly mode: 'trace' | 'connect' | 'contour' | 'route' | 'free';
   readonly strokes: readonly (readonly GesturePoint[])[];
   readonly stroke_order?: boolean;

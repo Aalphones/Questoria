@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, InjectionToken, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, InjectionToken, computed, effect, inject, input, output, untracked, viewChild } from '@angular/core';
 import type { HelpDegree } from '../../models/learning.types';
 import { NarrationService } from '../../services/narration.service';
 import { MISS_NOTICE } from '../task-card/task-card.types';
@@ -35,6 +35,27 @@ export class QuestionStrip {
   readonly showInstructionReplay=input(true);
   readonly showQuestion=input(true);
   readonly externalInstructionReplay=input(false);
+  /** Opt-in when this strip owns the simple instruction lifecycle. TaskCard and
+   * staged mechanics keep their existing external owner (no second autoplay). */
+  readonly autoNarrate=input(false);
+  private readonly instructionButton = viewChild<ReadAloudButton>('instructionButton');
+  replayInstruction():void {this.instructionButton()?.toggle();}
+
+  constructor() {
+    effect(cleanup => {
+      if (!this.autoNarrate() || this.externalInstructionReplay()) return;
+      const text=this.question(), url=this.audioUrl();
+      untracked(() => {
+        if (this.narration.autoSpeaks() && this.narration.canSpeak(text,url)) this.narration.speak(text,url);
+      });
+      // Stop only this instruction on event replacement or success/removal,
+      // not a different narration already started by a new scene.
+      cleanup(() => untracked(() => {
+        const line=this.narration.spokenLine();
+        if (line?.text===text && line.audioUrl===url) this.narration.stop();
+      }));
+    });
+  }
   readonly instructionReplayRequested=output<void>();
   protected readonly hasInstructionReplay=computed(()=>this.showInstructionReplay()&&this.narration.canSpeak(this.question(),this.audioUrl()));
   readonly audioUrl = input<string>();

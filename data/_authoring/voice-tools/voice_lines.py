@@ -48,6 +48,7 @@ QUESTION_SPEAKER_NAME = "Frage"
 # den Rueckverweis auf die Aufnahme.
 ANNOUNCEMENT_EVENT_FIELDS: dict[str, tuple[str, str]] = {
     "pokemon_catch": ("intro", "intro_audio_path"),
+    "gesture": ("label", "question_audio_path"),
 }
 
 # Fragetexte stehen nicht in der Episode, sondern in den ausgelagerten
