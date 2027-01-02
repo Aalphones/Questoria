@@ -1361,6 +1361,40 @@ Lesefähigkeit — die Konfiguration ist inline wie bei `dialog` und `reward`.
 
 ### 5.10 `platformer` (ab V2)
 
+**Wiederverwendbare Physikbauteile:** `search_physics_components` liefert die
+Code-Rezepte, `get_physics_component(id, version)` Parameter, Medienplätze,
+Körpernamen und Beispiel. Statt Körper und Gelenke je Level neu zu erfinden,
+setzt der Autor beim `apply_changes` (Mission direkt oder Varianten/Pool eines
+Platformer-Inhalts) `physics_profile.mechanisms`, z. B.:
+
+```json
+{"id":"wippe1","recipe":"seesaw","version":1,"position":{"x":6,"y":3},"parameters":{"half_length":1.8},"media":{"beam":"wippe.webp","pivot":"lager.webp"},"sounds":{"joint":"lager.wav","impact":"holz.wav"}}
+```
+
+Das Physikprofil Version 2 enthält weiter seine gewöhnlichen Listen und einen
+wirklichen Ausgang. Die Konstruktoren ergänzen sie vor der normalen
+Schemavalidierung; gespeicherte Releases enthalten ausschließlich die
+expandierte Konfiguration, keine Sonder-Engine. Instanznamen präfixieren
+Körper und Gelenke. Medien müssen als normale Weltmedien berechtigt sein und
+zur Kollisionsform passen; alle gewöhnlichen Physik-/Budgetgrenzen gelten.
+Beim Ändern eines schon expandierten Profils zunächst die bisherigen Teile
+mit diesem Instanzpräfix ersetzen, nicht ein zweites Mal hinzufügen. Keine
+Mechanismus-Parameter in dynamisch erzeugten Zahlentemplates.
+
+Creator können über `register_physics_component(recipe, shared)` eigene
+Kombinationen der vorhandenen Körper-, Gelenk-, Pfad-, Platten-, Bruch-, Brems-
+und Auftriebsprimitive registrieren. Die Version ist unveränderlich; geänderte
+Inhalte erzeugen eine neue ID. Standardmäßig `shared: false`; `shared: true`
+benötigt `community:publish` und veröffentlicht das medienfreie Rezept in der
+Creator-Bibliothek, nicht die Welt. Die Suche und der Abruf prüfen Eigentum
+beziehungsweise diese Freigabe. Das Feld `fragment` enthält lokale Koordinaten
+und benannte Bild-/Tonplätze, nie Dateien, Medien-IDs oder Skripte. `get_schema`
+nennt Format und Grenzen, `get_physics_component` die konkreten Plätze und ein
+Aufrufbeispiel. Beim Einsetzen werden alle internen IDs präfixiert, Positionen
+übersetzt und reale Weltmedien gebunden. Die normalen Validierungen bleiben
+verbindlich; neue physikalische Verhaltensweisen brauchen weiterhin Engine-Code.
+
+
 Ein Kletterlevel mit Laufen und Springen und Fundsachen fürs Lager. Neue Welten bauen ohne Fragentore und setzen Fragen als eigene Events zwischen zwei Level; die 0 bis 5 Tore sind das Altformat für bestehende Welten ([ADR-050](../../docs/decisions/050-klettern-als-eventtyp.md)). Inline in der Mission oder ausgelagert mit Lernstufen und Pool. Mit mindestens einem Tor meldet es `kind: 'scored'` und zählt für die Sterne, ohne Tor `kind: 'story'`. Sterne ohne Tore gibt der [Fundmodus](#sterne-sammelziel-feier-und-entdeckung) der Mission. Alle Fassungen haben Tore oder keine.
 
 ```json

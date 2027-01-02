@@ -11,7 +11,7 @@ import { tileAt, type Cell, type Level } from './level';
 import {
   isProfileV2, platformerProfileV2, platformerSpec, PlatformerPhysicsProfile, PlatformerPhysicsProfileV2,
   PlatformerProfileV2Spec, PLAYER_BODY_ID, ROPE_JOINT_ID, STAFF_BOTTOM_ID, STAFF_GROUND_ID, STAFF_GRIP_ID, STAFF_SLIDER_ID,
-  STAFF_TOP_ID, TILE_METERS, type AnchorSpec, type RopeGraphic,
+  STAFF_TOP_ID, TILE_METERS, type AnchorSpec, type RopeGraphic, type ContactBreakSpec,
 } from './dynamic-profile';
 import {
   decodePlatformerReplay, decodePlatformerReplayV2, MAX_PLATFORMER_TICKS, MAX_PUSHES, MAX_V2_INPUTS, type Push, type V2InputEvent,
@@ -75,6 +75,8 @@ interface V2Runtime {
   sensorTouches: Set<string>;
   platesLatched: Set<string>;
   broken: Set<string>;
+  breakLoad:Map<string,number>;
+  brakesActive:Set<string>;
   playerCenter: Vec2;
 }
 interface V2Saved {
@@ -96,6 +98,8 @@ interface V2Saved {
   sensorTouches: Set<string>;
   platesLatched: Set<string>;
   broken: Set<string>;
+  breakLoad:Map<string,number>;
+  brakesActive:Set<string>;
   playerCenter: Vec2;
 }
 
@@ -135,6 +139,12 @@ function clampedContact(spec:BodySpec<2>, pose:BodyPose<2>, point:Point):Point {
 }
 function topAt(spec:BodySpec<2>, pose:BodyPose<2>, x:number,half:number):number {
   return Math.min(...[x-half*.85,x,x+half*.85].map(v=>section(spec,pose,v,true)?.[0]??Infinity));
+}
+/** Update the consecutive threshold counter from actual native solver contacts, not time alone. */
+export function contactBreakCount(rule:ContactBreakSpec,contacts:readonly ContactEvent<2>[],prior:number):number {
+  const matching=contacts.filter(c=>c.phase==='contact'&&!c.sensor&&c.pair.includes(rule.body)&&(!rule.other||c.pair.includes(rule.other)));
+  if(rule.mode==='impact')return matching.some(c=>c.normalImpulse>=rule.threshold&&c.relativeSpeed>=(rule.min_speed??.5))?1:0;
+  return matching.reduce((sum,c)=>sum+c.load,0)>=rule.threshold?prior+1:0;
 }
 function modeIndex(mode: MovementMode | undefined): number {
   if (!mode) return 0;
@@ -185,7 +195,7 @@ export class PlatformerDynamicLayer {
         staffBraced: false, staffGroundBody: undefined, staffGroundLocal: undefined, staffRetracting: false, candidateId: null,
         climbGrip: undefined, pathPhase: new Map(parsed.profile.paths.map(path => [path.id, 0])), toggled: new Set(),
         lastEvent: undefined, pendingRecord: undefined, observedMode: 'ground', replaying: false, lastInput: undefined, previousContextHeld: false, staffTargetRotation: 0,
-        sensorTouches: new Set(), platesLatched: new Set(), broken: new Set(), playerCenter: { x: (startCell.column + 0.5) * TILE_METERS, y: (startCell.row + 1 - 0.6) * TILE_METERS },
+        sensorTouches: new Set(), platesLatched: new Set(), broken: new Set(), breakLoad:new Map(), brakesActive:new Set(), playerCenter: { x: (startCell.column + 0.5) * TILE_METERS, y: (startCell.row + 1 - 0.6) * TILE_METERS },
       };
     } else {
       const v1 = profile as PlatformerPhysicsProfile & { version: 1 };
@@ -336,8 +346,14 @@ export class PlatformerDynamicLayer {
         const old=oldPoses.find(p=>p.id===pose.id);
         if(!spec||!old)continue;
         if(Math.abs(topAt(spec,old,previous.x*scale,half)-previous.y*scale)>.045)continue;
-        const carry=(pose.position.x-old.position.x)/scale;
-        const lift=this.v2&&!this.legacyV2Contacts?(pose.position.y-old.position.y)/scale:0;
+        let carry=(pose.position.x-old.position.x)/scale;
+        let lift=this.v2&&!this.legacyV2Contacts?(pose.position.y-old.position.y)/scale:0;
+        if(this.v2?.profile.rotating_rider_bodies?.includes(pose.id)){
+          const dx=previous.x*scale-old.position.x,dy=previous.y*scale-old.position.y;
+          const co=Math.cos(old.rotation),si=Math.sin(old.rotation);
+          const local={x:dx*co+dy*si,y:-dx*si+dy*co},world=localToWorld(pose,local);
+          carry=world.x/scale-previous.x;lift=world.y/scale-previous.y;
+        }
         if(Math.hypot(carry,lift)<.3&&isFree(terrain,body.x+carry,body.y+lift,body.shape)){
           body.x+=carry;body.y+=lift;supportedBy=pose.id;
         }
@@ -992,6 +1008,22 @@ export class PlatformerDynamicLayer {
     const tick = this.world.tick + 1;
     const actions: PhysicsAction<2>[] = [...this.pendingActions];
     this.pendingActions = [];
+    for(const entry of runtime.profile.contact_breaks??[]){
+      if(!runtime.broken.has(entry.id)&&(runtime.breakLoad.get(entry.id)??0)>=(entry.mode==='impact'?1:entry.hold_ticks??30)){
+        actions.push({kind:'jointBreak',joint:entry.joint});runtime.broken.add(entry.id);
+      }
+    }
+    for(const brake of runtime.profile.motor_brakes??[]){
+      const angle=this.poseOf(brake.lever)?.rotation;
+      if(angle===undefined)continue;
+      const was=runtime.brakesActive.has(brake.id);
+      const active=brake.direction==='positive'?(was?angle>brake.release_angle:angle>=brake.engage_angle):(was?angle<brake.release_angle:angle<=brake.engage_angle);
+      if(active===was)continue;
+      const joint=runtime.profile.world.joints.find(j=>j.id===brake.joint);
+      if(joint?.kind!=='hinge'||!joint.motor)continue;
+      if(active){runtime.brakesActive.add(brake.id);actions.push({kind:'motor',joint:brake.joint,speed:0,factor:brake.factor,maxForce:brake.max_force});}
+      else{runtime.brakesActive.delete(brake.id);actions.push({kind:'motor',joint:brake.joint,...joint.motor});}
+    }
     for (const path of runtime.profile.paths) {
       const phase = runtime.pathPhase.get(path.id) ?? 0;
       const total = pathLength(path.points);
@@ -1042,6 +1074,9 @@ export class PlatformerDynamicLayer {
     }
     const frame = this.world.step(actions);
     this.contacts = frame.contacts;
+    for(const entry of runtime.profile.contact_breaks??[]){
+      if(!runtime.broken.has(entry.id))runtime.breakLoad.set(entry.id,contactBreakCount(entry,frame.contacts,runtime.breakLoad.get(entry.id)??0));
+    }
     this.joints = frame.joints;
     this.lit = [];
     const targetSet = new Set(this.targetSensors);
@@ -1142,15 +1177,15 @@ export class PlatformerDynamicLayer {
       inputs:this.v2.inputs.map(event=>[...event] as unknown as V2InputEvent),start:this.v2.start,motion:this.v2.motion,rope:this.v2.rope,ropeAnchor:this.v2.ropeAnchor,
       staffBraced:this.v2.staffBraced,staffGroundBody:this.v2.staffGroundBody,staffGroundLocal:this.v2.staffGroundLocal,staffRetracting:this.v2.staffRetracting,
       candidateId:this.v2.candidateId,pathPhase:new Map(this.v2.pathPhase),toggled:new Set(this.v2.toggled),lastEvent:this.v2.lastEvent,previousContextHeld:this.v2.previousContextHeld,staffTargetRotation:this.v2.staffTargetRotation,
-      sensorTouches:new Set(this.v2.sensorTouches),platesLatched:new Set(this.v2.platesLatched),broken:new Set(this.v2.broken),playerCenter:{...this.v2.playerCenter},
+      sensorTouches:new Set(this.v2.sensorTouches),platesLatched:new Set(this.v2.platesLatched),broken:new Set(this.v2.broken),breakLoad:new Map(this.v2.breakLoad),brakesActive:new Set(this.v2.brakesActive),playerCenter:{...this.v2.playerCenter},
     } : undefined};}
   restore():void{this.world.restoreCheckpoint(this.saved.token);this.pushes=[...this.saved.pushes];this.active=new Set(this.saved.active);this.joints=this.saved.joints;this.contacts=[];this.lit=[];this.hintUntil=0;this.pending=undefined;this.pendingActions=[];
     if(this.v2&&this.saved.v2){const s=this.saved.v2;this.v2.inputs=s.inputs.map(event=>[...event] as unknown as V2InputEvent);this.v2.start=s.start;this.v2.motion=s.motion;this.v2.rope=s.rope;this.v2.ropeAnchor=s.ropeAnchor;
       this.v2.staffBraced=s.staffBraced;this.v2.staffGroundBody=s.staffGroundBody;this.v2.staffGroundLocal=s.staffGroundLocal;this.v2.staffRetracting=s.staffRetracting;this.v2.candidateId=s.candidateId;
       this.v2.pathPhase=new Map(s.pathPhase);this.v2.toggled=new Set(s.toggled);this.v2.lastEvent=s.lastEvent;this.v2.previousContextHeld=s.previousContextHeld;this.v2.staffTargetRotation=s.staffTargetRotation;
-      this.v2.sensorTouches=new Set(s.sensorTouches);this.v2.platesLatched=new Set(s.platesLatched);this.v2.broken=new Set(s.broken);this.v2.playerCenter={...s.playerCenter};this.v2.pendingRecord=undefined;this.v2.climbGrip=undefined;}}
+      this.v2.sensorTouches=new Set(s.sensorTouches);this.v2.platesLatched=new Set(s.platesLatched);this.v2.broken=new Set(s.broken);this.v2.breakLoad=new Map(s.breakLoad);this.v2.brakesActive=new Set(s.brakesActive);this.v2.playerCenter={...s.playerCenter};this.v2.pendingRecord=undefined;this.v2.climbGrip=undefined;}}
   reset():void{this.world.reset();this.pushes=[];this.active.clear();this.contacts=[];this.lit=[];this.hintUntil=0;this.joints=[];this.pending=undefined;this.pendingActions=[];
-    if(this.v2){this.v2.inputs=[];this.v2.start=this.level.start;this.v2.motion=undefined;this.v2.rope=undefined;this.v2.ropeAnchor=undefined;this.v2.staffBraced=false;this.v2.staffGroundBody=undefined;this.v2.staffGroundLocal=undefined;this.v2.staffRetracting=false;this.v2.candidateId=null;this.v2.climbGrip=undefined;this.v2.pathPhase=new Map(this.v2.profile.paths.map(path=>[path.id,0]));this.v2.toggled.clear();this.v2.lastEvent=undefined;this.v2.previousContextHeld=false;this.v2.staffTargetRotation=0;this.v2.pendingRecord=undefined;this.v2.replaying=false;this.v2.sensorTouches.clear();this.v2.platesLatched.clear();this.v2.broken.clear();this.v2.playerCenter={x:(this.level.start.column+0.5)*TILE_METERS,y:(this.level.start.row+1-0.6)*TILE_METERS};}
+    if(this.v2){this.v2.inputs=[];this.v2.start=this.level.start;this.v2.motion=undefined;this.v2.rope=undefined;this.v2.ropeAnchor=undefined;this.v2.staffBraced=false;this.v2.staffGroundBody=undefined;this.v2.staffGroundLocal=undefined;this.v2.staffRetracting=false;this.v2.candidateId=null;this.v2.climbGrip=undefined;this.v2.pathPhase=new Map(this.v2.profile.paths.map(path=>[path.id,0]));this.v2.toggled.clear();this.v2.lastEvent=undefined;this.v2.previousContextHeld=false;this.v2.staffTargetRotation=0;this.v2.pendingRecord=undefined;this.v2.replaying=false;this.v2.sensorTouches.clear();this.v2.platesLatched.clear();this.v2.broken.clear();this.v2.breakLoad.clear();this.v2.brakesActive.clear();this.v2.playerCenter={x:(this.level.start.column+0.5)*TILE_METERS,y:(this.level.start.row+1-0.6)*TILE_METERS};}
     this.checkpoint();}
   save():string{
     if(this.v2)return JSON.stringify({version:2,hash:this.hash,ticks:this.world.tick,start:[this.v2.start.column,this.v2.start.row],inputs:this.v2.inputs});
@@ -1183,7 +1218,9 @@ export class PlatformerDynamicLayer {
       const spec=this.authoredBodies.find(b=>b.id===pose.id),a=this.artMap.get(pose.id);
       if(!spec||!a)return [];
       const plate=this.v2?.profile.plates?.find(entry=>entry.sensor===pose.id);
-      const active=this.active.has(pose.id)||!!plate&&this.switchActive(plate.id);
+      const broken=this.v2?.profile.contact_breaks?.some(entry=>entry.body===pose.id&&this.v2?.broken.has(entry.id));
+      const braking=this.v2?.profile.motor_brakes?.some(entry=>entry.lever===pose.id&&this.v2?.brakesActive.has(entry.id));
+      const active=this.active.has(pose.id)||!!plate&&this.switchActive(plate.id)||!!broken||!!braking;
       return [{spec,pose,active,highlighted:!active&&this.hintUntil>this.world.tick&&this.targetSensors.includes(pose.id),sprite:this.art(active&&a.reaction?a.reaction:a.sprite)??undefined}];
     });
     const view: DynamicView = {props,joints:this.joints,contacts:this.contacts,canExit:this.canExit};

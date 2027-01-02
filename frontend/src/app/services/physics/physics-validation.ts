@@ -11,6 +11,7 @@ export const RAPIER_VERSION = '0.21.0';
 export const BACKEND_ID = 'rapier2d-deterministic-compat';
 export const MAX_DYNAMIC_BODIES = 64;
 export const MAX_PHYSICS_JOINTS = 32;
+export const MAX_PULLEYS = 4;
 
 function fail(field: string): never { throw new Error('Physics: ' + field); }
 export function record(value: unknown, keys: readonly string[], field: string): Record<string, unknown> {
@@ -83,22 +84,8 @@ export function validatePhysicsSpec(raw: unknown): PhysicsSpec<2> {
   unique(bodies.map(b=>b.id),'body');
   if(bodies.filter(b=>b.kind!=='static').length>MAX_DYNAMIC_BODIES)fail('active body budget');
   const bodyMap=new Map(bodies.map(b=>[b.id,b]));
-  const joints=list<unknown>(r['joints'],MAX_PHYSICS_JOINTS,0,'joints').map(v=>{
-    const j=record(v,['id','a','b','kind','anchorA','anchorB','collide','axis','limits','motor','length','stiffness','damping'],'joint');
-    id(j['id']);const a=bodyMap.get(id(j['a'])),b=bodyMap.get(id(j['b']));if(!a||!b||a===b||(a.kind!=='dynamic'&&b.kind!=='dynamic'))fail('joint bodies');
-    vec(j['anchorA'],50,'anchorA');vec(j['anchorB'],50,'anchorB');flag(j['collide'],'collide');
-    const base=['id','a','b','kind','anchorA','anchorB','collide'];
-    if(j['kind']==='hinge'||j['kind']==='slider'){
-      record(j,[...base,...(j['kind']==='slider'?['axis']:[]),'limits','motor'],'unit joint');
-      if(j['kind']==='slider'){const axis=vec(j['axis'],1,'axis');if(Math.abs(axis.x*axis.x+axis.y*axis.y-1)>.0001)fail('axis must be unit')}
-      if(j['limits']!==undefined){const lim=list<number>(j['limits'],2,2,'limits');const max=j['kind']==='hinge'?Math.PI:50;num(lim[0],-max,max,'limit');num(lim[1],-max,max,'limit');if(lim[0]>lim[1])fail('limit order')}
-      if(j['motor']!==undefined)motor(j['motor']);
-    }else if(j['kind']==='rope'||j['kind']==='spring'){
-      record(j,[...base,'length',...(j['kind']==='spring'?['stiffness','damping']:[])],'length joint');num(j['length'],.025,50,'length');
-      if(j['kind']==='spring'){num(j['stiffness'],.01,500,'stiffness');num(j['damping'],0,100,'damping')}
-    }else fail('joint kind');
-    return j as unknown as JointSpec<2>;
-  });
+  const joints=list<unknown>(r['joints'],MAX_PHYSICS_JOINTS,0,'joints').map(v=>readJoint(v,bodyMap));
+  if(joints.filter(j=>j.kind==='pulley').length>MAX_PULLEYS)fail('pulley budget');
   unique(joints.map(j=>j.id),'joint');
   // Own immutable-by-copy data; normalized order and vector/scalar values are stable.
   const sorted=<T extends {id:string}>(xs:T[])=>xs.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
@@ -170,7 +157,7 @@ export function validateActions(raw: unknown,spec?: PhysicsSpec<2>,activeJoints?
 
 /** Shared decoder for authored joints and joints created during a step. */
 function readJoint(raw: unknown, bodies?: ReadonlyMap<string, BodySpec<2>>): JointSpec<2> {
-  const j=record(raw,['id','a','b','kind','anchorA','anchorB','collide','axis','limits','motor','length','stiffness','damping'],'joint');
+  const j=record(raw,['id','a','b','kind','anchorA','anchorB','collide','axis','limits','motor','length','stiffness','damping','guideA','guideB'],'joint');
   id(j['id']);const a=bodies?.get(id(j['a'])),b=bodies?.get(id(j['b']));if(bodies&&(!a||!b||a===b||(a.kind!=='dynamic'&&b.kind!=='dynamic')))fail('joint bodies');
   if(!bodies&&id(j['a'])===id(j['b']))fail('joint bodies');
   vec(j['anchorA'],50,'anchorA');vec(j['anchorB'],50,'anchorB');flag(j['collide'],'collide');
@@ -183,6 +170,10 @@ function readJoint(raw: unknown, bodies?: ReadonlyMap<string, BodySpec<2>>): Joi
   }else if(j['kind']==='rope'||j['kind']==='spring'){
     record(j,[...base,'length',...(j['kind']==='spring'?['stiffness','damping']:[])],'length joint');num(j['length'],.025,50,'length');
     if(j['kind']==='spring'){num(j['stiffness'],.01,500,'stiffness');num(j['damping'],0,100,'damping')}
+  }else if(j['kind']==='pulley'){
+    record(j,[...base,'guideA','guideB','length'],'pulley');
+    if(j['collide']!==true||(bodies&&(a?.kind!=='dynamic'||b?.kind!=='dynamic')))fail('pulley requires two dynamic bodies and collide:true');
+    vec(j['guideA'],512,'guideA');vec(j['guideB'],512,'guideB');num(j['length'],.05,50,'pulley length');
   }else fail('joint kind');
   return JSON.parse(canonical(j)) as JointSpec<2>;
 }
@@ -196,10 +187,15 @@ export function readPhysicsReplay(raw: unknown, spec?:PhysicsSpec<2>): PhysicsRe
   const ticks=num(r['ticks'],0,MAX_PHYSICS_TICKS,'replay ticks');
   if(!Number.isInteger(ticks))fail('replay ticks');
   let previous=0,count=0,bytes=0;
+  const activeJoints=new Map(spec?.joints.map(j=>[j.id,j])??[]);
   const batches=list<unknown>(r['batches'],Math.min(ticks,MAX_PHYSICS_ACTIONS),0,'replay batches').map(v=>{
     const b=record(v,['tick','actions'],'batch'),tick=num(b['tick'],1,ticks,'batch tick');
     if(!Number.isInteger(tick)||tick<=previous)fail('batch order');
-    const actions=validateActions(b['actions'],spec);
+    const actions=validateActions(b['actions'],spec,[...activeJoints.values()]);
+    for(const action of actions){
+      if(action.kind==='jointAdd')activeJoints.set(action.joint.id,action.joint);
+      else if(action.kind==='jointRemove'||action.kind==='jointBreak')activeJoints.delete(action.joint);
+    }
     if(!actions.length)fail('empty batch');
     count+=actions.length;bytes+=canonical({tick,actions}).length+1;
     if(count>MAX_PHYSICS_ACTIONS||bytes>MAX_REPLAY_BATCH_BYTES)fail('replay budget');

@@ -90,6 +90,14 @@ export interface BreakSpec {
   readonly joint: string;
   readonly at_tick: number;
 }
+export interface ContactBreakSpec {
+  readonly id:string;readonly joint:string;readonly body:string;readonly other?:string;
+  readonly mode:'impact'|'load';readonly threshold:number;readonly min_speed?:number;readonly hold_ticks?:number;
+}
+export interface MotorBrakeSpec {
+  readonly id:string;readonly joint:string;readonly lever:string;readonly engage_angle:number;readonly release_angle:number;
+  readonly direction:'positive'|'negative';readonly max_force:number;readonly factor:number;
+}
 export interface FluidFloaterSpec {
   readonly body: string;
   readonly mass: number;
@@ -119,6 +127,9 @@ export interface PlatformerPhysicsProfileV2 {
   readonly exits: readonly ExitSpec[];
   readonly plates?: readonly PlateSpec[];
   readonly one_way_bodies?:readonly string[];
+  readonly rotating_rider_bodies?:readonly string[];
+  readonly contact_breaks?:readonly ContactBreakSpec[];
+  readonly motor_brakes?:readonly MotorBrakeSpec[];
   readonly breaks?: readonly BreakSpec[];
   readonly fluid?: FluidSpec;
 }
@@ -195,7 +206,7 @@ export interface PlatformerProfileV2Spec {
 
 /** Prüft Version 2 vollständig und liefert das angereicherte Physikprofil für die Laufzeit. */
 export function platformerProfileV2(raw: unknown, level: Level): PlatformerProfileV2Spec {
-  const p = record(raw, ['version','world','art','contact_sounds','movement','grips','anchors','paths','switches','exits','plates','breaks','fluid','one_way_bodies'], 'platformer physics');
+  const p = record(raw, ['version','world','art','contact_sounds','movement','grips','anchors','paths','switches','exits','plates','breaks','fluid','one_way_bodies','rotating_rider_bodies','contact_breaks','motor_brakes'], 'platformer physics');
   requireValid(p['version'] === 2);
   const world = validatePhysicsSpec(p['world']);
   requireValid(world.gravity.x === 0 && world.gravity.y === 22);
@@ -218,9 +229,16 @@ export function platformerProfileV2(raw: unknown, level: Level): PlatformerProfi
   if(oneWay!==undefined){
     requireValid(Array.isArray(oneWay)&&oneWay.length<=32&&new Set(oneWay).size===oneWay.length&&oneWay.every(id=>{
       const body=typeof id==='string'?bodyById.get(id):undefined;
-      return body!==undefined&&body.kind!=='dynamic'&&!body.sensor&&body.shape.kind==='box'&&Math.abs(body.rotation??0)<1e-6;
+      const slide=body&&world.joints.some(joint=>joint.kind==='slider'&&[joint.a,joint.b].includes(body.id)&&
+        bodyById.get(joint.a===body.id?joint.b:joint.a)?.kind==='static');
+      return body!==undefined&&(body.kind!=='dynamic'||slide)&&!body.sensor&&body.shape.kind==='box'&&Math.abs(body.rotation??0)<1e-6;
     }));
   }
+  const rotatingRiders=p['rotating_rider_bodies'];
+  if(rotatingRiders!==undefined)requireValid(Array.isArray(rotatingRiders)&&rotatingRiders.length<=16&&new Set(rotatingRiders).size===rotatingRiders.length&&rotatingRiders.every(id=>{
+    const body=typeof id==='string'?bodyById.get(id):undefined;
+    return body!==undefined&&body.kind!=='static'&&!body.sensor&&body.shape.kind==='box'&&!(oneWay as string[]|undefined)?.includes(body.id);
+  }));
   const rawGrips = p['grips'];
   requireValid(Array.isArray(rawGrips) && rawGrips.length <= MAX_GRIPS);
   const grips = (rawGrips as unknown[]).map((item: unknown) => readGrip(item, bodyById, width, height));
@@ -322,6 +340,40 @@ export function platformerProfileV2(raw: unknown, level: Level): PlatformerProfi
     requireValid(new Set(breaks.map(entry => entry.id)).size === breaks.length && new Set(breaks.map(entry => entry.joint)).size === breaks.length);
   }
 
+  const contactBreaks:ContactBreakSpec[]=[];
+  const rawContactBreaks=p['contact_breaks'];
+  const jointsById=new Map(world.joints.map(joint=>[joint.id,joint]));
+  if(rawContactBreaks!==undefined){
+    requireValid(Array.isArray(rawContactBreaks)&&rawContactBreaks.length+breaks.length<=MAX_BREAKS);
+    for(const raw of rawContactBreaks as unknown[]){
+      const entry=record(raw,['id','joint','body','other','mode','threshold','min_speed','hold_ticks'],'contact break');
+      const joint=jointsById.get(String(entry['joint'])),body=bodyById.get(String(entry['body']));
+      requireValid(isId(entry['id'])&&joint!==undefined&&body?.kind==='dynamic'&&!body.sensor&&[joint.a,joint.b].includes(body.id)&&
+        (entry['other']===undefined||isId(entry['other'])&&entry['other']!==body.id&&bodyById.has(entry['other'] as string)&&!bodyById.get(entry['other'] as string)?.sensor)&&
+        (entry['mode']==='impact'&&isNumber(entry['threshold'],.01,2000)&&(entry['min_speed']===undefined||isNumber(entry['min_speed'],0,80))&&entry['hold_ticks']===undefined||
+         entry['mode']==='load'&&isNumber(entry['threshold'],.01,100000)&&entry['min_speed']===undefined&&(entry['hold_ticks']===undefined||Number.isInteger(entry['hold_ticks'])&&isNumber(entry['hold_ticks'],1,120))));
+      contactBreaks.push(entry as unknown as ContactBreakSpec);
+    }
+  }
+  const allBreaks=[...breaks,...contactBreaks];
+  requireValid(new Set(allBreaks.map(b=>b.id)).size===allBreaks.length&&new Set(allBreaks.map(b=>b.joint)).size===allBreaks.length);
+  const motorBrakes:MotorBrakeSpec[]=[];
+  const rawBrakes=p['motor_brakes'];
+  if(rawBrakes!==undefined){
+    requireValid(Array.isArray(rawBrakes)&&rawBrakes.length<=4);
+    for(const raw of rawBrakes as unknown[]){
+      const entry=record(raw,['id','joint','lever','engage_angle','release_angle','direction','max_force','factor'],'motor brake');
+      const joint=jointsById.get(String(entry['joint'])),lever=bodyById.get(String(entry['lever']));
+      requireValid(isId(entry['id'])&&joint?.kind==='hinge'&&joint.motor!==undefined&&lever?.kind==='dynamic'&&!lever.sensor&&
+        ![joint.a,joint.b].includes(lever.id)&&world.joints.some(j=>j.kind==='hinge'&&[j.a,j.b].includes(lever.id)&&bodyById.get(j.a===lever.id?j.b:j.a)?.kind==='static')&&
+        isNumber(entry['engage_angle'],-Math.PI,Math.PI)&&isNumber(entry['release_angle'],-Math.PI,Math.PI)&&
+        (entry['direction']==='positive'&&Number(entry['engage_angle'])>Number(entry['release_angle'])||entry['direction']==='negative'&&Number(entry['engage_angle'])<Number(entry['release_angle']))&&
+        isNumber(entry['max_force'],.01,1000)&&isNumber(entry['factor'],.01,100)&&!allBreaks.some(item=>item.joint===joint.id));
+      motorBrakes.push(entry as unknown as MotorBrakeSpec);
+    }
+    requireValid(new Set(motorBrakes.map(b=>b.id)).size===motorBrakes.length&&new Set(motorBrakes.map(b=>b.joint)).size===motorBrakes.length);
+  }
+
   const fluid = p['fluid'] === undefined ? undefined : readFluid(p['fluid'], bodyById);
 
   // Eingebaute Körper und Materialien: Figur, Marker, Stab.
@@ -379,6 +431,9 @@ export function platformerProfileV2(raw: unknown, level: Level): PlatformerProfi
     version: 2, world, art: p['art'] as PlatformerPhysicsProfileV1['art'], ...(p['contact_sounds'] !== undefined ? { contact_sounds: p['contact_sounds'] as PlatformerPhysicsProfileV1['contact_sounds'] } : {}),
     movement, grips, anchors, paths, switches, exits,
     ...(oneWay===undefined?{}:{one_way_bodies:oneWay as string[]}),
+    ...(rotatingRiders===undefined?{}:{rotating_rider_bodies:rotatingRiders as string[]}),
+    ...(rawContactBreaks===undefined?{}:{contact_breaks:contactBreaks}),
+    ...(rawBrakes===undefined?{}:{motor_brakes:motorBrakes}),
     ...(rawPlates !== undefined ? { plates } : {}),
     ...(rawBreaks !== undefined ? { breaks } : {}),
     ...(fluid !== undefined ? { fluid } : {}),

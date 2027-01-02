@@ -5,7 +5,7 @@ import type {
 } from './physics-types';
 import {
   canonical, MAX_PHYSICS_ACTIONS, MAX_PHYSICS_TICKS, PHYSICS_HZ,
-  BACKEND_ID, RAPIER_VERSION, MAX_REPLAY_BATCH_BYTES, readPhysicsReplay, validateActions, validatePhysicsSpec,
+  BACKEND_ID, RAPIER_VERSION, MAX_REPLAY_BATCH_BYTES, MAX_PHYSICS_JOINTS, MAX_PULLEYS, readPhysicsReplay, validateActions, validatePhysicsSpec,
 } from './physics-validation';
 
 type Module = typeof Rapier;
@@ -130,7 +130,12 @@ class RapierPhysicsWorld implements PhysicsWorld<2>{
     }catch(e){this.queue.free();w.free();throw e;}
   }
   private addJoint(j:RapierJointSpec):void{
-    if(this.jointHandles.has(j.id))throw new Error('Physics: duplicate joint');
+    if(this.jointSpecs.some(existing=>existing.id===j.id))throw new Error('Physics: duplicate joint');
+    if(this.jointSpecs.length>=MAX_PHYSICS_JOINTS)throw new Error('Physics: joint budget');
+    if(j.kind==='pulley'){
+      if(this.jointSpecs.filter(existing=>existing.kind==='pulley').length>=MAX_PULLEYS)throw new Error('Physics: pulley budget');
+      this.jointSpecs.push(copy(j));return;
+    }
     const d=j.kind==='hinge'?this.m.JointData.revolute(j.anchorA,j.anchorB):
       j.kind==='slider'?this.m.JointData.prismatic(j.anchorA,j.anchorB,j.axis):
       j.kind==='rope'?this.m.JointData.rope(j.length,j.anchorA,j.anchorB):
@@ -145,6 +150,11 @@ class RapierPhysicsWorld implements PhysicsWorld<2>{
     this.jointSpecs.push(copy(j));
   }
   private removeJoint(id:string):void{
+    const spec=this.jointSpecs.find(j=>j.id===id);
+    if(!spec)throw new Error('Physics: unknown joint');
+    if(spec.kind==='pulley'){
+      this.jointSpecs=this.jointSpecs.filter(j=>j.id!==id);return;
+    }
     const handle=this.jointHandles.get(id);
     if(handle===undefined)throw new Error('Physics: unknown joint');
     const joint=this.world.getImpulseJoint(handle);
@@ -186,6 +196,8 @@ class RapierPhysicsWorld implements PhysicsWorld<2>{
   private apply(a:PhysicsAction<2>):void{
     if(a.kind==='motor'){
       for(const [id,handle] of this.bodyHandles)if(this.specs.get(id)?.kind==='dynamic')this.world.getRigidBody(handle).wakeUp();
+      const spec=this.jointSpecs.find(j=>j.id===a.joint);
+      if(!spec||(spec.kind!=='slider'&&spec.kind!=='hinge'))throw new Error('Physics: motor joint');
       const unit=this.world.getImpulseJoint(this.jointHandles.get(a.joint)!) as UnitJoint;
       if(a.joint.startsWith('staff_'))unit.configureMotorModel(this.m.MotorModel.ForceBased);
       this.motor(unit,a.speed,a.factor,a.maxForce);return;
@@ -193,7 +205,7 @@ class RapierPhysicsWorld implements PhysicsWorld<2>{
     if(a.kind==='jointAdd'){this.addJoint(a.joint);return;}
     if(a.kind==='jointRemove'){this.removeJoint(a.joint);return;}
     if(a.kind==='jointBreak'){
-      if(this.jointHandles.has(a.joint))this.removeJoint(a.joint);
+      if(this.jointSpecs.some(j=>j.id===a.joint))this.removeJoint(a.joint);
       return;
     }
     const b=this.body(a.body);
@@ -249,12 +261,43 @@ class RapierPhysicsWorld implements PhysicsWorld<2>{
     }
     return [...new Map(events.map(e=>[e.id,e])).values()].sort((a,b)=>order(a.pair[0],b.pair[0])||order(a.pair[1],b.pair[1])||order(a.phase,b.phase));
   }
+  /** Unilateral inextensible pulley. Actual masses, COM velocities and inverse
+   * inertia come from Rapier after its contact/slider solve. A shared scalar rope
+   * impulse pulls both anchors toward their guides, never pushes. Bounded velocity
+   * bias corrects length drift on the next step rather than teleporting bodies.
+   * No stored warm-start state is required.
+   */
+  private solvePulleys():void{
+    const pulleys=this.jointSpecs.filter(j=>j.kind==='pulley');
+    const endpoint=(id:string,local:Vec2,guide:Vec2)=>{
+      const body=this.body(id),p=body.translation(),r=body.rotation();
+      const point={x:p.x+local.x*Math.cos(r)-local.y*Math.sin(r),y:p.y+local.x*Math.sin(r)+local.y*Math.cos(r)};
+      const delta=minus(point,guide),length=magnitude(delta);
+      const n=length>1e-6?{x:delta.x/length,y:delta.y/length}:{x:0,y:0};
+      const lever=minus(point,body.worldCom()),cross=lever.x*n.y-lever.y*n.x;
+      const inverseMass=body.effectiveInvMass();
+      const effective=n.x*n.x*inverseMass.x+n.y*n.y*inverseMass.y+cross*cross*body.effectiveWorldInvInertia();
+      return {body,point,length,n,effective,speed:dot(body.velocityAtPoint(point),n)};
+    };
+    for(let i=0;i<6;i++)for(const j of pulleys){
+      const a=endpoint(j.a,j.anchorA,j.guideA),b=endpoint(j.b,j.anchorB,j.guideB);
+      const error=a.length+b.length-j.length,speed=a.speed+b.speed;
+      // Slack may be taken up within one fixed step, but never produces compression.
+      const bias=error>0?Math.min(12,error*.4/dt):error/dt;
+      const effective=a.effective+b.effective;
+      if(effective<1e-9||speed+bias<=1e-6)continue;
+      const impulse=(speed+bias)/effective;
+      a.body.applyImpulseAtPoint({x:-a.n.x*impulse,y:-a.n.y*impulse},a.point,true);
+      b.body.applyImpulseAtPoint({x:-b.n.x*impulse,y:-b.n.y*impulse},b.point,true);
+    }
+  }
   private joints():JointState<2>[]{
     return this.jointSpecs.map(j=>{
       const a=this.current[this.bodyPoseIndex.get(j.a)!],b=this.current[this.bodyPoseIndex.get(j.b)!];
       const project=(p:Vec2,r:number,t:Vec2)=>({x:t.x+p.x*Math.cos(r)-p.y*Math.sin(r),y:t.y+p.x*Math.sin(r)+p.y*Math.cos(r)});
       // These derived read-only render measurements are not fed back into the solver or replay.
       const anchorA=project(j.anchorA,a.rotation,a.position),anchorB=project(j.anchorB,b.rotation,b.position);
+      if(j.kind==='pulley')return {id:j.id,anchorA,anchorB,guides:[{...j.guideA},{...j.guideB}],distance:magnitude(minus(anchorA,j.guideA))+magnitude(minus(anchorB,j.guideB))};
       return {id:j.id,anchorA,anchorB,distance:magnitude(minus(anchorA,anchorB))};
     });
   }
@@ -294,7 +337,7 @@ class RapierPhysicsWorld implements PhysicsWorld<2>{
       this.world.step(this.queue,this.pairFiltering?{
         filterContactPair:(a,b)=>blocked(a,b)?null:this.m.SolverFlags.COMPUTE_IMPULSE,
         filterIntersectionPair:(a,b)=>!blocked(a,b),
-      }:undefined);this.ticks=tick;
+      }:undefined);this.solvePulleys();this.ticks=tick;
       this.previous=this.current;this.current=this.capturePoses();
       if(this.current.some(p=>![p.position.x,p.position.y,p.rotation,p.velocity.x,p.velocity.y,p.angularVelocity].every(Number.isFinite)||magnitude(p.position)>1024||magnitude(p.velocity)>500||Math.abs(p.angularVelocity)>500))throw new Error('Physics: state safety envelope');
       if(direct&&actions.length){this.batches.push({tick,actions});this.actionCount+=actions.length;this.replayBytes+=bytes;}

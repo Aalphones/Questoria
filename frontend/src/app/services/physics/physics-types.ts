@@ -51,6 +51,7 @@ export type JointSpec<D extends PhysicsDimension> = JointBase<D> & (
   | { kind: 'slider'; axis: PhysicsVector<D>; limits?: readonly [number, number]; motor?: Motor }
   | { kind: 'rope'; length: number }
   | { kind: 'spring'; length: number; stiffness: number; damping: number }
+  | (D extends 2 ? { kind: 'pulley'; guideA: Vec2; guideB: Vec2; length: number; collide: true } : never)
 );
 export interface PhysicsSpec<D extends PhysicsDimension> {
   version: 1;
@@ -100,7 +101,10 @@ export interface JointState<D extends PhysicsDimension> {
   id: string;
   anchorA: PhysicsVector<D>;
   anchorB: PhysicsVector<D>;
+  /** Sum of both free segments for a pulley; otherwise direct anchor distance. */
   distance: number;
+  /** Fixed world-space guides: anchorA → guideA → guideB → anchorB. */
+  guides?: readonly [PhysicsVector<D>, PhysicsVector<D>];
 }
 export interface PhysicsFrame<D extends PhysicsDimension> {
   tick: number;

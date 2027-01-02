@@ -56,6 +56,7 @@ final class PhysicsCoreRules
             throw new DraftError('out_of_bounds', "$path/bodies");
         }
         $joints = [];
+        $pulleys = 0;
         foreach ($config['joints'] as $i => $joint) {
             $id = $joint['id'];
             if (isset($joints[$id])) {
@@ -66,6 +67,14 @@ final class PhysicsCoreRules
             $b = $joint['b'];
             if (!isset($bodies[$a], $bodies[$b]) || $a === $b || ($bodies[$a] !== 'dynamic' && $bodies[$b] !== 'dynamic')) {
                 throw new DraftError('invalid_value', "$path/joints/$i");
+            }
+            if ($joint['kind'] === 'pulley') {
+                if (++$pulleys > 4) {
+                    throw new DraftError('out_of_bounds', "$path/joints/$i");
+                }
+                if ($bodies[$a] !== 'dynamic' || $bodies[$b] !== 'dynamic' || $joint['collide'] !== true) {
+                    throw new DraftError('invalid_value', "$path/joints/$i");
+                }
             }
             if ($joint['kind'] === 'slider') {
                 $axis = $joint['axis'];

@@ -67,8 +67,11 @@ final readonly class AuthorTools
             'activate_task_set' => 'profile_id pool_id set_id',
             'get_schema' => 'type version schema examples reference_rules mechanic',
             'get_capabilities' => 'engine_version authoring_write_tools limits schema_types schema_versions schema_hashes event_types world_types media_job_types speech_engines '
-                . 'in_development animation_recipes',
+                . 'in_development animation_recipes physics_components',
             'search_animation_recipes' => 'items next_cursor',
+            'search_physics_components' => 'components next_cursor',
+            'get_physics_component' => 'component',
+            'register_physics_component' => 'id version source shared recipe example created',
             'get_animation_recipe', 'register_animation_recipe' => 'motion_id source recipe import_operation created',
             'get_agent_guide' => 'role scopes topics workflows development topic text world_guide',
             'get_worker_status' => 'items queue events measured_at',
@@ -565,7 +568,7 @@ final readonly class AuthorTools
         if (isset($args['category'])) {
             $info = array_intersect_key($info, array_flip(match ($args['category']) {
                 'events' => ['event_types', 'world_types'],
-                'schemas' => ['schema_types', 'schema_versions', 'schema_hashes', 'world_types', 'animation_recipes'],
+                'schemas' => ['schema_types', 'schema_versions', 'schema_hashes', 'world_types', 'animation_recipes', 'physics_components'],
                 default => [],
             }));
         }

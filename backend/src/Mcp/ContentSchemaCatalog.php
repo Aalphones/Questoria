@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Mcp;
 
+use App\Authoring\PlatformerMechanisms;
+use App\Authoring\RegisteredPhysicsComponents;
 use RuntimeException;
 use stdClass;
 
@@ -51,6 +53,7 @@ final readonly class ContentSchemaCatalog
             // Gleiche Werte bedeuten gleiche Schemas, unabhängig von Zeilenenden und Einrückung.
             'schema_hashes' => (object) $hashes,
             'schema_types' => array_keys(get_object_vars($catalog->catalog->kinds)),
+            'physics_components' => ['schema' => 'platformer', 'search' => 'search_physics_components', 'get' => 'get_physics_component', 'register' => 'register_physics_component', 'scope' => 'content:read', 'register_scope' => 'assets:write', 'import' => 'physics_profile.mechanisms in apply_changes'],
             'animation_recipes' => ['schema' => 'motion','search' => 'search_animation_recipes','get' => 'get_animation_recipe','register' => 'register_animation_recipe','builtins' => array_column($catalog->schema->{'x-motion-builtins'}, 'id'),'scope' => 'assets:write','import' => 'upsert_content motion (registered recipes)'],
         ];
     }
@@ -93,6 +96,15 @@ final readonly class ContentSchemaCatalog
             ];
         }
 
+        if ($type === 'platformer' && $version === 2) {
+            $guide['authoring_mechanisms'] = [
+                'search' => 'search_physics_components', 'get' => 'get_physics_component',
+                'input' => 'physics_profile.mechanisms (nur apply_changes; wird vor Schemavalidierung in normale Körper, Gelenke und Regeln expandiert)',
+                'components' => PlatformerMechanisms::catalog(),
+                'register' => 'register_physics_component',
+                'registered_fragment' => RegisteredPhysicsComponents::format(),
+            ];
+        }
         return $entry + ['mechanic' => $guide];
     }
 

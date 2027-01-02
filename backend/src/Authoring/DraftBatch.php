@@ -16,7 +16,7 @@ final readonly class DraftBatch
     /** Weltdokument nach `upgrade_world`, sonst null. */
     private ?array $upgraded;
 
-    public function __construct(private string $world, private array $operations, array $root = [])
+    public function __construct(private string $world, private array $operations, array $root = [], private ?int $accountId = null)
     {
         if (!$operations || !array_is_list($operations)) {
             throw new DraftError('invalid_batch', '/operations');
@@ -175,6 +175,9 @@ final readonly class DraftBatch
             }
             if ($kind === 'reward' && isset($definition['package'], $definition['config'])) {
                 throw new DraftError('invalid_definition', "$path/definition/config", hint: 'Paket und Kartenereignis getrennt anlegen.');
+            }
+            if ($this->version === 2) {
+                PlatformerMechanisms::expandDefinition($kind, $definition, "$path/definition", $this->accountId);
             }
             DefinitionSchema::check($kind, $definition, "$path/definition", $this->version);
             if ($kind === 'reward' && ($definition['config'] ?? null) === []) {

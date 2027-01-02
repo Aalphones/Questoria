@@ -174,7 +174,18 @@ final class PlatformerPhysicsRules
         }
         foreach ($p['one_way_bodies'] ?? [] as $i => $id) {
             $body = $bodies[$id] ?? null;
-            $require($body !== null && $body['kind'] !== 'dynamic' && empty($body['sensor']) && $body['shape']['kind'] === 'box' && abs($body['rotation'] ?? 0) < 1e-6, "/one_way_bodies/$i");
+            $slide = false;
+            foreach ($w['joints'] as $joint) {
+                if ($joint['kind'] === 'slider' && in_array($id, [$joint['a'], $joint['b']], true)) {
+                    $other = $bodies[$joint['a'] === $id ? $joint['b'] : $joint['a']] ?? null;
+                    $slide = $slide || ($other['kind'] ?? '') === 'static';
+                }
+            }
+            $require($body !== null && ($body['kind'] !== 'dynamic' || $slide) && empty($body['sensor']) && $body['shape']['kind'] === 'box' && abs($body['rotation'] ?? 0) < 1e-6, "/one_way_bodies/$i");
+        }
+        foreach ($p['rotating_rider_bodies'] ?? [] as $i => $id) {
+            $body = $bodies[$id] ?? null;
+            $require($body !== null && $body['kind'] !== 'static' && empty($body['sensor']) && $body['shape']['kind'] === 'box' && !in_array($id, $p['one_way_bodies'] ?? [], true), "/rotating_rider_bodies/$i");
         }
         $pathIds = [];
         $pathBodies = [];
@@ -260,6 +271,34 @@ final class PlatformerPhysicsRules
                 is_int($break['at_tick']) && $break['at_tick'] >= 1 && $break['at_tick'] <= 54000, "/breaks/$index");
             $breakIds[$break['id']] = true;
             $breakJoints[$break['joint']] = true;
+        }
+        $jointsById = array_column($w['joints'], null, 'id');
+        $require(count($breakIds) + count($p['contact_breaks'] ?? []) <= 4, '/contact_breaks');
+        foreach ($p['contact_breaks'] ?? [] as $index => $break) {
+            $joint = $jointsById[$break['joint']] ?? null;
+            $body = $bodies[$break['body']] ?? null;
+            $other = $bodies[$break['other'] ?? ''] ?? null;
+            $require(!isset($breakIds[$break['id']]) && !isset($breakJoints[$break['joint']]) && $joint !== null && $body !== null && $body['kind'] === 'dynamic' && empty($body['sensor']) && in_array($body['id'], [$joint['a'], $joint['b']], true), "/contact_breaks/$index");
+            $require(!isset($break['other']) || ($other !== null && $other['id'] !== $body['id'] && empty($other['sensor'])), "/contact_breaks/$index/other");
+            $breakIds[$break['id']] = true;
+            $breakJoints[$break['joint']] = true;
+        }
+        $brakeIds = [];
+        $brakeJoints = [];
+        foreach ($p['motor_brakes'] ?? [] as $index => $brake) {
+            $joint = $jointsById[$brake['joint']] ?? null;
+            $lever = $bodies[$brake['lever']] ?? null;
+            $anchored = false;
+            foreach ($w['joints'] as $pivot) {
+                if ($pivot['kind'] === 'hinge' && in_array($brake['lever'], [$pivot['a'], $pivot['b']], true)) {
+                    $frame = $bodies[$pivot['a'] === $brake['lever'] ? $pivot['b'] : $pivot['a']] ?? null;
+                    $anchored = $anchored || ($frame['kind'] ?? '') === 'static';
+                }
+            }
+            $require(!isset($brakeIds[$brake['id']]) && !isset($brakeJoints[$brake['joint']]) && !isset($breakJoints[$brake['joint']]) && $joint !== null && $joint['kind'] === 'hinge' && isset($joint['motor']) && $lever !== null && $lever['kind'] === 'dynamic' && empty($lever['sensor']) && $anchored && !in_array($lever['id'], [$joint['a'], $joint['b']], true), "/motor_brakes/$index");
+            $require($brake['direction'] === 'positive' ? $brake['engage_angle'] > $brake['release_angle'] : $brake['engage_angle'] < $brake['release_angle'], "/motor_brakes/$index/engage_angle");
+            $brakeIds[$brake['id']] = true;
+            $brakeJoints[$brake['joint']] = true;
         }
         if (isset($p['fluid'])) {
             $water = $p['fluid']['water'];

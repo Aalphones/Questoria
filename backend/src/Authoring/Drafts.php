@@ -178,7 +178,7 @@ final readonly class Drafts
                     $operations[0]['definition'] = [];
                 }
             }
-            $batch = new DraftBatch($world, $operations, $root);
+            $batch = new DraftBatch($world, $operations, $root, $this->access->accountId);
             // Karten aus create_world liegen im Weltobjekt; ein Gebietsobjekt gleicher ID ersetzt sie.
             $embedded = array_column($root['maps'] ?? [], 'id');
             $ids = [];

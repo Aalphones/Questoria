@@ -1508,7 +1508,8 @@
             "stiffness",
             "damping"
           ]
-        }
+        },
+        {"type":"object","additionalProperties":false,"properties":{"id":{"type":"string","pattern":"^[a-zA-Z0-9_-]{1,48}$"},"a":{"type":"string","pattern":"^[a-zA-Z0-9_-]{1,48}$"},"b":{"type":"string","pattern":"^[a-zA-Z0-9_-]{1,48}$"},"kind":{"const":"pulley"},"anchorA":{"type":"object","additionalProperties":false,"properties":{"x":{"type":"number","minimum":-50,"maximum":50},"y":{"type":"number","minimum":-50,"maximum":50}},"required":["x","y"]},"anchorB":{"type":"object","additionalProperties":false,"properties":{"x":{"type":"number","minimum":-50,"maximum":50},"y":{"type":"number","minimum":-50,"maximum":50}},"required":["x","y"]},"collide":{"const":true},"length":{"type":"number","minimum":0.05,"maximum":50},"guideA":{"type":"object","additionalProperties":false,"properties":{"x":{"type":"number","minimum":-512,"maximum":512},"y":{"type":"number","minimum":-512,"maximum":512}},"required":["x","y"]},"guideB":{"type":"object","additionalProperties":false,"properties":{"x":{"type":"number","minimum":-512,"maximum":512},"y":{"type":"number","minimum":-512,"maximum":512}},"required":["x","y"]}},"required":["id","a","b","kind","anchorA","anchorB","length","guideA","guideB","collide"]}
       ]
     },
     "physics_world2d": {
@@ -9731,7 +9732,10 @@
             }
           }
         },
-        "one_way_bodies": {"type":"array","maxItems":32,"uniqueItems":true,"description":"Static or kinematic horizontal box platforms: actor can jump through from beneath and land from above; other bodies retain real collisions.","items":{"type":"string","pattern":"^[a-zA-Z0-9_-]{1,48}$"}},
+        "one_way_bodies": {"type":"array","maxItems":32,"uniqueItems":true,"description":"Horizontal static, kinematic or prismatic-guided dynamic box platform: actor passes from beneath and lands from above; real cargo collisions remain.","items":{"type":"string","pattern":"^[a-zA-Z0-9_-]{1,48}$"}},
+        "rotating_rider_bodies": {"type":"array","maxItems":16,"uniqueItems":true,"description":"Solid moving box carriers with rigid-point rotational rider transport.","items":{"type":"string","pattern":"^[a-zA-Z0-9_-]{1,48}$"}},
+        "contact_breaks": {"type":"array","maxItems":4,"items":{"type":"object","additionalProperties":false,"required":["id","joint","body","mode","threshold"],"properties":{"id":{"type":"string","pattern":"^[a-zA-Z0-9_-]{1,48}$"},"joint":{"type":"string","pattern":"^[a-zA-Z0-9_-]{1,48}$"},"body":{"type":"string","pattern":"^[a-zA-Z0-9_-]{1,48}$"},"other":{"type":"string","pattern":"^[a-zA-Z0-9_-]{1,48}$"},"mode":{"enum":["impact","load"]},"threshold":{"type":"number","minimum":0.01,"maximum":100000},"min_speed":{"type":"number","minimum":0,"maximum":80},"hold_ticks":{"type":"integer","minimum":1,"maximum":120}},"allOf":[{"if":{"properties":{"mode":{"const":"impact"}}},"then":{"properties":{"threshold":{"maximum":2000}},"not":{"required":["hold_ticks"]}},"else":{"not":{"required":["min_speed"]}}}]}},
+        "motor_brakes": {"type":"array","maxItems":4,"items":{"type":"object","additionalProperties":false,"required":["id","joint","lever","engage_angle","release_angle","direction","max_force","factor"],"properties":{"id":{"type":"string","pattern":"^[a-zA-Z0-9_-]{1,48}$"},"joint":{"type":"string","pattern":"^[a-zA-Z0-9_-]{1,48}$"},"lever":{"type":"string","pattern":"^[a-zA-Z0-9_-]{1,48}$"},"engage_angle":{"type":"number","minimum":-3.141592653589793,"maximum":3.141592653589793},"release_angle":{"type":"number","minimum":-3.141592653589793,"maximum":3.141592653589793},"direction":{"enum":["positive","negative"]},"max_force":{"type":"number","minimum":0.01,"maximum":1000},"factor":{"type":"number","minimum":0.01,"maximum":100}}}},
         "paths": {
           "type": "array",
           "maxItems": 8,

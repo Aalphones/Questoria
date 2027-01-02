@@ -403,7 +403,9 @@ export class PlatformerRenderer {
     const m=TILE_METERS;
     for(const joint of frame.joints){
       context.save();context.strokeStyle=colors.edge;context.lineWidth=.07;
-      context.beginPath();context.moveTo(joint.anchorA.x/m,joint.anchorA.y/m);context.lineTo(joint.anchorB.x/m,joint.anchorB.y/m);context.stroke();context.restore();
+      context.beginPath();context.moveTo(joint.anchorA.x/m,joint.anchorA.y/m);
+      for(const guide of joint.guides??[])context.lineTo(guide.x/m,guide.y/m);
+      context.lineTo(joint.anchorB.x/m,joint.anchorB.y/m);context.stroke();context.restore();
     }
     for(const {spec,pose,sprite,active,highlighted} of frame.props){
       if(spec.shape.kind==='capsule'||spec.shape.kind==='polyline')continue;
