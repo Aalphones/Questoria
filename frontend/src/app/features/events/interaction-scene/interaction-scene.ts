@@ -17,7 +17,7 @@ import { fitInteractionScene, taskFocus } from './scene-layout';
 import type { PauseWay } from '../../../ui/game-menu/game-menu.types';
 import { StagePause } from '../../episode/stage-pause';
 import type { Action, Frame, InteractionConfig, InteractionState, SceneLayer } from './interaction-scene.types';
-import { addProgress, available, inZone, percent, requirement, restoreState, solved, deliberateStroke, requiredStrokeCells } from './interaction-rules';
+import { addProgress, available, inZone, percent, requirement, restoreState, solved, deliberateStroke, requiredStrokeCells, isCareStroke, careStrokeStep, careProgressCells } from './interaction-rules';
 import { ActionOwnership } from '../scene-media/action-input';
 
 @Component({
@@ -341,6 +341,14 @@ export class InteractionScene {
       } else if(action.gesture==='stroke') {
         if(!this.nearZone(action,point.x,point.y)){this.strokeAnchor=null;continue;}
         const anchor=this.strokeAnchor;
+        if(isCareStroke(action)){
+          if(!anchor || !this.nearZone(action,anchor.x,anchor.y)){this.strokeAnchor=point;continue;}
+          const step=careStrokeStep(action.zone,anchor,point);
+          this.strokeAnchor=step.anchor;
+          const cells=careProgressCells(this.state(),action,step.units);
+          if(cells.length){this.emitParticle(point,action);this.apply(action,cells);}
+          continue;
+        }
         if(!anchor || !inZone(action.zone,anchor.x,anchor.y,.02)){this.strokeAnchor=point;continue;}
         const swept=deliberateStroke(action.zone,anchor,point,action.mask?.cells ? .9 : 1.4);
         if(swept.length){
@@ -360,6 +368,15 @@ export class InteractionScene {
     if (this.reduceMotion || !action.effect || now-this.lastParticle<45) return;
     this.lastParticle=now;
     this.particles.update(list=>[...list.slice(-12),{id:++this.particleSerial,x:point.x,y:point.y,effect:action.effect!,born:now}]);
+  }
+  protected careStroke(action: Action): boolean { return isCareStroke(action); }
+  protected showSurface(action: Action): boolean {
+    return action.gesture === 'stroke' &&
+      (!!action.mask || action.effect === 'clean' || action.effect === 'foam' || action.effect === 'water');
+  }
+  protected careLayerActive(layer: SceneLayer): boolean {
+    const action = this.touching() ?? this.reaction()?.action;
+    return !!action && isCareStroke(action) && this.surfaceLayer(action)?.id === layer.id;
   }
   protected surfaceLayer(action: Action): SceneLayer | undefined {
     const layers=this.visibleLayers();
@@ -465,6 +482,13 @@ export class InteractionScene {
     const finished = next.completed.length > prev.completed.length ||
       (action.repeatable && !next.progress[action.id]?.length);
     if (!finished) return;
+    // In a guided sequence, the next task's tool is selected deliberately by
+    // the authored order, not left blocked on the just-completed hand/tool.
+    if (isCareStroke(action) && this.config().mode === 'guided') {
+      this.selected.set('');
+      this.chosenAction.set('');
+      this.hint.set(false);
+    }
     const now=this.activeTime;
     const point = this.cursor() ?? { x:action.zone.x + action.zone.width/2, y:action.zone.y + action.zone.height/2 };
     this.time.set(now);

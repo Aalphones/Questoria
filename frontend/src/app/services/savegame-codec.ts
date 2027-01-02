@@ -314,10 +314,10 @@ function readInteraction(value: unknown) {
           field.every(index=>typeof index==='number'&&Number.isInteger(index)&&index>=0&&index<12) &&
           new Set(field).size===field.length);
         return [key,field.map(count)] as const;
-      case 'matchedPairs':
-      case 'pickedIndexes':
       case 'searchSceneState':
         return [key,JSON.stringify(readSearchCheckpoint(field))] as const;
+      case 'matchedPairs':
+      case 'pickedIndexes':
       case 'foundIndexes':
       case 'exploredTargets':
       case 'hiddenTargets':

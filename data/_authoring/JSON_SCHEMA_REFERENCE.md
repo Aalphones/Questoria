@@ -2034,7 +2034,13 @@ addieren Mengen atomar innerhalb der definierten Grenzen.
 `tap`, `drop`, `stroke`, `hold`: Pointer-Eingabe und gleichwertige
 Werkzeugwahl+Anwenden-Alternative. Streichen zählt eindeutige Zellen der
 6×6-Zielmaske; `mask_remove` entfernt Einträge auf derselben Region während
-der Folgeaktion. Standardziel 28/36, bei Halten 6×180 ms, bei Tippen/Ablegen
+der Folgeaktion. Ausnahme: `stroke` mit `effect: sparkle` ohne `mask` ist
+eine wiederholte Pflegebewegung (z. B. Streicheln/Bürsten). Je 10 % gezielte
+Bewegung relativ zur Region gewinnt einen Fortschrittspunkt, auch beim
+Wiederholen derselben sinnvollen Strecke; Tippen, Stillhalten und kleines
+Zittern zählen nicht. Die 36 gespeicherten Fortschrittstoken bleiben kompatibel,
+Maskenzellen werden nicht als sichtbare Rasterflächen gezeichnet.
+Standardziel 28/36, bei Halten 6×180 ms, bei Tippen/Ablegen
 ein Kontakt. Erledigte Aktionen zählen einmal; `repeatable` erlaubt
 Mehrfachwirkung innerhalb der Grenzen. `optional` erlaubt Nebenhandlungen;
 `allow_skip` und `scene_choice` sind ausdrücklich optional. Freies Spielen

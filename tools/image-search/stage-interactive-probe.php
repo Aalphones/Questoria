@@ -169,5 +169,21 @@ foreach ([array_replace($save, ['clock_ms' => -1]), array_replace($save, ['clock
         check($error->statusCode() === 422, 'invalid cursor HTTP status');
     }
 }
+// ImageSearch.checkpoint() and savegame-codec.ts send the checkpoint as a JSON
+// string, not a decoded array. Use the actual Malsfeld schoolyard placements.
+$schoolWire = '{"clock_ms":3720,"calm":false,"caught":{"0":{"x":9.2,"y":71.9},"1":{"x":33.5,"y":61.1},"2":{"x":92,"y":69.3},"3":{"x":34,"y":85.5}}}';
+foreach ([$schoolWire, '{"clock_ms":0,"calm":true,"caught":{}}', '{"clock_ms":86400000,"calm":false,"caught":{"31":{"x":0,"y":100}}}'] as $wire) {
+    check(SearchSceneRules::validReplay($wire) && $call(['searchSceneState' => $wire]) === 'lab-release', 'valid browser wire Wimmel checkpoint');
+}
+foreach (['', '{', 'null', '[]', '{"clock_ms":0,"calm":false,"caught":[]}', '{"clock_ms":-1,"calm":false,"caught":{}}', '{"clock_ms":0,"calm":false,"caught":{"32":{"x":1,"y":2}}}', '{"clock_ms":0,"calm":false,"caught":{"0":{"x":101,"y":2}}}', '{"clock_ms":0,"calm":false,"caught":{"0":{"x":1,"y":2,"extra":1}}}', str_repeat(' ', 8193).$schoolWire] as $wire) {
+    check(!SearchSceneRules::validReplay($wire), 'invalid browser wire Wimmel checkpoint');
+    try {
+        $call(['searchSceneState' => $wire]);
+        throw new RuntimeException('Invalid browser wire Wimmel cursor accepted');
+    } catch (ApiException $error) {
+        check($error->statusCode() === 422, 'invalid browser wire cursor HTTP status');
+    }
+}
+check($call(['pickedIndexes' => [0, 2], 'matchedPairs' => [0, 1], 'foundIndexes' => [0, 2], 'mathValues' => [1], 'firstPick' => 0, 'multiSolved' => false]) === 'lab-release', 'ordinary event state arrays are not Wimmel checkpoints');
 check($call(['mistakes' => 1]) === 'lab-release', 'legacy search cursor unchanged');
 echo 'PASS actual seven released legacy image searches, both real-art Wimmel fixtures inline/pool, protected media/frames, bounded real cover geometry, unique layouts, exact new save shape and legacy saves.'.PHP_EOL;

@@ -31,6 +31,12 @@ button:disabled { opacity: .55; cursor: default; }
 .tool-meter circle { fill:none;stroke:#174c5860;stroke-width:3; }
 .tool-meter .fill{stroke:#fff394;stroke-width:3.7;stroke-linecap:round}
 .mask i { transition:opacity .16s ease-out; }
+/* Care effects never paint the invisible collision grid. The character
+   responds at its own position with a small warm glow and fleeting sparkles. */
+.layer--care-active {filter:brightness(1.05) saturate(1.04);transition:filter .15s ease-out;}
+.tool-symbol {font-size:clamp(1.5rem,4vmin,2.4rem);line-height:1;}
+.care-hint {position:absolute;z-index:30;pointer-events:none;transform:translate(-50%,-50%);font-size:clamp(1.5rem,4vmin,2.8rem);
+  filter:drop-shadow(0 0 .45rem #fff0ae);}
 .mask[data-effect=foam] i.covered { background:radial-gradient(circle at 30% 32%,#fff 24%,transparent 26%),radial-gradient(circle at 70% 70%,#f7ffff 39%,#cde9ef 42%,transparent 46%); }
 .action-feedback { position:absolute; pointer-events:none; z-index:40; transform:translate(-50%,-50%); animation:success-rise 1s ease-out forwards; }
 .action-feedback span { display:grid; place-items:center; width:clamp(2rem,4vw,3rem);aspect-ratio:1;border-radius:50%;background:#327b58;color:white;border:3px solid #fff2a3;font-size:1.55rem;font-weight:bold; }
@@ -45,7 +51,10 @@ button:disabled { opacity: .55; cursor: default; }
 .particle { position:absolute;z-index:31;pointer-events:none;width:clamp(.65rem,2.4%,1.4rem);aspect-ratio:1;border-radius:35% 65% 60% 40%;background:#c2f0ff;animation:surface-splash .65s ease-out forwards; }
 .particle[data-effect=foam] { background:#fff;border:1px solid #a7dce5; }
 .particle[data-effect=dust],.particle[data-effect=clean] { background:#cbb389; }
-.particle[data-effect=feed],.particle[data-effect=sparkle] { background:#ffe179; }
+.particle[data-effect=feed] {background:#ffe179;}
+.particle[data-effect=sparkle] {width:clamp(.65rem,2.4%,1.4rem);border-radius:50%;background:none;color:#fff3b1;
+  filter:drop-shadow(0 0 .25rem #ffc65b);display:grid;place-items:center;}
+.particle[data-effect=sparkle]::before {content:'✦';font-size:clamp(.85rem,2.6vmin,1.65rem);line-height:1;}
 @keyframes surface-splash { from { transform:translate(-50%,-50%) scale(.6);opacity:1 } to { transform:translate(-115%,-200%) scale(.2);opacity:0 } }
 @media(prefers-reduced-motion:reduce) { .particle { display:none; } .mask--transient-done{transition:none} }
 

@@ -44,6 +44,38 @@ export function actionValues(config:InteractionConfig,state:InteractionState,act
 
 export const ALL_STROKE_CELLS: readonly number[]=Array.from({length:36},(_,i)=>i);
 export function requiredStrokeCells(action:Action):readonly number[]{return action.mask?.cells??ALL_STROKE_CELLS;}
+/** An unmasked sparkle stroke is a repeated care gesture, not a coverage puzzle.
+ * Explicitly authored masks still use their exact visible cells. */
+export function isCareStroke(action: Action): boolean {
+  return action.gesture === 'stroke' && action.effect === 'sparkle' && !action.mask;
+}
+interface StrokePoint { readonly x:number; readonly y:number }
+const CARE_UNIT = .10;
+/** Accumulate purposeful travel in units of the authored target's dimensions.
+ * Keep unused travel on the same segment as the next anchor. A stationary tap
+ * or tiny jitter cannot earn a unit, including at a clamped zone edge. */
+export function careStrokeStep(zone: Region, from: StrokePoint, to: StrokePoint):
+  { readonly units:number; readonly anchor:StrokePoint } {
+  if (!inZone(zone,from.x,from.y,.08) || !inZone(zone,to.x,to.y,.08)) return {units:0,anchor:to};
+  const clamp = (value:number):number => Math.max(0,Math.min(1,value));
+  const a = {x:clamp((from.x-zone.x)/zone.width),y:clamp((from.y-zone.y)/zone.height)};
+  const b = {x:clamp((to.x-zone.x)/zone.width),y:clamp((to.y-zone.y)/zone.height)};
+  const distance = Math.hypot(b.x-a.x,b.y-a.y);
+  const units = Math.floor((distance + 1e-9)/CARE_UNIT);
+  if (!units) return {units:0,anchor:from};
+  const fraction = Math.min(1,units*CARE_UNIT/distance);
+  return {units,anchor:{
+    x:zone.x+(a.x+(b.x-a.x)*fraction)*zone.width,
+    y:zone.y+(a.y+(b.y-a.y)*fraction)*zone.height,
+  }};
+}
+/** Reuse the legacy 36-token save format; previous partial coverage remains
+ * valid credit and deliberate new travel fills only remaining tokens. */
+export function careProgressCells(state: InteractionState, action: Action, units: number): readonly number[] {
+  if (!isCareStroke(action) || !Number.isInteger(units) || units < 1) return [];
+  const previous = state.progress[action.id] ?? [];
+  return ALL_STROKE_CELLS.filter(cell => !previous.includes(cell)).slice(0,units);
+}
 export function interactionGoal(action:Action):number {
   return action.mask?.cells?.length??action.goal??(action.gesture==='stroke'?28:action.gesture==='hold'?6:1);
 }

@@ -10,13 +10,13 @@
     (pointerdown)="pointerStart($event)" (pointermove)="pointerMove($event)"
     (pointerup)="pointerEnd($event)" (pointercancel)="pointerCancel($event)" (lostpointercapture)="pointerCancel($event)">
     @for (layer of visibleLayers(); track layer.id) {
-      <img class="layer" [src]="url(layerSprite(layer))" alt=""
+      <img class="layer" [class.layer--care-active]="careLayerActive(layer)" [src]="url(layerSprite(layer))" alt=""
         [style.left.%]="100 * layerPosition(layer).x" [style.top.%]="100 * layerPosition(layer).y"
         [style.width.%]="100 * layer.width" [style.height.%]="100 * layer.height"
         [style.z-index]="layer.z ?? 0" [qstMotion]="layer.motion_id" [motionCatalog]="context().motionCatalog" [draggable]="false">
     }
     @for (a of sceneActions(); track a.id) {
-      @if (a.gesture === 'stroke' && (a.effect || a.mask)) {
+      @if (showSurface(a)) {
         @let surface = surfaceLayer(a);
         @let box = maskBox(a);
         <div class="mask-surface" [class.mask-surface--clipped]="!!surface" [style.left.%]="surface ? surface.x*100 : 0" [style.top.%]="surface ? surface.y*100 : 0"
@@ -34,10 +34,17 @@
         </div>
       }
       @if (((hint() || config().help === 'always') && action()?.id === a.id) || (a.gesture !== 'stroke' && currentTarget()?.id === a.id)) {
-        <div class="zone" [class.zone--engaged]="currentTarget()?.id === a.id" [style.left.%]="a.zone.x * 100" [style.top.%]="a.zone.y * 100"
-          [style.width.%]="a.zone.width * 100" [style.height.%]="a.zone.height * 100">
-          @if (!touching()) { <span aria-hidden="true" style="position:absolute;top:-.8rem;right:.1rem;background:#204a50;color:#fff4db;border-radius:.5rem;padding:.1rem .25rem;font-weight:bold">{{ a.gesture==='stroke'?'↔':a.gesture==='hold'?'◷':'↓' }}</span> }
-        </div>
+        @if (careStroke(a)) {
+          @if (!touching()) {
+            <div class="care-hint" aria-hidden="true" [style.left.%]="(a.zone.x+a.zone.width/2)*100"
+              [style.top.%]="(a.zone.y+a.zone.height/2)*100">✋</div>
+          }
+        } @else {
+          <div class="zone" [class.zone--engaged]="currentTarget()?.id === a.id" [style.left.%]="a.zone.x * 100" [style.top.%]="a.zone.y * 100"
+            [style.width.%]="a.zone.width * 100" [style.height.%]="a.zone.height * 100">
+            @if (!touching()) { <span aria-hidden="true" style="position:absolute;top:-.8rem;right:.1rem;background:#204a50;color:#fff4db;border-radius:.5rem;padding:.1rem .25rem;font-weight:bold">{{ a.gesture==='stroke'?'↔':a.gesture==='hold'?'◷':'↓' }}</span> }
+          </div>
+        }
       }
     }
     @for(a of sceneActions();track a.id){
@@ -65,7 +72,7 @@
       <div class="tool-cursor" [class.tool-cursor--active]="currentTarget() !== undefined && currentTarget() !== null" [attr.data-effect]="currentTarget()?.effect" [class.tool-cursor--stroke]="touching()?.gesture==='stroke'"
         [style.left.%]="100 * pos.x" [style.top.%]="100 * pos.y">
         @if (currentTool().sprite; as sprite) { <img [src]="url(sprite)" alt="" draggable="false"> }
-        @else { <span>✦</span> }
+        @else { <span class="tool-symbol" aria-hidden="true">{{ currentTarget()?.effect === 'sparkle' ? '✋' : '✦' }}</span> }
         @if (touching()?.gesture === 'hold') {
           <svg class="tool-meter" viewBox="0 0 42 42" aria-hidden="true">
             <circle cx="21" cy="21" r="18" pathLength="100" />

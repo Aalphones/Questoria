@@ -233,6 +233,20 @@ final class SearchSceneRules
 
     public static function validReplay(mixed $value): bool
     {
+        // The browser stores searchSceneState as a JSON string (including in
+        // queued old journals). Decode only its bounded wire format; preserve
+        // the previously accepted decoded shape and all geometric checks.
+        if (is_string($value)) {
+            if (strlen($value) > 8192) {
+                return false;
+            }
+            $decoded = json_decode($value, false, 8);
+            if (!is_object($decoded) || !is_object($decoded->caught ?? null)) {
+                return false;
+            }
+            $value = (array) $decoded;
+            $value['caught'] = array_map(static fn (mixed $point): mixed => is_object($point) ? (array) $point : $point, (array) $decoded->caught);
+        }
         if (!is_array($value) || count($value) !== 3 || !is_int($value['clock_ms'] ?? null) || $value['clock_ms'] < 0 || $value['clock_ms'] > 86400000
             || !is_bool($value['calm'] ?? null) || !is_array($value['caught'] ?? null) || count($value['caught']) > 32) {
             return false;

@@ -76,3 +76,54 @@ assert(m.isInteractionConfig(wash));let ws=m.initialState(wash);ws=m.addProgress
 const home=Object.create(m.InteractionScene.prototype);let chosen=[];Object.assign(home,{pointer:{active:false},presentationPaused:()=>false,complete:()=>false,chooseTool:x=>chosen.push(x)});home.homeToolStart('schwamm');home.pointer.active=true;home.homeToolStart('other');assert.deepEqual(chosen,['schwamm']);
 for(const [w,h] of [[1914,906],[360,800],[390,700],[800,360]]){const r=m.fitInteractionScene(w,h,undefined,1.5);assert.equal(r.width/r.height,1.5);assert(r.width<=w&&r.height<=h);assert(r.top>=0&&r.left>=0);}
 console.log('PASS actual free paint legacy/page/undo/redo, sparse authored strokes, stationary tap/empty cells, real contact sweep, save/reload/rinse, hand-grab pointer lease and natural scene aspect; deterministic technical probe, no live game play.');
+
+// Actual shared care fixture: Heimat unicorn, two sequential 36-unit strokes.
+// The same visible torso band must finish; it never was a 36-cell dirt stencil.
+const unicorn={"mode":"guided","start_scene":"pflege","scenes":[{"id":"pflege","label":"Einhornwiese","background":"777efa2ce03e44b4b614ee33c3453d41.webp","layers":[{"id":"einhorn","sprite":"555fa040282e4198b7cd9d6327a1374c.png","x":0.31,"y":0.015,"width":0.38,"height":0.94}]}],"tools":[{"id":"hand","label":"✋ Streicheln"},{"id":"brush","label":"Bürste","sprite":"e2494c4347bbe5d3fd7d0fb0bfcce121.webp"}],"variables":[],"actions":[{"id":"pet","scene":"pflege","label":"Streicheln","prompt":"Streichle das Einhorn mit langen sanften Bewegungen.","tool":"hand","zone":{"x":0.37,"y":0.25,"width":0.26,"height":0.56},"gesture":"stroke","effect":"sparkle","goal":36},{"id":"rinse","scene":"pflege","label":"Bürsten","prompt":"Bürste das Fell mit langen, sanften Bewegungen.","tool":"brush","zone":{"x":0.37,"y":0.25,"width":0.26,"height":0.56},"gesture":"stroke","effect":"sparkle","after":["pet"],"goal":36}],"help":"on_request"};
+assert(m.isInteractionConfig(unicorn));
+const [pet,brush]=unicorn.actions;
+const cp=(x,y)=>({x:pet.zone.x+x*pet.zone.width,y:pet.zone.y+y*pet.zone.height});
+assert(m.isCareStroke(pet)&&m.isCareStroke(brush)&&!m.isCareStroke(a)&&!m.isCareStroke({...pet,mask:{sprite:'real.png',cells:[1,2]}}));
+let legacy=m.initialState(unicorn);
+for(let i=0;i<12;i++)legacy=m.addProgress(unicorn,legacy,pet,m.deliberateStroke(pet.zone,cp(.22,.55),cp(.78,.55)));
+assert(!legacy.completed.includes('pet')&&legacy.progress.pet.length<36);
+let care=m.restoreState(unicorn,JSON.parse(JSON.stringify(legacy)));
+const previous=care.progress.pet.length;
+const same=m.careStrokeStep(pet.zone,cp(.5,.5),cp(.5,.5));assert.equal(same.units,0);
+for(let i=0;i<100;i++)assert.equal(m.careStrokeStep(pet.zone,cp(.5,.5),cp(.5+(i%2?.001:-.001),.501)).units,0);
+assert.equal(m.careStrokeStep(pet.zone,cp(-1,.5),cp(1,.5)).units,0);
+assert.equal(m.careStrokeStep(pet.zone,cp(-.05,.2),cp(-.05,.21)).units,0);
+const firstCare=m.careStrokeStep(pet.zone,cp(.22,.55),cp(.78,.55));
+assert(firstCare.units>=5&&firstCare.units<36);
+assert.equal(m.addProgress(unicorn,care,brush,m.careProgressCells(care,brush,firstCare.units)),care);
+care=m.addProgress(unicorn,care,pet,m.careProgressCells(care,pet,firstCare.units));
+assert(care.progress.pet.length>previous&&!m.solved(unicorn,care));
+care=m.restoreState(unicorn,JSON.parse(JSON.stringify(care)));
+for(let i=0;i<16&&!care.completed.includes('pet');i++) {
+ const from=cp(i%2?.78:.22,.55),to=cp(i%2?.22:.78,.55);
+ const step=m.careStrokeStep(pet.zone,from,to);
+ care=m.addProgress(unicorn,care,pet,m.careProgressCells(care,pet,step.units));
+}
+assert.deepEqual(care.completed,['pet']);assert.equal(m.percent(pet,care),100);
+assert.equal(m.addProgress(unicorn,care,pet,[0,1]),care);
+for(let i=0;i<16&&!m.solved(unicorn,care);i++){
+ const step=m.careStrokeStep(brush.zone,cp(.5,i%2?.8:.2),cp(.5,i%2?.2:.8));
+ care=m.addProgress(unicorn,care,brush,m.careProgressCells(care,brush,step.units));
+}
+assert(m.solved(unicorn,care));assert.deepEqual(care.completed,['pet','rinse']);assert.deepEqual(m.restoreState(unicorn,care),care);
+assert.equal(m.addProgress(unicorn,care,brush,[0,1]),care);
+const amount=(points)=>{let accum=0,anchor=points[0];for(let i=1;i<points.length;i++){const step=m.careStrokeStep(pet.zone,anchor,points[i]);accum+=step.units;anchor=step.anchor;}return accum;};
+const dense=Array.from({length:61},(_,i)=>cp(.2+.6*i/60,.55));
+assert.equal(amount(dense),amount([dense[0],dense.at(-1)]));
+assert.equal(amount(dense),6);
+const renderer=Object.create(m.InteractionScene.prototype);assert.equal(renderer.showSurface(pet),false);
+assert.equal(renderer.showSurface(brush),false);assert.equal(renderer.showSurface(a),true);
+assert.equal(renderer.showSurface({...pet,mask:{sprite:'real.png',cells:[1,2]}}),true);
+for(const [w,h] of [[320,568],[393,750],[768,1024],[820,1180],[844,390],[1280,720],[1906,901]]) {
+ const scene=unicorn.scenes[0],focus=m.taskFocus(pet.zone,scene.layers),rect=m.fitInteractionScene(w,h,focus,16/9);
+ for(const p of [cp(.22,.55),cp(.78,.55),cp(.5,.2),cp(.5,.8)]) {
+   const x=rect.left+rect.width*p.x,y=rect.top+rect.height*p.y;
+   assert(x>=0&&x<=w&&y>=0&&y<=h,JSON.stringify({w,h,x,y,rect}));
+ }
+}
+console.log('PASS actual Heimat unicorn: old coverage stalls, deliberate repeated central care strokes complete both tools; stationary/jitter/outside input rejected, dense/coarse travel agrees, saved partial progress preserved, authored dirt mask remains visible, 7 responsive stage geometries.');
