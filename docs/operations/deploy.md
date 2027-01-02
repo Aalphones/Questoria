@@ -48,10 +48,11 @@ den bisherigen lokalen `deploy.cmd backend`-Weg benutzen.
 Nach grünem Lint/Build den aktuellen `master` mit einem neuen, eindeutigen Tag
 wie `v1.0.0` oder `1.0.0` markieren und diesen Tag pushen. Alle Tags sind
 Versionstags und lösen die Auslieferung aus, auch Vorabversionen. Der Tag
-muss auf dem aktuellen `master` liegen; das wird vor dem Build und
-unmittelbar vor dem Upload geprüft.
+muss auf einem Commit der `master`-Historie liegen. Neuere Master-Commits
+brechen den Build einer bereits markierten Version nicht ab. Der unveränderte
+Tag und die Zugehörigkeit zur Master-Historie werden vor dem Upload erneut geprüft.
 Tags nicht verschieben oder wiederverwenden. Der nächste Rollout braucht
-eine neue Versionsnummer. Ein Tag auf einem anderen Stand oder ein
+eine neue Versionsnummer. Ein Tag außerhalb der Master-Historie oder ein
 normaler Branch-Push startet keinen Produktionsupload.
 
 ## Reihenfolge und Abbruch

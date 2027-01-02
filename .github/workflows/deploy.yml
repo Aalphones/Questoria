@@ -31,10 +31,22 @@ jobs:
         run: |
           $tagCommit = (git rev-parse HEAD).Trim()
           if ($LASTEXITCODE -ne 0) { throw 'Cannot resolve tag commit.' }
-          $master = (git rev-parse refs/remotes/origin/master).Trim()
-          if ($LASTEXITCODE -ne 0 -or $tagCommit -ne $master) {
-            throw 'Deployment tag must point to the current master commit.'
+          $eventCommit = (git rev-parse "${env:GITHUB_SHA}^{commit}").Trim()
+          if ($LASTEXITCODE -ne 0 -or $eventCommit -ne $tagCommit) {
+            throw 'Checkout does not match the tagged event commit.'
           }
+          $tagObject = (git rev-parse "$env:GITHUB_REF").Trim()
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot resolve tag object.' }
+          $tagTarget = (git rev-parse "${env:GITHUB_REF}^{commit}").Trim()
+          if ($LASTEXITCODE -ne 0 -or $tagTarget -ne $tagCommit) {
+            throw 'Tag no longer points to the event commit.'
+          }
+          git merge-base --is-ancestor $tagCommit refs/remotes/origin/master
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Deployment tag must point to a commit on master.'
+          }
+          "QUESTORIA_RELEASE_COMMIT=$tagCommit" >> $env:GITHUB_ENV
+          "QUESTORIA_RELEASE_TAG_OBJECT=$tagObject" >> $env:GITHUB_ENV
 
       - uses: actions/setup-node@v4
         with:
@@ -91,19 +103,24 @@ jobs:
           if (-not (Test-Path $exe -PathType Leaf)) { throw 'WinSCP console is missing.' }
           "WINSCP_PATH=$exe" >> $env:GITHUB_ENV
 
-      - name: Recheck master before production upload
+      - name: Recheck release tag before production upload
         shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           $head = (git rev-parse HEAD).Trim()
-          if ($LASTEXITCODE -ne 0) { throw 'Cannot resolve tag commit.' }
-          $master = Invoke-RestMethod -Uri "$env:GITHUB_API_URL/repos/$env:GITHUB_REPOSITORY/git/ref/heads/master" -Headers @{
-            Authorization = "Bearer $env:GH_TOKEN"
-            Accept = 'application/vnd.github+json'
+          if ($LASTEXITCODE -ne 0 -or $head -ne $env:QUESTORIA_RELEASE_COMMIT) {
+            throw 'Checkout changed since the build started.'
           }
-          if ($master.object.sha -ne $head) {
-            throw 'Master advanced since this tag started; no files uploaded.'
+          git fetch --no-tags origin '+refs/heads/master:refs/remotes/origin/master'
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot refresh master.' }
+          git merge-base --is-ancestor $head refs/remotes/origin/master
+          if ($LASTEXITCODE -ne 0) { throw 'Tagged commit is no longer on master.' }
+          $remoteTag = @(git ls-remote --refs --exit-code origin "$env:GITHUB_REF")
+          if ($LASTEXITCODE -ne 0 -or $remoteTag.Count -ne 1) {
+            throw 'Release tag is missing or ambiguous; no files uploaded.'
+          }
+          $actual = $remoteTag[0] -split "`t", 2
+          if ($actual.Count -ne 2 -or $actual[1] -cne $env:GITHUB_REF -or $actual[0] -ne $env:QUESTORIA_RELEASE_TAG_OBJECT) {
+            throw 'Release tag changed since the build started; no files uploaded.'
           }
 
       - name: Backend, migrations and frontend upload
