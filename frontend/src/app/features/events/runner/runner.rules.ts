@@ -34,6 +34,7 @@ export type ModulePattern='pulse'|'rapid'|'surge';
 export interface TroopModule {id:string;label:string;pattern:ModulePattern;sprite?:string;projectile?:RunnerFrameMedia}
 export interface RunnerMaterial {readonly texture_asset_id:string;readonly meters:number;readonly role?:'texture'|'background'}
 export interface RunnerConfig {
+  readonly ambience_asset_id?:string;
   readonly camera_profile?:'compact'|'wide';
   readonly road_texture?:RunnerMaterial;readonly side_texture?:RunnerMaterial;
   readonly lane_markings?:boolean;readonly show_piece_labels?:boolean;readonly background_fit?:'cover'|'contain';
@@ -227,6 +228,7 @@ function validFlat(value: unknown,local=false): value is RunnerConfig {
     maximum += pickups;
   }
   return Number(required_collect ?? 0) <= maximum && Number(value['required_enemies']??0)<=enemyCount &&
+    (value['ambience_asset_id']===undefined||text(value['ambience_asset_id'],255)) &&
     (value['background'] === undefined || text(value['background'], 255)) &&
     (value['player_sprite'] === undefined || text(value['player_sprite'], 255));
 }

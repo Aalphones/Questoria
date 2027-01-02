@@ -1,3 +1,4 @@
+import {actionAmbience} from '../action-ambience';
 import {PhysicsAudio} from '../../../services/physics/physics-audio';
 import type {ControlArtKey} from '../../../services/control-art';
 import { InputModeService } from '../../../services/input-mode.service';
@@ -150,7 +151,7 @@ export class Platformer {
   protected readonly keyHelp = computed<string>(() => {
     const help = this.fingerMode()?'Figur mit dem Finger führen, hochwischen springt. Loslassen hält an.':this.assistedRun().enabled
       ? 'Auto-Lauf. Tippen oder hochwischen springt. Pfeiltasten wählen Richtung, Pfeil abwärts hält an. Leertaste springt.'
-      : 'Klettern. Laufen mit den Pfeiltasten, springen mit der Leertaste.';
+      : 'Mit dem Daumen-Stick oder den Pfeiltasten laufen. Großer Knopf oder Leertaste springt.';
 
     return this.skills().hasUmbrella ? `${help} In der Luft gehalten gleitest du.` : help;
   });
@@ -274,6 +275,8 @@ export class Platformer {
   });
 
   constructor() {
+    actionAmbience(()=>{const id=this.config().ambience_asset_id;return id?this.content.assetUrl(this.context(),id):null;},
+      ()=>!!this.game()&&!this.pause.isOpen()&&!this.optionsOpen()&&this.activeSpell()===null&&!this.finishRequested());
     this.run.trackInteraction({ climb: this.climb, magic: this.castSpells });
     effect(() => this.run.heldButtons.set(this.held().buttons));
     this.pause.ways.set([
@@ -314,9 +317,16 @@ export class Platformer {
   protected controlArtFailed(url:string):void{this.failedControlArt.update(old=>new Set([...old,url]));}
   protected hasContextTool(): boolean {
     const profile = this.config().physics_profile;
-    return profile !== undefined && profile.version === 2 && profile.movement.tool !== 'none';
+    return profile !== undefined && profile.version === 2 &&
+      (profile.movement.tool !== 'none'||profile.movement.actions.includes('grip')||
+       profile.world.bodies.some(body=>body.kind==='dynamic'&&!body.sensor));
   }
 
+  protected contextLabel():string {
+    const profile=this.config().physics_profile;
+    if(profile?.version!==2)return 'Interagieren';
+    return profile.movement.tool==='rope'?'Seil':profile.movement.tool==='staff'?'Stab':profile.movement.actions.includes('grip')?'Greifen':'Schieben';
+  }
   protected controlArt(key:ControlArtKey):string|null{const id=this.config().control_art?.[key];const url=id?this.content.assetUrl(this.context(),id):null;return url&&!this.failedControlArt().has(url)?url:null;}
   protected controlBackground(key:ControlArtKey):string|null{const src=this.controlArt(key);return src?`url("${src}")`:null;}
   protected optionsChanged(open:boolean):void{this.optionsOpen.set(open);if(!open)this.returnFocus();}
@@ -444,6 +454,7 @@ export class Platformer {
         skills: this.skills(),
         perks: this.context().perks,
         physics: this.config().physics_profile,
+        requireArtwork:this.config().presentation_profile==='multiplane_v1',
         assetUrl: id=>this.content.assetUrl(this.context(),id),
       },
       {

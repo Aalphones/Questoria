@@ -11,6 +11,8 @@ Allgemeine Spiele- und Creator-Plattform mit gemeinsamer Galaxie: Creator bauen 
 Questoria ist **kein textbasiertes Spiel**. Grafik, Interaktion, Animation und Sound tragen das Erlebnis; überflüssige Prosa, Erklärboxen und doppelte HUDs entfallen. Echte Lerninhalte (Wörter, Sätze, Aufgaben), notwendige Dialoge und barrierefreie Beschriftungen bleiben erhalten. Spielflächen nutzen den verfügbaren Bildschirm, insbesondere Smartphone hoch und quer sowie Desktop. Große bildliche Touch-Ziele, kontextgerechtes Feedback, intuitive Gesten, sichere Fallbacks und optionale Assistenz statt erzwungener komplizierter Steuerung. Touch-Overlays bei aktiver Tastatur/Controller ausblenden, bei Touch wieder anbieten. Einstellungen hinter einem Zahnrad; keine permanenten Formularfelder im Spiel. Neue Mechaniken am passenden Referenzspiel und kurzen Laborlevel orientieren, nicht als Textdemo abbilden.
 
 
+Direkt gesteuerte Actionspiele nutzen die gemeinsame code-eigene Steuerung: dynamischer analoger Daumen-Stick links, große wichtigste Aktion rechts und höchstens vier tatsächlich ausführbare kleinere Nebenaktionen, Fortschritt/Figur links oben, Pause rechts oben. Abstände und Größen kommen aus der gemeinsamen Oberfläche und berücksichtigen Hochformat, Querformat, Tablet und Safe Areas; Autoren liefern nur passende Grafiken und echte Fähigkeiten. Tastatur und Controller bleiben erhalten. Reine Swipe-Runner sind ausdrücklich ausgenommen.
+
 Bewertete oder zielgebundene Rätsel wechseln nach einem kurzen grafischen Erfolgssignal automatisch ins nächste Ereignis; kein redundanter Weiter-Knopf. Freies Spielen und offene Kreativaufgaben enden weiterhin bewusst durch den Spieler.
 
 ## Der Architekturschnitt in vier Zeilen

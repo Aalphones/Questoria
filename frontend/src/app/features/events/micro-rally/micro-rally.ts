@@ -1,6 +1,7 @@
 import {PhysicsFeedback,contactSamples,type PhysicsSample} from '../../../services/physics/contact-feedback';
 import {PhysicsAudio} from '../../../services/physics/physics-audio';
-import {readRallyControls,steeringAt,throttleAt} from './rally-input';
+import {readRallyControls} from './rally-input';
+import {FloatingStick} from '../floating-stick';
 import type {ControlArtKey} from '../../../services/control-art';
 import {ActionPad,padButton} from '../action-pad';
 import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
@@ -61,12 +62,10 @@ export class MicroRally {
   protected readonly pending=signal(false);
   protected readonly started=signal(false);
   protected readonly selected=signal(0);
-  protected readonly leftHanded=signal(false);
   protected readonly assisted=signal(false);
   protected readonly autoThrottle=signal(false);
   protected readonly laneAssist=signal(false);
   protected readonly lane=signal<RallyLane>(1);
-  protected readonly lanes:readonly RallyLane[]=[0,1,2];
   protected readonly keyboard=signal<'arrows'|'wasd'|'both'>('both');
   protected readonly reduced=signal(false);
   protected readonly best=signal(0);
@@ -111,9 +110,11 @@ export class MicroRally {
   private accumulator=0;
   private readonly keys=new Set<string>();
   private readonly captures=new Map<number,HTMLElement>();
-  private steerPointer:number|null=null;
+  private readonly stick=new FloatingStick();
+  private laneStickDirection=0;
   protected readonly steerValue=signal(0);
-  private drivePointer:number|null=null;
+  private readonly drivePointers=new Map<number,{direction:1|-1;originY:number;range:number;value:number}>();
+  private keyboardDrive=0;
   protected readonly driveValue=signal(0);
   private swipe:{id:number;x:number;used:boolean}|null=null;
   private startWasPressed=false;
@@ -220,10 +221,6 @@ export class MicroRally {
     if(!this.active()||this.waiting()||!this.laneAssist())return;
     const next=clamp(lane,0,2) as RallyLane;if(next!==this.lane()){this.lane.set(next);this.feedback(9)}
   }
-  protected lanePress(event:PointerEvent,lane:RallyLane):void{
-    if(event.button!==0)return;if(event.pointerType==='touch')event.preventDefault();this.selectLane(lane);
-  }
-  protected laneClick(event:MouseEvent,lane:RallyLane):void{if(event.detail===0)this.selectLane(lane)}
   protected swipeDown(event:PointerEvent):void{
     if(!this.laneAssist()||!this.active()||this.swipe||!this.capture(event))return;
     this.swipe={id:event.pointerId,x:event.clientX,used:false};
@@ -323,39 +320,63 @@ export class MicroRally {
     try{event.currentTarget.setPointerCapture(event.pointerId)}catch{/* Window fallback. */}
     return true;
   }
-  protected driveDown(event:PointerEvent):void{
-    if(!this.active()||this.drivePointer!==null||!this.capture(event))return;
-    this.drivePointer=event.pointerId;this.driveMove(event);
+  protected driveDown(event:PointerEvent,direction:1|-1):void{
+    if(!this.active()||this.waiting()||this.laneAssist()||this.drivePointers.has(event.pointerId)||
+      [...this.drivePointers.values()].some(p=>p.direction===direction)||!this.capture(event))return;
+    const rect=this.captures.get(event.pointerId)?.getBoundingClientRect();
+    this.drivePointers.set(event.pointerId,{direction,originY:event.clientY,range:Math.max(32,(rect?.height??64)),value:1});
+    this.syncDrive();this.feedback();
   }
   protected driveMove(event:PointerEvent):void{
-    if(this.drivePointer!==event.pointerId)return;event.preventDefault();
-    const box=this.captures.get(event.pointerId)?.getBoundingClientRect();
-    if(!box)return;
-    const value=throttleAt(event.clientY,box.y,box.height);
-    if((value===0&&this.driveValue()!==0)||(value*this.driveValue()<0))this.feedback(12);
-    this.driveValue.set(value);
+    const p=this.drivePointers.get(event.pointerId);if(!p)return;
+    event.preventDefault();
+    // Press for full input, pull down to reduce the selected pedal continuously.
+    p.value=clamp(1-Math.max(0,event.clientY-p.originY)/p.range,0,1);this.syncDrive();
   }
   protected driveRelease(event:PointerEvent):void{
-    if(this.drivePointer!==event.pointerId)return;
-    this.drivePointer=null;if(this.driveValue()!==0)this.feedback(9);this.driveValue.set(0);this.releaseCapture(event.pointerId);
+    if(!this.drivePointers.delete(event.pointerId))return;
+    this.syncDrive();this.releaseCapture(event.pointerId);this.feedback(9);
   }
-  protected driveKey(event:KeyboardEvent,down:boolean):void{
-    if(!['ArrowUp','ArrowDown','Home'].includes(event.code))return;
-    if(this.drivePointer!==null||!this.active())return;
+  protected driveKey(event:KeyboardEvent,direction:1|-1,down:boolean):void{
+    if(!['Space','Enter'].includes(event.code))return;
+    if(down&&!this.active())return;
     event.preventDefault();event.stopPropagation();
-    if(!down||event.code==='Home'){this.driveValue.set(0);return}
-    const step=event.code==='ArrowUp'?.2:-.2;
-    this.driveValue.set(clamp(this.driveValue()+step,-1,1));
+    if(down)this.keyboardDrive=direction;
+    else if(this.keyboardDrive===direction)this.keyboardDrive=0;
+    this.syncDrive();
+  }
+  protected driveBlur(direction:1|-1):void{
+    if(this.keyboardDrive===direction){this.keyboardDrive=0;this.syncDrive();}
+  }
+  private syncDrive():void{
+    let gas=Math.max(0,this.keyboardDrive),brake=Math.max(0,-this.keyboardDrive);
+    for(const p of this.drivePointers.values()){
+      if(p.direction===1)gas=Math.max(gas,p.value);else brake=Math.max(brake,p.value);
+    }
+    this.driveValue.set(brake>0?-brake:gas);
   }
   protected steerDown(event:PointerEvent):void{
-    if(!this.active()||this.steerPointer!==null||!this.capture(event))return;
-    this.steerPointer=event.pointerId;this.steer(event);
+    if(!this.active()||this.waiting()||this.stick.activeId!==null||!this.capture(event))return;
+    const surface=this.captures.get(event.pointerId);if(!surface||!this.stick.begin(surface,event)){this.releaseCapture(event.pointerId);return;}
+    this.feedback();
   }
   protected steer(event:PointerEvent):void{
-    if(this.steerPointer!==event.pointerId)return;event.preventDefault();
-    const box=this.captures.get(event.pointerId)?.getBoundingClientRect();if(!box)return;this.steerValue.set(steeringAt(event.clientX,box.x,box.width));
+    if(this.stick.activeId!==event.pointerId)return;event.preventDefault();
+    const surface=this.captures.get(event.pointerId);if(!surface)return;
+    this.stick.move(surface,event);const {x}=this.stick.axes();
+    this.steerValue.set(x);
+    if(this.laneAssist()){
+      const direction=Math.abs(x)>=.45?Math.sign(x):Math.abs(x)<.2?0:this.laneStickDirection;
+      if(direction!==0&&direction!==this.laneStickDirection)this.selectLane(this.lane()+direction);
+      this.laneStickDirection=direction;
+    }
   }
-  protected steerRelease(event:PointerEvent):void{if(this.steerPointer===event.pointerId){this.steerPointer=null;this.steerValue.set(0);this.releaseCapture(event.pointerId)}}
+  private releaseSteer(id:number):void{
+    const surface=this.captures.get(id);
+    if(this.stick.activeId!==id||!surface)return;
+    this.stick.end(surface,id);this.steerValue.set(0);this.laneStickDirection=0;this.releaseCapture(id);
+  }
+  protected steerRelease(event:PointerEvent):void{this.releaseSteer(event.pointerId);}
   protected pointerMove(event:PointerEvent):void{this.swipeMove(event);this.driveMove(event);this.steer(event);}
   protected pointerUp(event:PointerEvent):void{this.swipeUp(event);this.driveRelease(event);this.steerRelease(event);}
   protected pointerCancel(event:PointerEvent):void{this.swipeCancel(event);this.driveRelease(event);this.steerRelease(event);}
@@ -365,7 +386,8 @@ export class MicroRally {
   }
   private clearControls():void{this.keys.clear();this.clearTouchControls();this.padGate.block();this.activePad=null;this.startWasPressed=false;this.menuAction=false;this.menuDirection=0;}
   private clearTouchControls():void{
-    this.drivePointer=null;this.driveValue.set(0);this.steerPointer=null;this.steerValue.set(0);this.swipe=null;
+    if(this.stick.activeId!==null)this.releaseSteer(this.stick.activeId);
+    this.drivePointers.clear();this.keyboardDrive=0;this.driveValue.set(0);this.steerValue.set(0);this.laneStickDirection=0;this.swipe=null;
     for(const id of [...this.captures.keys()])this.releaseCapture(id);
   }
   private resetClock():void{this.previous=0;this.accumulator=0}
@@ -431,7 +453,7 @@ export class MicroRally {
     this.active.set(false);this.pending.set(true);this.resetClock();this.watchPending();
     this.raceAdvanced.emit(batch);
   }
-  private inputFor():DriverInput{return readRallyControls({keys:this.keys,keyboard:this.keyboard(),steer:this.steerPointer!==null?this.steerValue():null,throttle:this.driveValue(),driveHeld:this.drivePointer!==null,autoThrottle:this.autoThrottle(),gentle:this.assisted(),lane:this.laneAssist()?this.lane():undefined,pad:this.readPad()??null});}
+  private inputFor():DriverInput{return readRallyControls({keys:this.keys,keyboard:this.keyboard(),steer:this.stick.activeId!==null?this.steerValue():null,throttle:this.driveValue(),driveHeld:this.drivePointers.size>0||this.keyboardDrive!==0,autoThrottle:this.autoThrottle(),gentle:this.assisted(),lane:this.laneAssist()?this.lane():undefined,pad:this.readPad()??null});}
   private addBatch(input:DriverInput):void{
     const last=this.batches[this.batches.length-1];
     if(last&&last.count<120&&last.input.steer===input.steer&&last.input.throttle===input.throttle&&last.input.brake===input.brake&&last.input.drift===input.drift&&last.input.assistLane===input.assistLane)

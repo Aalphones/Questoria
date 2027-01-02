@@ -19,7 +19,7 @@ interface Layer {
 }
 
 export class Backdrop {
-  private readonly layers = new Map<string, Layer>();
+  private readonly layers = new Map<number, Layer>();
   private tilePixels = 1;
 
   constructor(
@@ -27,6 +27,7 @@ export class Backdrop {
     private readonly images: LookImages,
     private readonly levelRows: number,
     private readonly isMotionReduced: boolean,
+    private readonly foregroundHeights?:readonly number[],
   ) {}
 
   resize(tilePixels: number): void {
@@ -48,21 +49,21 @@ export class Backdrop {
       : Math.max(this.levelRows - camera.viewRows - camera.top, 0);
 
     this.urls.forEach((url: string, index: number) => {
-      const layer = this.layers.get(url) ?? this.createLayer(url, context.canvas.height);
+      const layer = this.layers.get(index) ?? this.createLayer(index, url, context.canvas.height);
 
       if (layer === null) {
         return;
       }
 
       // Ein bildhohes Bild bleibt oben, sonst klaffte darüber eine Kante.
-      const drop = layer.isFullHeight ? 0 : climbed * (LAYER_RISES[index] ?? 0) * this.tilePixels;
-      const shift = left * (LAYER_SPEEDS[index] ?? 1) * this.tilePixels;
+      const drop = layer.isFullHeight || this.foregroundHeights ? 0 : climbed * (LAYER_RISES[index] ?? 0) * this.tilePixels;
+      const shift = left * (this.foregroundHeights ? 1.15+index*.25 : LAYER_SPEEDS[index] ?? 1) * this.tilePixels;
 
       drawRepeated(context, layer.surface.canvas, Math.round(shift), Math.round(drop));
     });
   }
 
-  private createLayer(url: string, viewHeight: number): Layer | null {
+  private createLayer(index:number, url: string, viewHeight: number): Layer | null {
     const image = this.images.image(url);
 
     if (image === null) {
@@ -70,14 +71,14 @@ export class Backdrop {
     }
 
     const { naturalWidth, naturalHeight } = image;
-    const share = Math.min((naturalHeight / naturalWidth) * FULL_HEIGHT_RATIO, 1);
+    const share = this.foregroundHeights ? this.foregroundHeights[index]??.25 : index===0 ? 1 : Math.min((naturalHeight / naturalWidth) * FULL_HEIGHT_RATIO, 1);
     const height = Math.ceil(viewHeight * share);
     const surface = createSurface((height * naturalWidth) / naturalHeight, height);
     const layer: Layer = { surface, isFullHeight: height >= viewHeight };
 
     surface.context.imageSmoothingQuality = 'high';
     surface.context.drawImage(image, 0, 0, surface.canvas.width, height);
-    this.layers.set(url, layer);
+    this.layers.set(index, layer);
 
     return layer;
   }

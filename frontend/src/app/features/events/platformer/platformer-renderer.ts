@@ -59,6 +59,7 @@ export interface RendererSetup {
   /** Entzieht Abschnitten die Farbe. `null`, wenn das Level keine Abschnitte nennt. */
   readonly mask: ColorMask | null;
   readonly isMotionReduced: boolean;
+  readonly naturalSurfaces?:boolean;
 }
 
 interface View {
@@ -73,6 +74,7 @@ export class PlatformerRenderer {
   private readonly colors: ClimbColors;
   private readonly signs: AnswerSigns;
   private readonly backdrop: Backdrop;
+  private readonly foreground:Backdrop;
   private readonly scenery: Scenery;
   private readonly sprites: Sprites;
   private readonly figures: FigureArtist;
@@ -92,7 +94,8 @@ export class PlatformerRenderer {
     this.colors = colors;
     this.signs = new AnswerSigns(context, colors);
     this.backdrop = new Backdrop(look.layers, images, level.rows, isMotionReduced);
-    this.scenery = new Scenery(level, look.segments, colors, images, look.tiles);
+    this.foreground=new Backdrop((look.foreground??[]).map(layer=>layer.url),images,level.rows,isMotionReduced,(look.foreground??[]).map(layer=>layer.heightShare));
+    this.scenery = new Scenery(level, look.segments, colors, images, look.tiles,setup.naturalSurfaces);
     this.sprites = new Sprites(images);
     this.figures = new FigureArtist(context, colors, look, images, this.sprites, isMotionReduced);
     this.darkness = new Darkness(level);
@@ -103,6 +106,7 @@ export class PlatformerRenderer {
     this.pixelRatio = pixelRatio;
     this.tilePixels = Math.round(camera.tileSize * pixelRatio);
     this.backdrop.resize(this.tilePixels);
+    this.foreground.resize(this.tilePixels);
     this.scenery.resize(this.tilePixels);
     this.sprites.resize(this.tilePixels);
   }
@@ -114,6 +118,7 @@ export class PlatformerRenderer {
 
   release(): void {
     this.backdrop.release();
+    this.foreground.release();
     this.scenery.release();
     this.sprites.release();
     this.darkness.release();
@@ -146,6 +151,7 @@ export class PlatformerRenderer {
     context.setTransform(tilePixels, 0, 0, tilePixels, -left, -top);
     this.drawWorld(frame, effects, view, seconds);
     context.setTransform(1, 0, 0, 1, 0, 0);
+    this.foreground.draw(context,camera);
     this.darkness.draw(context, camera, this.lights(frame), width, height);
     context.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, 0, 0);
 

@@ -1128,6 +1128,8 @@ export interface PlatformerLook {
     readonly facade?: PlatformerProp;
   }[];
   readonly layers?: readonly { readonly background: string }[];
+  /** Optional non-colliding transparent foreground, anchored at the lower viewport edge. */
+  readonly foreground?: readonly {readonly background:string;readonly height_share?:number}[];
   readonly tiles?: Readonly<
     Partial<
       Record<
@@ -1141,6 +1143,8 @@ export interface PlatformerLook {
 
 /** Die aufgelöste Konfiguration eines `platformer`-Events (Abschnitt 5.10, inline oder ausgelagert). */
 export interface PlatformerConfig {
+  readonly presentation_profile?:'multiplane_v1';
+  readonly ambience_asset_id?:string;
   readonly physics_profile?: import('../features/events/platformer/dynamic-profile').PlatformerPhysicsProfile;
   readonly control_art?:import('../services/control-art').ControlArt;
   /** ein Zeichen je Kachel, Zeile 0 oben */

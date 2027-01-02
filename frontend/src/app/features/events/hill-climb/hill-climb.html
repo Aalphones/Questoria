@@ -12,7 +12,7 @@
           @for(mark of trailMarks();track mark.id){<i class="sail-trail__mark" [class.goal]="mark.kind==='goal'" [class.boat]="mark.kind==='boat'" [style.left.%]="mark.x" [attr.aria-label]="mark.kind==='boat'?'Boot':mark.id"></i>}
         </div>
       </div>
-      @if(s.phase==='driving'){<button class="hill-pause sail-pause" type="button" (click)="pause()" aria-label="Pause">Ⅱ</button>}
+      @if(s.phase==='driving'&&externalSession()!==null){<button data-qst-obsolete-pause class="hill-pause sail-pause" type="button" (click)="pause()" aria-label="Pause">Ⅱ</button>}
     }@else{
     <div class="hill-hud">
       <span class="meter" [attr.aria-label]="'Entfernung '+distance()+' Meter'"><span aria-hidden="true">↗</span> {{ distance() }} m</span>
@@ -29,7 +29,7 @@
 
             @if(inputMode.mode()==='gamepad'){<span>RT/A · {{gasLabel()}}</span>@if(config().brake_control){<span>LT · ▰</span>}<span>Start · Pause</span>@if(garage().nitro>0){<span>B · ⚡</span>}}
             @else if(inputMode.mode()==='keyboard'){<span>↑ · {{gasLabel()}}</span>@if(config().brake_control){<span>↓ · ▰</span>}<span>P · Pause</span>@if(garage().nitro>0){<span>␣ · ⚡</span>}}
-            @else{<span>Pedale gedrückt halten. Bei Bedarf Auto-Gas wählen.</span>}
+            @else{<span>Links den Stick bewegen oder rechts Gas halten. Bei Bedarf Auto-Gas wählen.</span>}
                   </p>
         @if(s.phase==='ready'){@if(canUpgrade()){
           <div class="upgrade-rack">
@@ -46,7 +46,7 @@
         <button type="button" (click)="hillMenu.open=false">Fertig</button>
       </div>
     </details>
-    @if(s.phase==='driving'&&externalSession()!==null){<button class="hill-pause" type="button" (click)="pause()" aria-label="Pause">Ⅱ</button>}
+    @if(s.phase==='driving'&&externalSession()!==null){<button data-qst-obsolete-pause class="hill-pause" type="button" (click)="pause()" aria-label="Pause">Ⅱ</button>}
     }
     @if(s.phase==='driving'||s.phase==='ready'){
       @if(sailing()&&s.phase==='ready'&&!paused()&&!fault()&&!externalPaused()){<button type="button" class="primary sail-start" (click)="start()" aria-label="Ablegen">⛵ Ablegen</button>}
@@ -54,16 +54,24 @@
         <button class="resume" type="button" (click)="resume()" aria-label="Weiterfahren">▶</button>
       }
       @if(!paused()&&!fault()&&!optionsOpen()&&!externalPaused()){
+        @if(screenControls()){
+          <div class="hill-stick" role="slider" tabindex="0" aria-label="Fahrtrichtung: rechts oder oben vorwärts; links oder unten bremsen, falls verfügbar" aria-valuemin="-1" aria-valuemax="1" [attr.aria-valuenow]="stickValue()"
+            (pointerdown)="stickDown($event)" (lostpointercapture)="release($event)">
+            <span class="hill-stick__base" [style.background-image]="controlBackground('steer')||controlBackground('bezel')" aria-hidden="true">
+              <span class="hill-stick__knob" [style.background-image]="controlBackground('knob')"></span>
+            </span>
+          </div>
+        }
         @if(sailing()&&screenControls()){
           <div class="pedals sail-pedals">
-            <button type="button" class="pedal sail-release" [class.pressed]="pedalBrake()" [attr.aria-label]="brakeLabel()" [attr.title]="brakeLabel()"
+            <div class="drive-pedals"><button type="button" class="pedal sail-release" [class.pressed]="pedalBrake()" [attr.aria-label]="brakeLabel()" [attr.title]="brakeLabel()"
               (pointerdown)="hold($event,'brake')" (pointerup)="release($event)" (pointercancel)="release($event)" (lostpointercapture)="release($event)">
               <span aria-hidden="true">◀</span></button>
             <button type="button" class="pedal sail-boost" [class.pressed]="pedalNitro()||sailBoostActive()" [attr.aria-label]="boostLabel()" [attr.title]="boostLabel()"
               (pointerdown)="hold($event,'nitro')" (pointerup)="release($event)" (pointercancel)="release($event)" (lostpointercapture)="release($event)">
               <svg class="sail-charge" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" class="sail-charge__track"/><circle cx="22" cy="22" r="18" class="sail-charge__value" [attr.stroke-dasharray]="sailChargePercent()+' 100'" pathLength="100"/></svg>
               <span class="sail-boost__label" aria-hidden="true">⛵</span>
-            </button>
+            </button></div>
             <button type="button" class="pedal sail-tighten" [class.pressed]="pedalGas()" [attr.aria-label]="gasLabel()" [attr.title]="gasLabel()"
               (pointerdown)="hold($event,'gas')" (pointerup)="release($event)" (pointercancel)="release($event)" (lostpointercapture)="release($event)">
               <span aria-hidden="true">▶</span></button>
@@ -74,7 +82,7 @@
             @if(config().brake_control === true){<button type="button" class="brake pedal" [class.pressed]="pedalBrake()" aria-label="Bremsen" title="Bremse" [style.background-image]="controlBackground('bezel')"
               (pointerdown)="hold($event,'brake')" (pointerup)="release($event)" (pointercancel)="release($event)" (lostpointercapture)="release($event)">@if(controlArt('brake');as art){<img [src]="art" alt="" (error)="controlArtFailed(art)" class="control-art">}@else{<span aria-hidden="true">▰</span>}</button>}
               @if(garage().nitro>0&&s.nitroLeft>0){
-                <button type="button" class="boost pedal" [class.pressed]="pedalNitro()" [disabled]="s.nitroLeft===0"
+                <button type="button" class="boost pedal" [class.boost--only]="config().brake_control!==true" [class.pressed]="pedalNitro()" [disabled]="s.nitroLeft===0"
                   [attr.aria-label]="boostLabel()" [attr.title]="boostLabel()" [style.background-image]="controlBackground('bezel')"
                   (pointerdown)="hold($event,'nitro')" (pointerup)="release($event)" (pointercancel)="release($event)" (lostpointercapture)="release($event)">
                   @if(controlArt('boost');as art){<img [src]="art" alt="" (error)="controlArtFailed(art)" class="control-art">}@else if(config().vehicle_kind==='mount'){

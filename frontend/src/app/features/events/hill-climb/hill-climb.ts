@@ -1,6 +1,7 @@
 import {PhysicsFeedback} from '../../../services/physics/contact-feedback';
 import {PhysicsAudio} from '../../../services/physics/physics-audio';
 import {readHillControls} from './hill-input';
+import {FloatingStick} from '../floating-stick';
 import type {ControlArtKey} from '../../../services/control-art';
 import {ActionPad,padButton} from '../action-pad';
 import { afterNextRender,ChangeDetectionStrategy,Component,computed,DestroyRef,effect,ElementRef,inject,input,NgZone,output,signal,untracked,viewChild } from '@angular/core';
@@ -27,7 +28,7 @@ const PARTS:readonly {id:HillPart;label:string;icon:string}[]=[{id:'engine',labe
   selector:'qst-hill-climb',templateUrl:'./hill-climb.html',styleUrl:'./hill-climb.scss',
   changeDetection:ChangeDetectionStrategy.OnPush,
   host:{class:'episode-stage-fill',role:'group','[attr.aria-label]':'config().question','(window:keydown)':'key($event,true)',
-    '(window:keyup)':'key($event,false)','(window:pointerup)':'release($event)','(window:pointercancel)':'release($event)','(window:orientationchange)':'pause()','(window:blur)':'pause()','(document:visibilitychange)':'visibility()'},
+    '(window:keyup)':'key($event,false)','(window:pointermove)':'stickMove($event)','(window:pointerup)':'release($event)','(window:pointercancel)':'release($event)','(window:orientationchange)':'pause()','(window:blur)':'pause()','(document:visibilitychange)':'visibility()'},
 })
 export class HillClimb {
   readonly config=input.required<HillConfig>();
@@ -103,6 +104,9 @@ export class HillClimb {
   private mounted=false;private submitted=false;
   private readonly keys=new Set<string>();
   private readonly pointers=new Map<number,{pedal:Pedal;el:HTMLElement}>();
+  private readonly stick=new FloatingStick();
+  private stickSurface:HTMLElement|null=null;
+  protected readonly stickValue=signal(0);
   private gamepadAction=false;
   private gamepadPause=false;
   private readonly padGate=new ActionPad();
@@ -238,7 +242,33 @@ export class HillClimb {
     this.pointers.set(event.pointerId,{pedal,el});this.pedalDownAt=performance.now();if(this.sailing()&&(pedal==='gas'||pedal==='brake'))this.sailLatch=null;
     this.syncPedals();this.feedback();
   }
+  protected stickDown(event:PointerEvent):void{
+    if(event.button!==0||!(event.currentTarget instanceof HTMLElement)||this.stick.activeId!==null||this.loading()||this.externalPaused()||this.stage?.isOpen()||this.optionsOpen()||this.busy()||this.fault())return;
+    if(this.core?.phase==='ready')this.start();
+    if(this.core?.phase!=='driving'||this.paused()||!this.stick.begin(event.currentTarget,event))return;
+    event.preventDefault();this.stickSurface=event.currentTarget;
+    try{this.stickSurface.setPointerCapture(event.pointerId);}catch{/* Window-level fallback. */}
+    this.feedback();
+  }
+  protected stickMove(event:PointerEvent):void{
+    const surface=this.stickSurface;
+    if(!surface||this.stick.activeId!==event.pointerId)return;
+    event.preventDefault();this.stick.move(surface,event);
+    const {x,y}=this.stick.axes(),axis=Math.abs(x)>=Math.abs(y)?x:-y;
+    // Hill replays have no steering axis: the stick controls genuine forward/brake input.
+    const value=axis>.22?1:axis<-.22&&(this.sailing()||this.config().brake_control===true)?-1:0;
+    if(value!==0&&this.sailing())this.sailLatch=null;
+    if(value!==this.stickValue()){this.stickValue.set(value);this.syncPedals();}
+  }
+  private releaseStick(id:number):void{
+    const surface=this.stickSurface;
+    if(!surface||this.stick.activeId!==id)return;
+    this.stickSurface=null;this.stick.end(surface,id);this.stickValue.set(0);
+    try{if(surface.hasPointerCapture(id))surface.releasePointerCapture(id);}catch{/* OS cancellation */}
+    this.syncPedals();
+  }
   protected release(event:PointerEvent):void{
+    if(this.stick.activeId===event.pointerId){this.releaseStick(event.pointerId);return;}
     const p=this.pointers.get(event.pointerId);if(!p)return;
     this.pointers.delete(event.pointerId);try{if(p.el.hasPointerCapture(event.pointerId))p.el.releasePointerCapture(event.pointerId);}catch{/* OS cancellation */}
     if(this.sailing()&&(p.pedal==='gas'||p.pedal==='brake')&&performance.now()-this.pedalDownAt<260&&this.core?.phase==='driving'&&!this.paused()){
@@ -247,13 +277,14 @@ export class HillClimb {
     this.syncPedals();
   }
   private clearPointers():void {
+    if(this.stick.activeId!==null)this.releaseStick(this.stick.activeId);
     for(const [id,p] of this.pointers){try{if(p.el.hasPointerCapture(id))p.el.releasePointerCapture(id);}catch{/* OS cancellation */}}
     this.pointers.clear();this.syncPedals();
   }
   private clearControls(blockPad=true):void {this.keys.clear();this.clearPointers();this.sailLatch=null;if(blockPad){this.padGate.block();this.activePad=null;this.gamepadAction=false;this.gamepadPause=false;}}
   private syncPedals():void{
     const has=(p:Pedal)=>[...this.pointers.values()].some(v=>v.pedal===p);
-    this.pedalGas.set(has('gas'));this.pedalBrake.set(has('brake'));this.pedalNitro.set(has('nitro'));
+    this.pedalGas.set(has('gas')||this.stickValue()>0);this.pedalBrake.set(has('brake')||this.stickValue()<0);this.pedalNitro.set(has('nitro'));
   }
   protected key(event:KeyboardEvent,down:boolean):void{
     const code=event.code;if(!down){this.keys.delete(code);return;}

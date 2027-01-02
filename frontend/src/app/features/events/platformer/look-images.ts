@@ -45,6 +45,26 @@ export class LookImages {
     return true;
   }
 
+  /** Registered horizontal ground/ledge surface: repeat a whole continuous texture
+   * at its natural aspect, clipped exactly to the merged collision rectangle. */
+  drawStrip(context:CanvasRenderingContext2D,url:string|undefined,left:number,top:number,width:number,height:number):boolean {
+    const image=this.image(url);
+    if(!image)return false;
+    const source=this.outlineOf(image);
+    const strip=Math.max(.5,height*source.width/source.height);
+    context.save();
+    context.beginPath();context.rect(left,top,width,height);context.clip();
+    for(let i=0,x=left;x<left+width;i++,x+=strip){
+      context.save();
+      if(i%2!==0){context.translate(x+strip,top);context.scale(-1,1);}
+      else context.translate(x,top);
+      context.drawImage(image,source.left,source.top,source.width,source.height,0,0,strip,height);
+      context.restore();
+    }
+    context.restore();
+    return true;
+  }
+
   /** Freigestellte Bilder haben oft einen leeren Rand, auf ihm soll niemand schweben. */
   outlineOf(image: HTMLImageElement): Outline {
     const known = this.outlines.get(image);

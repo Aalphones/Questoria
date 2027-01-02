@@ -80,8 +80,9 @@
         </div>
       </div>
     }
-  <button class="gear race-gear" data-qst-local-options type="button" aria-label="Steuerung und Anzeige" (click)="openSettings()">⚙</button>
   </header>
+  <button class="gear race-gear" data-qst-local-options type="button" aria-label="Steuerung und Anzeige" (click)="openSettings()">⚙</button>
+  @if(active()&&externalState()!==null){<button class="race-pause" data-qst-obsolete-pause type="button" aria-label="Pause" (click)="pause()">Ⅱ</button>}
   }
   <div class="stage" [class.hidden-stage]="!started()">
     @if(laneAssist()||autoThrottle()||surface()){<div class="condition" aria-label="Fahrstatus">@if(laneAssist()){<span aria-label="Spurhilfe aktiv" title="Spurhilfe aktiv">⇧</span>}@else if(autoThrottle()){<span aria-label="Auto-Gas aktiv" title="Auto-Gas aktiv">⚡</span>}@if(surface()){<span>{{surface()}}</span>}</div>}
@@ -111,31 +112,29 @@
     @if(laneAssist()&&active()&&countdown()>0&&inputMode.mode()==='touch'&&!inputMode.touchOverride()){<span class="lane-gesture-hint">Bahn antippen oder seitlich wischen</span>}
     @if(waiting()){<p class="saving" role="status">Zwischenstand sichern…</p>}
   </div>
-  @if(started()&&(active()||waiting())&&screenControls()&&(!laneAssist()||inputMode.touchOverride())){
-  <div class="controls" [class.left-handed]="leftHanded()" [class.assisted-controls]="laneAssist()">
-    @if(laneAssist()){
-      <div class="lane-controls" role="group" aria-label="Spur wählen">
-        @for(option of lanes;track option){
-          <button type="button" class="lane-button" [class.selected]="lane()===option" [attr.aria-pressed]="lane()===option" [attr.aria-label]="option===0?'Linke Spur':option===1?'Mittlere Spur':'Rechte Spur'" (pointerdown)="lanePress($event,option)" (click)="laneClick($event,option)" [disabled]="!active()||waiting()">@if(controlArt(option===0?'left':option===1?'up':'right');as art){<img class="lane-art" [src]="art" alt="" (error)="controlArtFailed(art)">}@else{<span aria-hidden="true">{{option===0?'‹':option===1?'↑':'›'}}</span>}</button>
-        }
-      </div>
-    }@else{
-    <div class="steer-slider" [class.held]="steerValue()!==0" role="slider" tabindex="0"
-      aria-orientation="horizontal" aria-label="Lenkung, links oder rechts halten" aria-valuemin="-100" aria-valuemax="100"
-      [attr.aria-valuenow]="(steerValue()*100).toFixed(0)" [attr.aria-valuetext]="steerValue()<0?'Links '+(-steerValue()*100).toFixed(0)+' Prozent':steerValue()>0?'Rechts '+(steerValue()*100).toFixed(0)+' Prozent':'Geradeaus'"
+  @if(started()&&(active()||waiting())&&screenControls()){
+  <div class="controls">
+    <div class="steer-zone" role="slider" tabindex="0" aria-orientation="horizontal"
+      [attr.aria-label]="laneAssist()?'Spur auswählen, links oder rechts bewegen':'Lenkung, links oder rechts halten'" aria-valuemin="-100" aria-valuemax="100"
+      [attr.aria-valuenow]="(steerValue()*100).toFixed(0)"
+      [attr.aria-valuetext]="laneAssist()?'Spur '+(lane()+1):steerValue()<0?'Links '+(-steerValue()*100).toFixed(0)+' Prozent':steerValue()>0?'Rechts '+(steerValue()*100).toFixed(0)+' Prozent':'Geradeaus'"
       (pointerdown)="steerDown($event)" (lostpointercapture)="steerRelease($event)">
-      <span class="steer-track" aria-hidden="true"></span><span class="steer-center" aria-hidden="true"></span>
-      <span class="steer-left" aria-hidden="true">‹</span><span class="steer-right" aria-hidden="true">›</span>
-      <span class="steer-knob" [style.left.%]="50+steerValue()*36" aria-hidden="true"></span>
+      <span class="steer-base" [style.background-image]="controlBackground('steer')||controlBackground('bezel')" aria-hidden="true">
+        <span class="steer-knob" [style.background-image]="controlBackground('knob')"></span>
+      </span>
     </div>
-    <div class="pedals">
-      <div class="drive-slider" [style.background-image]="controlBackground('drive')" role="slider" tabindex="0" (keydown)="driveKey($event,true)" (keyup)="driveKey($event,false)" (blur)="driveValue.set(0)" aria-orientation="vertical" aria-label="Gas und Bremse, alternativ Pfeil hoch und runter" aria-valuemin="-100" aria-valuemax="100" [attr.aria-valuenow]="(driveValue()*100).toFixed(0)" [attr.aria-valuetext]="driveValue()>0?'Gas '+(driveValue()*100).toFixed(0)+' Prozent':driveValue()<0?'Bremse oder Rückwärts '+(-driveValue()*100).toFixed(0)+' Prozent':'Neutral'" (pointerdown)="driveDown($event)" (lostpointercapture)="driveRelease($event)">
-        <span class="drive-up" aria-hidden="true">▲</span><span class="drive-neutral"></span><span class="drive-down" aria-hidden="true">▼</span>
-        <span class="drive-knob" [style.top.%]="50-driveValue()*35" [style.background-image]="controlBackground('knob')"></span>
+    @if(!laneAssist()){
+      <div class="pedals">
+        <button type="button" class="brake-pedal" [class.pressed]="driveValue()<0" aria-label="Bremse oder Rückwärtsfahrt: halten, zum Dosieren nach unten ziehen" title="Bremse" [style.background-image]="controlBackground('bezel')"
+          (pointerdown)="driveDown($event,-1)" (lostpointercapture)="driveRelease($event)" (keydown)="driveKey($event,-1,true)" (keyup)="driveKey($event,-1,false)" (blur)="driveBlur(-1)" [disabled]="!active()||waiting()">
+          @if(controlArt('brake');as art){<img [src]="art" alt="" (error)="controlArtFailed(art)">}@else{<span aria-hidden="true">▰</span>}
+        </button>
+        <button type="button" class="gas-pedal" [class.pressed]="driveValue()>0||autoThrottle()" aria-label="Gas: halten, zum Dosieren nach unten ziehen" title="Gas" [style.background-image]="controlBackground('bezel')"
+          (pointerdown)="driveDown($event,1)" (lostpointercapture)="driveRelease($event)" (keydown)="driveKey($event,1,true)" (keyup)="driveKey($event,1,false)" (blur)="driveBlur(1)" [disabled]="!active()||waiting()">
+          @if(controlArt('gas');as art){<img [src]="art" alt="" (error)="controlArtFailed(art)">}@else{<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="17" y="4" width="30" height="56" rx="9" fill="currentColor"/><path d="M24 15h16M24 24h16M24 33h16M24 42h16M24 51h16" stroke="#203a45" stroke-width="3" stroke-linecap="round"/></svg>}
+        </button>
       </div>
-    </div>
     }
-
   </div>
   }
   @if(settingsOpen()){
@@ -144,7 +143,6 @@
         <header><h3>Einstellungen</h3><button type="button" data-qst-local-options-close (click)="closeSettings()" aria-label="Schließen">×</button></header>
         @if(!laneAssist()){
           @if(inputMode.device()==='keyboard'){<label class="keyboard-settings">Tasten<select [value]="keyboard()" (change)="changeKeyboard($event)"><option value="both">Pfeile &amp; WASD</option><option value="arrows">Pfeile</option><option value="wasd">WASD</option></select></label>}
-          <label><input type="checkbox" [checked]="leftHanded()" (change)="leftHanded.set(!leftHanded())"> Linkshändig</label>
           <label><input type="checkbox" [checked]="autoThrottle()" (change)="autoThrottle.set(!autoThrottle())"> Auto-Gas</label>
           <label><input type="checkbox" [checked]="assisted()" (change)="assisted.set(!assisted())"> Sanfte Lenkung</label>
         }

@@ -1,3 +1,4 @@
+import {actionAmbience} from '../action-ambience';
 import type {ControlArtKey} from '../../../services/control-art';
 import {ActionPad} from '../action-pad';
 import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
@@ -64,6 +65,7 @@ export class Runner {
   private readonly padGate=new ActionPad();
   private submitted = false;
   constructor() {
+    actionAmbience(()=>{const id=this.config().ambience_asset_id;return id?this.content.assetUrl(this.context(),id):null;},()=>this.active()&&!this.stagePause.isOpen()&&!this.optionsOpen()&&!this.submitted);
     this.run.trackInteraction({ runnerState: this.saved });
     this.stagePause.resumeAction.set(()=>this.resumeFromStage());
     effect(() => {

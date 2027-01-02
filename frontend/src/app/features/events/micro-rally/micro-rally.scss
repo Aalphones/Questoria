@@ -1,3 +1,4 @@
+@use '../../../../styles/action-controls' as controls;
 :host {display:grid;min-width:0;min-height:0;width:100%;height:100%;color:#fff7e6;}
 .rally {
   --ink:#142936;--gold:#ffcb78;--line:#5d8996;--panel:#203d49;
@@ -13,10 +14,11 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .secondary{background:#315968}
 h2,h3{font-family:var(--font-heading);font-weight:400;line-height:1.04;margin:0}
 .gear{padding:0;font-size:1.7rem;border:1px solid var(--line);border-radius:50%}
-.race-header{display:flex;align-items:center;gap:.3rem;min-width:0}
-.in-mission .race-header{padding-inline-start:50px;min-height:44px}
-.hud{display:flex;flex:1;align-items:center;gap:.3rem;min-width:0;flex-wrap:wrap}
-.chip{display:flex;align-items:center;justify-content:center;gap:.24rem;flex:1 1 auto;padding:.28rem .4rem;min-width:0;background:#183642;border:1px solid #71949b80;border-radius:.7rem;box-shadow:inset 0 1px #ffffff18}
+.rally:not(.in-garage){display:block;padding:0;}
+.rally:not(.in-garage) .stage{width:100%;height:100%;border-radius:0;}
+.race-header{@include controls.info-anchor;z-index:4;pointer-events:none;max-inline-size:calc(100% - 7rem);min-width:0;}
+.hud{display:flex;align-items:center;justify-content:flex-start;gap:.3rem;min-width:0;flex-wrap:wrap}
+.chip{display:flex;align-items:center;justify-content:center;gap:.24rem;flex:0 0 auto;padding:.28rem .4rem;min-width:0;background:#183642;border:1px solid #71949b80;border-radius:.7rem;box-shadow:inset 0 1px #ffffff18}
 .chip svg,.pedals svg,.mode-picker svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .chip svg{width:1.2rem;height:1.2rem;flex-shrink:0;color:var(--gold)}
 .chip div{display:grid;line-height:1;text-align:left}
@@ -24,7 +26,7 @@ h2,h3{font-family:var(--font-heading);font-weight:400;line-height:1.04;margin:0}
 .chip b{font:italic 800 clamp(1.15rem,4vw,1.75rem)/1 'Barlow Condensed',var(--font-body);font-variant-numeric:tabular-nums;white-space:nowrap}
 .chip i{font-size:.73em;color:#d4dfd9}
 .chip.speed{background:#386372}.chip.clock{background:#243d49}.chip.gates{border-color:#d6a960}
-.condition{position:absolute;top:.35rem;right:.35rem;z-index:1;display:flex;gap:.25rem;pointer-events:none}
+.condition{position:absolute;top:5rem;right:max(.65rem,env(safe-area-inset-right));z-index:1;display:flex;gap:.25rem;pointer-events:none}
 .condition span{padding:.2rem .4rem;border-radius:.4rem;background:#183139dd;color:#e4ffb9;font:italic 800 .85rem 'Barlow Condensed',var(--font-body)}
 .stage{position:relative;overflow:hidden;border-radius:.8rem;min-height:0;min-width:0;background:#486b48}
 .hidden-stage{display:none}
@@ -32,7 +34,7 @@ canvas{display:block;width:100%;height:100%;min-height:0}
 canvas.lane-assist{touch-action:none}
 .overlay{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(90%,26rem);max-height:96%;overflow:auto;background:#182e38f5;padding:clamp(.5rem,2vh,1.2rem);display:grid;gap:.55rem;border:1px solid #e8c67b;border-radius:1.1rem;text-align:center;box-sizing:border-box;box-shadow:0 8px 30px #041a2499}
 .overlay h3{font-size:clamp(1.2rem,5vw,2rem)}.overlay p{margin:0;font-size:.83rem}
-.settings-modal{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:.4rem;background:#061b26bd}
+.settings-modal{position:absolute;inset:0;z-index:9;display:grid;place-items:center;padding:.4rem;background:#061b26bd}
 .settings-panel{display:grid;gap:.55rem;width:min(94%,26rem);max-height:95%;overflow:auto;box-sizing:border-box;background:#254552;border:1px solid #9db8b9;border-radius:1.2rem;padding:1rem}
 .settings-panel header{display:flex;justify-content:space-between;align-items:center}
 .settings-panel label{display:flex;gap:.65rem;align-items:center;min-height:44px;padding:.25rem .55rem;background:#183641;border-radius:.65rem;font-size:.9rem}
@@ -46,6 +48,7 @@ canvas.lane-assist{touch-action:none}
 }
 @media(max-height:500px){
   .rally{gap:.2rem;padding:max(.2rem,env(safe-area-inset-top)) max(.35rem,env(safe-area-inset-right)) max(.25rem,env(safe-area-inset-bottom)) max(.35rem,env(safe-area-inset-left))}
-  .chip{padding:.15rem .3rem}.chip b{font-size:1.2rem}.chip svg{width:.95rem;height:.95rem}.in-mission .race-header{min-height:44px}
+  .chip{padding:.15rem .3rem}.chip b{font-size:1.2rem}.chip svg{width:.95rem;height:.95rem}
 }
-.race-gear{width:44px;min-width:44px;min-height:44px;font-size:1.55rem;flex-shrink:0}
+.race-gear,.race-pause{@include controls.pause-anchor;@include controls.action-surface;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;font-size:1.55rem;z-index:6;}
+.rally:has(.race-pause) .race-gear{inset-inline-end:calc(max(.65rem,env(safe-area-inset-right)) + 54px);}

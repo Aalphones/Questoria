@@ -1,4 +1,5 @@
 import {ActionPad} from '../action-pad';
+import {FloatingStick} from '../floating-stick';
 import { pulseHaptic } from '../../../services/haptics';
 import { Direction, PlatformerInput } from './physics';
 
@@ -60,6 +61,7 @@ export class PlatformerControls {
   private readonly unreadJumps = new Set<string>();
   private readonly unreadContexts = new Set<string>();
   private readonly pointers = new Map<number, HTMLElement>();
+  private readonly stick = new FloatingStick();
   private surfaces: ControlSurfaces | null = null;
   private assisted: AssistedRun = CLASSIC_RUN;
   private readonly padGate=new ActionPad();
@@ -100,19 +102,24 @@ export class PlatformerControls {
         'pointerdown',
         (event: PointerEvent) => {
           if (!this.handlers.isPlaying() || event.button !== 0 || this.pointers.has(event.pointerId)) return;
+          if(surface===surfaces.run&&!this.stick.begin(surface,event))return;
           event.preventDefault();
           this.pointers.set(event.pointerId, surface);
           // Nicht alle Mobilbrowser können in derselben Situation Capture übernehmen.
           // Window-Pointerup bleibt in diesem Fall der sichere Rückweg.
           try { surface.setPointerCapture(event.pointerId); } catch { /* release via window */ }
-          this.press(pointerSource(event), actionAt(event));
+          if(surface!==surfaces.run)this.press(pointerSource(event), actionAt(event));
           if (event.pointerType !== 'mouse') pulseHaptic();
         },
         options,
       );
       surface.addEventListener(
         'pointermove',
-        (event: PointerEvent) => { if(this.pointers.get(event.pointerId)===surface) this.slide(pointerSource(event), actionAt(event)); },
+        (event: PointerEvent) => {
+          if(this.pointers.get(event.pointerId)!==surface)return;
+          if(surface===surfaces.run)this.stick.move(surface,event);
+          else this.slide(pointerSource(event),actionAt(event));
+        },
         options,
       );
       surface.addEventListener(
@@ -154,6 +161,11 @@ export class PlatformerControls {
     this.unreadContexts.clear();
 
     const manual = runDirection(actions);
+    if(this.stick.activeId!==null&&!this.assisted.enabled&&manual===0){
+      const {x,y}=this.stick.axes();
+      const direction:Direction=x<-.05?-1:x>.05?1:0;
+      return {run:direction,runStrength:Math.abs(x),aimX:x,aimY:y,downHeld:y>.45,isJumpHeld,contextHeld,contextPressed};
+    }
     if (this.fingerMode && this.stagePointer && manual === 0 && this.surfaces?.stage) {
       const bounds = this.surfaces.stage.getBoundingClientRect();
       const heroX = this.handlers.heroScreenX?.() ?? bounds.left + bounds.width/2;
@@ -202,6 +214,7 @@ export class PlatformerControls {
     this.unreadJumps.clear();
     this.unreadContexts.clear();
     for (const [pointerId, surface] of pointers) {
+      this.stick.end(surface,pointerId);
       if(surface.hasPointerCapture(pointerId)) { try { surface.releasePointerCapture(pointerId); } catch { /* already released */ } }
     }
     this.stopAssistedRun();
@@ -282,6 +295,7 @@ export class PlatformerControls {
     const surface = this.pointers.get(id);
     if (!surface) return;
     this.pointers.delete(id);
+    this.stick.end(surface,id);
     const source = `pointer-${id}`;
     if (cancelled) { this.unreadJumps.delete(source); this.unreadContexts.delete(source); }
     this.release(source);

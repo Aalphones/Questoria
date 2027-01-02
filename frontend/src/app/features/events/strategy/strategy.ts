@@ -1,6 +1,7 @@
 import {mobaTargetAllowed} from '../../../services/strategy-core/moba';
 import { EMPTY_POSES, poseDuration, poseFrame, unitFrames, updatePoses, type UnitPose } from './unit-frames';
 import { STOP, equalDirection, keyDirection, stickDirection } from './moba-input';
+import {FloatingStick} from '../floating-stick';
 import {ActionPad,padButton} from '../action-pad';
 import type { ControlArtKey } from '../../../services/control-art';
 import {appendPaintStroke,paintAnchors,paintEntities} from '../../../services/strategy-core/grid-paint';
@@ -116,6 +117,7 @@ export class Strategy {
   private mobaSkillGuard=0;
   private mobaIntent:Cell=STOP;
   private mobaPointer:number|null=null;
+  private readonly floatingMobaStick=new FloatingStick();
   private mobaStickElement:HTMLElement|null=null;
   private mobaKeys=new Set<string>();
   private mobaPad=new Set<number>();
@@ -131,16 +133,18 @@ export class Strategy {
   }
   protected mobaStickDown(event:PointerEvent):void{
     if(this.mobaPointer!==null||event.button!==0||!this.mobaPlaying())return;const el=event.currentTarget;if(!(el instanceof HTMLElement))return;
+    if(!this.floatingMobaStick.begin(el,event))return;
     event.preventDefault();this.mobaSource='touch';this.mobaPointer=event.pointerId;this.mobaStickElement=el;try{el.setPointerCapture(event.pointerId);}catch{/* document fallback */}this.mobaStickMove(event);
   }
   protected mobaStickMove(event:PointerEvent):void{
-    if(this.mobaPointer!==event.pointerId||!this.mobaStickElement)return;event.preventDefault();const r=this.mobaStickElement.getBoundingClientRect(),radius=Math.max(1,Math.min(r.width,r.height)/2),x=(event.clientX-r.left-r.width/2)/radius,y=(event.clientY-r.top-r.height/2)/radius,d=Math.max(1,Math.hypot(x,y));
-    this.mobaStick.set({x:x/d,y:y/d});this.setMobaIntent(stickDirection(x,y),'touch');
+    if(this.mobaPointer!==event.pointerId||!this.mobaStickElement)return;event.preventDefault();
+    this.floatingMobaStick.move(this.mobaStickElement,event);const {x,y}=this.floatingMobaStick.axes();
+    this.mobaStick.set({x,y});this.setMobaIntent(stickDirection(x,y),'touch');
   }
   protected mobaStickUp(event:PointerEvent):void{if(this.mobaPointer!==event.pointerId)return;this.resetMobaInput();this.flushMobaIntent();}
   private resetMobaInput():void{
     const el=this.mobaStickElement,id=this.mobaPointer;this.mobaPointer=null;this.mobaStickElement=null;
-    if(el&&id!==null)try{if(el.hasPointerCapture(id))el.releasePointerCapture(id);}catch{/* lost */}
+    if(el&&id!==null){this.floatingMobaStick.end(el,id);try{if(el.hasPointerCapture(id))el.releasePointerCapture(id);}catch{/* lost */}}
     this.mobaKeys.clear();this.mobaPad.clear();this.mobaPadGate.block();this.mobaSource=null;this.mobaStick.set(STOP);this.mobaIntent=STOP;
   }
   private setMobaIntent(p:Cell,source:'touch'|'keyboard'|'pad'):void{if(!this.mobaPlaying())return;this.mobaSource=source;if(!equalDirection(p,this.mobaIntent)){this.mobaIntent=p;this.flushMobaIntent();}}

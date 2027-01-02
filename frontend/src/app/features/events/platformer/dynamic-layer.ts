@@ -6,7 +6,7 @@ import {
 } from '../../../services/physics/attachment';
 import { isFree, type Body, type VerticalMove } from './body';
 import type { Terrain } from './terrain';
-import { JUMP_SPEED, MOVEMENT_MODES, startState, step, type MovementMode, type MovementState, type PlatformerEvent, type PlatformerInput, type PlatformerState, type StepResult } from './physics';
+import { JUMP_SPEED, MOVEMENT_MODES, startState, step, stepClassic, type MovementMode, type MovementState, type PlatformerEvent, type PlatformerInput, type PlatformerState, type StepResult } from './physics';
 import { tileAt, type Cell, type Level } from './level';
 import {
   isProfileV2, platformerProfileV2, platformerSpec, PlatformerPhysicsProfile, PlatformerPhysicsProfileV2,
@@ -171,7 +171,7 @@ export class PlatformerDynamicLayer {
   private readonly level: Level;
   private readonly fluid: FluidZone | undefined;
 
-  private constructor(private readonly world:PhysicsWorld<2>, private readonly profile:PlatformerPhysicsProfile, private readonly art:(id:string)=>string|null, private readonly hash:string, parsed: PlatformerProfileV2Spec | undefined, level: Level, startCell: Cell) {
+  private constructor(private readonly world:PhysicsWorld<2>, private readonly profile:PlatformerPhysicsProfile, private readonly art:(id:string)=>string|null, private readonly hash:string, parsed: PlatformerProfileV2Spec | undefined, level: Level, startCell: Cell, private readonly legacyV2Contacts = false) {
     this.level = level;
     if (parsed) {
       this.authoredBodies = parsed.profile.world.bodies;
@@ -203,15 +203,23 @@ export class PlatformerDynamicLayer {
   static async create(profile:PlatformerPhysicsProfile,level:Level,art:(id:string)=>string|null,replay?:unknown,backend:PhysicsBackend<2>=physicsBackend2d,startCell?:Cell):Promise<PlatformerDynamicLayer>{
     const parsed = isProfileV2(profile) ? platformerProfileV2(profile, level) : undefined;
     const world=await backend.create(parsed ? parsed.spec : platformerSpec(profile,level),'profile');
-    let hash:string;
+    let hash:string, legacyV2Contacts=false;
     try{
       const data=parsed
         ? JSON.stringify([world.identity,profile,level.tiles,level.start,level.doors,level.checkpoints])
         : JSON.stringify([world.identity,profile.version,[...(profile as PlatformerPhysicsProfile & {version:1}).exit_sensors].sort(),level.start,level.doors,level.checkpoints]);
-      const digest=await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(data));
-      hash=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+      const digest=async(value:string):Promise<string>=>Array.from(new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),n=>n.toString(16).padStart(2,'0')).join('');
+      // Existing deterministic v2 journals keep their original contact semantics.
+      // New runs use the corrected contact/exit controller and a distinct hash.
+      const legacyHash=await digest(data);
+      hash=parsed?await digest(data+'|contacts-2'):legacyHash;
+      if(parsed&&replay!==undefined){
+        const raw=typeof replay==='string'?JSON.parse(replay) as unknown:replay;
+        legacyV2Contacts=decodePlatformerReplayV2(raw).hash===legacyHash;
+        if(legacyV2Contacts)hash=legacyHash;
+      }
     }catch(error){world.dispose();throw error;}
-    const layer=new PlatformerDynamicLayer(world,profile,art,hash,parsed,level,startCell??level.start);
+    const layer=new PlatformerDynamicLayer(world,profile,art,hash,parsed,level,startCell??level.start,legacyV2Contacts);
     try {
       if(replay!==undefined){
         if (parsed) {
@@ -294,7 +302,15 @@ export class PlatformerDynamicLayer {
     return result;
   }
   private request(spec:BodySpec<2>,pose:BodyPose<2>,axis:-1|1|2,strength:number,point:Point):void{
-    if(this.v2)return;
+    if(this.v2){
+      if(this.legacyV2Contacts||spec.kind!=='dynamic'||this.world.tick%3!==0||this.exhausted||
+        this.pendingActions.some(action=>action.kind==='impulse'&&action.body===spec.id))return;
+      point=clampedContact(spec,pose,point);
+      const boost=axis!==2&&this.v2.lastInput?.contextHeld?1.5:1;
+      const amount=Math.max(.01,Math.min(1,strength/100))*1.1*boost;
+      this.pendingActions.push({kind:'impulse',body:spec.id,vector:{x:axis===2?0:axis*amount,y:axis===2?amount:0},point});
+      return;
+    }
     if(spec.kind!=='dynamic'||this.pending||this.world.tick%3!==0||this.exhausted)return;
     point=clampedContact(spec,pose,point);
     this.pending=[this.world.tick,spec.id,axis,Math.round(Math.max(1,Math.min(100,strength))),Math.round(point.x*1000),Math.round(point.y*1000)];
@@ -312,8 +328,9 @@ export class PlatformerDynamicLayer {
         if(!spec||!old)continue;
         if(Math.abs(topAt(spec,old,previous.x*scale,half)-previous.y*scale)>.045)continue;
         const carry=(pose.position.x-old.position.x)/scale;
-        if(Math.abs(carry)<.3&&isFree(terrain,body.x+carry,body.y,body.shape)){
-          body.x+=carry;supportedBy=pose.id;
+        const lift=this.v2&&!this.legacyV2Contacts?(pose.position.y-old.position.y)/scale:0;
+        if(Math.hypot(carry,lift)<.3&&isFree(terrain,body.x+carry,body.y+lift,body.shape)){
+          body.x+=carry;body.y+=lift;supportedBy=pose.id;
         }
         break;
       }
@@ -368,14 +385,15 @@ export class PlatformerDynamicLayer {
     const qy = quantizeAxis(stickY);
     const x = qx / 8;
     const y = qy / 8;
-    const flags = (input.isJumpHeld ? EDGE_JUMP : 0) | (input.contextHeld ? EDGE_CONTEXT : 0) | (input.downHeld ? EDGE_DOWN : 0);
-    const held = input.contextHeld === true;
+    const held = input.contextHeld === true || (!this.legacyV2Contacts && input.contextPressed === true);
+    const flags = (input.isJumpHeld ? EDGE_JUMP : 0) | (held ? EDGE_CONTEXT : 0) | (input.downHeld ? EDGE_DOWN : 0);
     const pressed = held && !runtime.previousContextHeld;
     runtime.previousContextHeld = held;
     const effectiveInput: PlatformerInput = { ...input, contextHeld: held, contextPressed: pressed };
     runtime.lastInput = effectiveInput;
     runtime.playerCenter = this.figureCenter(state);
     const result = this.movementStep(state, effectiveInput, level, x, y);
+    if(!this.legacyV2Contacts)runtime.playerCenter=this.figureCenter(result.state);
     runtime.observedMode = result.state.motion?.mode ?? (result.state.isGrounded ? 'ground' : 'air');
     runtime.pendingRecord = { qx, qy, mode: modeIndex(runtime.observedMode), flags };
     return result;
@@ -421,7 +439,7 @@ export class PlatformerDynamicLayer {
       ...(input.contextPressed !== undefined ? { contextPressed: input.contextPressed } : {}),
       ...(input.downHeld !== undefined ? { downHeld: input.downHeld } : {}),
     };
-    const stepResult = step(state, normalizedInput, level, undefined);
+    const stepResult = stepClassic(state, normalizedInput, level, this.legacyV2Contacts ? undefined : this);
     let next = stepResult.state;
     events.push(...stepResult.events);
     const tool = runtime.profile.movement.tool;
@@ -458,7 +476,7 @@ export class PlatformerDynamicLayer {
         return { state: next, events };
       }
     }
-    if (actions.includes('grip') && stickY <= -0.3) {
+    if (actions.includes('grip') && (stickY <= -0.3 || !this.legacyV2Contacts && tool==='none' && input.contextPressed)) {
       const grip = this.findGrip(level, next, blocked);
       if (grip) {
         const bodyPose = grip.body ? this.poseOf(grip.body) : undefined;
@@ -918,7 +936,16 @@ export class PlatformerDynamicLayer {
     if (!half) return false;
     const playerOverlapX = Math.min(target.x + half.x, runtime.playerCenter.x + 0.24) - Math.max(target.x - half.x, runtime.playerCenter.x - 0.24);
     const playerOverlapY = Math.min(target.y + half.y, runtime.playerCenter.y + 0.3) - Math.max(target.y - half.y, runtime.playerCenter.y - 0.3);
-    if (playerOverlapX > 0.02 && playerOverlapY > 0.02) return true;
+    if (playerOverlapX > 0.02 && playerOverlapY > 0.02) {
+      // A platform may lift its rider, but never pin the rider against terrain.
+      const current=this.poseOf(bodyId);
+      const riding=!this.legacyV2Contacts&&current&&
+        Math.abs(runtime.playerCenter.y+.3-(current.position.y-half.y))<=.08&&
+        Math.abs(runtime.playerCenter.x-current.position.x)<half.x+.24;
+      if(!riding||!current)return true;
+      const carried={x:runtime.playerCenter.x+target.x-current.position.x,y:runtime.playerCenter.y+target.y-current.position.y};
+      if([-.23,0,.23].some(x=>[-.29,0,.29].some(y=>blockedAt(this.level,{x:carried.x+x,y:carried.y+y}))))return true;
+    }
     for (const pose of this.world.poses(1)) {
       if (pose.id === bodyId) continue;
       const other = runtime.parsed.spec.bodies.find(body => body.id === pose.id);
@@ -1131,7 +1158,8 @@ export class PlatformerDynamicLayer {
     const props=poses.flatMap(pose=>{
       const spec=this.authoredBodies.find(b=>b.id===pose.id),a=this.artMap.get(pose.id);
       if(!spec||!a)return [];
-      const active=this.active.has(pose.id);
+      const plate=this.v2?.profile.plates?.find(entry=>entry.sensor===pose.id);
+      const active=this.active.has(pose.id)||!!plate&&this.switchActive(plate.id);
       return [{spec,pose,active,highlighted:!active&&this.hintUntil>this.world.tick&&this.targetSensors.includes(pose.id),sprite:this.art(active&&a.reaction?a.reaction:a.sprite)??undefined}];
     });
     const view: DynamicView = {props,joints:this.joints,contacts:this.contacts,canExit:this.canExit};

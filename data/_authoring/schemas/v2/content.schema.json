@@ -7427,6 +7427,10 @@
           },
           "minItems": 1
         },
+        "foreground": {
+          "type":"array","minItems":1,"maxItems":2,
+          "items":{"type":"object","properties":{"background":{"$ref":"#/$defs/relativeMedia"},"height_share":{"type":"number","minimum":0.1,"maximum":0.45}},"required":["background"],"additionalProperties":false}
+        },
         "tiles": {
           "type": "object",
           "properties": {
@@ -9930,10 +9934,21 @@
         "exits"
       ]
     },
+    "platformer_multiplane_quality": {
+      "type":"object","required":["look","ambience_asset_id"],
+      "properties":{"look":{"type":"object","required":["hero","layers","tiles"],"properties":{
+        "hero":{"type":"object","required":["idle","run","jump","landing"],"properties":{"run":{"type":"array","minItems":2,"uniqueItems":true}}},
+        "layers":{"type":"array","minItems":3,"maxItems":3,"uniqueItems":true},
+        "segments":{"type":"array","minItems":1},
+        "tiles":{"type":"object","required":["door"]}
+      }}}
+    },
     "platformer_config": {
       "type": "object",
       "properties": {
+        "presentation_profile":{"const":"multiplane_v1"},
         "control_art": {"$ref": "#/$defs/control_art"},
+        "ambience_asset_id":{"$ref":"#/$defs/relativeMedia"},
         "physics_profile": {"$ref": "#/$defs/platformer_physics_profile"},
         "level": {
           "type": "array",
@@ -10062,6 +10077,7 @@
       "required": [
         "level"
       ],
+      "allOf":[{"if":{"required":["presentation_profile"]},"then":{"$ref":"#/$defs/platformer_multiplane_quality"}}],
       "additionalProperties": false
     },
     "platformer_variant": {
@@ -10079,6 +10095,9 @@
             "items": {
               "type": "object",
               "properties": {
+                "presentation_profile":{"const":"multiplane_v1"},
+                "ambience_asset_id":{"$ref":"#/$defs/relativeMedia"},
+                "control_art":{"$ref":"#/$defs/control_art"},
                 "id": {
                   "$ref": "#/$defs/id"
                 },
@@ -10184,6 +10203,7 @@
                 "id",
                 "level"
               ],
+              "allOf":[{"if":{"required":["presentation_profile"]},"then":{"$ref":"#/$defs/platformer_multiplane_quality"}}],
               "additionalProperties": false
             },
             "minItems": 1
@@ -10209,6 +10229,9 @@
                 "template": {
                   "type": "object",
                   "properties": {
+                    "presentation_profile":{"const":"multiplane_v1"},
+                    "ambience_asset_id":{"$ref":"#/$defs/relativeMedia"},
+                    "control_art":{"$ref":"#/$defs/control_art"},
                     "level": {
                       "type": "array",
                       "items": {
@@ -10322,6 +10345,7 @@
                   "required": [
                     "level"
                   ],
+                  "allOf":[{"if":{"required":["presentation_profile"]},"then":{"$ref":"#/$defs/platformer_multiplane_quality"}}],
                   "additionalProperties": false
                 },
                 "ranges": {
@@ -19267,6 +19291,7 @@
         "side_texture": {"$ref": "#/$defs/runner_material"},
         "road_texture": {"$ref": "#/$defs/runner_material"},
         "control_art": {"$ref": "#/$defs/control_art"},
+        "ambience_asset_id":{"$ref":"#/$defs/relativeMedia"},
         "profile": {
           "enum": [
             "ground",

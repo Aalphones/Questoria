@@ -51,6 +51,7 @@ final class ClimbRules
         if ($segments && $next !== $columns) {
             throw new DraftError('invalid_segments', "$path/look/segments", hint: 'Der letzte Abschnitt endet vor Spalte ' . ($columns - 1) . '.');
         }
+        PlatformerPresentationRules::marked($config, $path);
     }
 
     /**

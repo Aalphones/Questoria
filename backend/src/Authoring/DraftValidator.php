@@ -114,6 +114,11 @@ final readonly class DraftValidator
                 StoryCanon::deprecatedReferences($objects);
                 $steps['references'] = 'passed';
                 if ($full) {
+                    if (PlatformerPresentationRules::present($definitions)) {
+                        foreach (PlatformerPresentationRules::draft($definitions, $this->platformerBase($world, $row['base_release_id']), $world) as $error) {
+                            $blockers[] = self::issue($error->getMessage(), $error->path, $error->hint);
+                        }
+                    }
                     foreach ($definitions[DataPools::KIND] ?? [] as $id => $pool) {
                         array_push($warnings, ...TaskChecks::check($pool, "/data_pool/$id", false));
                     }
@@ -251,6 +256,22 @@ final readonly class DraftValidator
         return $missions;
     }
 
+    private function platformerBase(string $world, ?string $release): array
+    {
+        if ($release === null) {
+            return [];
+        }
+        $query = Connection::pdo()->prepare(
+            "SELECT kind, object_id, definition FROM release_objects WHERE world_id = ? AND release_id = ? AND kind IN ('mission', 'platformer')",
+        );
+        $query->execute([$world, $release]);
+        $definitions = [];
+        foreach ($query as $row) {
+            $definitions[$row['kind']][$row['object_id']] = json_decode($row['definition'], true, flags: JSON_THROW_ON_ERROR);
+        }
+        return $definitions;
+    }
+
     private static function issue(string $code, string $path, ?string $hint = null): array
     {
         return compact('code', 'path') + [
@@ -273,6 +294,7 @@ final readonly class DraftValidator
                 'storage_full' => 'Das Lager ist voll.',
                 'missing_city', 'missing_legendary', 'legendary_chapter' => 'Der Beitrag zur gemeinsamen Stadt ist unvollständig.',
                 'missing_voice' => 'Dieser Text hat keine Aufnahme für eine Welt, in der alles hörbar ist.',
+                'platformer_presentation_required' => 'Das Plattformlevel erfüllt den verbindlichen Bühnen- und Physikvertrag noch nicht.',
                 default => 'Ungültige Definition oder Referenz.',
             },
             'hint' => $hint ?? 'Feld am angegebenen Pfad mit Schema und Weltinhalt abgleichen.',
@@ -423,7 +445,7 @@ final readonly class DraftValidator
                 continue;
             }
             $role = AssetValidator::ECONOMY_ROLES[$key] ?? match ($key) {
-                'background' => in_array($kind, ['mission', 'dialog', ClimbRules::TYPE, 'micro_rally'], true) ? 'background' : 'map',
+                'background' => in_array($kind, ['mission', 'dialog', ClimbRules::TYPE, 'micro_rally', 'assembly_composer'], true) ? 'background' : 'map',
                 'illustration', 'cover', 'sprite' => $key,
                 'race_sprite', 'rally_body_sprite', 'rally_tire_sprite', 'rally_suspension_sprite', 'result_sprite', 'reaction' => 'sprite',
                 'paper' => str_ends_with($path, '/story') && isset($data['pages']) ? 'sprite' : null,
@@ -434,7 +456,7 @@ final readonly class DraftValidator
                 'texture_asset_id' => preg_match('~/(?:ground_texture|road_texture|edge_texture|ramp_texture|side_texture|terrain_texture)$~D', $path) && ($data['role'] ?? null) === 'background' ? 'background' : 'texture',
                 'music_asset_id' => 'music',
                 'wardrobe_sprite', 'coin_sprite_asset_id', 'goal_sprite_asset_id', 'container_image', 'container_front', 'frame_asset_id', 'ruin_sprite_asset_id', 'still_asset_id', 'detail_asset_id', 'player_sprite', 'projectile_sprite_asset_id', 'impact_sprite_asset_id', 'vehicle_asset_id', 'carrier_sprite_asset_id' => 'sprite',
-                'sound_asset_id', 'prompt_sound_asset_id', 'turn_sound_asset_id', 'stimulus_sound_asset_id', 'first_sound_asset_id', 'second_sound_asset_id', 'loop_asset_id', 'step_asset_id', 'brake_asset_id', 'landing_asset_id', 'crash_asset_id', 'impact_sound_asset_id', 'slide_sound_asset_id', 'joint_sound_asset_id' => 'sfx',
+                'ambience_asset_id', 'sound_asset_id', 'prompt_sound_asset_id', 'turn_sound_asset_id', 'stimulus_sound_asset_id', 'first_sound_asset_id', 'second_sound_asset_id', 'loop_asset_id', 'step_asset_id', 'brake_asset_id', 'landing_asset_id', 'crash_asset_id', 'impact_sound_asset_id', 'slide_sound_asset_id', 'joint_sound_asset_id' => 'sfx',
                 'instrument_background' => 'background',
                 'audio_path', 'intro_audio_path', 'question_audio_path', 'description_audio_path', 'feedback_correct_audio_path', 'feedback_wrong_audio_path', 'remember_audio_path', 'recall_audio_path' => 'voice',
                 'ball', 'ball_blink', 'prop' => 'prop',

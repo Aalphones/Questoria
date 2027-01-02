@@ -39,6 +39,7 @@ export class Scenery {
     private readonly colors: ClimbColors,
     private readonly images: LookImages,
     private readonly tiles: ClimbLook['tiles'],
+    private readonly naturalSurfaces=false,
   ) {
     this.masonry = readMasonry(level, segments);
     this.boards = mergeTiles(
@@ -310,6 +311,7 @@ export class Scenery {
   ): boolean {
     const url = this.tiles.get(name);
     if (!this.images.image(url)) return false;
+    if(this.naturalSurfaces)return this.images.drawStrip(context,url,left,top,width,height);
     for (let x = left; x < left + width; x++) {
       this.images.drawTile(context, url, x, top, 1, height);
     }

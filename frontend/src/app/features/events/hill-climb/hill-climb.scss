@@ -1,22 +1,24 @@
+@use '../../../../styles/action-controls' as controls;
 :host {display:block;width:100%;height:100%;min-height:0;min-width:0;}
 .hill-stage{position:relative;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;background:#86bdba;container-type:size;isolation:isolate;user-select:none;}
 canvas{display:block;width:100%;height:100%;}
 button{font:inherit;font-weight:650;cursor:pointer;color:#f9f1d7;background:#244b42e8;border:2px solid #e6e9cc94;border-radius:.9rem;min-width:44px;min-height:44px;touch-action:manipulation;}
 button:focus-visible{outline:3px solid #ffd36f;outline-offset:3px;}
 button:disabled{opacity:.55;cursor:default;}
-.hill-hud{position:absolute;inset:max(.35rem,env(safe-area-inset-top)) max(.5rem,env(safe-area-inset-right)) auto;display:flex;align-items:center;justify-content:flex-end;gap:.45rem;pointer-events:none;color:#f9f1d7;}
+.hill-hud{@include controls.info-anchor;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:.45rem;max-inline-size:calc(100% - 7rem);pointer-events:none;color:#f9f1d7;z-index:4;}
 .meter{padding:.32rem .55rem;border-radius:.65rem;background:#173d35df;font-size:clamp(.85rem,2cqw,1.15rem);font-weight:750;white-space:nowrap;font-variant-numeric:tabular-nums;}
 .coin{color:#ffd05c;text-shadow:0 1px #845624;}
 .distance-track{width:min(24cqw,10rem);height:.55rem;border-radius:1rem;background:#254b429e;padding:2px;box-sizing:content-box;}
 .distance-track i{height:100%;display:block;background:#f7d27b;border-radius:1rem;}
-.pedals{position:absolute;inset:auto max(.65rem,env(safe-area-inset-right)) max(.5rem,env(safe-area-inset-bottom)) max(.65rem,env(safe-area-inset-left));display:flex;align-items:flex-end;justify-content:space-between;pointer-events:none;gap:.5rem;}
-.drive-pedals{display:flex;align-items:flex-end;gap:clamp(.4rem,2cqw,1.2rem);}
-.pedal{pointer-events:auto;touch-action:none;display:grid;place-items:center;position:relative;padding:.35rem;background:#234b42d9;box-shadow:0 3px 0 #18393283;-webkit-tap-highlight-color:transparent;user-select:none;}
+.pedals{position:absolute;inset:0;pointer-events:none;z-index:5;}
+.drive-pedals{display:contents;}
+.pedal{@include controls.action-surface;pointer-events:auto;padding:.35rem;background-color:#234b42d9;box-shadow:0 3px 0 #18393283;-webkit-tap-highlight-color:transparent;user-select:none;box-sizing:border-box;}
 .pedal svg{width:85%;height:88%;display:block;pointer-events:none;}
-.pedal.pressed{box-shadow:inset 0 3px 5px #12281b9c;background:#dfb84c;border-color:#fff1b1;transform:translateY(2px);}
-.gas{width:clamp(72px,18cqw,126px);height:clamp(76px,29cqh,146px);}
-.brake{width:clamp(48px,10cqw,80px);height:clamp(50px,16cqh,88px);font-size:clamp(1rem,4cqw,1.8rem);}
-.boost{width:clamp(56px,13cqw,88px);height:clamp(60px,19cqh,105px);}
+.pedal.pressed{box-shadow:inset 0 3px 5px #12281b9c;background:#dfb84c;border-color:#fff1b1;}
+.gas,.sail-tighten{@include controls.primary-anchor;@include controls.primary-action;}
+.brake,.sail-release{@include controls.secondary-anchor;@include controls.secondary-action;font-size:clamp(1rem,4cqw,1.8rem);}
+.boost,.sail-boost{@include controls.secondary-anchor(2);@include controls.secondary-action;}
+.boost--only{@include controls.secondary-anchor;}
 .boost-meter{position:absolute;right:.3rem;bottom:.4rem;width:.28rem;top:.4rem;background:#112c29;border-radius:1rem;overflow:hidden;display:flex;align-items:flex-end;}
 .boost-meter i{width:100%;background:#ffe0a2;}
 .resume{position:absolute;top:50%;left:50%;translate:-50% -50%;width:clamp(65px,18cqh,110px);height:clamp(65px,18cqh,110px);font-size:2rem;color:#294936;background:#f8cc6d;}
@@ -37,25 +39,19 @@ button:disabled{opacity:.55;cursor:default;}
 @container(max-height:18rem){
   .garage-panel{grid-template-columns:auto minmax(0,1fr) auto;width:min(38rem,95%);padding:.35rem;gap:.35rem;}
   .garage-heading{grid-column:auto;font-size:.95rem;flex-direction:column;}
-  .gas{height:clamp(66px,30cqh,100px);}
   .upgrade-icon{font-size:1.15rem;}
   .primary{height:52px;min-width:52px;}
 }
-@media(prefers-reduced-motion:reduce){.pedal.pressed{transform:none;}}
 
 
-.hill-options{position:absolute;top:max(.35rem,env(safe-area-inset-top));right:max(.5rem,env(safe-area-inset-right));z-index:8;}
-.hill-hud{right:calc(max(.5rem,env(safe-area-inset-right)) + 48px);}
-.hill-pause{position:absolute;top:max(.35rem,env(safe-area-inset-top));left:max(.45rem,env(safe-area-inset-left));z-index:5;}
+.hill-options{@include controls.pause-anchor;z-index:8;}
+.hill-stage:has(.hill-pause) .hill-options{inset-inline-end:calc(max(.65rem,env(safe-area-inset-right)) + 54px);}
+.hill-pause{@include controls.pause-anchor;@include controls.action-surface;inline-size:44px;block-size:44px;z-index:6;}
 .hill-help{display:flex;flex-wrap:wrap;gap:.4rem;font-size:.85rem;}
 
 /* Large translucent thumb targets, no opaque action strip over the scene. */
 .pedal{border-radius:50%;background:#213e3bb5;border-color:#e4ead391;box-shadow:0 3px 8px #18393255;}
-.gas{width:clamp(78px,19cqw,126px);height:auto;aspect-ratio:1;}
-.brake{width:clamp(52px,12cqw,80px);height:auto;aspect-ratio:1;}
-.boost{width:clamp(58px,14cqw,88px);height:auto;aspect-ratio:1;}
 .pedal svg{width:64%;height:64%;}.boost-meter{right:.55rem;top:.7rem;bottom:.7rem;}
-@container(max-height:18rem){.gas{height:auto;width:clamp(68px,27cqh,99px);}}
 
 .pedal{background-size:100% 100%;background-repeat:no-repeat;background-position:center;}.pedal .control-art{width:68%;height:68%;object-fit:contain;pointer-events:none;}
 
@@ -63,16 +59,21 @@ button:disabled{opacity:.55;cursor:default;}
 .hill-stage{background-color:#b1cf8e;background-size:cover;background-position:center;background-repeat:no-repeat;}
 
 /* Segelprofil: oben nur Wegleiste mit Marken und Pause, unten drei Holzmedaillons. */
-.sail-trail{position:absolute;inset:max(.5rem,env(safe-area-inset-top)) max(4.4rem,calc(env(safe-area-inset-right) + 3.4rem)) auto max(4.4rem,calc(env(safe-area-inset-left) + 3.4rem));height:1.15rem;display:flex;align-items:center;pointer-events:none;z-index:4;}
+.sail-trail{@include controls.info-anchor;inline-size:min(65%,24rem);height:1.15rem;display:flex;align-items:center;pointer-events:none;z-index:4;}
 .sail-trail__line{position:relative;width:100%;height:.4rem;border-radius:1rem;background:#173e35cc;box-shadow:0 0 0 2px #f6e3aa55;}
 .sail-trail__mark{position:absolute;top:50%;width:.22rem;height:.95rem;translate:-50% -50%;border-radius:.3rem;background:#f4e8b8cc;}
 .sail-trail__mark.goal{width:.65rem;height:.65rem;border-radius:50%;background:#7cf5df;box-shadow:0 0 10px #7cf5dfcc;}
 .sail-trail__mark.boat{width:.8rem;height:.8rem;border-radius:.25rem 60% 60% 25%;rotate:45deg;background:#f8d27a;box-shadow:0 0 0 2px #173e35;}
-.sail-pause{left:auto;right:max(.5rem,env(safe-area-inset-right));}
 .sail-pedals .pedal{font-size:clamp(1.2rem,3.4cqw,2rem);}
-.sail-boost{width:clamp(62px,15cqw,96px);height:auto;aspect-ratio:1;background:#5a3a22cc;}
+.sail-boost{background:#5a3a22cc;}
 .sail-charge{position:absolute;inset:.25rem;width:calc(100% - .5rem);height:calc(100% - .5rem);transform:rotate(-90deg);pointer-events:none;}
 .sail-charge__track{fill:none;stroke:#112c29cc;stroke-width:4;}
 .sail-charge__value{fill:none;stroke:#ffd76f;stroke-width:4;stroke-linecap:round;transition:stroke-dasharray .08s linear;}
 .sail-boost__label{position:relative;z-index:1;}
 .sail-start{justify-self:center;min-width:auto;padding:0 1rem;height:auto;min-height:44px;font-size:clamp(1rem,3cqw,1.25rem);}
+
+.hill-stick{@include controls.floating-input-zone;z-index:5;}
+.hill-stick:focus-visible{outline:2px solid #fff4bb;outline-offset:-2px;}
+.hill-stick__base{@include controls.floating-stick-base;@include controls.action-surface;background-color:#173d35a3;border:2px solid #e6e9cc94;box-sizing:border-box;}
+.hill-stick__knob{@include controls.floating-stick-knob;@include controls.action-surface;background-color:#d9e8d8c9;border:1px solid #fff1b1;}
+.hill-stick[data-stick-active] .hill-stick__base{border-color:#ffd36f;}

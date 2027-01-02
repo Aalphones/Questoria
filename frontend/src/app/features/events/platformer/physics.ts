@@ -274,6 +274,11 @@ export function countThreads(state: PlatformerState): number {
 /** Rechnet genau einen Schritt von 1/60 Sekunde. */
 export function step(state: PlatformerState, rawInput: PlatformerInput, level: Level, dynamic?: PlatformerDynamicLayer): StepResult {
   if (dynamic?.handlesMovement) return dynamic.controlStep(state, rawInput, level);
+  return stepClassic(state, rawInput, level, dynamic);
+}
+
+/** Shared walking, collision, loot and exit step, also used by the v2 controller. */
+export function stepClassic(state: PlatformerState, rawInput: PlatformerInput, level: Level, dynamic?: PlatformerDynamicLayer): StepResult {
   const terrain = terrainOf(state, level);
   const critters = state.critters.map((critter: CritterState) => walkCritter(critter, terrain));
   const moved: PlatformerState = {

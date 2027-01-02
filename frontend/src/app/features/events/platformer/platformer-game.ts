@@ -51,6 +51,7 @@ export interface PlatformerSetup {
   readonly skills: Skills;
   readonly perks: CityPerks;
   readonly physics?: PlatformerPhysicsProfile;
+  readonly requireArtwork?:boolean;
   readonly assetUrl?: (id:string)=>string|null;
 }
 
@@ -163,6 +164,7 @@ export class PlatformerGame {
       look,
       images: this.images,
       mask: this.segmentColors?.mask ?? null,
+      naturalSurfaces:setup.requireArtwork,
       isMotionReduced,
     });
     this.controls = new PlatformerControls({
@@ -194,7 +196,12 @@ export class PlatformerGame {
       this.stage.dynamic=layer;
     }
     const art=p?.art.flatMap(a=>[a.sprite,a.reaction].filter((id):id is string=>!!id).map(id=>this.setup.assetUrl?.(id)).filter((url):url is string=>!!url))??[];
-    await this.images.loadFirst([...firstImageUrls(this.setup.look), ...this.takeNearFacades(), ...art]);
+    const first=[...firstImageUrls(this.setup.look),...this.takeNearFacades(),...art];
+    const required=this.setup.requireArtwork?[...new Set([...first,...this.setup.look.segments.flatMap(segment=>segment.facadeUrl??[])])]:first;
+    await this.images.loadFirst(required);
+    if(this.setup.requireArtwork&&!this.isDestroyed&&required.some(url=>!this.images.image(url))) {
+      throw new Error('Registered platform artwork could not be loaded');
+    }
 
     if (!this.isDestroyed) {
       this.canDraw = true;

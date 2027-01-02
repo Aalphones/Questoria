@@ -1,7 +1,7 @@
 <canvas #canvas class="platformer__canvas" aria-hidden="true"></canvas>
 
 @if (!inputMode.touchOverride() && inputMode.mode()!=='touch') {
-  <aside class="game-key-legend" aria-hidden="true">@if(inputMode.mode()==='gamepad'){Stick / Steuerkreuz · A Springen · Start Menü}@else{← → Laufen · Leertaste Springen}</aside>
+  <aside class="game-key-legend" aria-hidden="true">@if(inputMode.mode()==='gamepad'){Stick / Steuerkreuz · A Springen · Start Menü{{hasContextTool()?' · X Aktion':''}}}@else{← → Laufen · Leertaste Springen{{hasContextTool()?' · E Aktion':''}}}</aside>
 }
 <p class="visually-hidden" role="status">{{ announcement() }}</p>
 
@@ -33,7 +33,7 @@
       <div class="qst-mechanic-options__panel">
         <button type="button" [attr.aria-pressed]="inputMode.touchOverride()" (click)="inputMode.toggleTouchControls(); options.open=false; returnFocus()">{{ inputMode.touchOverride() ? 'Bildschirmtasten automatisch' : 'Bildschirmtasten immer anzeigen' }}</button>
         @if (assistAvailable()) {
-          <button type="button" [attr.aria-pressed]="assistedRun().enabled || fingerMode()" (click)="toggleAssistMode(); options.open=false">{{ assistedRun().enabled ? 'Zu Tasten wechseln' : fingerMode() ? 'Zu Auto-Lauf wechseln' : 'Zu Fingersteuerung wechseln' }}</button>
+          <button type="button" [attr.aria-pressed]="assistedRun().enabled || fingerMode()" (click)="toggleAssistMode(); options.open=false">{{ assistedRun().enabled ? 'Zum Joystick wechseln' : fingerMode() ? 'Zu Auto-Lauf wechseln' : 'Zu Fingersteuerung wechseln' }}</button>
         }
         <p>{{ keyHelp() }}</p>
         @if (help(); as text) { <p>{{ text }}</p> }
@@ -66,8 +66,9 @@
   [class.platformer__run-pad--visible]="showButtonPads() && !assistedRun().enabled"
   aria-hidden="true"
 >
-  <span class="platformer__key platformer__key--left" [class.platformer__key--art]="controlArt('bezel') !== null" [style.background-image]="controlBackground('bezel')">@if(controlArt('left');as art){<img class="platformer__control-art" [src]="art" alt="" (error)="controlArtFailed(art)">}@else{<qst-icon name="previous" />}</span>
-  <span class="platformer__key platformer__key--right" [class.platformer__key--art]="controlArt('bezel') !== null" [style.background-image]="controlBackground('bezel')">@if(controlArt('right');as art){<img class="platformer__control-art" [src]="art" alt="" (error)="controlArtFailed(art)">}@else{<qst-icon name="next" />}</span>
+  <span class="platformer__stick-base" [class.platformer__key--art]="controlArt('bezel') !== null" [style.background-image]="controlBackground('bezel')">
+    <span class="platformer__stick-knob" [class.platformer__key--art]="controlArt('knob') !== null" [style.background-image]="controlBackground('knob')">@if(!controlArt('knob')){✥}</span>
+  </span>
 </div>
 @if (assistedRun().enabled && showButtonPads()) {
   <div class="platformer__assist-pad" role="group" aria-label="Auto-Lauf Steuerung">
@@ -92,7 +93,9 @@
     [class.platformer__context-pad--visible]="showButtonPads()"
     aria-hidden="true"
   >
-    <span class="platformer__key platformer__key--context">✦</span>
+    <span class="platformer__key platformer__key--context" [class.platformer__key--art]="controlArt('bezel') !== null" [style.background-image]="controlBackground('bezel')" [attr.title]="contextLabel()">
+      @if(controlArt('action');as art){<img class="platformer__control-art" [src]="art" alt="" (error)="controlArtFailed(art)">}@else{<span>{{contextLabel()==='Schieben'?'⇥':'✦'}}</span>}
+    </span>
   </div>
 }
 <div

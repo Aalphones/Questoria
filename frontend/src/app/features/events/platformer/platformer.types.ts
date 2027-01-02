@@ -26,6 +26,8 @@ export function isPlatformerConfig(config: unknown): config is PlatformerConfig 
   }
 
   const { level, gates = [], loot = {}, lines = [], look = {}, spells = [] } = config;
+  if(config['presentation_profile']!==undefined&&config['presentation_profile']!=='multiplane_v1'||
+    config['ambience_asset_id']!==undefined&&!isText(config['ambience_asset_id']))return false;
 
   if (!isListOf(level, isText) || !isListOf(gates, isGate) || gates.length > MAX_GATES) {
     return false;
@@ -102,7 +104,7 @@ function isLook(value: unknown): value is PlatformerLook {
     return false;
   }
 
-  const { hero = {}, companion, umbrella, lantern, segments = [], layers = [], tiles = {} } = value;
+  const { hero = {}, companion, umbrella, lantern, segments = [], layers = [], foreground = [], tiles = {} } = value;
 
   if (!isRecord(hero) || !isRecord(tiles)) {
     return false;
@@ -117,6 +119,8 @@ function isLook(value: unknown): value is PlatformerLook {
     areImages(run, 'sprite') &&
     (stride === undefined || (typeof stride === 'number' && stride > 0)) &&
     areImages(layers, 'background') &&
+    Array.isArray(foreground)&&foreground.length<=2&&foreground.every((entry:unknown)=>isRecord(entry)&&isText(entry['background'])&&
+      (entry['height_share']===undefined||typeof entry['height_share']==='number'&&Number.isFinite(entry['height_share'])&&entry['height_share']>=.1&&entry['height_share']<=.45)) &&
     areImages(Object.values(tiles), 'prop') &&
     Array.isArray(segments) &&
     segments.every(isSegment)
