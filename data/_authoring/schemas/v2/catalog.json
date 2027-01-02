@@ -601,6 +601,16 @@
         "/variants/*/pool/*/question_audio_path": "Passende reale Sprachaufnahme (voice), optional."
       }
     },
+    "assembly_composer": {
+      "reference_rules": {
+        "/variants": "Lernstufen-IDs der Welt; Pool vollständiger Konfigurationen mit stabilen IDs, Projektablage nur inline.",
+        "/target_counts": "Exakte Bestellung unabhängig von Position und Vorrat; fehlende Teil-ID bedeutet 0. Mindestens ein überschüssiges Teil vorsehen.",
+        "/parts/*/image": "Asset-ID (answer), Teilbild.",
+        "/parts/*/sprite": "Asset-ID (sprite), freigestelltes Teilbild.",
+        "/background": "Asset-ID (background).",
+        "/question_audio_path": "Passende vollständige Aufnahme (voice)."
+      }
+    },
     "quantity_board": {
       "reference_rules": {
         "/partition": "Optional zwei Gruppen, number_space 5/10/20, target gewichtete Summe; symmetry ordered oder unordered, distinct verschiedene bestätigte gültige Aufteilungen.",

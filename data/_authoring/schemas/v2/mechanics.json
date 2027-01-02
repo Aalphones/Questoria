@@ -7771,16 +7771,17 @@
     },
     "assembly_composer": {
       "since": 2,
-      "placement": "inline",
+      "placement": "inline|ref",
       "summary": "Werkbank mit Teilen, relativen Steckplätzen, Varianten, Mengen, freier Gestaltung und Kennzahlen.",
       "combines": [
         "Als sichtbare Mission vor reward, dialog oder reveal."
       ],
       "notes": [
         "Optionale recipe-Montage nur mode configuration ohne Projektablage; inputs/outputs sind Teil-IDs und recipe_output_slots nennt entsprechend viele nicht-pflichtige unabhängige Ergebnisplätze. Fertig transformiert Eingaben einmal atomar zu sichtbaren Ergebnissen.",
+        "Mengenaufgaben mit Ziel: target_counts als Teil-ID → exakte Anzahl (fehlende IDs 0), Vorrat größer als Ziel; configuration mit unabhängigen Einzelplätzen (optional required:false) oder free_design mit composition. Fertig/Backen prüft ausdrücklich. Echte wechselnde Aufträge als komplette Variantenpool-Einträge mit id statt bloß Teile mischen; ohne Ziel freie Gestaltung unverändert.",
         "Alle Teile, Zielplätze und Regeln sind lokal deklariert. Koordinaten normalisiert 0–1. Bedienung antippen oder ziehen; Rückgängig und Hilfe jederzeit.",
         "Bildreferenzen: image als answer, illustration als illustration, background als background; audio_path und question_audio_path als voice. IDs aus tatsächlichen Medien verwenden.",
-        "Optionale composition {x,y,radius,finish_effect?:warm} bei free_design, ratio:1, background, slots:[]: grafische Teile mit festem w/h und quantity (bis 8 Typen, 24 Instanzen) frei vollständig im Zielkreis ablegen. Alle Teile erforderlich. Ohne Effekt automatisch fertig; warm zeigt nach Vollständigkeit Backen an, danach Wärmeeffekt und automatische Fortsetzung. Für freigestellte Teile alternativ sprite statt image (Bildrolle sprite); image behält answer."
+        "Optionale composition {x,y,radius,finish_effect?:warm} bei free_design, ratio:1, background, slots:[]: grafische Teile mit festem w/h und quantity (bis 8 Typen, 24 Instanzen) frei vollständig im Zielkreis ablegen. Ohne target_counts alle Teile erforderlich. Ohne Effekt automatisch fertig; warm zeigt ohne Ziel nach Vollständigkeit Backen an, danach Wärmeeffekt und automatische Fortsetzung. Für freigestellte Teile alternativ sprite statt image (Bildrolle sprite); image behält answer."
       ],
       "examples": {
         "minimal": {

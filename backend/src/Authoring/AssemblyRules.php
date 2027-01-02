@@ -51,6 +51,18 @@ final class AssemblyRules
             }
         }
 
+        if (str_contains($path, '/variants/') && $type === 'assembly_composer'
+            && (isset($config['store_slot']) || isset($config['restore_slot']) || isset($config['restore']))) {
+            throw new DraftError('invalid_value', "$path/store_slot", hint: 'Projektwerkstätten bleiben inline mit fester Definition.');
+        }
+        if (isset($config['target_counts']) && ($type !== 'assembly_composer'
+            || ($mode !== 'configuration' && ($mode !== 'free_design' || !isset($config['composition'])))
+            || isset($config['recipe']) || isset($config['restore']) || isset($config['store_slot']) || isset($config['restore_slot'])
+            || !empty($config['initial']) || !empty($config['metrics']) || !empty($config['exclusions'])
+            || !empty($config['solutions']) || !empty($config['allow_incomplete']))) {
+            throw new DraftError('invalid_value', "$path/target_counts", hint: 'Exakte Bestellung ohne Projektablage, zusätzliche Kennzahlen oder Rezeptumbauregeln.');
+        }
+
         if (isset($config['restore']) && is_string($config['restore'])) {
             $saved = json_decode($config['restore'], true);
             if (!is_array($saved) || ($saved['schema_version'] ?? null) !== 1
@@ -306,11 +318,35 @@ final class AssemblyRules
         if (count($reachable) !== count($slots)) {
             throw new DraftError('invalid_dependency', "$path/slots", hint: 'Steckplätze dürfen keine unauflösbaren Zyklen haben.');
         }
+        // Exakte Mengen haben einen eigenen Vorrat. Fehlende Teil-IDs bedeuten null.
+        $target = $config['target_counts'] ?? null;
+        if ($target !== null) {
+            if (array_intersect(array_keys($parts), ['__proto__', 'constructor', 'prototype'])) {
+                throw new DraftError('invalid_value', "$path/parts");
+            }
+            $total = 0;
+            foreach ($target as $id => $count) {
+                if (!isset($parts[$id]) || !is_int($count) || $count < 0 || $count > ($parts[$id]['quantity'] ?? 1)
+                    || in_array($id, ['__proto__', 'constructor', 'prototype'], true)) {
+                    throw new DraftError('invalid_value', "$path/target_counts/$id");
+                }
+                $total += $count;
+            }
+            if ($total < 1 || $total >= $quantity) {
+                throw new DraftError('invalid_count', "$path/target_counts", hint: 'Mindestens ein Zielteil und übriger Vorrat nötig.');
+            }
+            $unsupported = array_filter($slots, static fn (array $slot): bool => ($slot['capacity'] ?? 1) !== 1 || isset($slot['parent']) || !empty($slot['after']));
+            if ($mode === 'configuration' && ($unsupported
+                || $total < count(array_filter($slots, static fn (array $slot): bool => $slot['required'] ?? true))
+                || $total > count($slots))) {
+                throw new DraftError('invalid_count', "$path/target_counts", hint: 'Unabhängige Einzelplätze, genügend Platz für alle Zielteile.');
+            }
+        }
         // Find an injective placement for every required slot; quantities cannot be reused.
         if ($mode !== 'free_design') {
             $supply = [];
             foreach ($parts as $part) {
-                for ($i = 0; $i < ($part['quantity'] ?? 1); ++$i) {
+                for ($i = 0; $i < ($target !== null ? ($target[$part['id']] ?? 0) : ($part['quantity'] ?? 1)); ++$i) {
                     $supply[] = $part;
                 }
             }
@@ -332,6 +368,18 @@ final class AssemblyRules
                 $visited = [];
                 if (($slot['required'] ?? true) && !$search($slot, $visited)) {
                     throw new DraftError('invalid_count', "$path/slots", hint: 'Nicht genug passende Teilinstanzen für alle Pflichtplätze.');
+                }
+            }
+            if ($target !== null) {
+                foreach ($slots as $slot) {
+                    if ($slot['required'] ?? true) {
+                        continue;
+                    }
+                    $visited = [];
+                    $search($slot, $visited);
+                }
+                if (count($assigned) !== count($supply)) {
+                    throw new DraftError('invalid_count', "$path/target_counts", hint: 'Alle geforderten Teilinstanzen müssen in die Zielplätze passen.');
                 }
             }
         }

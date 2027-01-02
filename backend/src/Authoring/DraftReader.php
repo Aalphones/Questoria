@@ -368,8 +368,8 @@ final readonly class DraftReader
         $refs = [];
         foreach ($data as $key => $value) {
             $pointer = $path . '/' . strtr((string) $key, ['~' => '~0', '/' => '~1']);
-            // Feldnamen in outputs vergibt der Autor, in sounds sind sie Ereignisse wie build und repair. Beides sind keine Verweise.
-            if ($key === 'names' || $key === 'outputs' || $key === 'sounds') {
+            // Feldnamen in outputs, sounds und target_counts sind keine Objektverweise.
+            if ($key === 'names' || $key === 'outputs' || $key === 'sounds' || $key === 'target_counts') {
                 continue;
             }
             if (is_array($value)) {

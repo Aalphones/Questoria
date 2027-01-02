@@ -33,7 +33,7 @@
       </div>
     } @else {
       @if (sequenceArt()) { <span class="visually-hidden" role="status">{{ filledSlots() }} von {{ requiredSlots().length }} Plätzen belegt</span> }
-      @else if (!composition() && !photoGrid()) { <div class="build-status">
+      @else if (!composition() && !photoGrid() && !config().target_counts) { <div class="build-status">
         @if (free()) { <strong aria-label="Gebaute Teile">▧ {{ placed().length }}</strong> }
         @else { <strong [attr.aria-label]="filledSlots()+' von '+requiredSlots().length+' Plätzen belegt'">{{ filledSlots() }}/{{ requiredSlots().length }}</strong>
           <progress [value]="filledSlots()" [max]="requiredSlots().length || 1" aria-label="Belegte Plätze"></progress> }
@@ -146,8 +146,8 @@
             @if (item.mirror) { <button type="button" (click)="mirrored.set(!mirrored())" aria-label="Spiegeln">↔</button> }
           }
         }
-        @if (warming() && compositionReady()) { <button type="button" class="bake" (click)="check()" aria-label="Backen"><span aria-hidden="true">🔥</span> Backen</button> }
-        @else if (!composition() && !automatic()) { <button type="button" class="check" (click)="check()">Fertig</button> }
+        @if (warming() && (config().target_counts || compositionReady())) { <button type="button" class="bake" (click)="check()" aria-label="Backen"><span aria-hidden="true">🔥</span> Backen</button> }
+        @else if (!automatic() && (!composition() || config().target_counts)) { <button type="button" class="check" (click)="check()">Fertig</button> }
         @if (storageBlocked()) { <button type="button" (click)="continueWithoutProject()">Ohne Projektspeicherung abschließen</button> }
 
       </div>

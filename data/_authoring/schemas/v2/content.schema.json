@@ -8004,6 +8004,7 @@
     "assembly_composer_config": {
       "type": "object",
       "properties": {
+        "target_counts": {"type":"object","minProperties":1,"maxProperties":48,"propertyNames":{"$ref":"#/$defs/id"},"additionalProperties":{"type":"integer","minimum":0,"maximum":96}},
         "recipe":{"$ref":"#/$defs/quantity_recipe"},
         "recipe_alternative":{"type":"integer","minimum":0,"maximum":8},
         "recipe_output_slots":{"type":"array","minItems":1,"maxItems":48,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}},
@@ -8187,6 +8188,88 @@
         "question"
       ],
       "additionalProperties": false
+    },
+    "assembly_composer_pool_item": {"type":"object","properties":{"id":{"$ref":"#/$defs/id"},"repeat_group":{"$ref":"#/$defs/id"},"target_counts":{"type":"object","minProperties":1,"maxProperties":48,"propertyNames":{"$ref":"#/$defs/id"},"additionalProperties":{"type":"integer","minimum":0,"maximum":96}},"recipe":{"$ref":"#/$defs/quantity_recipe"},"recipe_alternative":{"type":"integer","minimum":0,"maximum":8},"recipe_output_slots":{"type":"array","minItems":1,"maxItems":48,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}},"recipe_witness":{"type":"array","minItems":1,"maxItems":48,"items":{"$ref":"#/$defs/id"}},"definition_id":{"$ref":"#/$defs/id"},"definition_revision":{"type":"integer","minimum":1,"maximum":1000000},"store_slot":{"type":"string","pattern":"^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$"},"restore_slot":{"type":"string","pattern":"^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$"},"allow_incomplete":{"type":"boolean"},"restore":{"$ref":"#/$defs/dynamic_text"},"question":{"$ref":"#/$defs/dynamic_text"},"question_simple":{"$ref":"#/$defs/dynamic_text"},"question_audio_path":{"anyOf":[{"$ref":"#/$defs/relativeMedia"},{"$ref":"#/$defs/text_binding"}]},"feedback_correct_audio_path":{"anyOf":[{"$ref":"#/$defs/relativeMedia"},{"$ref":"#/$defs/text_binding"}]},"feedback_wrong_audio_path":{"anyOf":[{"$ref":"#/$defs/relativeMedia"},{"$ref":"#/$defs/text_binding"}]},"audio_path":{"$ref":"#/$defs/relativeMedia"},"success":{"type":"string","maxLength":500},"background":{"$ref":"#/$defs/relativeMedia"},"illustration":{"$ref":"#/$defs/relativeMedia"},"ratio":{"type":"number","minimum":0.5,"maximum":3},"assistance":{"enum":["full","outline","none"]},"change_assistance":{"type":"boolean"},"snap":{"type":"number","minimum":0.025,"maximum":0.35},"parts":{"type":"array","items":{"$ref":"#/$defs/assembly_part"},"minItems":1,"maxItems":48},"slots":{"type":"array","items":{"$ref":"#/$defs/assembly_slot"},"minItems":0,"maxItems":48},"initial":{"type":"array","items":{"type":"object","properties":{"part":{"$ref":"#/$defs/id"},"slot":{"$ref":"#/$defs/id"},"angle":{"type":"integer","minimum":-360,"maximum":360}},"required":["part","slot"],"additionalProperties":false},"minItems":0,"maxItems":48},"metrics":{"type":"array","items":{"$ref":"#/$defs/assembly_metric"},"minItems":0,"maxItems":16},"exclusions":{"type":"array","items":{"type":"array","items":{"$ref":"#/$defs/id"},"minItems":2,"maxItems":12},"minItems":0,"maxItems":16},"composition":{"type":"object","properties":{"x":{"type":"number","minimum":0,"maximum":1},"y":{"type":"number","minimum":0,"maximum":1},"radius":{"type":"number","minimum":0.15,"maximum":0.5},"finish_effect":{"enum":["warm"]}},"required":["x","y","radius"],"additionalProperties":false},"mode":{"enum":["assembly","guided_assembly","configuration","free_design"]}},"required":["id","mode","question"],"additionalProperties":false},
+    "assembly_composer": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "assembly_composer"
+        },
+        "variants": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/assembly_composer_config"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "pool": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "items": {
+                      "$ref": "#/$defs/assembly_composer_pool_item"
+                    }
+                  }
+                },
+                "required": [
+                  "pool"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "event_id",
+        "type",
+        "variants"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "event_id": "bestellung",
+          "type": "assembly_composer",
+          "variants": {
+            "basis": {
+              "mode": "configuration",
+              "question": "Lege einen Apfel in den Korb.",
+              "parts": [
+                {
+                  "id": "apfel",
+                  "label": "Apfel",
+                  "quantity": 3
+                }
+              ],
+              "slots": [
+                {
+                  "id": "platz",
+                  "x": 0.5,
+                  "y": 0.5,
+                  "accept": [
+                    "apfel"
+                  ],
+                  "required": false
+                }
+              ],
+              "target_counts": {
+                "apfel": 1
+              }
+            }
+          }
+        }
+      ]
     },
     "arrangement_config": {
       "type": "object",
@@ -11285,7 +11368,10 @@
           "then": {
             "properties": {
               "config": {
-                "$ref": "#/$defs/assembly_composer_config"
+                "oneOf": [
+                  {"type":"object","properties":{"ref":{"$ref":"#/$defs/id"}},"required":["ref"],"additionalProperties":false},
+                  {"$ref":"#/$defs/assembly_composer_config"}
+                ]
               }
             }
           }

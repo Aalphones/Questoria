@@ -106,6 +106,8 @@ export interface BoardConfig {
   readonly initial?: readonly InitialPlacement[];
   readonly solutions?: readonly (readonly string[])[];
   readonly metrics?: readonly BoardMetric[];
+  /** Exact requested part counts; unspecified part IDs count as zero. */
+  readonly target_counts?: Readonly<Record<string, number>>;
   readonly exclusions?: readonly (readonly string[])[];
   readonly segments?: readonly string[];
   readonly cuts?: readonly (readonly number[])[];
@@ -270,7 +272,7 @@ export function compositionState(config:BoardConfig,state:readonly Placement[],c
     if(count>(part.quantity??1))return false;
     counts.set(p.part,count);
   }
-  return !complete||parts.every(p=>(counts.get(p.id)??0)===(p.quantity??1));
+  return !complete||parts.every(p=>(counts.get(p.id)??0)===(config.target_counts ? config.target_counts[p.id]??0 : p.quantity??1));
 }
 
 function validComposition(config:BoardConfig):boolean {
@@ -288,6 +290,49 @@ function validComposition(config:BoardConfig):boolean {
     p.w>0&&p.h>0&&Number.isInteger(p.quantity??1)&&(p.quantity??1)>=1&&(p.quantity??1)<=8&&
     !p.mirror&&(!(p.scales?.length)||p.scales.every(s=>s===1))&&
     (!(p.angles?.length)||p.angles.every(a=>a===0))&&compositionFits(config,p,1,z.x,z.y));
+}
+
+/** Whole-order goal, separate from the stock and placement order. */
+function validTargetCounts(config: BoardConfig): boolean {
+  const target=config.target_counts;
+  if(target===undefined)return true;
+  if(!target||typeof target!=='object'||Array.isArray(target)||
+    (config.mode!=='configuration'&&(config.mode!=='free_design'||!config.composition))||
+    config.initial?.length||config.metrics?.length||config.exclusions?.length||config.solutions?.length||
+    config.recipe||config.restore||config.restore_slot||config.store_slot||config.allow_incomplete)return false;
+  const parts=partsFor(config),slots=slotsFor(config);
+  const known=new Map(parts.map(p=>[p.id,p.quantity??1]));
+  if(known.size!==parts.length||parts.some(p=>['__proto__','constructor','prototype'].includes(p.id)))return false;
+  const entries=Object.entries(target);
+  if(!entries.length||entries.some(([id,n])=>!known.has(id)||!Number.isInteger(n)||n<0||n>(known.get(id)??0)||
+    ['__proto__','constructor','prototype'].includes(id)))return false;
+  const total=entries.reduce((sum,[,n])=>sum+n,0);
+  const stock=parts.reduce((sum,p)=>sum+(p.quantity??1),0);
+  return total>0&&total<stock&&(!!config.composition||
+    slots.every(s=>(s.capacity??1)===1&&!s.parent&&!s.after?.length)&&
+    total>=slots.filter(s=>s.required!==false).length&&total<=slots.length);
+}
+
+/** Check exact counts even on restored interaction snapshots; never trust a completion flag. */
+export function targetCountState(config:BoardConfig,state:readonly Placement[],complete=false):boolean {
+  if(!config.target_counts)return true;
+  const parts=partsFor(config),slots=slotsFor(config),ids=new Set<string>(),occupied=new Set<string>(),counts=new Map<string,number>();
+  if(!Array.isArray(state))return false;
+  for(const p of state){
+    if(!p||typeof p.id!=='string'||ids.has(p.id))return false;
+    const part=parts.find(v=>v.id===p.part);
+    if(!part)return false;
+    ids.add(p.id);
+    const count=(counts.get(p.part)??0)+1;
+    if(count>(part.quantity??1))return false;
+    counts.set(p.part,count);
+    if(!config.composition){
+      const slot=slots.find(v=>v.id===p.slot);
+      if(!slot||occupied.has(slot.id)||!matches(part,slot,p.angle))return false;
+      occupied.add(slot.id);
+    }
+  }
+  return !complete||parts.every(part=>(counts.get(part.id)??0)===(config.target_counts?.[part.id]??0));
 }
 
 export function arrangementAnswer(config: BoardConfig, state: readonly Placement[]): readonly string[] {
@@ -367,7 +412,7 @@ function validAssemblyRecipe(config:BoardConfig):boolean {
 export function checkBoard(config: BoardConfig, state: readonly Placement[]): boolean {
   const parts = partsFor(config), slots = slotsFor(config);
   if(config.recipe&&(!assemblyRecipeTransform(config,state)))return assemblyRecipeFinished(config,state);
-  if(!compositionState(config,state,true))return false;
+  if(!compositionState(config,state,true)||!targetCountState(config,state,true))return false;
   if (config.mode !== 'free_design' && !fullBoard(config, state)) return false;
   if (config.solutions?.length) {
     const answer = arrangementAnswer(config, state);
@@ -491,7 +536,7 @@ export function validBoardConfig(value: unknown): value is BoardConfig {
     conf.grid.rows > 0 && conf.grid.columns > 0 && conf.grid.rows * conf.grid.columns <= 48;
   return Array.isArray(conf.parts) && conf.parts.length > 0 && Array.isArray(conf.slots) &&
     (conf.slots.length > 0 || conf.mode === 'free_design') &&
-    validComposition(conf) && validAssemblyRecipe(conf) && (!conf.restore || restoredBoard(conf) !== undefined);
+    validComposition(conf) && validTargetCounts(conf) && validAssemblyRecipe(conf) && (!conf.restore || restoredBoard(conf) !== undefined);
 }
 
 /** Polygon tabs use opposite signs on either side of the same shared edge. */
@@ -587,7 +632,7 @@ export function projectDefinition(result: string): { definitionId: string; defin
 
 /** Open-ended projects and embedded editors require an intentional submit. */
 export function automaticBoard(config: BoardConfig, embedded = false): boolean {
-  if(config.recipe)return false;
+  if(config.recipe||config.target_counts)return false;
   if (embedded || config.allow_incomplete) return false;
   if(config.composition)return config.composition.finish_effect!=='warm';
   if(config.mode === 'free_design') return false;

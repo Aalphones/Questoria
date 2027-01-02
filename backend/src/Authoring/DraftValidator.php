@@ -292,7 +292,7 @@ final readonly class DraftValidator
         }
         foreach ($data as $key => $value) {
             $pointer = "$path/$key";
-            if ($key === 'names') {
+            if ($key === 'names' || $key === 'target_counts') {
                 continue;
             }
             if ($key === '$asset' && $kind === 'mission' && isset($value['id'], $value['role'])) {

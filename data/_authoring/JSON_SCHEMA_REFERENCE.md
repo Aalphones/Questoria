@@ -883,7 +883,7 @@ referenzieren generierte Welten Events, die es nicht gibt.
 | `runner` | `Runner` | inline, V2, Boden-/Flug-/Tor-Läufer | nein |
 | `interaction_scene` | `InteractionScene` | inline, V2, [Mitmach- und Prozessszenen](#mitmach--und-prozessszenen-v2) | nur mit `scored:true` |
 | `puzzle` | `Assembly` | inline, V2, [Puzzle/Werkbank](../../docs/mechanics/assembly.md) | nein |
-| `assembly_composer` | `Assembly` | inline, V2, [Puzzle/Werkbank](../../docs/mechanics/assembly.md) | nein |
+| `assembly_composer` | `Assembly` | inline oder Lernstufenvarianten, V2, [Puzzle/Werkbank](../../docs/mechanics/assembly.md) | nein |
 | `arrangement` | `Arrangement` (Assembly / Semantic Path) | inline, V2, [Puzzle/Werkbank](../../docs/mechanics/assembly.md), [Lautwerkstatt](#lautwerkstatt-v2) | nein |
 | `trace_path` | `TracePath` | inline, V2, Zeichenpfade | nein |
 | `creative` | `Creative` | inline, V2, Kreativatelier | nein |

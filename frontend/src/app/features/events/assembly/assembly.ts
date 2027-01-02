@@ -15,7 +15,7 @@ import { photoTrayLayout } from './photo-tray-layout';
 import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { BoardConfig, BoardPart, BoardSlot, Placement, arrangementAnswer, assemblyResult, availableCount, automaticBoard, completedBoard, validGridPlacements, fullBoard, cropClip, initialState, restoredBoard, projectDefinition, assemblyProjectBytes, MAX_ASSEMBLY_PROJECT_BYTES, MAX_ASSEMBLY_RESULT_BYTES, MAX_ASSEMBLY_PROJECTS,
-  isAvailable, isSequence, matches, metricValue, nearestSlot, compactSequenceLayout, assemblyOutputParts, assemblyRecipeFinished, assemblyRecipeTransform, rearrangePlacement, clampFreePlacement, compositionFits, compositionState, parentOf, partsFor, stripIllustration, stripCropPart, pictureTrayOrder, sequenceTrayOrder, removeTree, slotPosition, slotsFor } from './assembly.rules';
+  isAvailable, isSequence, matches, metricValue, nearestSlot, compactSequenceLayout, assemblyOutputParts, assemblyRecipeFinished, assemblyRecipeTransform, rearrangePlacement, clampFreePlacement, compositionFits, compositionState, targetCountState, parentOf, partsFor, stripIllustration, stripCropPart, pictureTrayOrder, sequenceTrayOrder, removeTree, slotPosition, slotsFor } from './assembly.rules';
 
 /** Embedded product workbench uses the same board without claiming the episode cursor. */
 export const ASSEMBLY_EMBEDDED=new InjectionToken<boolean>('assemblyEmbedded');
@@ -181,6 +181,10 @@ export class Assembly {
         if(config.recipe){
           if(assemblyRecipeFinished(config,this.placed()))this.done.set(true);
           else if(this.done()){this.placed.set(this.opening);this.done.set(false);}
+        }
+        if (config.target_counts) {
+          if (!targetCountState(config,this.placed())) {this.placed.set(this.opening);this.done.set(false);}
+          if (this.done()&&!completedBoard(config,this.placed(),this.cuts())) this.done.set(false);
         }
         if (config.composition) {
           if (!compositionState(config,this.placed())) {this.placed.set(this.opening);this.done.set(false);}
