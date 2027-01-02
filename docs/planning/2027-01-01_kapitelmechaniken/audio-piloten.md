@@ -1,6 +1,6 @@
-# Phase 8 · Audio-Piloten und direkte Worker-Integration
+# Phase 8 · Audiovergleich und gemeinsame Worker-Integration
 
-Die vier Modellversuche aus dem [Audiovergleich](phase-8-musik.md) laufen einzeln vor der Umsetzung der Musiksteuerung. **Jeder erfolgreiche Pilot fügt vor seinem Abschluss unmittelbar hinter sich eine eigene Station zur Integration in den Desktop-Worker ein.** Diese Station führt die Integration durch. Bei offenem oder negativem Ergebnis bleibt die Reihenfolge unverändert. Die Kapitelmechaniken laufen unabhängig von den Modellversuchen im Browser.
+Die erste Station führt alle vier Vergleiche aus dem [Audiovergleich](phase-8-musik.md) durch und integriert die freigegebenen Betriebsarten im selben Auftrag. Danach übernimmt die zweite Station die Bühnensteuerung. Keine weiteren Stationen anlegen.
 
 ## Vergleich und Entscheidung
 
@@ -14,18 +14,13 @@ Die vier Modellversuche aus dem [Audiovergleich](phase-8-musik.md) laufen einzel
 - Je Kandidat vor der Probe tatsächlich verfügbare Hardware, Version, Modellbedingungen, lokale Ausführbarkeit und Platzbedarf prüfen. Isoliert mit eigenen neutralen Beispielen und gleicher Zieldauer sowie Lautheit vergleichen. Keine produktive Modellumschaltung, keine fremden Stimmen oder geschützten Musikvorlagen. Keine externen Generierungsdienste.
 - Wiederholte Läufe mit dokumentierten Eingaben, Arbeitsablauf, Modellversion, Laufzeit, Speicherbedarf, Ausfällen und verwertbaren Ergebnissen erfassen. Bei Musik Klang, Schnitt und Schleife getrennt beurteilen. Bei Flash die Abweichungen von Tonhöhe, Einsatz und Dauer vor dem Schleifenschnitt festhalten. Freie Musik allein belegt keine Notentreue.
 - Hörproben vor dem Einbau zur Auswahl vorlegen. Pro Modell und Betriebsart im Phasenbericht Ergebnis, Vergleich, Nachweise, Hörentscheidung und verbleibende Grenzen festhalten. **Erfolgreich** bedeutet reproduzierbarer Nutzen nach Tabelle, brauchbare Ausgabe im Medienvertrag, tragbarer lokaler Ressourcenbedarf, geklärte Nutzungsbedingungen und bestätigte Hörprobe. **Offen** bedeutet fehlende Messung, Freigabe oder Voraussetzung. **Nicht bestanden** bedeutet kein belegter Vorteil oder unzureichende Ausgabe. Ein fehlender Nachweis ist kein Erfolg.
-- Besteht nur ein Teil, enthält die Folgestation nur die nachgewiesenen Betriebsarten. Fehlende Voraussetzungen benennen. Ein offener oder negativer Pilot lässt die übrigen Piloten und die Bühnensteuerung mit den bisherigen Modellen weiterlaufen.
+- Besteht nur ein Teil, nur die bestätigten Betriebsarten übernehmen. Fehlende Voraussetzungen benennen. Offene oder negative Ergebnisse blockieren weder weitere Vergleiche noch die Bühnensteuerung.
 
-## Direkt nach dem erfolgreichen Pilot
+## Ein gemeinsamer Einbau
 
-1. Vor dem Abschluss des Piloten die aktuelle Umsetzung über `implementation_get(details: true)` lesen. Richtige Umsetzung, laufende Phase 8, eigenen Stationsnamen und Folgeaufträge abgleichen. Als eindeutigen Namen `Worker-Integration <Modellname>` mit exakt dem Modellnamen aus der Tabelle verwenden. Vorhandene oder bereits erledigte Integration nicht doppelt anlegen.
-2. Mit `implementation_set_phases` die begonnene Phase 8 an erster Stelle übergeben. Ihre Liste enthält ausschließlich die noch nicht gestarteten Stationen. Die neue Integration an den Anfang dieser Liste setzen, anschließend alle bisherigen offenen Stationen in unveränderter Reihenfolge. Sämtliche späteren Phasen mit ihren vollständigen Aufträgen, Stufen und Einstellungen erhalten. Laufende und abgeschlossene Stationen werden vom Verwalter erhalten. Unmittelbar vor dem Schreiben Änderungen an der Reihenfolge nochmals abgleichen.
-3. Neue Station mit Stufe `standard`, Skill `implement` und dem unten genannten Auftrag eintragen. Modellname, erfolgreiche Betriebsarten und Fundstelle des Pilotberichts im Auftrag konkret einsetzen. Keine zweite Umsetzung anlegen. Über `implementation_get(details: true)` bestätigen, dass die Integration genau einmal direkt nach dem Pilot steht und keine offenen Aufträge verloren gingen. Erst danach den erfolgreichen Piloten abschließen. Bei Fehler anhand des aktuellen Standes korrigieren, einen nicht eingetragenen Folgeauftrag ausdrücklich als offen melden.
-4. Ergebnis und Stationsname im Bericht verknüpfen. Bei späterer Wiederaufnahme eines offenen Versuchs gilt dieselbe Prüfung. Die abschließende Phase 9 gleicht alle erfolgreichen Piloten mit den tatsächlich ausgeführten Integrationen ab.
-
-## Auftrag der Folgestation
-
-> Integriere das im Stationsnamen genannte Modell für die im Pilotbericht bestätigten Betriebsarten gemäß `docs/planning/2027-01-01_kapitelmechaniken/audio-piloten.md` als wählbare Option in den bestehenden Desktop-Worker. Übernimm den erprobten Ablauf, aktualisiere Auftragsprüfung, MCP-Auswahl, Fähigkeiten, Dokumentation und Fehlerbehandlung. Belege die vollständige Verarbeitung eines freigegebenen Laborauftrags, die sichere Behandlung eines fehlenden Modells und den unveränderten bisherigen Standardpfad. Keine Veröffentlichung und kein automatischer Standardwechsel.
+1. Pro Modell und Betriebsart Vergleich, Messwerte, Hörfreigabe und Entscheidung getrennt festhalten. Bei Wiederaufnahme vorhandene Nachweise verwenden und nur fehlende Schritte ergänzen.
+2. Alle erfolgreichen Modi als wählbare Optionen in einem Durchgang einbauen. Modelladapter trennen, gemeinsame Auftragsprüfung, MCP-Auswahl, Fähigkeiten, Fehlerbehandlung und Dokumentation einmal aktualisieren. Ohne bestätigten Modus entfällt der Einbau.
+3. Für jeden eingebauten Modus den unten beschriebenen Laborauftrag nachweisen. Bestand und Rückfall gemeinsam prüfen. Keine Veröffentlichung und kein automatischer Standardwechsel. Den Bericht an die Bühnensteuerung und Phase 9 übergeben.
 
 ## Umsetzung und Abnahme der Integration
 

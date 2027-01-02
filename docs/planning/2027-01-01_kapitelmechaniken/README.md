@@ -1,17 +1,17 @@
 # Spielmechaniken für drei Kapitel
 
-Überarbeitung vom 02.01.2027 auf master `c4cfadb5`. [Konzeptstände](kapitel.md) · [Fünf verbindliche Designreferenzen](artifacts/README.md) · [Erzählbühne und Medienauftrag](phase-0-erzaehlen.md). Die Nummern der Arbeitspakete bleiben als Querverweise erhalten. Jede Tabellenzeile ist eine Verwalterphase, jeweils eine Station außer den vier zusätzlichen Hörproben in 8.
+Überarbeitung vom 02.01.2027 auf master `c4cfadb5`. [Konzeptstände](kapitel.md) · [Fünf verbindliche Designreferenzen](artifacts/README.md) · [Erzählbühne und Medienauftrag](phase-0-erzaehlen.md). Die Nummern der Arbeitspakete bleiben als Querverweise erhalten. Sieben Phasen mit acht Stationen. Phase 8 umfasst den Audiovergleich samt Integration und danach die Bühnensteuerung. Alle anderen Phasen haben je eine Station.
 
 | Phase | Ergebnis und erster spielbarer Ausschnitt | Nach | Aufwand | Status |
 |---|---|---|---|---|
 | [0](phase-0-erzaehlen.md) | Responsive Erzählung, Bedienung und MCP-Medien vor den Spielen | – | standard | pending |
 | [1](phase-1-kampagne.md) + [2](phase-2-taktik.md) | Kampagne, Freischaltung, Kader, Taktik und Ausrüstung gemeinsam | 0 | standard | pending |
 | [3](phase-3-bewegung.md) | Turm auf und ab, Schwingen und Ziehen sowie Balance und Druck mit dem Stab | 1+2 | heikel | pending |
-| [4](phase-4-verfolgung.md) | Zwei Lösungswege, Verfolgung, Flut und Begleiter | 3 | standard | pending |
-| [5](phase-5-segeln.md) | Zwei Segeltasten, Paddelschub, Wellen, Rückwärtsdrift, Flucht und angekündigte Geschosse | 4 | standard | pending |
-| [6](phase-6-schutz-wissen.md) + [7](phase-7-atelier.md) | Schutz, Entdeckung, Wissen und Atelier mit gemeinsamem Fund und Rückweg | 1+2, 3, 4 | standard | pending |
-| [8](phase-8-musik.md) | [Vier Audio-Piloten mit direkter Worker-Integration je Erfolg](audio-piloten.md), durchgehende Musik und Bühnensteuerung | 0 | standard | pending |
+| [4](phase-4-verfolgung.md) + [5](phase-5-segeln.md) | Verfolgung, Rätsel, Begleitung, Flut und Segeln mit gemeinsamer Wasserabfrage und Gefahrensteuerung | 3 | standard | pending |
+| [6](phase-6-schutz-wissen.md) + [7](phase-7-atelier.md) | Schutz, Entdeckung, Wissen und Atelier mit gemeinsamem Fund und Rückweg | 1+2, 3, 4+5 | standard | pending |
+| [8](phase-8-musik.md) | [Vier Audio-Piloten mit gemeinsamer Worker-Integration](audio-piloten.md), durchgehende Musik und Bühnensteuerung | 0 | standard | pending |
 | [9](phase-9-piloten.md) | Zusammenspiel und Abnahme der drei Kapitelprofile | alle | standard | pending |
+
 
 
 ## Gemeinsamer Vertrag

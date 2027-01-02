@@ -23,7 +23,7 @@ Lokaler Abgleich am 01.01.2027 auf der RTX 3060 mit 12 GiB Grafikspeicher. Comfy
 
 Die [Small-Varianten von Stable Audio 3](https://stability.ai/guides/stable-audio-3-model-comparison-guide) zielen auf geringeren Ressourcenbedarf oder schnelle Effekte. Medium bleibt für Geräusche gesetzt. [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) betrifft die Sprachausgabe. Für beide ergibt sich aus den Herstellerangaben kein Vorteil bei der exakten Wiedergabe einer notierten Instrumentalstimme.
 
-**[Modellpiloten und direkte Worker-Integration](audio-piloten.md).** Bei einem Vergleich eigene, vollständig notierte kurze Teststücke mit Pausen, Auftakt und wiederkehrendem Motiv verwenden. Dieselbe Vorlage einmal mit einem festen Instrument direkt wiedergeben und die Flash-Ergebnisse bei gleicher Besetzung und mehreren Startwerten dagegen prüfen. Abweichende, zusätzliche und fehlende Töne, Einsatzzeiten, Dauern und Taktverschiebungen vor dem automatischen Schleifenschnitt erfassen. Anschließend Übergang, Klang und Ressourcenbedarf getrennt bewerten. Eine schöne Begleitung gleicht fehlende Töne nicht aus. Für taktgebundene Spielszenen bleibt eine geprüfte Audiodatei maßgeblich. Jeder erfolgreiche Modellpilot trägt die Worker-Integration der bestandenen Modi als direkt nächste Station ein. Bei offenem oder negativem Ergebnis entfällt diese Station.
+**[Modellpiloten und gemeinsame Worker-Integration](audio-piloten.md).** Bei einem Vergleich eigene, vollständig notierte kurze Teststücke mit Pausen, Auftakt und wiederkehrendem Motiv verwenden. Dieselbe Vorlage einmal mit einem festen Instrument direkt wiedergeben und die Flash-Ergebnisse bei gleicher Besetzung und mehreren Startwerten dagegen prüfen. Abweichende, zusätzliche und fehlende Töne, Einsatzzeiten, Dauern und Taktverschiebungen vor dem automatischen Schleifenschnitt erfassen. Anschließend Übergang, Klang und Ressourcenbedarf getrennt bewerten. Eine schöne Begleitung gleicht fehlende Töne nicht aus. Für taktgebundene Spielszenen bleibt eine geprüfte Audiodatei maßgeblich. Die erste Station integriert alle bestätigten Modi gemeinsam.
 
 ## Kontext
 
@@ -31,7 +31,7 @@ Die [Small-Varianten von Stable Audio 3](https://stability.ai/guides/stable-audi
 
 ## Umsetzung
 
-- [ ] Die vier [Audio-Piloten](audio-piloten.md) vor der Bühnensteuerung einzeln bewerten. Je Erfolg die Integrationsstation vor Abschluss des Piloten einfügen und ihre Position prüfen. Die Umsetzung der Bühnensteuerung nutzt weiterhin freigegebene Medien.
+- [ ] Die erste Station bewertet die vier [Audio-Piloten](audio-piloten.md) einzeln und integriert die freigegebenen Modi in einem Durchgang. Die zweite übernimmt den Bericht und die freigegebenen Medien für die Bühnensteuerung. Offene Ergebnisse blockieren diese Arbeit nicht.
 
 - [ ] [Gemeinsame Kerne und MCP-Vertrag](kerne-und-mcp.md) anwenden. Die gemeinsame Bühnenzeit um Musikmarken ergänzen. Licht, Ton und Partikel derselben Zeitachse in Erzählung und Interaktion zuordnen.
 
@@ -43,7 +43,7 @@ Die [Small-Varianten von Stable Audio 3](https://stability.ai/guides/stable-audi
 
 ## Abnahmekriterien
 
-- Für jedes Modell liegt eine Entscheidung vor. Auf jeden bestandenen Pilot folgt genau eine nachgewiesene Worker-Integration der erfolgreichen Modi. Für offene oder abgelehnte Piloten bleibt der bisherige Pfad erhalten.
+- Für jeden Modus liegen Entscheidung und bei Erfolg ein eigener Integrationsnachweis aus der gemeinsamen Station vor. Für offene oder abgelehnte Modi bleibt der bisherige Pfad erhalten.
 
 - Die beiden Varianten aus [Phase 8 der MCP-Abnahme](kerne-und-mcp.md#abnahme-je-station) verwenden dieselbe Kernfunktion. Die zweite Variante lässt sich ausschließlich über die dokumentierten Daten verändern und in der Vorschau prüfen.
 

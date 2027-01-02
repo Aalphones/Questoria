@@ -6,7 +6,7 @@
 
 ## Umsetzung
 
-- [ ] Für alle [Audio-Piloten](audio-piloten.md) Entscheidung, Stationsreihenfolge und Integrationsbeleg abgleichen. Fehlende Integration nach erfolgreichem Pilot vor Abschluss nachholen. Offene und negative Ergebnisse dürfen keine Worker-Umstellung ausgelöst haben.
+- [ ] Für alle [Audio-Piloten](audio-piloten.md) Einzelentscheidungen mit dem gemeinsamen Integrationsbericht abgleichen. Fehlende Nachweise zu erfolgreichen Modi vor Abschluss nachholen. Offene und negative Ergebnisse dürfen keine Worker-Umstellung ausgelöst haben.
 
 - [ ] [Gemeinsame Kerne und MCP-Vertrag](kerne-und-mcp.md) anwenden. Zweitvarianten über den MCP-Autorenweg ohne Codeänderung belegen. Schema, Vorschau, Persistenz, Fehlerpfade und alte Profile vergleichen.
 

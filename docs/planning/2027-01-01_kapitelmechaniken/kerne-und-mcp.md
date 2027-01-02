@@ -43,6 +43,8 @@ Der Live-Abgleich vom 01.01.2027 ergab für `get_schema` mit Version 2 bei `stor
 
 ## Abnahme je Station
 
+In der gemeinsamen Station 4+5 zuerst den Vertrag für Wasser und Gefahren aus beiden Paketen festlegen. Pegel und Wellenzüge liefern dieselbe Oberflächenabfrage. Verfolgung und Warnzeit teilen Zustandswechsel, die Adapter behalten Landnavigation und Bootskräfte. Erst Flut und Holz, dann Bug und Heck prüfen. Beide Abnahmen im selben Bericht festhalten.
+
 Zwei unterscheidbare Varianten je ausgebautem Kern belegen. Das erste Beispiel liefert die kleinste spielbare Konfiguration, das zweite ändert mindestens eine Spielregel und ein Gestaltungselement ausschließlich über MCP. Vorhandene Beispiele einer früheren Phase dürfen als erste Variante dienen. In Phase 9 dieselben Beispiele wiederverwenden. Bei der Bühne genügt als Regeländerung ein an eine andere Ebene gebundenes Interaktionsziel.
 
 | Phase | Varianten für den Nachweis |
