@@ -1,6 +1,6 @@
 import type { DialogConfig, DialogueLine, StorybookStageObject } from '../../../models/content.types';
 import type { MotionCatalog } from '../../../services/motion/motion';
-import { cinemaCamera } from '../storybook/cinema-camera';
+import { sceneCameraFrame } from '../storybook/cinema-camera';
 import { sampleStageActor, stageOrder } from '../storybook/cinematic-stage';
 
 export interface DialogSceneSize {width:number;height:number}
@@ -16,9 +16,9 @@ const bounded=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,va
 
 /** The same contain camera used in Wimmelbild and the film stage.
  * Without a source plate, the entire viewport is a valid transparent stage. */
-export function dialogSceneFrame(view:DialogSceneSize,natural:DialogSceneSize|null):DialogSceneFrame {
+export function dialogSceneFrame(view:DialogSceneSize,natural:DialogSceneSize|null,viewport=false):DialogSceneFrame {
   if(view.width<=0||view.height<=0)return {width:0,height:0,x:0,y:0};
-  return cinemaCamera(view.width,view.height,natural?.width||view.width,natural?.height||view.height);
+  return sceneCameraFrame(view.width,view.height,natural?.width||view.width,natural?.height||view.height,viewport);
 }
 interface Speaker {
   line:DialogueLine;

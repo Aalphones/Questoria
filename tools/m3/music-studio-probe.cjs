@@ -11,6 +11,15 @@ const bankIds=['piano','guitar','synth','drums'],beatIds=['pop','edm','lofi','hi
 const studio={black_keys,banks:bankIds.map(id=>({id,samples:signals.map(s=>({signal_id:s.id,sound_asset_id:'test_'+id+'_'+s.id+'.mp3'}))})),beats:beatIds.map(id=>({id,bpm:100,lanes:[{sound_asset_id:'test_hit.mp3',hits:[0,4,8,12]}]})),scratch:{sprite:'test_platter.png',sound_asset_id:'test_scratch.mp3'},volume:80,bpm:100};
 const config={mode:'free_play',question:'Test',instrument_background:'test_instrument.png',signals,sequence:[],music_studio:studio};
 assert(m.isLightSequenceConfig(config));assert(m.validStudioGeometry(signals,black_keys));
+const art=require('./music-studio-art-fixture.json');
+assert(m.isLightSequenceConfig(art),'measured on-art geometry');
+for(const variant of [
+ c=>c.music_studio.art_controls.stop=c.music_studio.art_controls.platter,
+ c=>c.music_studio.art_controls.volume.track.height=1,
+ c=>c.music_studio.art_controls.platter.x=0,
+ c=>{c.music_studio.art_controls.stop.y=75;c.music_studio.art_controls.stop.x=34;},
+ c=>delete c.music_studio.art_controls,
+]){const bad=structuredClone(art);variant(bad);assert(!m.isLightSequenceConfig(bad),'invalid on-art geometry');}
 for(const bad of [{...studio,black_keys:[...black_keys.slice(0,4),'w0']},{...studio,beats:studio.beats.map((b,i)=>i===0?{...b,bpm:181}:b)},{...studio,banks:studio.banks.map((b,i)=>i===0?{...b,samples:b.samples.slice(1)}:b)},{...studio,volume:101},{...studio,scratch:{sprite:'https://bad/record.png',sound_asset_id:'x.mp3'}}])assert(!m.isLightSequenceConfig({...config,music_studio:bad}));
 assert(!m.isLightSequenceConfig({...config,mode:'guided_melody',sequence:['w0']}));assert(!m.isLightSequenceConfig({...config,signals:signals.map((s,i)=>i===8?{...s,x:40}:s)}));
 assert(m.isLightSequenceConfig({mode:'repeat',question:'Test',signals:[{id:'a',label:'A'},{id:'b',label:'B'}],sequence:['a','b','a']}));

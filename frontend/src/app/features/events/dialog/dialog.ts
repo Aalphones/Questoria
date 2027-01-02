@@ -22,6 +22,8 @@ import { bindGamepadFocus } from '../scene-media/gamepad-focus';
 import { StagePause } from '../../episode/stage-pause';
 import { Icon } from '../../../ui/icon/icon';
 import { SceneLayerView } from '../scene-media/scene-layer';
+import {sceneDecorActors,sampleStageActor} from '../storybook/cinematic-stage';
+import {multiplaneCamera} from '../storybook/cinema-camera';
 import { dialogSceneFrame,dialogActors,dialogActorPose,type DialogSceneSize } from './dialog-scene';
 import { ReadAloudButton } from '../../../ui/read-aloud-button/read-aloud-button';
 import { EpisodeRun } from '../../episode/episode-run';
@@ -60,12 +62,26 @@ export class Dialog {
   private readonly scene=viewChild<ElementRef<HTMLElement>>('stage');
   private readonly sceneSize=signal<DialogSceneSize>({width:0,height:0});
   private readonly natural=signal<{url:string;size:DialogSceneSize}|null>(null);
+  protected readonly multiplan=computed(()=>this.config().scene?.viewport===true);
   protected readonly frame=computed(()=>{
     const source=this.natural(),url=this.sceneBackground();
-    return dialogSceneFrame(this.sceneSize(),source?.url===url?source.size:null);
+    return dialogSceneFrame(this.sceneSize(),source?.url===url?source.size:null,this.multiplan());
   });
   private readonly reduced=signal(typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches);
   private readonly sceneClock=signal(0);
+  private readonly sceneryClock=signal(0);
+  private readonly sceneryActors=computed(()=>sceneDecorActors(this.config().scene?.layers??[]).map(l=>({...l,depth:l.depth??.5})));
+  protected readonly sceneryViews=computed(()=>{
+    const scene=this.config().scene,time=this.sceneryClock(),camera=scene?.camera?multiplaneCamera(scene.camera.start,scene.camera.end,Math.min(1,time/(scene.duration_ms??6000)),this.reduced()):{x:0,y:0,zoom:1,multiplan:true as const};
+    return this.sceneryActors().map(actor=>({actor,pose:sampleStageActor(actor,time,Math.max(1,time),this.reduced(),camera,this.context().motionCatalog)}));
+  });
+  private initialScenery=true;
+  private readonly restoreScenery=effect(()=>{
+    const scene=this.config().scene;
+    if(!this.initialScenery)return;
+    this.initialScenery=false;
+    if(scene?.camera)untracked(()=>this.sceneryClock.set(this.lineIndex()/Math.max(1,this.config().lines.length)*(scene.duration_ms??6000)));
+  });
   private readonly actors=computed(()=>dialogActors(this.config(),this.lineIndex(),this.frame(),this.sceneSize().height,this.isSpeaking(),this.reduced()));
   protected readonly actorViews=computed(()=>this.actors().map(actor=>({actor,pose:dialogActorPose(actor,this.sceneClock(),this.reduced(),this.context().motionCatalog)})));
   protected imageLoaded(event:Event,url:string):void {
@@ -78,15 +94,18 @@ export class Dialog {
   private readonly resetClock=effect(()=>{this.lineIndex();this.sceneClock.set(0);});
   private readonly animateScene=effect(cleanup=>{
     this.lineIndex();
-    const paused=this.isPaused(),speaking=this.isSpeaking(),reduced=this.reduced();
-    if(paused||reduced||!speaking&&untracked(this.sceneClock)>=260)return;
+    const paused=this.isPaused(),speaking=this.isSpeaking(),reduced=this.reduced(),scene=this.config().scene;
+    const loops=this.sceneryActors().some(l=>!!l.motion_id||!!l.frames?.length);
+    const sceneryActive=()=>loops||!!scene?.camera&&this.sceneryClock()<(scene.duration_ms??6000);
+    if(paused||reduced||!speaking&&untracked(this.sceneClock)>=260&&!untracked(sceneryActive))return;
     let previous=performance.now(),raf=0;
     const tick=(now:number):void=>{
       const delta=Math.max(0,Math.min(100,now-previous));
       if(delta<30){raf=requestAnimationFrame(tick);return;}
       previous=now;
       this.sceneClock.update(t=>Math.min(86400000,t+delta));
-      if(speaking||this.sceneClock()<260)raf=requestAnimationFrame(tick);
+      if(sceneryActive())this.sceneryClock.update(t=>Math.min(86400000,t+delta));
+      if(speaking||this.sceneClock()<260||sceneryActive())raf=requestAnimationFrame(tick);
     };
     raf=requestAnimationFrame(tick);cleanup(()=>cancelAnimationFrame(raf));
   });

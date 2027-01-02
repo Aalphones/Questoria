@@ -14,7 +14,7 @@ import {
   afterNextRender,
 } from '@angular/core';
 
-import type { LightSequenceConfig } from '../../../models/content.types';
+import type { LightSequenceConfig, StudioArtRect, StudioArtSlider } from '../../../models/content.types';
 import type { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { GameSound } from '../../../services/game-sound.service';
@@ -52,7 +52,7 @@ interface LitSignal {
   templateUrl: './light-sequence.html',
   styleUrls: ['./light-sequence.scss', './light-sequence-instrument.scss', './light-sequence-studio.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {'[class.episode-stage-fill]': 'scenePads() && !instrumentFailed()', '(window:keyup)':'releaseKey($event)', '(window:blur)':'releaseStudioInput()'},
+  host: {'[class.art-studio-host]':'!!studio()?.art_controls', '[class.episode-stage-fill]': 'scenePads() && !instrumentFailed()', '(window:keyup)':'releaseKey($event)', '(window:blur)':'releaseStudioInput()'},
 })
 export class LightSequence {
   private readonly haptic=learningHaptic();
@@ -96,6 +96,23 @@ export class LightSequence {
   private readonly audioOutput=inject(AudioOutputService);
   protected readonly studio=computed(()=>this.config().music_studio);
   protected readonly studioBank=signal('piano');
+  protected readonly artStudio=computed(()=>this.scenePads() ? this.studio()?.art_controls : undefined);
+  protected cropSize(r:StudioArtRect):string{return (10000/r.width)+'% '+(10000/r.height)+'%';}
+  protected cropPosition(r:StudioArtRect):string{
+    const x=r.width===100?0:(r.x-r.width/2)*100/(100-r.width);
+    const y=r.height===100?0:(r.y-r.height/2)*100/(100-r.height);
+    return x+'% '+y+'%';
+  }
+  protected artSliderTop(s:StudioArtSlider,value:number):number{
+    const handle=s.handle.height/s.track.height*100;
+    return handle/2+(100-handle)*(1-value);
+  }
+  protected selectArtBeat(id:string):void{
+    if(!this.studio()?.beats.some(b=>b.id===id))return;
+    if(this.studioBeat()!==id)this.selectBeat(id);
+    if(!this.studioPlaying()&&!this.beatRequested)this.startStudioBeat();
+    this.haptic(10);
+  }
   protected readonly studioBeat=signal('pop');
   protected readonly studioPlaying=signal(false);
   protected readonly studioVolume=signal(100);
@@ -240,7 +257,7 @@ export class LightSequence {
     this.manualPadMode.set(true);
   }
   protected readonly useHitShape=computed(()=>!this.instrument()||this.scenePads());
-  protected togglePadBank():void {this.cancelSweeps();this.manualPadMode.set(!this.padBank());}
+  protected togglePadBank():void {this.cancelSweeps();this.cancelScratch();this.manualPadMode.set(!this.padBank());}
 
 
   protected readonly isRepeat = computed(() => this.config().mode === 'repeat');

@@ -1,0 +1,550 @@
+{
+  "mode": "free_play",
+  "question": "Spiel mit DJ Sam!",
+  "instrument_background": "fixture_keyboard.webp",
+  "signals": [
+    {
+      "id": "c4",
+      "label": "C",
+      "x": 20.182291666666664,
+      "y": 72.65625,
+      "size": 6.8359375,
+      "height": 20.01953125,
+      "key": "a",
+      "hit_shape": "rectangle"
+    },
+    {
+      "id": "d4",
+      "label": "D",
+      "x": 28.3203125,
+      "y": 72.65625,
+      "size": 7.2265625,
+      "height": 20.01953125,
+      "key": "s",
+      "hit_shape": "rectangle"
+    },
+    {
+      "id": "e4",
+      "label": "E",
+      "x": 36.65364583333333,
+      "y": 72.65625,
+      "size": 7.356770833333333,
+      "height": 20.01953125,
+      "key": "d",
+      "hit_shape": "rectangle"
+    },
+    {
+      "id": "f4",
+      "label": "F",
+      "x": 44.85677083333333,
+      "y": 72.65625,
+      "size": 7.356770833333333,
+      "height": 20.01953125,
+      "key": "f",
+      "hit_shape": "rectangle"
+    },
+    {
+      "id": "g4",
+      "label": "G",
+      "x": 53.3203125,
+      "y": 72.65625,
+      "size": 7.552083333333333,
+      "height": 20.01953125,
+      "key": "g",
+      "hit_shape": "rectangle"
+    },
+    {
+      "id": "a4",
+      "label": "A",
+      "x": 61.9140625,
+      "y": 72.65625,
+      "size": 7.486979166666667,
+      "height": 20.01953125,
+      "key": "h",
+      "hit_shape": "rectangle"
+    },
+    {
+      "id": "b4",
+      "label": "H",
+      "x": 70.57291666666666,
+      "y": 72.65625,
+      "size": 7.552083333333333,
+      "height": 20.01953125,
+      "key": "j",
+      "hit_shape": "rectangle"
+    },
+    {
+      "id": "c5",
+      "label": "C",
+      "x": 77.66927083333334,
+      "y": 72.65625,
+      "size": 6.510416666666667,
+      "height": 20.01953125,
+      "key": "k",
+      "hit_shape": "rectangle"
+    },
+    {
+      "id": "cs4",
+      "label": "Cis",
+      "x": 25.5859375,
+      "y": 67.1875,
+      "size": 5.013020833333334,
+      "height": 9.9609375,
+      "key": "w",
+      "hit_shape": "rectangle"
+    },
+    {
+      "id": "ds4",
+      "label": "Dis",
+      "x": 33.52864583333333,
+      "y": 67.1875,
+      "size": 5.013020833333334,
+      "height": 9.9609375,
+      "key": "e",
+      "hit_shape": "rectangle"
+    },
+    {
+      "id": "fs4",
+      "label": "Fis",
+      "x": 49.15364583333333,
+      "y": 67.1875,
+      "size": 5.013020833333334,
+      "height": 9.9609375,
+      "key": "t",
+      "hit_shape": "rectangle"
+    },
+    {
+      "id": "gs4",
+      "label": "Gis",
+      "x": 57.291666666666664,
+      "y": 67.1875,
+      "size": 5.013020833333334,
+      "height": 9.9609375,
+      "key": "y",
+      "hit_shape": "rectangle"
+    },
+    {
+      "id": "as4",
+      "label": "Ais",
+      "x": 65.69010416666666,
+      "y": 67.1875,
+      "size": 5.013020833333334,
+      "height": 9.9609375,
+      "key": "u",
+      "hit_shape": "rectangle"
+    }
+  ],
+  "sequence": [],
+  "music_studio": {
+    "black_keys": [
+      "cs4",
+      "ds4",
+      "fs4",
+      "gs4",
+      "as4"
+    ],
+    "banks": [
+      {
+        "id": "piano",
+        "samples": [
+          {
+            "signal_id": "c4",
+            "sound_asset_id": "fixture_piano_c4.mp3"
+          },
+          {
+            "signal_id": "d4",
+            "sound_asset_id": "fixture_piano_d4.mp3"
+          },
+          {
+            "signal_id": "e4",
+            "sound_asset_id": "fixture_piano_e4.mp3"
+          },
+          {
+            "signal_id": "f4",
+            "sound_asset_id": "fixture_piano_f4.mp3"
+          },
+          {
+            "signal_id": "g4",
+            "sound_asset_id": "fixture_piano_g4.mp3"
+          },
+          {
+            "signal_id": "a4",
+            "sound_asset_id": "fixture_piano_a4.mp3"
+          },
+          {
+            "signal_id": "b4",
+            "sound_asset_id": "fixture_piano_b4.mp3"
+          },
+          {
+            "signal_id": "c5",
+            "sound_asset_id": "fixture_piano_c5.mp3"
+          },
+          {
+            "signal_id": "cs4",
+            "sound_asset_id": "fixture_piano_cs4.mp3"
+          },
+          {
+            "signal_id": "ds4",
+            "sound_asset_id": "fixture_piano_ds4.mp3"
+          },
+          {
+            "signal_id": "fs4",
+            "sound_asset_id": "fixture_piano_fs4.mp3"
+          },
+          {
+            "signal_id": "gs4",
+            "sound_asset_id": "fixture_piano_gs4.mp3"
+          },
+          {
+            "signal_id": "as4",
+            "sound_asset_id": "fixture_piano_as4.mp3"
+          }
+        ]
+      },
+      {
+        "id": "guitar",
+        "samples": [
+          {
+            "signal_id": "c4",
+            "sound_asset_id": "fixture_guitar_c4.mp3"
+          },
+          {
+            "signal_id": "d4",
+            "sound_asset_id": "fixture_guitar_d4.mp3"
+          },
+          {
+            "signal_id": "e4",
+            "sound_asset_id": "fixture_guitar_e4.mp3"
+          },
+          {
+            "signal_id": "f4",
+            "sound_asset_id": "fixture_guitar_f4.mp3"
+          },
+          {
+            "signal_id": "g4",
+            "sound_asset_id": "fixture_guitar_g4.mp3"
+          },
+          {
+            "signal_id": "a4",
+            "sound_asset_id": "fixture_guitar_a4.mp3"
+          },
+          {
+            "signal_id": "b4",
+            "sound_asset_id": "fixture_guitar_b4.mp3"
+          },
+          {
+            "signal_id": "c5",
+            "sound_asset_id": "fixture_guitar_c5.mp3"
+          },
+          {
+            "signal_id": "cs4",
+            "sound_asset_id": "fixture_guitar_cs4.mp3"
+          },
+          {
+            "signal_id": "ds4",
+            "sound_asset_id": "fixture_guitar_ds4.mp3"
+          },
+          {
+            "signal_id": "fs4",
+            "sound_asset_id": "fixture_guitar_fs4.mp3"
+          },
+          {
+            "signal_id": "gs4",
+            "sound_asset_id": "fixture_guitar_gs4.mp3"
+          },
+          {
+            "signal_id": "as4",
+            "sound_asset_id": "fixture_guitar_as4.mp3"
+          }
+        ]
+      },
+      {
+        "id": "synth",
+        "samples": [
+          {
+            "signal_id": "c4",
+            "sound_asset_id": "fixture_synth_c4.mp3"
+          },
+          {
+            "signal_id": "d4",
+            "sound_asset_id": "fixture_synth_d4.mp3"
+          },
+          {
+            "signal_id": "e4",
+            "sound_asset_id": "fixture_synth_e4.mp3"
+          },
+          {
+            "signal_id": "f4",
+            "sound_asset_id": "fixture_synth_f4.mp3"
+          },
+          {
+            "signal_id": "g4",
+            "sound_asset_id": "fixture_synth_g4.mp3"
+          },
+          {
+            "signal_id": "a4",
+            "sound_asset_id": "fixture_synth_a4.mp3"
+          },
+          {
+            "signal_id": "b4",
+            "sound_asset_id": "fixture_synth_b4.mp3"
+          },
+          {
+            "signal_id": "c5",
+            "sound_asset_id": "fixture_synth_c5.mp3"
+          },
+          {
+            "signal_id": "cs4",
+            "sound_asset_id": "fixture_synth_cs4.mp3"
+          },
+          {
+            "signal_id": "ds4",
+            "sound_asset_id": "fixture_synth_ds4.mp3"
+          },
+          {
+            "signal_id": "fs4",
+            "sound_asset_id": "fixture_synth_fs4.mp3"
+          },
+          {
+            "signal_id": "gs4",
+            "sound_asset_id": "fixture_synth_gs4.mp3"
+          },
+          {
+            "signal_id": "as4",
+            "sound_asset_id": "fixture_synth_as4.mp3"
+          }
+        ]
+      },
+      {
+        "id": "drums",
+        "samples": [
+          {
+            "signal_id": "c4",
+            "sound_asset_id": "fixture_drums_c4.mp3"
+          },
+          {
+            "signal_id": "d4",
+            "sound_asset_id": "fixture_drums_d4.mp3"
+          },
+          {
+            "signal_id": "e4",
+            "sound_asset_id": "fixture_drums_e4.mp3"
+          },
+          {
+            "signal_id": "f4",
+            "sound_asset_id": "fixture_drums_f4.mp3"
+          },
+          {
+            "signal_id": "g4",
+            "sound_asset_id": "fixture_drums_g4.mp3"
+          },
+          {
+            "signal_id": "a4",
+            "sound_asset_id": "fixture_drums_a4.mp3"
+          },
+          {
+            "signal_id": "b4",
+            "sound_asset_id": "fixture_drums_b4.mp3"
+          },
+          {
+            "signal_id": "c5",
+            "sound_asset_id": "fixture_drums_c5.mp3"
+          },
+          {
+            "signal_id": "cs4",
+            "sound_asset_id": "fixture_drums_cs4.mp3"
+          },
+          {
+            "signal_id": "ds4",
+            "sound_asset_id": "fixture_drums_ds4.mp3"
+          },
+          {
+            "signal_id": "fs4",
+            "sound_asset_id": "fixture_drums_fs4.mp3"
+          },
+          {
+            "signal_id": "gs4",
+            "sound_asset_id": "fixture_drums_gs4.mp3"
+          },
+          {
+            "signal_id": "as4",
+            "sound_asset_id": "fixture_drums_as4.mp3"
+          }
+        ]
+      }
+    ],
+    "beats": [
+      {
+        "id": "pop",
+        "bpm": 100,
+        "lanes": [
+          {
+            "sound_asset_id": "fixture_hit.mp3",
+            "hits": [
+              0,
+              4,
+              8,
+              12
+            ]
+          }
+        ]
+      },
+      {
+        "id": "edm",
+        "bpm": 100,
+        "lanes": [
+          {
+            "sound_asset_id": "fixture_hit.mp3",
+            "hits": [
+              0,
+              4,
+              8,
+              12
+            ]
+          }
+        ]
+      },
+      {
+        "id": "lofi",
+        "bpm": 100,
+        "lanes": [
+          {
+            "sound_asset_id": "fixture_hit.mp3",
+            "hits": [
+              0,
+              4,
+              8,
+              12
+            ]
+          }
+        ]
+      },
+      {
+        "id": "hiphop",
+        "bpm": 100,
+        "lanes": [
+          {
+            "sound_asset_id": "fixture_hit.mp3",
+            "hits": [
+              0,
+              4,
+              8,
+              12
+            ]
+          }
+        ]
+      }
+    ],
+    "scratch": {
+      "sound_asset_id": "fixture_scratch.mp3"
+    },
+    "art_controls": {
+      "platter": {
+        "x": 22.786458333333336,
+        "y": 37.3046875,
+        "width": 21.875,
+        "height": 33.0078125
+      },
+      "volume": {
+        "track": {
+          "x": 43.75,
+          "y": 48.193359375,
+          "width": 6.770833333333333,
+          "height": 20.60546875
+        },
+        "track_source": {
+          "x": 43.75,
+          "y": 51.26953125,
+          "width": 6.380208333333333,
+          "height": 11.71875
+        },
+        "handle": {
+          "x": 43.71744791666667,
+          "y": 41.357421875,
+          "width": 6.575520833333333,
+          "height": 6.93359375
+        }
+      },
+      "tempo": {
+        "track": {
+          "x": 54.524739583333336,
+          "y": 48.193359375,
+          "width": 6.8359375,
+          "height": 20.60546875
+        },
+        "track_source": {
+          "x": 54.524739583333336,
+          "y": 51.26953125,
+          "width": 6.4453125,
+          "height": 11.71875
+        },
+        "handle": {
+          "x": 54.4921875,
+          "y": 41.357421875,
+          "width": 6.640625,
+          "height": 6.93359375
+        }
+      },
+      "banks": {
+        "piano": {
+          "x": 51.627604166666664,
+          "y": 28.125,
+          "width": 3.6458333333333335,
+          "height": 6.8359375
+        },
+        "guitar": {
+          "x": 52.408854166666664,
+          "y": 19.7265625,
+          "width": 4.296875,
+          "height": 7.2265625
+        },
+        "synth": {
+          "x": 58.170572916666664,
+          "y": 19.775390625,
+          "width": 4.4921875,
+          "height": 7.12890625
+        },
+        "drums": {
+          "x": 57.421875,
+          "y": 27.978515625,
+          "width": 4.296875,
+          "height": 6.73828125
+        }
+      },
+      "beats": {
+        "pop": {
+          "x": 75.61848958333334,
+          "y": 26.3671875,
+          "width": 11.263020833333332,
+          "height": 10.546875
+        },
+        "edm": {
+          "x": 84.375,
+          "y": 36.865234375,
+          "width": 7.03125,
+          "height": 10.25390625
+        },
+        "lofi": {
+          "x": 78.61328125,
+          "y": 47.802734375,
+          "width": 9.440104166666668,
+          "height": 8.88671875
+        },
+        "hiphop": {
+          "x": 69.59635416666666,
+          "y": 37.5,
+          "width": 7.03125,
+          "height": 11.328125
+        }
+      },
+      "stop": {
+        "x": 76.82291666666666,
+        "y": 37.548828125,
+        "width": 7.161458333333333,
+        "height": 10.25390625
+      }
+    },
+    "volume": 100,
+    "bpm": 100
+  }
+}

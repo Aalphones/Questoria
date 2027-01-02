@@ -2138,6 +2138,92 @@
             "brief",
             "hidden"
           ]
+        },
+        "scene": {
+          "type": "object",
+          "properties": {
+            "viewport": {
+              "const": true
+            },
+            "layers": {
+              "type": "array",
+              "maxItems": 24,
+              "items": {
+                "$ref": "#/$defs/multiplane_scene_layer"
+              }
+            },
+            "camera": {
+              "type": "object",
+              "properties": {
+                "start": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "zoom": {
+                      "type": "number",
+                      "minimum": 1,
+                      "maximum": 3
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y",
+                    "zoom"
+                  ],
+                  "additionalProperties": false
+                },
+                "end": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "zoom": {
+                      "type": "number",
+                      "minimum": 1,
+                      "maximum": 3
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y",
+                    "zoom"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "start",
+                "end"
+              ],
+              "additionalProperties": false
+            },
+            "duration_ms": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 30000
+            }
+          },
+          "required": [
+            "viewport"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -3196,75 +3282,207 @@
       ],
       "additionalProperties": false
     },
+    "multiplane_scene_layer": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "sprite": {
+          "$ref": "#/$defs/file"
+        },
+        "x": {
+          "type": "number",
+          "minimum": -50,
+          "maximum": 150
+        },
+        "y": {
+          "type": "number",
+          "minimum": -50,
+          "maximum": 150
+        },
+        "width": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 160
+        },
+        "height": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 160
+        },
+        "z": {
+          "type": "integer",
+          "minimum": -32,
+          "maximum": 32
+        },
+        "fit": {"enum": ["contain", "cover"]},
+        "object_position": {"enum": ["center", "center top", "center bottom"]},
+        "motion_id": {
+          "$ref": "#/$defs/motionId"
+        },
+        "frames": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 80,
+          "items": {
+            "type": "object",
+            "properties": {
+              "sprite": {
+                "$ref": "#/$defs/file"
+              },
+              "duration_ms": {
+                "type": "integer",
+                "minimum": 30,
+                "maximum": 5000
+              }
+            },
+            "required": [
+              "sprite",
+              "duration_ms"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "depth": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "anchor": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "sprite",
+        "x",
+        "y",
+        "width",
+        "height",
+        "z"
+      ],
+      "additionalProperties": false
+    },
     "wimmel_search_scene": {
       "type": "object",
       "properties": {
         "layers": {
-          "type": "array", "maxItems": 24,
+          "type": "array",
+          "maxItems": 24,
           "items": {
-            "type": "object",
-            "properties": {
-              "id": {"$ref": "#/$defs/id"},
-              "sprite": {"$ref": "#/$defs/file"},
-              "x": {"type": "number", "minimum": 0, "maximum": 100},
-              "y": {"type": "number", "minimum": 0, "maximum": 100},
-              "width": {"type": "number", "minimum": 1, "maximum": 100},
-              "height": {"type": "number", "minimum": 1, "maximum": 100},
-              "z": {"type": "integer", "minimum": -32, "maximum": 32},
-              "motion_id": {"$ref": "#/$defs/motionId"},
-              "frames": {
-                "type": "array", "minItems": 1, "maxItems": 80,
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "sprite": {"$ref": "#/$defs/file"},
-                    "duration_ms": {"type": "integer", "minimum": 30, "maximum": 5000}
-                  },
-                  "required": ["sprite", "duration_ms"], "additionalProperties": false
-                }
-              }
-            },
-            "required": ["id", "sprite", "x", "y", "width", "height", "z"], "additionalProperties": false
+            "$ref": "#/$defs/multiplane_scene_layer"
           }
         },
         "layouts": {
-          "type": "array", "minItems": 2, "maxItems": 24,
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 24,
           "items": {
             "type": "object",
             "properties": {
-              "id": {"$ref": "#/$defs/id"},
+              "id": {
+                "$ref": "#/$defs/id"
+              },
               "placements": {
-                "type": "array", "minItems": 1, "maxItems": 12,
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 12,
                 "items": {
                   "type": "object",
                   "properties": {
-                    "target_id": {"$ref": "#/$defs/id"},
-                    "x": {"type": "number", "minimum": 0, "maximum": 100},
-                    "y": {"type": "number", "minimum": 0, "maximum": 100},
+                    "target_id": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "x": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
                     "cycle": {
-                      "type": "array", "minItems": 3, "maxItems": 12,
+                      "type": "array",
+                      "minItems": 3,
+                      "maxItems": 12,
                       "items": {
                         "type": "object",
                         "properties": {
-                          "x": {"type": "number", "minimum": 0, "maximum": 100},
-                          "y": {"type": "number", "minimum": 0, "maximum": 100},
-                          "duration_ms": {"type": "integer", "minimum": 1400, "maximum": 6000},
-                          "hidden": {"type": "boolean"},
-                          "cover_id": {"$ref": "#/$defs/id"}
+                          "x": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "y": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "duration_ms": {
+                            "type": "integer",
+                            "minimum": 1400,
+                            "maximum": 6000
+                          },
+                          "hidden": {
+                            "type": "boolean"
+                          },
+                          "cover_id": {
+                            "$ref": "#/$defs/id"
+                          }
                         },
-                        "required": ["x", "y", "duration_ms"], "additionalProperties": false
+                        "required": [
+                          "x",
+                          "y",
+                          "duration_ms"
+                        ],
+                        "additionalProperties": false
                       }
                     }
                   },
-                  "required": ["target_id", "x", "y"], "additionalProperties": false
+                  "required": [
+                    "target_id",
+                    "x",
+                    "y"
+                  ],
+                  "additionalProperties": false
                 }
               }
             },
-            "required": ["id", "placements"], "additionalProperties": false
+            "required": [
+              "id",
+              "placements"
+            ],
+            "additionalProperties": false
           }
+        },
+        "viewport": {
+          "type": "boolean"
         }
       },
-      "required": ["layouts"], "additionalProperties": false
+      "required": [
+        "layouts"
+      ],
+      "additionalProperties": false
     },
     "image_search_config": {
       "type": "object",
@@ -5275,6 +5493,14 @@
       ],
       "additionalProperties": false
     },
+    "studio_art_rect":{"type":"object","properties":{"x":{"type":"number","minimum":0,"maximum":100},"y":{"type":"number","minimum":0,"maximum":100},"width":{"type":"number","minimum":1,"maximum":100},"height":{"type":"number","minimum":1,"maximum":100}},"required":["x","y","width","height"],"additionalProperties":false},
+    "studio_art_slider":{"type":"object","properties":{"track":{"$ref":"#/$defs/studio_art_rect"},"track_source":{"$ref":"#/$defs/studio_art_rect"},"handle":{"$ref":"#/$defs/studio_art_rect"}},"required":["track","track_source","handle"],"additionalProperties":false},
+    "studio_art_controls":{"type":"object","properties":{
+      "platter":{"$ref":"#/$defs/studio_art_rect"},"volume":{"$ref":"#/$defs/studio_art_slider"},"tempo":{"$ref":"#/$defs/studio_art_slider"},
+      "banks":{"type":"object","properties":{"piano":{"$ref":"#/$defs/studio_art_rect"},"guitar":{"$ref":"#/$defs/studio_art_rect"},"synth":{"$ref":"#/$defs/studio_art_rect"},"drums":{"$ref":"#/$defs/studio_art_rect"}},"required":["piano","guitar","synth","drums"],"additionalProperties":false},
+      "beats":{"type":"object","properties":{"pop":{"$ref":"#/$defs/studio_art_rect"},"edm":{"$ref":"#/$defs/studio_art_rect"},"lofi":{"$ref":"#/$defs/studio_art_rect"},"hiphop":{"$ref":"#/$defs/studio_art_rect"}},"required":["pop","edm","lofi","hiphop"],"additionalProperties":false},
+      "stop":{"$ref":"#/$defs/studio_art_rect"}
+    },"required":["platter","volume","tempo","banks","beats","stop"],"additionalProperties":false},
     "music_studio": {
       "type": "object",
       "properties": {
@@ -5287,10 +5513,11 @@
           "id":{"enum":["pop","edm","lofi","hiphop"]},"bpm":{"type":"integer","minimum":60,"maximum":180},
           "lanes":{"type":"array","minItems":1,"maxItems":4,"items":{"type":"object","properties":{"sound_asset_id":{"$ref":"#/$defs/file"},"hits":{"type":"array","items":{"type":"integer","minimum":0,"maximum":15},"minItems":1,"maxItems":16,"uniqueItems":true}},"required":["sound_asset_id","hits"],"additionalProperties":false}}
         },"required":["id","bpm","lanes"],"additionalProperties":false}},
-        "scratch":{"type":"object","properties":{"sprite":{"$ref":"#/$defs/learning_raster"},"sound_asset_id":{"$ref":"#/$defs/file"}},"required":["sprite","sound_asset_id"],"additionalProperties":false},
+        "scratch":{"type":"object","properties":{"sprite":{"$ref":"#/$defs/learning_raster"},"sound_asset_id":{"$ref":"#/$defs/file"}},"required":["sound_asset_id"],"additionalProperties":false},
+        "art_controls":{"$ref":"#/$defs/studio_art_controls"},
         "volume":{"type":"integer","minimum":0,"maximum":100},
         "bpm":{"type":"integer","minimum":60,"maximum":180}
-      },"required":["black_keys","banks","beats","scratch"],"additionalProperties":false
+      },"required":["black_keys","banks","beats","scratch"],"allOf":[{"if":{"not":{"required":["art_controls"]}},"then":{"properties":{"scratch":{"required":["sprite"]}}}}],"additionalProperties":false
     },
     "light_sequence_config": {
       "type": "object",
@@ -22934,12 +23161,12 @@
               "width": {
                 "type": "number",
                 "minimum": 1,
-                "maximum": 100
+                "maximum": 160
               },
               "height": {
                 "type": "number",
                 "minimum": 1,
-                "maximum": 100
+                "maximum": 160
               },
               "z": {
                 "type": "integer",
@@ -22971,6 +23198,8 @@
                 ],
                 "additionalProperties": false
               },
+              "fit": {"enum": ["contain", "cover"]},
+              "object_position": {"enum": ["center", "center top", "center bottom"]},
               "motion_id": {
                 "$ref": "#/$defs/motionId"
               },
@@ -23108,6 +23337,9 @@
           },
           "minItems": 0,
           "maxItems": 24
+        },
+        "viewport": {
+          "type": "boolean"
         }
       },
       "required": [

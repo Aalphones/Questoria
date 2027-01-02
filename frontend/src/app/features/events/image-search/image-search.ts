@@ -35,7 +35,7 @@ import { GameSound } from '../../../services/game-sound.service';
 import { SceneLayerView } from '../scene-media/scene-layer';
 import {resolveSearchScene,searchPose,readSearchCheckpoint,searchCovered,type SearchCheckpoint} from './search-scene';
 import {resolveMotion} from '../../../services/motion/motion';
-import {stageOrder} from '../storybook/cinematic-stage';
+import {sceneDecorActors,sampleStageActor} from '../storybook/cinematic-stage';
 import { hitTarget, motionPosition, translatedTarget } from './image-search.types';
 import { clampScenePan, fitScene, isPointerTap, panAtFocalPoint, sceneAspect, scenePercent, sceneScreenPoint, touchRadiusPercent, type SceneSize } from './pointer-geometry';
 
@@ -89,11 +89,13 @@ export class ImageSearch implements OnInit {
   private readonly intrinsic = signal<{url:string;size:SceneSize|null}|null>(null);
   private readonly failedImage = signal<string|null>(null);
   private readonly viewport = signal<SceneSize>({width:0,height:0});
+  protected readonly multiplan=computed(()=>this.config().wimmel?.viewport===true);
   protected readonly aspect = computed(() => {
+    if(this.multiplan()){const view=this.viewport();return view.width>0&&view.height>0?view.width/view.height:1;}
     const actual=this.intrinsic();
     return sceneAspect(actual&&actual.url===this.imageUrl()?actual.size:null,this.config().image_aspect,IMAGE_ASPECT_RATIO);
   });
-  protected readonly fitted = computed(()=>fitScene(this.viewport(),this.aspect()));
+  protected readonly fitted = computed(()=>fitScene(this.viewport(),this.aspect(),this.multiplan()));
   protected readonly imageReady = computed(()=>this.intrinsic()?.url===this.imageUrl()&&this.failedImage()!==this.imageUrl()&&this.sceneMedia()==='ready');
   protected readonly imageFailed = computed(()=>this.failedImage()===this.imageUrl()||!this.imageUrl()||this.sceneMedia()==='failed');
   protected readonly sharedMenu = this.pause!==null;
@@ -147,8 +149,14 @@ export class ImageSearch implements OnInit {
   private clockFrame=0;
   private pointerTarget:{index:number;position:ScenePoint}|null=null;
   protected readonly decor=computed(()=>{
-    const layers=this.config().wimmel?.layers??[];
-    return stageOrder(layers.map(l=>({...l,keys:[]}))).map(a=>layers.find(l=>l.id===a.id)!);
+    const actors=sceneDecorActors(this.config().wimmel?.layers??[]);
+    // Keep asset and recipe references stable through the 30fps pose clock.
+    return this.multiplan()?actors.map(actor=>({...actor,depth:actor.z>0?1:actor.depth??.5})):actors;
+  });
+  protected readonly decorViews=computed(()=>{
+    const time=this.calm()?0:this.clock(),frame=this.fitted(),p=this.pan(),zoom=this.zoom(),viewport=this.multiplan();
+    const camera=viewport?{x:p.x/Math.max(1,frame.width),y:p.y/Math.max(1,frame.height),zoom,attached:true,multiplan:true as const}:{x:0,y:0};
+    return this.decor().map(actor=>({actor,pose:sampleStageActor(actor,time,Math.max(1,time),this.calm()&&!viewport,camera,this.context().motionCatalog)}));
   });
   protected readonly clock=this.sceneClock.asReadonly();
   private readonly timeline=computed(()=>!!this.config().wimmel&&(this.placed().some(p=>!!p.placement?.cycle?.length)||this.decor().some(l=>!!l.frames?.length||!!l.motion_id)));
@@ -249,10 +257,10 @@ export class ImageSearch implements OnInit {
           const pan=this.pan();
           // Browserleisten/Orientierung dürfen die aktuelle Vergrößerung nicht
           // einfach löschen; den Ausschnitt am gleichen Motiv halten.
-          const previousFit=fitScene(size,this.aspect()),nextFit=fitScene(next,this.aspect());
-          this.applyPan(pan.x*nextFit.width/Math.max(1,previousFit.width),pan.y*nextFit.height/Math.max(1,previousFit.height),area);
+          const previousFit=fitScene(size,this.aspect(),this.multiplan()),nextFit=fitScene(next,this.aspect(),this.multiplan());
           size=next;
           this.viewport.set(next);
+          this.applyPan(pan.x*nextFit.width/Math.max(1,previousFit.width),pan.y*nextFit.height/Math.max(1,previousFit.height),area);
         });
         resize.observe(area);
       }

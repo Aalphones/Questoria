@@ -1,0 +1,16 @@
+{
+  "scenery":[
+    {"id":"ridge","sprite":"ridge.webp","x":50,"y":100,"width":120,"height":65,"z":-20,"depth":0.15,"anchor":{"x":0.5,"y":1},"fit":"cover","object_position":"center bottom"},
+    {"id":"ground","sprite":"ground.webp","x":50,"y":100,"width":130,"height":45,"z":-10,"depth":0.65,"anchor":{"x":0.5,"y":1},"fit":"cover","object_position":"center bottom"}
+  ],
+  "camera":{"start":{"x":0.5,"y":0.5,"zoom":1},"end":{"x":0.58,"y":0.48,"zoom":1.2}},
+  "search":{
+    "question":"Finde das Lichtwesen.",
+    "image":"sky.webp",
+    "find_all":true,
+    "mode":"search",
+    "max_zoom":2,
+    "targets":[{"id":"star","label":"Lichtwesen","x":50,"y":55,"radius":10,"shape":"rectangle","width":15,"height":22,"layer":{"sprite":"star.png","x":50,"y":55,"width":15,"height":22}}],
+    "wimmel":{"viewport":true,"layouts":[{"id":"a","placements":[{"target_id":"star","x":50,"y":55,"cycle":[{"x":54,"y":52,"duration_ms":2000},{"x":58,"y":56,"duration_ms":2000},{"x":50,"y":55,"duration_ms":2000}]}]},{"id":"b","placements":[{"target_id":"star","x":65,"y":62}]}]}
+  }
+}

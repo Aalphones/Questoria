@@ -10,7 +10,7 @@ import { ContentService } from '../../../services/content.service';
     [style.top.%]="position()?.y ?? layer().y" [style.width.%]="layer().width" [style.height.%]="layer().height"
     [style.transform]="displayMotion()?.transform ?? null" [style.opacity]="displayMotion()?.opacity ?? null"
     [style.filter]="displayMotion()?.filter ?? null" [style.z-index]="zOrder() ?? null"
-    [style.transform-origin]="anchor() ? anchor()!.x*100+'% '+anchor()!.y*100+'%' : null" [style.object-position]="objectPosition()">`,
+    [style.transform-origin]="anchor() ? anchor()!.x*100+'% '+anchor()!.y*100+'%' : null" [style.object-fit]="layer().fit ?? null" [style.object-position]="layer().object_position ?? objectPosition()">`,
   styles: [`:host{display:contents} img{position:absolute;object-fit:contain;pointer-events:none;transform:translate(-50%,-50%)}`],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

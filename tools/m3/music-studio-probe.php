@@ -60,4 +60,17 @@ $c=$config;$c['music_studio']['scratch']['sound_asset_id']='https://example.com/
 foreach($bad as $c){
     try{DefinitionSchema::validate($defs,'light_sequence_config',$c,'/config');VariantRules::config('light_sequence',$c,'/config');throw new RuntimeException('Invalid studio accepted.');}catch(DraftError){}
 }
+$art = json_decode(file_get_contents(__DIR__.'/music-studio-art-fixture.json'), true, flags: JSON_THROW_ON_ERROR);
+DefinitionSchema::validate($defs,'light_sequence_config',$art,'/config');
+VariantRules::config('light_sequence',$art,'/config');
+$invalidArt = [];
+$c=$art;$c['music_studio']['art_controls']['stop']=$c['music_studio']['art_controls']['platter'];$invalidArt[]=$c;
+$c=$art;$c['music_studio']['art_controls']['volume']['track']['height']=1;$invalidArt[]=$c;
+$c=$art;$c['music_studio']['art_controls']['platter']['x']=0;$invalidArt[]=$c;
+$c=$art;$c['music_studio']['art_controls']['stop']['y']=75;$c['music_studio']['art_controls']['stop']['x']=34;$invalidArt[]=$c;
+$c=$art;unset($c['music_studio']['art_controls']);$invalidArt[]=$c;
+foreach ($invalidArt as $c) {
+    try { DefinitionSchema::validate($defs,'light_sequence_config',$c,'/config');VariantRules::config('light_sequence',$c,'/config');throw new RuntimeException('Invalid on-art studio accepted.'); } catch (DraftError) {}
+}
+echo "PASS on-art measured geometry, control overlap, invalid slider and bounds, legacy required platter.\n";
 echo "PASS actual PHP schema, chromatic geometry, role extraction, unscored free-play and malformed config rejection.\n";

@@ -107,12 +107,12 @@ final class MotionRules
         };
         foreach ($objects['mission'] ?? [] as $id => $mission) {
             foreach ($mission['events'] ?? [] as $i => $event) {
-                if (in_array($event['type'], ['storybook','strategy_simulation','interaction_scene','reward','image_search'], true)) {
+                if (in_array($event['type'], ['storybook','strategy_simulation','interaction_scene','reward','image_search','dialog'], true)) {
                     $walk($event['config'], "/mission/$id/events/$i/config");
                 }
             }
         }
-        foreach (['storybook','strategy_simulation','interaction_scene','reward','image_search'] as $kind) {
+        foreach (['storybook','strategy_simulation','interaction_scene','reward','image_search','dialog'] as $kind) {
             foreach ($objects[$kind] ?? [] as $id => $event) {
                 $walk($event['config'] ?? $event, "/$kind/$id");
             }

@@ -600,6 +600,8 @@ export interface DialogueLine {
 
 /** Die aufgelöste Konfiguration eines `dialog`-Events (Abschnitt 5.1, inline). */
 export interface DialogConfig {
+  /** Optional viewport-native multiplane scenery, independent of the decorative sky. */
+  scene?: {viewport:true;layers?:readonly SceneDecoration[];camera?:{start:StorybookCameraPoint;end:StorybookCameraPoint};duration_ms?:number};
   /** ersetzt das Hintergrundbild der Mission, solange dieser Dialog läuft */
   background?: string;
   lines: DialogueLine[];
@@ -662,6 +664,9 @@ export interface SceneFrame {
   duration_ms: number;
 }
 export interface SceneLayer {
+  /** Optional viewport scenery cropping; actors and hit targets retain contain. */
+  fit?:'cover'|'contain';
+  object_position?:'center'|'center top'|'center bottom';
   motion_id?:string;
   sprite: string;
   x: number;
@@ -711,11 +716,17 @@ export interface SearchScenePlacement extends ScenePoint {
   target_id: string;
   cycle?: readonly SearchScenePhase[];
 }
-export interface SearchSceneLayer extends SceneLayer {
-  id: string;
-  z: number;
+/** Registered independent scenery: depth 0 = far, 1 = foreground in viewport mode. */
+export interface SceneDecoration extends SceneLayer {
+  id:string;
+  z:number;
+  anchor?:ScenePoint;
+  depth?:number;
 }
+export type SearchSceneLayer = SceneDecoration;
 export interface SearchScene {
+  /** Full viewport coordinates; background is decorative cover, never the hit map. */
+  viewport?:boolean;
   layers?: readonly SearchSceneLayer[];
   layouts: readonly {id:string; placements:readonly SearchScenePlacement[]}[];
 }
@@ -892,11 +903,27 @@ export interface LightSignal {
 export const LIGHT_SEQUENCE_MODES = ['repeat', 'continue', 'free_play', 'guided_melody', 'rhythm', 'count_taps'] as const;
 export type LightSequenceMode = (typeof LIGHT_SEQUENCE_MODES)[number];
 
+/** Percentages of the unscaled instrument raster, centred on x/y. */
+export interface StudioArtRect { readonly x:number; readonly y:number; readonly width:number; readonly height:number; }
+export interface StudioArtSlider {
+  readonly track:StudioArtRect;
+  readonly track_source:StudioArtRect;
+  readonly handle:StudioArtRect;
+}
+export interface StudioArtControls {
+  readonly platter:StudioArtRect;
+  readonly volume:StudioArtSlider;
+  readonly tempo:StudioArtSlider;
+  readonly banks:Readonly<Record<'piano'|'guitar'|'synth'|'drums',StudioArtRect>>;
+  readonly beats:Readonly<Record<'pop'|'edm'|'lofi'|'hiphop',StudioArtRect>>;
+  readonly stop:StudioArtRect;
+}
 export interface MusicStudioConfig {
   readonly black_keys: readonly string[];
   readonly banks: readonly { readonly id: 'piano'|'guitar'|'synth'|'drums'; readonly samples: readonly {readonly signal_id:string;readonly sound_asset_id:string;readonly semitones?:number}[] }[];
   readonly beats: readonly { readonly id: 'pop'|'edm'|'lofi'|'hiphop';readonly bpm:number;readonly lanes:readonly {readonly sound_asset_id:string;readonly hits:readonly number[]}[] }[];
-  readonly scratch: {readonly sprite:string;readonly sound_asset_id:string};
+  readonly scratch: {readonly sprite?:string;readonly sound_asset_id:string};
+  readonly art_controls?:StudioArtControls;
   readonly volume?:number;
   readonly bpm?:number;
 }
@@ -1154,6 +1181,8 @@ export interface StorybookStageObject extends SceneLayer {
   start_ms?:number; end_ms?:number; keys:readonly StorybookStageKey[];
 }
 export interface StorybookStage {
+  /** Full viewport coordinates; background is a decorative cropped sky/plate. */
+  viewport?:boolean;
   background_asset_id?:string; objects:readonly StorybookStageObject[];
   cues?:readonly {at_ms:number;sound_asset_id:string}[];
 }

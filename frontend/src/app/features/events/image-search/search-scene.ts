@@ -1,5 +1,5 @@
 import type { ImageSearchConfig, SearchScenePlacement, SearchTarget, ScenePoint, StorybookStageObject } from '../../../models/content.types';
-import { sampleStageActor } from '../storybook/cinematic-stage';
+import { sampleStageActor, validSceneDecoration } from '../storybook/cinematic-stage';
 import { translatedTarget } from './image-search.types';
 
 export interface PlacedSearchTarget {
@@ -70,20 +70,21 @@ export function validSearchScene(config:ImageSearchConfig):boolean {
   const scene=config.wimmel;
   if(scene===undefined)return true;
   try {
-    if(!scene||typeof scene!=='object'||!Array.isArray(scene.layouts)||scene.layouts.length<2||scene.layouts.length>24||config.targets.length>32)return false;
+    if(!scene||typeof scene!=='object'||scene.viewport!==undefined&&typeof scene.viewport!=='boolean'||!Array.isArray(scene.layouts)||scene.layouts.length<2||scene.layouts.length>24||config.targets.length>32)return false;
     const targetIds=new Set<string>(),layers=scene.layers??[];
     if(!Array.isArray(layers)||layers.length>24)return false;
     let art=0;
     const covers=new Map<string,Box>();
     const layerIds=new Set<string>();
     for(const l of layers){
-      if(!validId(l.id)||layerIds.has(l.id)||!raster(l.sprite)||!number(l.x,0,100)||!number(l.y,0,100)||!number(l.width,1,100)||!number(l.height,1,100)||!number(l.z,-32,32)||l.z===0||!Number.isInteger(l.z)||l.z>0&&l.motion_id!==undefined||!inside(box(l.x,l.y,l.width,l.height)))return false;
+      if(layerIds.has(l.id)||!validSceneDecoration(l,scene.viewport===true))return false;
       layerIds.add(l.id);art+=1+(l.frames?.length??0);
       if(l.z>0)covers.set(l.id,box(l.x,l.y,l.width,l.height));
     }
     for(const t of config.targets){
       const l=t.layer;
       if(!validId(t.id)||targetIds.has(t.id)||layerIds.has(t.id)||!l||!raster(l.sprite)||t.motion!==undefined||t.polygon!==undefined||t.shape!=='rectangle'||!number(t.width,1,100)||!number(t.height,1,100)||!number(l.width,1,100)||!number(l.height,1,100)||!number(t.x,0,100)||!number(t.y,0,100)||Math.abs(t.x-l.x)>1e-6||Math.abs(t.y-l.y)>1e-6)return false;
+      if(scene.viewport&&(t.width!<14||t.height!<22))return false;
       targetIds.add(t.id);art+=1+(l.frames?.length??0);
     }
     if(art>144)return false;
@@ -116,7 +117,7 @@ export function validSearchScene(config:ImageSearchConfig):boolean {
               const cover=phase.cover_id?covers.get(phase.cover_id):undefined;
               if(!cover||index===0||index===p.cycle.length-1||p.cycle[index-1].hidden||phase.duration_ms>3000||!oppositeEdges(prev,next,cover))return false;
             }else{
-              if(phase.cover_id!==undefined||Math.hypot(phase.x-from.x,(phase.y-from.y)/(config.image_aspect??1))>18*phase.duration_ms/1000+1e-6)return false;
+              if(phase.cover_id!==undefined||Math.hypot(phase.x-from.x,(phase.y-from.y)/(scene.viewport?1:config.image_aspect??1))>18*phase.duration_ms/1000+1e-6)return false;
               visible+=phase.duration_ms;sweeps.push(union(prev,next));
             }
             prev=next;from=phase;

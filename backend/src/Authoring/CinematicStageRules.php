@@ -42,6 +42,10 @@ final class CinematicStageRules
             $mediaCount = 0;
             foreach ($stage['objects'] as $j => $actor) {
                 $a = "$p/stage/objects/$j";
+                SceneViewportRules::sceneryFit($actor, ($stage['viewport'] ?? false) && $actor['z'] < 0, $a);
+                if (($stage['viewport'] ?? false) && isset($actor['depth']) && $actor['depth'] < 0) {
+                    throw new DraftError('invalid_value', "$a/depth", hint: 'Multiplan-Tiefe 0 fern bis 1 nah.');
+                }
                 self::media($actor['sprite'], "$a/sprite");
                 foreach ($actor['frames'] ?? [] as $k => $frame) {
                     self::media($frame['sprite'], "$a/frames/$k/sprite");

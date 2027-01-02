@@ -156,6 +156,9 @@ final class VariantRules
         if ($kind === 'trace_path' && (isset($c['story']) || !self::dynamic($c['strokes']))) {
             CreativeRules::trace($c, $path);
         }
+        if ($kind === 'dialog') {
+            SceneViewportRules::dialog($c, $path);
+        }
         if ($kind === 'image_search') {
             SearchSceneRules::check($c, $path);
         }
@@ -364,6 +367,9 @@ final class VariantRules
             }
             if ($gaps !== [0, 1, 3, 4, 5]) {
                 throw new DraftError('invalid_value', "$path/music_studio/black_keys");
+            }
+            if (isset($studio['art_controls'])) {
+                StudioArtRules::validate($studio['art_controls'], $c['signals'], "$path/music_studio/art_controls");
             }
             self::unique($studio['banks'], 'id', "$path/music_studio/banks");
             self::unique($studio['beats'], 'id', "$path/music_studio/beats");

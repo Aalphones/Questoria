@@ -9,7 +9,7 @@ import { StagePause } from '../../episode/stage-pause';
 import { EpisodeRun } from '../../episode/episode-run';
 import { PointerInput, swipeAxis } from '../assembly/pointer-input';
 import { MusicService } from '../../../services/music.service';
-import { cinemaCamera, layerMotion, storySceneCamera, parallaxPan, flightTiming, flightImpact, crossesCue } from './cinema-camera';
+import { cinemaCamera, sceneCameraFrame, multiplaneCamera, layerMotion, storySceneCamera, parallaxPan, flightTiming, flightImpact, crossesCue } from './cinema-camera';
 import { CinemaImpact } from './cinema-impact';
 import { SceneLayerView } from '../scene-media/scene-layer';
 import { sampleStageActor, stageOrder, stageCues, validStagePage } from './cinematic-stage';
@@ -60,8 +60,8 @@ export class Storybook {
   private initialPage=true;
   protected readonly actors=computed(()=>stageOrder(this.page().stage?.objects??[]));
   protected readonly oldActors=computed(()=>stageOrder(this.oldShot()?.stage?.objects??[]));
-  protected readonly actorPose=(actor:Parameters<typeof sampleStageActor>[0],time:number,duration:number,pan:{x:number;y:number})=>sampleStageActor(actor,time,duration,this.reduced(),pan,this.context().motionCatalog);
-  protected readonly oldParallax=signal({x:0,y:0});
+  protected readonly actorPose=(actor:Parameters<typeof sampleStageActor>[0],time:number,duration:number,pan:Parameters<typeof sampleStageActor>[4])=>sampleStageActor(actor,time,duration,this.reduced(),pan,this.context().motionCatalog);
+  protected readonly oldParallax=signal<Parameters<typeof sampleStageActor>[4]>({x:0,y:0});
   protected readonly motionOf=(layer:Parameters<typeof layerMotion>[0],elapsed:number,reduced=false,pan={x:0,y:0})=>layerMotion(layer,elapsed,reduced,pan,this.context().motionCatalog);
   protected readonly impactOf=flightImpact;
   private cueStops: (()=>void)[]=[];
@@ -102,11 +102,12 @@ export class Storybook {
   protected readonly frame = computed(() => {
     const {width,height}=this.viewport(), image=this.imageSize();
     const camera=storySceneCamera(this.page(),this.reduced());
-    return cinemaCamera(width,height,image.width||width,image.height||height,camera.start,camera.end,this.shotFraction());
+    return sceneCameraFrame(width,height,image.width||width,image.height||height,!!this.page().stage?.viewport,camera.start,camera.end,this.shotFraction());
   });
   protected readonly pan = computed(() => {
     const {width,height}=this.viewport(), image=this.imageSize();
     const camera=storySceneCamera(this.page(),this.reduced());
+    if(this.page().stage?.viewport)return multiplaneCamera(camera.start,camera.end,this.shotFraction(),this.reduced());
     const initial=cinemaCamera(width,height,image.width||width,image.height||height,camera.start);
     const physical=parallaxPan(width,height,initial,this.frame());
     if(!this.page().stage||this.reduced())return physical;
@@ -117,7 +118,7 @@ export class Storybook {
   protected readonly oldFrame = computed(() => {
     const {width,height}=this.viewport(), image=this.oldSize();
     const old=this.oldShot(),camera=old?storySceneCamera(old,this.reduced()):undefined;
-    return cinemaCamera(width,height,image.width||width,image.height||height,camera?.start,camera?.end,this.oldFraction());
+    return sceneCameraFrame(width,height,image.width||width,image.height||height,!!old?.stage?.viewport,camera?.start,camera?.end,this.oldFraction());
   });
   private shotFrame=0;
   private shotAccumulator=0;
@@ -128,7 +129,7 @@ export class Storybook {
     const image=event.target as HTMLImageElement;
     if(image.naturalWidth && image.naturalHeight) {
       const size={width:image.naturalWidth,height:image.naturalHeight};this.sizes.set(id,size);
-      if(id===this.page().illustration)this.imageSize.set(size);
+      if(id===this.page().illustration||this.page().stage?.viewport&&id===this.page().stage?.background_asset_id)this.imageSize.set(size);
     }
   }
   private startShotClock():void {

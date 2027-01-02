@@ -17,6 +17,7 @@ final class SearchSceneRules
         }
         $scene = $config['wimmel'];
         $scenePath = "$path/wimmel";
+        $viewport = ($scene['viewport'] ?? false) === true;
         $targets = $config['targets'] ?? null;
         if (!is_array($targets) || !array_is_list($targets) || count($targets) < 1 || count($targets) > 32) {
             throw new DraftError('invalid_count', "$path/targets", hint: 'Wimmelbilder benötigen 1–32 konkret registrierte Suchobjekte.');
@@ -37,6 +38,9 @@ final class SearchSceneRules
                 || isset($target['motion']) || isset($target['polygon']) || abs($target['x'] - $layer['x']) > self::EPSILON || abs($target['y'] - $layer['y']) > self::EPSILON) {
                 throw new DraftError('invalid_value', $targetPath, hint: 'Wimmelobjekt mit zentriertem Trefferrechteck und exakt registrierter Sprite-Mitte; Bewegung nur in Wimmel-Layouts.');
             }
+            if ($viewport && ($target['width'] < 14 || $target['height'] < 22)) {
+                throw new DraftError('invalid_value', $targetPath, hint: 'Mindestens 14×22 Bühnenprozent als berührbare Treffermitte – Bildmotiv darf kleiner sein.');
+            }
             $art += 1 + count($layer['frames'] ?? []);
             $pool[$id] = ['w' => max($target['width'], $layer['width']), 'h' => max($target['height'], $layer['height']), 'required' => ($target['required'] ?? true) !== false];
         }
@@ -53,9 +57,7 @@ final class SearchSceneRules
             }
             $decorIds[$layer['id']] = true;
             $rect = self::rect($layer['x'], $layer['y'], $layer['width'], $layer['height']);
-            if (!self::inside($rect)) {
-                throw new DraftError('out_of_bounds', $layerPath, hint: 'Dekorebene vollständig in der registrierten Spielfläche halten.');
-            }
+            SceneViewportRules::layer($layer, $viewport, false, $layerPath);
             $art += 1 + count($layer['frames'] ?? []);
             if (!self::raster($layer['sprite'] ?? null) || $layer['z'] === 0 || ($layer['z'] > 0 && isset($layer['motion_id']))) {
                 throw new DraftError('invalid_value', "$layerPath/z", hint: 'Dekor vor oder hinter Suchobjekten; positiver Deckungspunkt bleibt geometrisch fest.');
@@ -71,7 +73,7 @@ final class SearchSceneRules
         if (!is_array($layouts) || !array_is_list($layouts) || count($layouts) < 2 || count($layouts) > 24) {
             throw new DraftError('invalid_count', "$scenePath/layouts", hint: 'Mindestens zwei tatsächlich unterschiedliche Layouts angeben.');
         }
-        $aspect = (float) ($config['image_aspect'] ?? 1);
+        $aspect = $viewport ? 1.0 : (float) ($config['image_aspect'] ?? 1);
         $layoutIds = [];
         $signatures = [];
         foreach ($layouts as $i => $layout) {

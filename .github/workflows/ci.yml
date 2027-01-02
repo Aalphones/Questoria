@@ -48,6 +48,7 @@ jobs:
           node tools/motion/cinematic-stage-lifecycle-probe.cjs
           node tools/motion/cinematic-stage-save-probe.cjs
           node tools/motion/cinematic-stage-layout-probe.cjs
+          node tools/motion/multiplane-layout-probe.cjs
           node tools/ui/number-line-layout-probe.cjs
           node tools/ui/game-chrome-probe.cjs
           node tools/ui/direct-game-menu-probe.cjs
@@ -151,6 +152,7 @@ jobs:
           php tools/numeria-dynamic/strips-candidate-probe.php
           php tools/trace-story/probe.php
           php tools/motion/cinematic-stage-probe.php
+          php tools/motion/multiplane-probe.php
           php tools/number-memory/probe.php
           php tools/grid-puzzle/probe.php
           php tools/repeat-group/probe.php

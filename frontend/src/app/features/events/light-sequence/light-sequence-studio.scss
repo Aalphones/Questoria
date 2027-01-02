@@ -56,3 +56,41 @@
 @media (prefers-reduced-motion:reduce){
   .light-sequence.music-studio .studio-controls button[aria-pressed=true]{scale:none;}
 }
+
+// Optional registered control geometry shares the original, uncropped raster.
+// No duplicate toolbar or transparent intercepting layer over piano keys.
+.light-sequence.music-studio.art-studio {
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) auto;
+  .sound-stage{grid-column:1;grid-row:1;}
+  .studio-art-aux{grid-area:2/1;align-self:end;justify-self:center;}
+  .studio-art-aux button{flex:0 0 auto;}
+  .studio-art-control{
+    position:absolute;z-index:3;transform:translate(-50%,-50%);padding:0;border:0;margin:0;
+    background-repeat:no-repeat;background-color:transparent;cursor:pointer;min-width:0;min-height:0;
+    touch-action:manipulation;
+    &:focus-visible{outline:2px solid #fff;outline-offset:2px;}
+  }
+  .studio-art-toggle {
+    border-radius:30%;
+    &:active,&[aria-pressed=true]{box-shadow:inset 0 0 .45rem #fff,0 0 .5rem #ffec98;background-color:#fff2;}
+  }
+  .studio-art-platter{
+    border-radius:50%;overflow:hidden;touch-action:none;
+    span{display:block;width:100%;height:100%;border-radius:50%;background-repeat:no-repeat;pointer-events:none;}
+  }
+  .studio-art-slider{
+    border-radius:10%;touch-action:none;
+    .studio-art-handle{position:absolute;left:50%;transform:translate(-50%,-50%);border-radius:17%;background-repeat:no-repeat;pointer-events:none;}
+    input{
+      position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;
+      writing-mode:vertical-lr;direction:rtl;appearance:none;touch-action:none;cursor:ns-resize;
+      &::-webkit-slider-thumb{appearance:none;width:100%;height:var(--handle-height,35%);}
+    }
+    &:focus-within{outline:2px solid #fff;outline-offset:2px;}
+  }
+}
+.light-sequence.music-studio .fallback-platter-crop{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background-repeat:no-repeat;pointer-events:none;}
+
+// The separately authored mission scenery remains visible behind transparent instrument art.
+:host(.art-studio-host.episode-stage-fill){background:transparent;}

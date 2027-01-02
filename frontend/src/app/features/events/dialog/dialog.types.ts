@@ -1,3 +1,4 @@
+import {validSceneDecoration} from '../storybook/cinematic-stage';
 import { DialogConfig } from '../../../models/content.types';
 
 /**
@@ -9,6 +10,14 @@ export function isDialogConfig(config: unknown): config is DialogConfig {
   const lines=candidate?.lines;
   const oneOf=(value:unknown,choices:readonly unknown[]):boolean=>value===undefined||choices.includes(value);
 
+  const scene=candidate?.scene;
+  if(scene!==undefined){
+    const layers=scene?.layers??[];
+    if(!scene||scene.viewport!==true||!Array.isArray(layers)||layers.length>24||new Set(layers.map(l=>l.id)).size!==layers.length||layers.some(l=>!validSceneDecoration(l,true,true))||layers.reduce((n,l)=>n+1+(l.frames?.length??0),0)>144)return false;
+    const validPoint=(p:unknown)=>{const a=p as {x:number;y:number;zoom:number}|null;return !!a&&Number.isFinite(a.x)&&Number.isFinite(a.y)&&Number.isFinite(a.zoom)&&a.x>=0&&a.x<=1&&a.y>=0&&a.y<=1&&a.zoom>=1&&a.zoom<=3;};
+    if(scene.camera&&(!validPoint(scene.camera.start)||!validPoint(scene.camera.end)))return false;
+    if(scene.duration_ms!==undefined&&(!Number.isInteger(scene.duration_ms)||scene.duration_ms<1000||scene.duration_ms>30000))return false;
+  }
   return (
     Array.isArray(lines) &&
     lines.length > 0 &&

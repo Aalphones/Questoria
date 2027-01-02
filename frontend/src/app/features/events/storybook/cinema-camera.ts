@@ -18,6 +18,37 @@ export function cinemaCamera(width:number,height:number,iw:number,ih:number,
   return {width:w,height:h,x:clamp(width/2-w*x,0,width-w),y:clamp(height/2-h*y,0,height-h)};
 }
 
+/** Common source-registered frame or independent viewport stage. The
+ * decorative cover draws separately, never defines the interactive hit map. */
+export function sceneCameraFrame(width:number,height:number,iw:number,ih:number,viewport=false,
+  start:StorybookCameraPoint=CENTER,end:StorybookCameraPoint=start,progress=0) {
+  return viewport?{width:Math.max(0,width),height:Math.max(0,height),x:0,y:0}:cinemaCamera(width,height,iw,ih,start,end,progress);
+}
+
+export interface MultiplaneCamera {
+  x:number;y:number;zoom:number;
+  /** True when a player-controlled world already has the outer zoom/pan transform. */
+  attached?:boolean;
+  multiplan:true;
+}
+/** Authored camera progresses using the same smooth time as the film camera.
+ * Far depth zero is fixed; near depth one receives full pan and zoom. */
+export function multiplaneCamera(start:StorybookCameraPoint,end:StorybookCameraPoint,progress:number,reduced=false):MultiplaneCamera {
+  if(reduced)return {x:0,y:0,zoom:1,multiplan:true};
+  const t=clamp(progress,0,1),smooth=t*t*(3-2*t);
+  return {x:start.x-.5+(end.x-start.x)*smooth,y:start.y-.5+(end.y-start.y)*smooth,zoom:start.zoom+(end.zoom-start.zoom)*smooth,multiplan:true};
+}
+/** Single depth projection shared by authored cutscenes, dialogue and
+ * the player-controlled Wimmel camera. For an already-transformed outer
+ * world, inverse projection makes near (=hit geometry) exactly unchanged,
+ * and far layers stay screen-fixed through a zoom or pan. */
+export function projectMultiplane(x:number,y:number,depth:number,camera:MultiplaneCamera) {
+  const d=clamp(depth,0,1),z=Math.max(.25,camera.zoom),s=1+(z-1)*d;
+  return camera.attached
+    ? {x:50+(x-50)*s/z-camera.x*100*(1-d)/z,y:50+(y-50)*s/z-camera.y*100*(1-d)/z,scale:s/z}
+    : {x:50+(x-50)*s-camera.x*100*d,y:50+(y-50)*s-camera.y*100*d,scale:s};
+}
+
 
 const point = (x: number, y: number, zoom: number): StorybookCameraPoint => ({x,y,zoom});
 const CAMERA_PRESETS: Record<StorybookCameraPreset, {start:StorybookCameraPoint;end:StorybookCameraPoint}> = {

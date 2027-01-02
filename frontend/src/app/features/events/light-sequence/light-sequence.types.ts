@@ -1,5 +1,5 @@
 import { LIGHT_SEQUENCE_MODES } from '../../../models/content.types';
-import type { LightSequenceConfig, LightSignal, MusicStudioConfig } from '../../../models/content.types';
+import type { LightSequenceConfig, LightSignal, MusicStudioConfig, StudioArtControls, StudioArtRect, StudioArtSlider } from '../../../models/content.types';
 
 /** Form, Farbe und Ton hängen an der Stelle des Signals in `signals`. */
 const SHAPES = ['circle', 'triangle', 'square', 'diamond', 'hexagon'] as const;
@@ -65,7 +65,8 @@ export function isLightSequenceConfig(config: unknown): config is LightSequenceC
        !studio.banks.every((b:MusicStudioConfig['banks'][number])=>!!b&&['piano','guitar','synth','drums'].includes(b.id)&&Array.isArray(b.samples)&&b.samples.length===13&&new Set(b.samples.map((x:MusicStudioConfig['banks'][number]['samples'][number])=>x?.signal_id)).size===13&&b.samples.every((x:MusicStudioConfig['banks'][number]['samples'][number])=>!!x&&ids.has(x.signal_id)&&media(x.sound_asset_id)&&(x.semitones===undefined||integer(x.semitones,-12,12))))||
        !Array.isArray(studio.beats)||studio.beats.length!==4||new Set(studio.beats.map((b:MusicStudioConfig['beats'][number])=>b?.id)).size!==4||
        !studio.beats.every((b:MusicStudioConfig['beats'][number])=>!!b&&['pop','edm','lofi','hiphop'].includes(b.id)&&integer(b.bpm,60,180)&&Array.isArray(b.lanes)&&b.lanes.length>=1&&b.lanes.length<=4&&b.lanes.every((l:MusicStudioConfig['beats'][number]['lanes'][number])=>!!l&&media(l.sound_asset_id)&&Array.isArray(l.hits)&&l.hits.length>=1&&l.hits.length<=16&&new Set(l.hits).size===l.hits.length&&l.hits.every((h:unknown)=>integer(h,0,15))))||
-       !studio.scratch||!media(studio.scratch.sprite)||!media(studio.scratch.sound_asset_id)||
+       !studio.scratch||(!studio.art_controls&&!media(studio.scratch.sprite))||(studio.scratch.sprite!==undefined&&!media(studio.scratch.sprite))||!media(studio.scratch.sound_asset_id)||
+       (studio.art_controls!==undefined&&!validStudioArt(studio.art_controls,signals))||
        (studio.volume!==undefined&&!integer(studio.volume,0,100))||(studio.bpm!==undefined&&!integer(studio.bpm,60,180)))return false;
   }
   const { mode, start_length, hidden } = candidate;
@@ -227,4 +228,17 @@ export function validStudioGeometry(signals:readonly LightSignal[],blackKeys:rea
   }
   // C# D# | F# G# A#: no black key between E/F or B/C.
   return gaps.join(',')==='0,1,3,4,5';
+}
+
+/** Authored hit regions are disjoint from all other controls and piano keys.
+ * The only permitted overlap is the existing chromatic black/white layering. */
+export function validStudioArt(art:StudioArtControls,signals:readonly LightSignal[]):boolean {
+  const valid=(r:StudioArtRect|undefined):r is StudioArtRect=>!!r&&[r.x,r.y,r.width,r.height].every(Number.isFinite)&&r.width>=1&&r.height>=1&&r.x-r.width/2>=0&&r.x+r.width/2<=100&&r.y-r.height/2>=0&&r.y+r.height/2<=100;
+  const overlaps=(a:StudioArtRect,b:StudioArtRect)=>Math.abs(a.x-b.x)<(a.width+b.width)/2-.001&&Math.abs(a.y-b.y)<(a.height+b.height)/2-.001;
+  const slider=(s:StudioArtSlider|undefined):s is StudioArtSlider=>!!s&&valid(s.track)&&valid(s.track_source)&&valid(s.handle)&&s.track.width>=s.handle.width&&s.track.height>s.handle.height&&Math.abs(s.track.x-s.handle.x)+s.handle.width/2<=s.track.width/2+.001&&Math.abs(s.track.y-s.handle.y)+s.handle.height/2<=s.track.height/2+.001;
+  if(!art||!slider(art.volume)||!slider(art.tempo)||!art.banks||!art.beats)return false;
+  const regions=[art.platter,art.volume.track,art.tempo.track,art.stop,...(['piano','guitar','synth','drums'] as const).map(id=>art.banks[id]),...(['pop','edm','lofi','hiphop'] as const).map(id=>art.beats[id])];
+  if(!regions.every(valid))return false;
+  const keys=signals.map(s=>({x:s.x!,y:s.y!,width:s.size!,height:s.height!}));
+  return regions.every((r,i)=>!regions.slice(i+1).some(o=>overlaps(r,o))&&!keys.some(k=>overlaps(r,k)));
 }

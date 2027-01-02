@@ -1,4 +1,4 @@
-import { cinemaCamera } from '../storybook/cinema-camera';
+import { sceneCameraFrame } from '../storybook/cinema-camera';
 export interface ViewPoint {x:number;y:number;}
 
 /** Transform so the same world point stays under the midpoint as both fingers
@@ -23,9 +23,9 @@ export function sceneAspect(natural:SceneSize|null,authored?:number,fallback=16/
 }
 
 /** Contain without distorting the authored search coordinates. */
-export function fitScene(view:SceneSize,aspect:number):SceneSize {
+export function fitScene(view:SceneSize,aspect:number,viewport=false):SceneSize {
   if(!Number.isFinite(aspect)||aspect<=0||!Number.isFinite(view.width)||!Number.isFinite(view.height)||view.width<=0||view.height<=0)return {width:0,height:0};
-  const frame=cinemaCamera(view.width,view.height,aspect*1000,1000);
+  const frame=sceneCameraFrame(view.width,view.height,aspect*1000,1000,viewport);
   return {width:frame.width,height:frame.height};
 }
 

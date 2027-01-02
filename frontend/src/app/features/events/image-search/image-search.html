@@ -1,4 +1,6 @@
-@if (imageUrl() && !imageFailed()) {
+@if(multiplan() && imageUrl();as sky){
+  <img class="image-search__sky" [src]="sky" alt="" aria-hidden="true" draggable="false" [class.image-search__foreground--loading]="!imageReady()" (load)="imageLoaded($event,sky)" (error)="imageError(sky)"/>
+} @else if (imageUrl() && !imageFailed()) {
   <img class="image-search__blur" [src]="imageUrl()" alt="" aria-hidden="true" draggable="false" />
 }
 <header class="image-search__hud">
@@ -31,13 +33,13 @@
     (lostpointercapture)="up($event)" (keydown)="moveKey($event)">
     <span class="image-search__world" [class.image-search__world--wimmel]="!!config().wimmel" [style.width.px]="fitted().width" [style.height.px]="fitted().height"
       [style.transform]="'translate('+pan().x+'px,'+pan().y+'px) scale('+zoom()+')'">
-    @if (imageUrl(); as url) {
+    @if (!multiplan() && imageUrl(); as url) {
       <img class="image-search__foreground" [class.image-search__foreground--loading]="!imageReady()" [src]="url" alt="" draggable="false"
         (load)="imageLoaded($event,url)" (error)="imageError(url)" />
     }
     @if(imageReady()){
-    @for(layer of decor();track layer.id){
-      <qst-scene-layer [layer]="layer" [context]="context()" [clock]="calm()?0:clock()" [active]="!calm()" [loop]="true" [zOrder]="layer.z<0?layer.z+101:200+layer.z"/>
+    @for(view of decorViews();track view.actor.id){
+      <qst-scene-layer [layer]="view.actor" [context]="context()" [clock]="view.pose.clock" [active]="!calm()" [loop]="true" [position]="view.pose.position" [motion]="view.pose.motion" [anchor]="view.pose.anchor" [zOrder]="view.actor.z<0?view.actor.z+101:200+view.actor.z"/>
     }
     @for(view of targetViews(); track view.index) {
       @if(view.target.layer) {

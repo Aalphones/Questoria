@@ -5,10 +5,10 @@
       (pointercancel)="cancelSwipe($event)" (lostpointercapture)="cancelSwipe($event)">
       <div class="cinema-shot" [style.opacity]="turning() && page().transition==='fade' ? fadeInFraction() : 1">
         @for (shot of [page()]; track shot.id) {
-          <img class="narrative-fill" [class.stage-fill]="shot.stage?.background_asset_id" [src]="url(shot.stage?.background_asset_id ?? shot.illustration)" alt="" aria-hidden="true" draggable="false">
+          <img class="narrative-fill" [class.stage-fill]="shot.stage?.background_asset_id || shot.stage?.viewport" [src]="url(shot.stage?.background_asset_id ?? shot.illustration)" [alt]="shot.stage?.viewport ? shot.alt ?? '' : ''" [attr.aria-hidden]="shot.stage?.viewport ? null : true" draggable="false" (load)="shot.stage?.viewport && imageLoaded($event,shot.stage?.background_asset_id ?? shot.illustration)">
           <div class="cinema-world" [style.width.px]="frame().width" [style.height.px]="frame().height"
             [style.transform]="'translate3d('+frame().x+'px,'+frame().y+'px,0)'">
-            <img class="cinema-illustration" [src]="url(shot.illustration)" [alt]="shot.alt ?? ''" draggable="false" (load)="imageLoaded($event,shot.illustration)">
+            @if(!shot.stage?.viewport){<img class="cinema-illustration" [src]="url(shot.illustration)" [alt]="shot.alt ?? ''" draggable="false" (load)="imageLoaded($event,shot.illustration)">}
             @for (actor of actors(); track actor.id) {
               @let pose=actorPose(actor,shotMs(),shot.duration_ms ?? 0,pan());
               <qst-scene-layer [layer]="actor" [context]="context()" [active]="true" [loop]="true" [clock]="pose.clock" [position]="pose.position" [motion]="pose.motion" [zOrder]="actor.z+101" [anchor]="pose.anchor" [spriteOverride]="pose.sprite"/>
@@ -19,10 +19,10 @@
       </div>
       @if (turning() && page().transition !== 'cut') {
         <div class="cinema-shot cinema-old" [style.opacity]="page().transition==='fade' ? fadeOutFraction() : 1-turnProgress()" aria-hidden="true">
-          <img class="narrative-fill" [class.stage-fill]="oldShot()?.stage?.background_asset_id" [src]="oldShot()?.stage?.background_asset_id ? url(oldShot()!.stage!.background_asset_id!) : oldImage()" alt="" aria-hidden="true" draggable="false">
+          <img class="narrative-fill" [class.stage-fill]="oldShot()?.stage?.background_asset_id || oldShot()?.stage?.viewport" [src]="oldShot()?.stage?.background_asset_id ? url(oldShot()!.stage!.background_asset_id!) : oldImage()" alt="" aria-hidden="true" draggable="false">
           <div class="cinema-world" [style.width.px]="oldFrame().width" [style.height.px]="oldFrame().height"
             [style.transform]="'translate3d('+oldFrame().x+'px,'+oldFrame().y+'px,0)'">
-            <img class="cinema-illustration" [src]="oldImage()" alt="" draggable="false">
+            @if(!oldShot()?.stage?.viewport){<img class="cinema-illustration" [src]="oldImage()" alt="" draggable="false">}
             @for (actor of oldActors(); track actor.id) {
               @let pose=actorPose(actor,oldElapsed(),oldShot()?.duration_ms ?? 0,oldParallax());
               <qst-scene-layer [layer]="actor" [context]="context()" [active]="true" [loop]="true" [clock]="pose.clock" [position]="pose.position" [motion]="pose.motion" [zOrder]="actor.z+101" [anchor]="pose.anchor" [spriteOverride]="pose.sprite"/>
