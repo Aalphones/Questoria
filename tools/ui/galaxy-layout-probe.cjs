@@ -23,9 +23,16 @@ assert(find(hub,'.main-hub__stage:has(> .main-hub__field) .main-hub__field, .mai
 assert.equal(find(panel,'qst-world-details','position'),'absolute');
 assert.equal(find(panel,'.world-panel__name:not(.visually-hidden)','-webkit-line-clamp'),'3');
 assert.equal(find(panel,'.world-panel__text','overflow'),'auto');
+assert.equal(find(panel,'.world-panel__text','scrollbar-width'),'none');
+assert.equal(find(panel,'.world-panel__text::-webkit-scrollbar','display'),'none');
+assert(!read(base+'world-panel/world-panel.scss').includes('-webkit-line-clamp: 2'));
+assert(read(base+'world-panel/world-panel.html').includes('aria-label="Weltinformationen" tabindex="0"'));
+assert(read(base+'world-details/world-details.html').includes('class="world-details__description">{{ description }}'));
+assert.equal(find(css(base+'world-details/world-details.scss'),'.world-details','scrollbar-width'),'none');
 assert.equal(find(panel,'.world-panel','grid-template-rows'),'minmax(0, 1fr)');
 assert.equal(find(panel,'.world-panel','grid-template-rows','inline-size <= 35rem'),'minmax(0, 1fr)');
 assert.equal(find(panel,'.world-panel__text','overflow','inline-size <= 35rem'),'auto');
+assert.equal(find(panel,'.world-panel__text','scrollbar-width','inline-size <= 35rem'),'none');
 assert.equal(find(panel,'.world-panel__actions','position','inline-size <= 35rem'),'absolute');
 assert.equal(find(panel,'.world-panel__actions','block-size','inline-size <= 35rem'),'48px');
 assert.equal(find(panel,'.world-panel','grid-template-rows','min-height: 42rem'),'clamp(2rem, 7dvh, 3.75rem) minmax(0, 1fr)');
@@ -34,6 +41,7 @@ assert(read('app/app.scss').includes('--galaxy-root-visible-block,100dvh'));
 assert.equal(find(panel,'.world-panel','grid-template-rows','orientation: landscape'),'minmax(0, 1fr)');
 assert.equal(find(panel,'.world-panel__actions','grid-area','orientation: landscape').replace(/\s/g,''),'1/3');
 assert.equal(find(panel,'.world-panel__text','overflow','orientation: landscape'),'auto');
+assert.equal(find(panel,'.world-panel__text','scrollbar-width','orientation: landscape'),'none');
 assert.equal(find(button,'.night-button','min-block-size'),'var(--night-button-min-block, 2.9em)');
 assert(find(panel,'.world-panel__play','--night-button-min-block').includes('44px'));
 const tokens=read('styles/_tokens.scss');assert(tokens.includes('--size-stage-block: 100dvh'));assert(tokens.includes('--size-frame-touch: max(44px'));assert(tokens.includes('--size-spoken-touch: max(48px'));
@@ -71,8 +79,8 @@ for(const w of [320,360,393,430]){
   assert(actionWidth<=w-2*.65*16-2*20,`galaxy action width ${w}`);
 }
 for(const [w,h] of [[1280,720],[1920,1080]]){
-  const header=clamp(Math.min(.08*h,.13*w),44,96),footer=Math.max(88,.19*h);
-  assert(h-header-footer>250&&footer>=88);
+  const header=clamp(Math.min(.08*h,.13*w),44,96),footer=Math.max(104,.19*h);
+  assert(h-header-footer>250&&footer>=104);
   console.log(`Desktop ${w}×${h}: original intended 19% bounded footer ${footer.toFixed(1)}px, gallery ${(h-header-footer).toFixed(1)}px.`);
 }
 console.log('PASS compiled Galaxy CSS tracks, compact controls, safe area and pan/start wiring; deterministic viewport constraints, not a browser/device measurement.');

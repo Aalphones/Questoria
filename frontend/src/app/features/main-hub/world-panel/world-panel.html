@@ -6,7 +6,7 @@
     <img class="world-panel__logo" [src]="url" alt="" />
   }
 
-  <div class="world-panel__text" aria-live="polite">
+  <div class="world-panel__text" aria-live="polite" role="region" aria-label="Weltinformationen" tabindex="0">
     <p class="world-panel__genre">
       {{ typeLabel() }} @if (world()?.subject) { · {{ world()?.subject }} }
       @if (note()) {
@@ -29,7 +29,7 @@
     @if (theme().description; as description) {
       <qst-read-aloud-button [text]="description" [audioUrl]="audioUrl()" />
     }
-    <button type="button" class="world-panel__more" aria-haspopup="dialog" (click)="showDetails()">Mehr</button>
+    <button type="button" class="world-panel__more" aria-haspopup="dialog" aria-label="Mehr über diese Welt" (click)="showDetails()">Mehr</button>
     <qst-night-button class="world-panel__play" [text]="playLabel()" (pressed)="started.emit()" />
   </div>
 

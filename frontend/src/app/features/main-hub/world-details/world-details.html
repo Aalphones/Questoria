@@ -13,6 +13,10 @@
     <p>{{ config.subject }}</p>
   }
 
+  @if (theme().description; as description) {
+    <p class="world-details__description">{{ description }}</p>
+  }
+
   @if (entries().length > 0) {
     <h3>Erfolge</h3>
     <ul class="world-details__achievements">

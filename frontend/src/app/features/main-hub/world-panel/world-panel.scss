@@ -28,7 +28,7 @@ qst-world-details {
   overflow: hidden;
   padding: 0.4rem 3.5cqi 0.4rem 2.5cqi;
   background: color-mix(in srgb, var(--look-surface) 80%, transparent);
-  font-size: clamp(0.875rem, min(3.4dvh, 1.9vw), 1.9rem);
+  font-size: clamp(0.875rem, min(2.4dvh, 1.5vw), 1.35rem);
 
   &__name,
   &__logo {
@@ -69,8 +69,13 @@ qst-world-details {
     align-content: start;
     overflow: auto;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
+    scrollbar-width: none;
     overflow-wrap: anywhere;
+
+    // Keep the summary naturally touch/keyboard scrollable in exceptional
+    // short viewports, without drawing a browser scrollbar in the artwork.
+    &::-webkit-scrollbar { display: none; }
+    &:focus-visible { outline: 2px solid var(--night-mark); outline-offset: -2px; }
 
     p {
       margin: 0;
@@ -81,7 +86,7 @@ qst-world-details {
     @include night.caps;
 
     color: var(--night-mark);
-    font-size: 1.15em;
+    font-size: 1.05em;
   }
 
   &__note {
@@ -93,22 +98,17 @@ qst-world-details {
   &__trophies {
     @include night.caps;
 
-    font-size: 1.4em;
+    font-size: 1.15em;
   }
 
   &__earned {
     color: var(--night-mark);
   }
 
-  // Der Satz läuft klein in Versalien und wird nach zwei Zeilen gekürzt; Vorlesen nennt ihn ganz.
+  // Retain every word. The full description is also available through Mehr.
   &__description {
-    display: -webkit-box;
-    overflow: hidden;
-    font-size: max(0.75rem, 0.68em);
-    line-height: 1.15;
-    text-transform: uppercase;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    font-size: clamp(0.75rem, 0.82em, 1.1rem);
+    line-height: 1.25;
   }
 
   &__actions {
@@ -170,14 +170,8 @@ qst-world-details {
       align-content: start;
       overflow: auto;
       overscroll-behavior: contain;
-      scrollbar-width: thin;
+      scrollbar-width: none;
       overflow-wrap: anywhere;
-    }
-
-    &__description {
-      display: block;
-      -webkit-line-clamp: unset;
-      overflow: visible;
     }
 
     &__actions {
@@ -250,7 +244,7 @@ qst-world-details {
       align-content: start;
       overflow: auto;
       overscroll-behavior: contain;
-      scrollbar-width: thin;
+      scrollbar-width: none;
       overflow-wrap: anywhere;
     }
 

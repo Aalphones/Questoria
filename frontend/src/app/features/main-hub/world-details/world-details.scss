@@ -8,12 +8,18 @@
   margin: auto;
   padding: var(--space-4);
   overflow: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
   overflow-wrap: anywhere;
   border: var(--border-width-frame) solid var(--look-line);
   border-radius: var(--look-radius);
   background: var(--look-surface);
   color: var(--look-on-surface);
   font-size: var(--font-size-frame-text);
+
+  &::-webkit-scrollbar { display: none; }
+
+  &__description { line-height: 1.4; white-space: pre-line; }
 
   &::backdrop {
     background: var(--color-backdrop);
