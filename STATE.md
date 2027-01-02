@@ -1,7 +1,7 @@
 # STATE
 
-**Aktiver Plan:** `docs/planning/2027-01-01_kapitelmechaniken/` — Phasen 0 bis 2 teilweise umgesetzt
-**Nächster Schritt:** Offene Punkte aus Phase 0 (`phase-0-erzaehlen.md`) und die fehlenden Belege aus Phase 1+2 (Live-MCP-Nachweis, Konzeptzahlen M03/M05/M10/M18) sowie Phase 3 „Bewegung“ aus dem Plan abarbeiten. Neue Vertragsproben: `tools/squad/run.cjs`, `tools/squad/probe.php`.
+**Aktiver Plan:** `docs/planning/2027-01-01_kapitelmechaniken/` — Phasen 0 bis 3 teilweise umgesetzt
+**Nächster Schritt:** Offene Punkte aus Phase 0, 1+2 und 3 (Live-MCP-Nachweis für alle Laborvarianten, vertikale Kameravorhaltung, Touch-Hoch-/Runter-Achse, echtes Umfallen des offenen Stabs, Bildabnahme Turm/Dächer) sowie Phase 4+5 aus dem Plan abarbeiten. Neue Vertragsproben: `tools/platformer/physics-v2-probe.mjs`, `tools/platformer/physics-v2-probe.php`; Laborvarianten unter `tools/platformer/v2/`.
 
 **Mission-Fehler im gemeinsamen Aufruf gekennzeichnet (01.01.2027, auf questoria.info ausgeliefert):** Commit `b9523581`. Neue Objekte brauchen keine eigene ID oder eine `local_id`; eine angegebene `episode_id` ohne `local_id` bleibt bei unbekanntem Ziel `not_found`, der Fehler nennt jetzt `/operations/N/definition/episode_id` samt Hinweis.
 

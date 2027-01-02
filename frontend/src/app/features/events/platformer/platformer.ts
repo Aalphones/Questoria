@@ -106,6 +106,7 @@ export class Platformer {
   private readonly top = viewChild.required<ElementRef<HTMLElement>>('top');
   private readonly runPad = viewChild.required<ElementRef<HTMLElement>>('runPad');
   private readonly jumpPad = viewChild.required<ElementRef<HTMLElement>>('jumpPad');
+  private readonly contextPad = viewChild<ElementRef<HTMLElement>>('contextPad');
 
   private readonly level = computed<Level>(() =>
     readLevel(this.config().level, this.config().gates),
@@ -311,6 +312,11 @@ export class Platformer {
 
   private readonly failedControlArt=signal<ReadonlySet<string>>(new Set());
   protected controlArtFailed(url:string):void{this.failedControlArt.update(old=>new Set([...old,url]));}
+  protected hasContextTool(): boolean {
+    const profile = this.config().physics_profile;
+    return profile !== undefined && profile.version === 2 && profile.movement.tool !== 'none';
+  }
+
   protected controlArt(key:ControlArtKey):string|null{const id=this.config().control_art?.[key];const url=id?this.content.assetUrl(this.context(),id):null;return url&&!this.failedControlArt().has(url)?url:null;}
   protected controlBackground(key:ControlArtKey):string|null{const src=this.controlArt(key);return src?`url("${src}")`:null;}
   protected optionsChanged(open:boolean):void{this.optionsOpen.set(open);if(!open)this.returnFocus();}
@@ -425,7 +431,7 @@ export class Platformer {
         canvas,
         context,
         stock: this.stockElement().nativeElement,
-        controls: { run: this.runPad().nativeElement, jump: this.jumpPad().nativeElement, stage:canvas },
+        controls: { run: this.runPad().nativeElement, jump: this.jumpPad().nativeElement, ...(this.contextPad() ? { context: this.contextPad()?.nativeElement } : {}), stage:canvas },
       },
       {
         level: this.level(),

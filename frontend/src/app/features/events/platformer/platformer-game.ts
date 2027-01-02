@@ -189,7 +189,7 @@ export class PlatformerGame {
   async prepare(): Promise<void> {
     const p=this.setup.physics;
     if(p){
-      const layer=await PlatformerDynamicLayer.create(p,this.setup.level,this.setup.assetUrl!,this.save['platformerPhysics']);
+      const layer=await PlatformerDynamicLayer.create(p,this.setup.level,this.setup.assetUrl!,this.save['platformerPhysics'],undefined,this.stage.state.respawn);
       if(this.isDestroyed){layer.dispose();return;}
       this.stage.dynamic=layer;
     }

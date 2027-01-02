@@ -206,7 +206,7 @@ export class PlatformerRenderer {
       this.drawDoor(door);
       this.context.restore();
     });
-    if(frame.dynamic)this.drawDynamic(frame.dynamic);
+    if(frame.dynamic){this.drawDynamic(frame.dynamic);this.drawLinks(frame.dynamic);}
     this.drawCheckpoints(state.respawn, view);
     this.level.gates.forEach((gate: Gate) => this.drawGate(gate, state, frame.shake, view));
     this.level.glows.forEach((glow: Glow) => this.drawGlow(glow, state.firmGlows.includes(glow)));
@@ -300,6 +300,60 @@ export class PlatformerRenderer {
       context.fillRect(glow.column, glow.row, 1, height);
     }
     context.globalAlpha = 1;
+  }
+
+  /** Seilstrang, Stab und markierter Anker aus verdichteten Zwischenposen. */
+  private drawLinks(frame: NonNullable<PlatformerFrame['dynamic']>): void {
+    const { context, colors } = this;
+    if (frame.candidate) {
+      context.save();
+      context.strokeStyle = colors.treasure;
+      context.globalAlpha = .5;
+      context.lineWidth = .05;
+      context.setLineDash([.16, .12]);
+      context.beginPath();
+      context.arc(frame.candidate.anchor.x, frame.candidate.anchor.y, .26, 0, FULL_TURN);
+      context.stroke();
+      context.restore();
+    }
+    if (frame.rope) {
+      const { hand, anchor, taut, graphic } = frame.rope;
+      context.save();
+      context.lineCap = 'round';
+      const color = graphic === 'hair' ? '#e8c15a' : graphic === 'yoyo' ? '#4fd1c5' : '#d9d2c4';
+      if (taut) {
+        context.strokeStyle = color;
+        context.globalAlpha = .28;
+        context.lineWidth = .16;
+        context.beginPath();
+        context.moveTo(hand.x, hand.y);
+        context.lineTo(anchor.x, anchor.y);
+        context.stroke();
+      }
+      context.globalAlpha = 1;
+      context.strokeStyle = color;
+      context.lineWidth = taut ? .075 : .055;
+      context.beginPath();
+      context.moveTo(hand.x, hand.y);
+      context.lineTo(anchor.x, anchor.y);
+      context.stroke();
+      context.fillStyle = color;
+      context.beginPath();
+      context.arc(anchor.x, anchor.y, .11, 0, FULL_TURN);
+      context.fill();
+      context.restore();
+    }
+    for (const staff of frame.staff ?? []) {
+      context.save();
+      context.lineCap = 'round';
+      context.strokeStyle = staff.braced ? '#d8c7a8' : '#e6d3b3';
+      context.lineWidth = .09;
+      context.beginPath();
+      context.moveTo(staff.top.x, staff.top.y);
+      context.lineTo(staff.bottom.x, staff.bottom.y);
+      context.stroke();
+      context.restore();
+    }
   }
 
   private drawDynamic(frame: NonNullable<PlatformerFrame['dynamic']>):void {

@@ -85,6 +85,16 @@
     </button>
   </div>
 }
+@if (hasContextTool()) {
+  <div
+    #contextPad
+    class="platformer__context-pad"
+    [class.platformer__context-pad--visible]="showButtonPads()"
+    aria-hidden="true"
+  >
+    <span class="platformer__key platformer__key--context">✦</span>
+  </div>
+}
 <div
   #jumpPad
   class="platformer__jump-pad"

@@ -12,7 +12,7 @@ export const BACKEND_ID = 'rapier2d-deterministic-compat';
 export const MAX_DYNAMIC_BODIES = 64;
 export const MAX_PHYSICS_JOINTS = 32;
 
-const fail = (field: string): never => { throw new Error('Physics: ' + field); };
+function fail(field: string): never { throw new Error('Physics: ' + field); }
 export function record(value: unknown, keys: readonly string[], field: string): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value) || Object.getPrototypeOf(value) !== Object.prototype) fail(field);
   const r = value as Record<string, unknown>;
@@ -111,34 +111,74 @@ export function canonical(v: unknown): string {
   return JSON.stringify(v) ?? fail('non-JSON value');
 }
 
-export function validateActions(raw: unknown,spec?: PhysicsSpec<2>): PhysicsAction<2>[] {
+export function validateActions(raw: unknown,spec?: PhysicsSpec<2>,activeJoints?: readonly JointSpec<2>[]): PhysicsAction<2>[] {
   const batch=list<unknown>(raw,MAX_ACTIONS_PER_TICK,0,'actions');
   if(!batch.length)return [];
-  const bodies=spec?new Map(spec.bodies.map(b=>[b.id,b])):undefined;const joints=spec?new Map(spec.joints.map(j=>[j.id,j])):undefined;
+  const bodies=spec?new Map(spec.bodies.map(b=>[b.id,b])):undefined;const joints=spec?new Map([...spec.joints,...(activeJoints??[])].map(j=>[j.id,j])):undefined;
   return batch.map(v=>{
-    const a=record(v,['kind','body','vector','point','value','joint','speed','factor','maxForce','position','rotation'],'action');
+    const a=record(v,['kind','body','vector','point','value','joint','speed','factor','maxForce','position','rotation','velocity','angularVelocity'],'action');
     if(a['kind']==='motor'){
       record(a,['kind','joint','speed','factor','maxForce'],'motor action');
-      const jointId=id(a['joint']),j=joints?.get(jointId);if(joints&&(!j||!['hinge','slider'].includes(j.kind)))fail('motor joint');
+      const jointId=id(a['joint']),j=joints?.get(jointId);
+      const added=batch.some(entry=>entry&&typeof entry==='object'&&(entry as Record<string,unknown>)['kind']==='jointAdd'&&((entry as Record<string,unknown>)['joint'] as Record<string,unknown>|undefined)?.['id']===jointId);
+      if(joints&&!added&&(!j||!['hinge','slider'].includes(j.kind)))fail('motor joint');
       motor({speed:a['speed'],factor:a['factor'],maxForce:a['maxForce']});
-    }else{
-      const bodyId=id(a['body']),body=bodies?.get(bodyId);if(bodies&&!body)fail('body reference');
-      if(a['kind']==='kinematicTarget'){
-        record(a,['kind','body','position','rotation'],'kinematic');if(bodies&&body?.kind!=='kinematic')fail('kinematic body');
-        vec(a['position'],512,'target position');num(a['rotation'],-Math.PI,Math.PI,'rotation');
-      }else if(a['kind']==='angularImpulse'){
-        record(a,['kind','body','value'],'angular impulse');if(bodies&&body?.kind!=='dynamic')fail('dynamic body');num(a['value'],-100,100,'angular impulse');
-      }else if(a['kind']==='force'||a['kind']==='impulse'){
-        record(a,['kind','body','vector','point'],'force/impulse');if(bodies&&body?.kind!=='dynamic')fail('dynamic body');
-        vec(a['vector'],a['kind']==='force'?1000:100,'force/impulse');
-        if(a['point']!==undefined)vec(a['point'],512,'world point');
-      }else fail('action kind');
+      return {kind:'motor',joint:jointId,speed:a['speed'] as number,factor:a['factor'] as number,maxForce:a['maxForce'] as number} satisfies PhysicsAction<2>;
     }
-    const action=a as unknown as PhysicsAction<2>;
-    if(action.kind==='motor'||action.kind==='angularImpulse')return {...action};
-    if(action.kind==='kinematicTarget')return {...action,position:{...action.position}};
-    return {...action,vector:{...action.vector},...(action.point?{point:{...action.point}}:{})};
+    if(a['kind']==='jointAdd'){
+      record(a,['kind','joint'],'joint action');
+      const joint=readJoint(a['joint'],bodies);
+      return {kind:'jointAdd',joint} satisfies PhysicsAction<2>;
+    }
+    if(a['kind']==='jointRemove'){
+      record(a,['kind','joint'],'joint remove');
+      return {kind:'jointRemove',joint:id(a['joint'])} satisfies PhysicsAction<2>;
+    }
+    if(a['kind']==='pose'){
+      record(a,['kind','body','position','rotation','velocity','angularVelocity'],'pose action');
+      const bodyId=id(a['body']),body=bodies?.get(bodyId);if(bodies&&body?.kind!=='dynamic')fail('pose body');
+      const pose={kind:'pose' as const,body:bodyId,position:vec(a['position'],512,'target position'),rotation:num(a['rotation'],-Math.PI,Math.PI,'rotation'),
+        ...(a['velocity']!==undefined?{velocity:vec(a['velocity'],80,'velocity')}:{}),
+        ...(a['angularVelocity']!==undefined?{angularVelocity:num(a['angularVelocity'],-40,40,'angularVelocity')}:{})};
+      return pose;
+    }
+    const bodyId=id(a['body']),body=bodies?.get(bodyId);if(bodies&&!body)fail('body reference');
+    if(a['kind']==='kinematicTarget'){
+      record(a,['kind','body','position','rotation'],'kinematic');if(bodies&&body?.kind!=='kinematic')fail('kinematic body');
+      const position=vec(a['position'],512,'target position'),rotation=num(a['rotation'],-Math.PI,Math.PI,'rotation');
+      return {kind:'kinematicTarget',body:bodyId,position,rotation};
+    }
+    if(a['kind']==='angularImpulse'){
+      record(a,['kind','body','value'],'angular impulse');if(bodies&&body?.kind!=='dynamic')fail('dynamic body');
+      return {kind:'angularImpulse',body:bodyId,value:num(a['value'],-100,100,'angular impulse')};
+    }
+    if(a['kind']==='force'||a['kind']==='impulse'){
+      record(a,['kind','body','vector','point'],'force/impulse');if(bodies&&body?.kind!=='dynamic')fail('dynamic body');
+      const vector=vec(a['vector'],a['kind']==='force'?1000:100,'force/impulse');
+      if(a['point']!==undefined){const point=vec(a['point'],512,'world point');return {kind:a['kind'],body:bodyId,vector,point};}
+      return {kind:a['kind'],body:bodyId,vector};
+    }
+    return fail('action kind');
   });
+}
+
+/** Shared decoder for authored joints and joints created during a step. */
+function readJoint(raw: unknown, bodies?: ReadonlyMap<string, BodySpec<2>>): JointSpec<2> {
+  const j=record(raw,['id','a','b','kind','anchorA','anchorB','collide','axis','limits','motor','length','stiffness','damping'],'joint');
+  id(j['id']);const a=bodies?.get(id(j['a'])),b=bodies?.get(id(j['b']));if(bodies&&(!a||!b||a===b||(a.kind!=='dynamic'&&b.kind!=='dynamic')))fail('joint bodies');
+  if(!bodies&&id(j['a'])===id(j['b']))fail('joint bodies');
+  vec(j['anchorA'],50,'anchorA');vec(j['anchorB'],50,'anchorB');flag(j['collide'],'collide');
+  const base=['id','a','b','kind','anchorA','anchorB','collide'];
+  if(j['kind']==='hinge'||j['kind']==='slider'){
+    record(j,[...base,...(j['kind']==='slider'?['axis']:[]),'limits','motor'],'unit joint');
+    if(j['kind']==='slider'){const axis=vec(j['axis'],1,'axis');if(Math.abs(axis.x*axis.x+axis.y*axis.y-1)>.0001)fail('axis must be unit')}
+    if(j['limits']!==undefined){const lim=list<number>(j['limits'],2,2,'limits');const max=j['kind']==='hinge'?Math.PI:50;num(lim[0],-max,max,'limit');num(lim[1],-max,max,'limit');if(lim[0]>lim[1])fail('limit order')}
+    if(j['motor']!==undefined)motor(j['motor']);
+  }else if(j['kind']==='rope'||j['kind']==='spring'){
+    record(j,[...base,'length',...(j['kind']==='spring'?['stiffness','damping']:[])],'length joint');num(j['length'],.025,50,'length');
+    if(j['kind']==='spring'){num(j['stiffness'],.01,500,'stiffness');num(j['damping'],0,100,'damping')}
+  }else fail('joint kind');
+  return JSON.parse(canonical(j)) as JointSpec<2>;
 }
 
 /** Shape/size-only parser for generic saves; actual reference and config identity checks happen on restore. */

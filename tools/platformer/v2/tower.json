@@ -1,0 +1,236 @@
+{
+  "level": [
+    "..........................",
+    "..........................",
+    "..........................",
+    "..S.......................",
+    "..##......................",
+    "....##....................",
+    "..........................",
+    "..........................",
+    "......##...####...........",
+    "..........................",
+    "..........................",
+    "....##..........####......",
+    "..........................",
+    "...........C............T.",
+    "##########################",
+    "##########################"
+  ],
+  "physics_profile": {
+    "version": 2,
+    "world": {
+      "version": 1,
+      "dimension": 2,
+      "gravity": {
+        "x": 0,
+        "y": 22
+      },
+      "materials": [
+        {
+          "id": "stone",
+          "density": 1.2,
+          "friction": 0.6,
+          "restitution": 0
+        },
+        {
+          "id": "wood",
+          "density": 0.4,
+          "friction": 0.5,
+          "restitution": 0.1
+        }
+      ],
+      "bodies": [
+        {
+          "id": "lift",
+          "kind": "kinematic",
+          "position": {
+            "x": 1.75,
+            "y": 4
+          },
+          "rotation": 0,
+          "shape": {
+            "kind": "box",
+            "half": {
+              "x": 0.3,
+              "y": 0.15
+            }
+          },
+          "material": "wood"
+        },
+        {
+          "id": "load",
+          "kind": "dynamic",
+          "position": {
+            "x": 6,
+            "y": 6.7
+          },
+          "rotation": 0,
+          "shape": {
+            "kind": "box",
+            "half": {
+              "x": 0.3,
+              "y": 0.3
+            }
+          },
+          "material": "stone",
+          "ccd": true
+        },
+        {
+          "id": "exit_plate",
+          "kind": "static",
+          "position": {
+            "x": 11.5,
+            "y": 6.92
+          },
+          "rotation": 0,
+          "shape": {
+            "kind": "box",
+            "half": {
+              "x": 0.4,
+              "y": 0.06
+            }
+          },
+          "material": "stone",
+          "sensor": true
+        }
+      ],
+      "joints": []
+    },
+    "art": [
+      {
+        "body": "lift",
+        "sprite": "lab-lift.webp"
+      },
+      {
+        "body": "load",
+        "sprite": "lab-load.webp"
+      },
+      {
+        "body": "exit_plate",
+        "sprite": "lab-exit.webp"
+      }
+    ],
+    "contact_sounds": [
+      {
+        "material": "stone",
+        "impact_sound_asset_id": "turm-stein.mp3",
+        "joint_sound_asset_id": "turm-seil.mp3"
+      },
+      {
+        "material": "wood",
+        "slide_sound_asset_id": "turm-holz.mp3"
+      }
+    ],
+    "movement": {
+      "tool": "rope",
+      "actions": [
+        "move",
+        "jump",
+        "grip",
+        "tool"
+      ],
+      "rope": {
+        "graphic": "hair",
+        "reach": 5.5,
+        "steer_force": 3,
+        "reel_speed": 2.5,
+        "reel_force": 9,
+        "max_speed": 9
+      }
+    },
+    "grips": [
+      {
+        "id": "leiter",
+        "kind": "ladder",
+        "direction": "up",
+        "reach": 1.2,
+        "length": 2,
+        "position": {
+          "x": 0.5,
+          "y": 6.5
+        }
+      }
+    ],
+    "anchors": [
+      {
+        "id": "a1",
+        "mode": "pivot",
+        "reach": 4.5,
+        "position": {
+          "x": 4.25,
+          "y": 0.35
+        }
+      },
+      {
+        "id": "a2",
+        "mode": "pivot",
+        "reach": 3,
+        "position": {
+          "x": 8.6,
+          "y": 2.4
+        }
+      },
+      {
+        "id": "a3",
+        "mode": "pivot",
+        "reach": 3,
+        "position": {
+          "x": 11.6,
+          "y": 4.3
+        }
+      },
+      {
+        "id": "mitfahrer",
+        "mode": "carry",
+        "reach": 6,
+        "body": "lift",
+        "local": {
+          "x": 0,
+          "y": 0
+        }
+      },
+      {
+        "id": "zuglast",
+        "mode": "pull",
+        "reach": 4,
+        "body": "load",
+        "local": {
+          "x": 0,
+          "y": -0.3
+        },
+        "force": 14,
+        "speed": 2.5
+      }
+    ],
+    "paths": [
+      {
+        "id": "aufzug",
+        "body": "lift",
+        "points": [
+          {
+            "x": 1.75,
+            "y": 4
+          },
+          {
+            "x": 1.75,
+            "y": 2.8
+          },
+          {
+            "x": 1.75,
+            "y": 4
+          }
+        ],
+        "speed": 1,
+        "loop": true
+      }
+    ],
+    "switches": [],
+    "exits": [
+      {
+        "id": "ziel",
+        "sensor": "exit_plate"
+      }
+    ]
+  }
+}

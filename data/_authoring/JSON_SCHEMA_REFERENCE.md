@@ -1624,6 +1624,7 @@ weder `pool` noch `generated` noch eine Fassungs-`id`.
 
 ---
 
+**Physikprofil Version 2 (`physics_profile.version: 2`):** Optionales Profil für gemeinsame Bewegung mit Seil, Zuglast, Träger, Griffen und Stab. Felder: `world` (wie Version 1, zusätzlich kinematische Körper für Träger), `art`, optional `contact_sounds`, `movement` (`tool`: `none`, `rope` oder `staff`; `actions` aus `move`, `jump`, `grip`, `tool`; `rope` mit `graphic` `strand`/`hair`/`yoyo` und Zug-/Steuerwerten; `staff` mit Längen-, Motor- und Balancegrenzen), `grips` (Leitern und Flächen für Aufwärtsrichtung), `anchors` (Modus `carry`, `pull`, `pivot` oder `push`, jeweils `position` in Weltmetern oder `body` mit `local`; `pull`/`push` brauchen einen dynamischen Körper, `carry` einen bewegten), `paths` (kinematischer Körper startet bei `points[0]`), `switches` (nur für Zuganker) und `exits` (Sensor mit `art`). Reserviert sind Körper-IDs mit `terrain_`, `platformer_`, `staff_`, `anchor_`, `grip_` sowie die Materialien `platformer_terrain`, `platformer_player`, `platformer_staff`. Der Spielstand hält Eingabeänderungen mit Tick, quantisierten Achsen, Modus und gehaltenen Aktionen; alte Version-1-Profile und Level ohne Profil bleiben unverändert.
 ### 5.11 `memory` (ab V2)
 
 Drei bis acht Paare aufdecken. Inline steht die Aufgabe in `config`. Mit `config.ref` liegt sie in einem Objekt der Art `memory` mit Fassungen je Lernstufe unter `variants`. Eine Fassung kann auch einen `pool` mit einer eindeutigen `id` je Aufgabe enthalten.

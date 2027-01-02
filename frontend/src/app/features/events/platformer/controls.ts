@@ -2,7 +2,7 @@ import {ActionPad} from '../action-pad';
 import { pulseHaptic } from '../../../services/haptics';
 import { Direction, PlatformerInput } from './physics';
 
-type Action = 'left' | 'right' | 'jump';
+type Action = 'left' | 'right' | 'jump' | 'context';
 
 const ACTION_BY_KEY: ReadonlyMap<string, Action> = new Map<string, Action>([
   ['ArrowLeft', 'left'],
@@ -12,6 +12,7 @@ const ACTION_BY_KEY: ReadonlyMap<string, Action> = new Map<string, Action>([
   ['Space', 'jump'],
   ['ArrowUp', 'jump'],
   ['KeyW', 'jump'],
+  ['KeyE', 'context'],
 ]);
 
 const PAUSE_KEY = 'Escape';
@@ -28,6 +29,7 @@ export interface ControlSurfaces {
   /** Links und rechts in einer Fläche: der Daumen rutscht hinüber, ohne abzusetzen. */
   readonly run: HTMLElement;
   readonly jump: HTMLElement;
+  readonly context?: HTMLElement;
   readonly stage?: HTMLElement;
 }
 
@@ -56,6 +58,7 @@ export class PlatformerControls {
   private readonly held = new Map<string, Action>();
   /** Ein Tipp, der zwischen zwei Rechenschritten beginnt und endet, geht nicht verloren. */
   private readonly unreadJumps = new Set<string>();
+  private readonly unreadContexts = new Set<string>();
   private readonly pointers = new Map<number, HTMLElement>();
   private surfaces: ControlSurfaces | null = null;
   private assisted: AssistedRun = CLASSIC_RUN;
@@ -81,10 +84,13 @@ export class PlatformerControls {
     window.addEventListener('pointercancel', this.onPointerCancel, options);
     document.addEventListener('visibilitychange', this.onVisibilityChange, options);
 
-    for (const surface of [surfaces.run, surfaces.jump]) {
+    for (const surface of [surfaces.run, surfaces.jump, ...(surfaces.context ? [surfaces.context] : [])]) {
       const actionAt = (event: PointerEvent): Action => {
         if (surface === surfaces.jump) {
           return 'jump';
+        }
+        if (surface === surfaces.context) {
+          return 'context';
         }
 
         return runActionAt(surface, event.clientX, this.held.get(pointerSource(event)));
@@ -141,35 +147,38 @@ export class PlatformerControls {
   read(): PlatformerInput {
     const actions = [...this.held.values()];
     const isJumpHeld = this.unreadJumps.size > 0 || actions.includes('jump');
+    const contextHeld = actions.includes('context');
+    const contextPressed = this.unreadContexts.size > 0;
 
     this.unreadJumps.clear();
+    this.unreadContexts.clear();
 
     const manual = runDirection(actions);
     if (this.fingerMode && this.stagePointer && manual === 0 && this.surfaces?.stage) {
       const bounds = this.surfaces.stage.getBoundingClientRect();
       const heroX = this.handlers.heroScreenX?.() ?? bounds.left + bounds.width/2;
       const follow = fingerDrive(this.stagePointer.fingerX - heroX, bounds.width);
-      return { run: follow.direction, runStrength: follow.strength, isJumpHeld };
+      return { run: follow.direction, runStrength: follow.strength, isJumpHeld, contextHeld, contextPressed };
     }
-    return { run: this.assisted.enabled ? this.assisted.direction : manual, isJumpHeld };
+    return { run: this.assisted.enabled ? this.assisted.direction : manual, isJumpHeld, contextHeld, contextPressed };
   }
 
   /** Standard controller: stick/D-pad, A jump, down stops assisted run, Start pauses. */
   updateGamepad(pad: Gamepad | null, active = true): void {
-    const names = ['left', 'right', 'jump', 'stop', 'pause'] as const;
+    const names = ['left', 'right', 'jump', 'stop', 'pause', 'context'] as const;
     const sample=this.padGate.read(pad,active);
     if(sample.lost){this.interrupt();return;}
     pad=sample.pad;
     if(!pad){
       if(this.padHeld.some(Boolean))this.stopAssistedRun();
       this.padHeld=[];
-      for(const name of names){const source='pad-'+name;if(this.held.has(source))this.release(source);this.unreadJumps.delete(source);}
+      for(const name of names){const source='pad-'+name;if(this.held.has(source))this.release(source);this.unreadJumps.delete(source);this.unreadContexts.delete(source);}
       return;
     }
     const pressed = (i: number): boolean => pad?.buttons[i]?.pressed ?? false;
     const axis = pad.axes[0] ?? 0;
     const keys = [axis < -0.5 || pressed(14), axis > 0.5 || pressed(15), pressed(0),
-      (pad.axes[1] ?? 0) > 0.5 || pressed(13), pressed(9)];
+      (pad.axes[1] ?? 0) > 0.5 || pressed(13), pressed(9), pressed(2)];
     const previous = this.padHeld;
     this.padHeld = keys;
     for (let i = 0; i < names.length; i++) {
@@ -191,6 +200,7 @@ export class PlatformerControls {
     this.pointers.clear();
     this.held.clear();
     this.unreadJumps.clear();
+    this.unreadContexts.clear();
     for (const [pointerId, surface] of pointers) {
       if(surface.hasPointerCapture(pointerId)) { try { surface.releasePointerCapture(pointerId); } catch { /* already released */ } }
     }
@@ -245,7 +255,7 @@ export class PlatformerControls {
   }
 
   private press(source: string, action: Action): void {
-    if (this.assisted.enabled && action !== 'jump') {
+    if (this.assisted.enabled && action !== 'jump' && action !== 'context') {
       this.setAutoDirection(action === 'left' ? -1 : 1);
       return;
     }
@@ -255,6 +265,9 @@ export class PlatformerControls {
 
     if (action === 'jump') {
       this.unreadJumps.add(source);
+    }
+    if (action === 'context') {
+      this.unreadContexts.add(source);
     }
 
     this.showHeld();
@@ -270,7 +283,7 @@ export class PlatformerControls {
     if (!surface) return;
     this.pointers.delete(id);
     const source = `pointer-${id}`;
-    if (cancelled) this.unreadJumps.delete(source);
+    if (cancelled) { this.unreadJumps.delete(source); this.unreadContexts.delete(source); }
     this.release(source);
     if(surface.hasPointerCapture(id)) { try { surface.releasePointerCapture(id); } catch { /* already released */ } }
   }
@@ -346,6 +359,7 @@ export class PlatformerControls {
 
     this.surfaces?.run.setAttribute('data-held', latestRunAction(actions) ?? '');
     this.surfaces?.jump.setAttribute('data-held', actions.includes('jump') ? 'jump' : '');
+    this.surfaces?.context?.setAttribute('data-held', actions.includes('context') ? 'context' : '');
   }
 
   private slide(source: string, action: Action): void {
@@ -437,7 +451,7 @@ export function runActionAt(surface: Pick<HTMLElement,'getBoundingClientRect'>, 
 }
 
 function latestRunAction(actions: readonly Action[]): Action | undefined {
-  return actions.filter((action: Action) => action !== 'jump').at(-1);
+  return actions.filter((action: Action) => action === 'left' || action === 'right').at(-1);
 }
 
 function runDirection(actions: readonly Action[]): Direction {

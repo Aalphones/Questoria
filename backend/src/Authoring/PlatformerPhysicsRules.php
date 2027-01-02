@@ -8,12 +8,20 @@ use App\Mcp\ContentSchemaCatalog;
 
 final class PlatformerPhysicsRules
 {
+    private const RESERVED_PREFIXES = ['terrain_', 'platformer_', 'staff_', 'anchor_', 'grip_'];
+    private const RESERVED_MATERIALS = ['platformer_terrain', 'platformer_player', 'platformer_staff'];
+
     public static function check(array $config, string $path): void
     {
         $p = $config['physics_profile'];
         $path .= '/physics_profile';
         $schema = ContentSchemaCatalog::describe('mission', 2)['schema'];
-        DefinitionSchema::validate($schema->{'$defs'}, 'platformer_physics_profile', $p, $path);
+        if (($p['version'] ?? null) === 2) {
+            self::checkV2($p, $config, $path, $schema);
+
+            return;
+        }
+        DefinitionSchema::validate($schema->{'$defs'}, 'platformer_physics_profile_v1', $p, $path);
         $w = $p['world'];
         PhysicsCoreRules::check($w, "$path/world");
         $require = static function (bool $valid) use ($path): void {
@@ -65,6 +73,162 @@ final class PlatformerPhysicsRules
             $require(isset($bodies[$id],$art[$id]) && !empty($bodies[$id]['sensor']) && ($bodies[$id]['collision']['mask'] ?? -1) !== 0);
         }
         $require(count(array_unique($p['exit_sensors'])) === count($p['exit_sensors']));
+        $require(self::rectangles($rows) + count($bodies) <= 96);
+    }
+
+    private static function checkV2(array $p, array $config, string $path, \stdClass $schema): void
+    {
+        DefinitionSchema::validate($schema->{'$defs'}, 'platformer_physics_profile_v2', $p, $path);
+        $w = $p['world'];
+        PhysicsCoreRules::check($w, "$path/world");
+        $require = static function (bool $valid, string $suffix = '') use ($path): void {
+            if (!$valid) {
+                throw new DraftError('invalid_value', $path . $suffix);
+            }
+        };
+        $require(empty($config['gates']) && empty($config['spells']) && $w['gravity']['x'] == 0 && $w['gravity']['y'] == 22);
+        $rows = $config['level'];
+        $width = strlen($rows[0]);
+        $height = count($rows);
+        foreach ($rows as $row) {
+            $require(preg_match('/^[.#STCo*$]+$/D', $row) === 1, '/level');
+        }
+        $halfWidth = $width / 2;
+        $halfHeight = $height / 2;
+        $require(count($w['materials']) < 32, '/world/materials');
+        $materials = array_column($w['materials'], 'id');
+        foreach ($materials as $id) {
+            $require(!in_array($id, self::RESERVED_MATERIALS, true), '/world/materials');
+        }
+        $soundMaterials = [];
+        $allowedSoundMaterials = array_merge($materials, ['platformer_terrain', 'platformer_player', 'platformer_staff']);
+        foreach ($p['contact_sounds'] ?? [] as $index => $sound) {
+            $m = $sound['material'];
+            $require(in_array($m, $allowedSoundMaterials, true) && !isset($soundMaterials[$m]) &&
+                (isset($sound['impact_sound_asset_id']) || isset($sound['slide_sound_asset_id']) || isset($sound['joint_sound_asset_id'])), "/contact_sounds/$index");
+            $soundMaterials[$m] = true;
+        }
+        $bodies = [];
+        foreach ($w['bodies'] as $index => $b) {
+            $id = $b['id'];
+            $reserved = false;
+            foreach (self::RESERVED_PREFIXES as $prefix) {
+                $reserved = $reserved || str_starts_with($id, $prefix);
+            }
+            $require(!$reserved && in_array($b['kind'], ['static','dynamic','kinematic'], true) &&
+                in_array($b['shape']['kind'], ['box','circle'], true) &&
+                $b['position']['x'] >= 0 && $b['position']['x'] <= $halfWidth &&
+                $b['position']['y'] >= 0 && $b['position']['y'] <= $halfHeight &&
+                (empty($b['sensor']) || $b['kind'] === 'static'), "/world/bodies/$index");
+            $bodies[$id] = $b;
+        }
+        $art = [];
+        foreach ($p['art'] as $index => $a) {
+            $require(isset($bodies[$a['body']]) && !isset($art[$a['body']]), "/art/$index");
+            $art[$a['body']] = true;
+        }
+        foreach ($bodies as $id => $b) {
+            $require(isset($art[$id]) || ($b['kind'] === 'static' && !empty($b['sensor']) && ($b['collision']['mask'] ?? -1) === 0), '/art');
+        }
+        $movement = $p['movement'];
+        $actions = $movement['actions'];
+        $require(in_array('move', $actions, true) && in_array('jump', $actions, true), '/movement/actions');
+        $require(($movement['tool'] === 'none') === !in_array('tool', $actions, true), '/movement/actions');
+        if ($movement['tool'] === 'rope') {
+            $require(isset($movement['rope']) && !isset($movement['staff']), '/movement');
+        } elseif ($movement['tool'] === 'staff') {
+            $require(isset($movement['staff']) && !isset($movement['rope']) && $movement['staff']['min_length'] <= $movement['staff']['max_length'], '/movement');
+        } else {
+            $require(!isset($movement['rope']) && !isset($movement['staff']), '/movement');
+        }
+        $gripIds = [];
+        foreach ($p['grips'] as $index => $grip) {
+            $require(!isset($gripIds[$grip['id']]), "/grips/$index/id");
+            $gripIds[$grip['id']] = true;
+            self::checkLocalOrWorld($grip, $bodies, $halfWidth, $halfHeight, $require, "/grips/$index");
+        }
+        $anchors = [];
+        $injected = 1;
+        foreach ($p['anchors'] as $index => $anchor) {
+            $require(!isset($anchors[$anchor['id']]), "/anchors/$index/id");
+            self::checkLocalOrWorld($anchor, $bodies, $halfWidth, $halfHeight, $require, "/anchors/$index");
+            if (isset($anchor['position'])) {
+                ++$injected;
+                $require(!in_array($anchor['mode'], ['pull','push','carry'], true), "/anchors/$index/mode");
+            } else {
+                $body = $bodies[$anchor['body']] ?? null;
+                $require($body !== null, "/anchors/$index/body");
+                if (in_array($anchor['mode'], ['pull','push'], true)) {
+                    $require($body['kind'] === 'dynamic', "/anchors/$index/mode");
+                }
+                if ($anchor['mode'] === 'carry') {
+                    $require($body['kind'] !== 'static', "/anchors/$index/mode");
+                }
+            }
+            $anchors[$anchor['id']] = $anchor;
+        }
+        foreach ($p['grips'] as $grip) {
+            if (isset($grip['position'])) {
+                ++$injected;
+            }
+        }
+        $pathIds = [];
+        foreach ($p['paths'] as $index => $path) {
+            $require(!isset($pathIds[$path['id']]), "/paths/$index/id");
+            $pathIds[$path['id']] = true;
+            $body = $bodies[$path['body']] ?? null;
+            $require($body !== null && $body['kind'] === 'kinematic', "/paths/$index/body");
+            $points = $path['points'];
+            $first = $points[0];
+            $require(abs($body['position']['x'] - $first['x']) < 1e-6 && abs($body['position']['y'] - $first['y']) < 1e-6, "/paths/$index/points/0");
+            for ($i = 0;$i < count($points);++$i) {
+                $point = $points[$i];
+                $require($point['x'] >= 0 && $point['x'] <= $halfWidth && $point['y'] >= 0 && $point['y'] <= $halfHeight, "/paths/$index/points/$i");
+                if ($i > 0) {
+                    $previous = $points[$i - 1];
+                    $require(hypot($point['x'] - $previous['x'], $point['y'] - $previous['y']) > 0.01, "/paths/$index/points/$i");
+                }
+            }
+        }
+        $switchIds = [];
+        foreach ($p['switches'] as $index => $switch) {
+            $require(!isset($switchIds[$switch['id']]), "/switches/$index/id");
+            $switchIds[$switch['id']] = true;
+            $anchor = $anchors[$switch['anchor']] ?? null;
+            $require($anchor !== null && $anchor['mode'] === 'pull', "/switches/$index/anchor");
+        }
+        $exitIds = [];
+        $exitSensors = [];
+        foreach ($p['exits'] as $index => $exit) {
+            $require(!isset($exitIds[$exit['id']]) && !isset($exitSensors[$exit['sensor']]), "/exits/$index/id");
+            $exitIds[$exit['id']] = true;
+            $exitSensors[$exit['sensor']] = true;
+            $sensor = $bodies[$exit['sensor']] ?? null;
+            $require($sensor !== null && !empty($sensor['sensor']) && ($sensor['collision']['mask'] ?? -1) !== 0 && isset($art[$exit['sensor']]), "/exits/$index/sensor");
+        }
+        if ($movement['tool'] === 'staff') {
+            $injected += 2;
+        }
+        $require(self::rectangles($rows) + count($bodies) + $injected <= 96, '/world/bodies');
+    }
+
+    private static function checkLocalOrWorld(array $entry, array $bodies, float $halfWidth, float $halfHeight, callable $require, string $suffix): void
+    {
+        $hasPosition = isset($entry['position']);
+        $hasBody = isset($entry['body']) && isset($entry['local']);
+        $require($hasPosition !== $hasBody && (!isset($entry['body']) === !isset($entry['local'])), "$suffix/position");
+        if ($hasPosition) {
+            $require($entry['position']['x'] >= 0 && $entry['position']['x'] <= $halfWidth &&
+                $entry['position']['y'] >= 0 && $entry['position']['y'] <= $halfHeight, "$suffix/position");
+        } else {
+            $require(isset($bodies[$entry['body']]), "$suffix/body");
+        }
+    }
+
+    private static function rectangles(array $rows): int
+    {
+        $width = strlen($rows[0]);
+        $height = count($rows);
         $used = [];
         $rects = 0;
         $solid = static function (int $x, int $y) use (&$used, $rows, $width): bool {
@@ -96,7 +260,8 @@ final class PlatformerPhysicsRules
                 ++$rects;
             }
         }
-        $require($rects + count($bodies) <= 96);
+
+        return $rects;
     }
 
     public static function validReplay(mixed $raw): bool
@@ -105,7 +270,13 @@ final class PlatformerPhysicsRules
             return false;
         }
         $r = json_decode($raw, true);
-        if (!is_array($r) || count($r) !== 4 || ($r['version'] ?? null) !== 1 ||
+        if (!is_array($r)) {
+            return false;
+        }
+        if (($r['version'] ?? null) === 2) {
+            return self::validReplayV2($r);
+        }
+        if (count($r) !== 4 || ($r['version'] ?? null) !== 1 ||
            !is_string($r['hash'] ?? null) || preg_match('/^[a-f0-9]{64}$/D', $r['hash']) !== 1 ||
            !is_int($r['ticks'] ?? null) || $r['ticks'] < 0 || $r['ticks'] > 54000 ||
            !is_array($r['pushes'] ?? null) || !array_is_list($r['pushes']) || count($r['pushes']) > 1000) {
@@ -121,6 +292,41 @@ final class PlatformerPhysicsRules
             }
             $last = $a[0];
         }
+
         return count($r['pushes']) < 1000 || $last + 1 === $r['ticks'];
+    }
+
+    private static function validReplayV2(array $r): bool
+    {
+        $keys = array_keys($r);
+        sort($keys);
+        if ($keys !== ['hash','inputs','start','ticks','version'] ||
+           !is_string($r['hash'] ?? null) || preg_match('/^[a-f0-9]{64}$/D', $r['hash']) !== 1 ||
+           !is_int($r['ticks'] ?? null) || $r['ticks'] < 0 || $r['ticks'] > 54000) {
+            return false;
+        }
+        $start = $r['start'] ?? null;
+        if (!is_array($start) || !array_is_list($start) || count($start) !== 2 ||
+           !is_int($start[0]) || !is_int($start[1]) || $start[0] < 0 || $start[0] > 159 || $start[1] < 0 || $start[1] > 39) {
+            return false;
+        }
+        $inputs = $r['inputs'] ?? null;
+        if (!is_array($inputs) || !array_is_list($inputs) || count($inputs) > 4000) {
+            return false;
+        }
+        $last = 0;
+        foreach ($inputs as $item) {
+            if (!is_array($item) || !array_is_list($item) || count($item) !== 5 ||
+               !is_int($item[0]) || !is_int($item[1]) || !is_int($item[2]) || !is_int($item[3]) || !is_int($item[4])) {
+                return false;
+            }
+            [$tick, $qx, $qy, $mode, $flags] = $item;
+            if ($tick <= $last || $tick > $r['ticks'] || abs($qx) > 8 || abs($qy) > 8 || $mode < 0 || $mode > 7 || $flags < 0 || $flags > 7) {
+                return false;
+            }
+            $last = $tick;
+        }
+
+        return true;
     }
 }

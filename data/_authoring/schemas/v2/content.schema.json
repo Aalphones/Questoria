@@ -9154,7 +9154,8 @@
         }
       }
     },
-    "platformer_physics_profile": {
+    "platformer_physics_profile": {"oneOf": [{"$ref": "#/$defs/platformer_physics_profile_v1"}, {"$ref": "#/$defs/platformer_physics_profile_v2"}]},
+    "platformer_physics_profile_v1": {
       "type": "object",
       "properties": {
         "version": {"const": 1},
@@ -9179,6 +9180,586 @@
       },
       "required": ["version", "world", "art", "exit_sensors"],
       "additionalProperties": false
+    },
+    "platformer_physics_profile_v2": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 2
+        },
+        "world": {
+          "$ref": "#/$defs/physics_world2d"
+        },
+        "art": {
+          "type": "array",
+          "maxItems": 96,
+          "items": {
+            "type": "object",
+            "properties": {
+              "body": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+              },
+              "sprite": {
+                "$ref": "#/$defs/relativeMedia"
+              },
+              "reaction": {
+                "$ref": "#/$defs/relativeMedia"
+              }
+            },
+            "required": [
+              "body",
+              "sprite"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "contact_sounds": {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "type": "object",
+            "properties": {
+              "material": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+              },
+              "impact_sound_asset_id": {
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*.(?:mp3|wav|ogg|m4a)$"
+              },
+              "slide_sound_asset_id": {
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*.(?:mp3|wav|ogg|m4a)$"
+              },
+              "joint_sound_asset_id": {
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*.(?:mp3|wav|ogg|m4a)$"
+              }
+            },
+            "required": [
+              "material"
+            ],
+            "additionalProperties": false,
+            "anyOf": [
+              {
+                "required": [
+                  "impact_sound_asset_id"
+                ]
+              },
+              {
+                "required": [
+                  "slide_sound_asset_id"
+                ]
+              },
+              {
+                "required": [
+                  "joint_sound_asset_id"
+                ]
+              }
+            ]
+          }
+        },
+        "movement": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "tool",
+            "actions"
+          ],
+          "properties": {
+            "tool": {
+              "enum": [
+                "none",
+                "rope",
+                "staff"
+              ]
+            },
+            "actions": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 4,
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "move",
+                  "jump",
+                  "grip",
+                  "tool"
+                ]
+              }
+            },
+            "rope": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "graphic",
+                "reach",
+                "steer_force",
+                "reel_speed",
+                "reel_force",
+                "max_speed"
+              ],
+              "properties": {
+                "graphic": {
+                  "enum": [
+                    "strand",
+                    "hair",
+                    "yoyo"
+                  ]
+                },
+                "reach": {
+                  "type": "number",
+                  "minimum": 0.5,
+                  "maximum": 10
+                },
+                "steer_force": {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 60
+                },
+                "reel_speed": {
+                  "type": "number",
+                  "minimum": 0.2,
+                  "maximum": 6
+                },
+                "reel_force": {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 60
+                },
+                "max_speed": {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 20
+                }
+              }
+            },
+            "staff": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "min_length",
+                "max_length",
+                "extend_speed",
+                "motor_factor",
+                "motor_force",
+                "balance_factor",
+                "balance_torque",
+                "tilt_limit"
+              ],
+              "properties": {
+                "min_length": {
+                  "type": "number",
+                  "minimum": 0.1,
+                  "maximum": 3
+                },
+                "max_length": {
+                  "type": "number",
+                  "minimum": 0.5,
+                  "maximum": 6
+                },
+                "extend_speed": {
+                  "type": "number",
+                  "minimum": 0.2,
+                  "maximum": 8
+                },
+                "motor_factor": {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 80
+                },
+                "motor_force": {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 400
+                },
+                "balance_factor": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 20
+                },
+                "balance_torque": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 60
+                },
+                "tilt_limit": {
+                  "type": "number",
+                  "minimum": 0.05,
+                  "maximum": 3.14159
+                }
+              }
+            }
+          }
+        },
+        "grips": {
+          "type": "array",
+          "maxItems": 24,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "kind",
+              "direction",
+              "reach"
+            ],
+            "oneOf": [
+              {
+                "required": [
+                  "position"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "body"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "local"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "required": [
+                  "body",
+                  "local"
+                ],
+                "not": {
+                  "required": [
+                    "position"
+                  ]
+                }
+              }
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+              },
+              "kind": {
+                "enum": [
+                  "ladder",
+                  "surface",
+                  "rope",
+                  "moving"
+                ]
+              },
+              "direction": {
+                "enum": [
+                  "up",
+                  "down",
+                  "left",
+                  "right",
+                  "any"
+                ]
+              },
+              "reach": {
+                "type": "number",
+                "minimum": 0.4,
+                "maximum": 4
+              },
+              "length": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 10
+              },
+              "position": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "x": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  }
+                },
+                "required": [
+                  "x",
+                  "y"
+                ]
+              },
+              "body": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+              },
+              "local": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "x": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  }
+                },
+                "required": [
+                  "x",
+                  "y"
+                ]
+              }
+            }
+          }
+        },
+        "anchors": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "mode",
+              "reach"
+            ],
+            "oneOf": [
+              {
+                "required": [
+                  "position"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "body"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "local"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "required": [
+                  "body",
+                  "local"
+                ],
+                "not": {
+                  "required": [
+                    "position"
+                  ]
+                }
+              }
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+              },
+              "mode": {
+                "enum": [
+                  "carry",
+                  "pull",
+                  "pivot",
+                  "push"
+                ]
+              },
+              "reach": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 8
+              },
+              "force": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 80
+              },
+              "speed": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 12
+              },
+              "position": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "x": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  }
+                },
+                "required": [
+                  "x",
+                  "y"
+                ]
+              },
+              "body": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+              },
+              "local": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "x": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  }
+                },
+                "required": [
+                  "x",
+                  "y"
+                ]
+              }
+            }
+          }
+        },
+        "paths": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "body",
+              "points",
+              "speed",
+              "loop"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+              },
+              "body": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+              },
+              "points": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 12,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "x": {
+                      "type": "number",
+                      "minimum": -100,
+                      "maximum": 100
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": -100,
+                      "maximum": 100
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y"
+                  ]
+                }
+              },
+              "speed": {
+                "type": "number",
+                "minimum": 0.2,
+                "maximum": 8
+              },
+              "loop": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "switches": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "anchor",
+              "hold"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+              },
+              "anchor": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+              },
+              "hold": {
+                "enum": [
+                  "hold",
+                  "toggle"
+                ]
+              }
+            }
+          }
+        },
+        "exits": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "sensor"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+              },
+              "sensor": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "version",
+        "world",
+        "art",
+        "movement",
+        "grips",
+        "anchors",
+        "paths",
+        "switches",
+        "exits"
+      ]
     },
     "platformer_config": {
       "type": "object",

@@ -20,7 +20,9 @@ const order=(a:string,b:string)=>a<b?-1:a>b?1:0;
 const adjustAngle=(v:number)=>((v+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
 const requireOpen=(valid:boolean)=>{if(!valid)throw new Error('Physics: disposed or invalid world')};
 interface Batch {tick:number;actions:readonly PhysicsAction<2>[]}
-interface Checkpoint {snapshot:Uint8Array;tick:number;batches:Batch[];previous:BodyPose<2>[];current:BodyPose<2>[];actionCount:number;replayBytes:number;forces:string[]}
+interface Checkpoint {snapshot:Uint8Array;tick:number;batches:Batch[];previous:BodyPose<2>[];current:BodyPose<2>[];actionCount:number;replayBytes:number;forces:string[];
+  jointSpecs:RapierJointSpec[];jointHandles:[string,number][]}
+type RapierJointSpec = PhysicsSpec<2>['joints'][number];
 
 async function configHash(spec:PhysicsSpec<2>):Promise<string>{
   const bytes=new TextEncoder().encode(canonical(spec));
@@ -81,6 +83,7 @@ class RapierPhysicsWorld implements PhysicsWorld<2>{
   private readonly colliderHandles=new Map<string,number>();
   private readonly colliderIds=new Map<number,string>();
   private readonly jointHandles=new Map<string,number>();
+  private jointSpecs:RapierJointSpec[]=[];
   private readonly specs=new Map<string,PhysicsSpec<2>['bodies'][number]>();
   private readonly checkpoints=new Map<object,Checkpoint>();
   private readonly initial:Checkpoint;
@@ -122,21 +125,32 @@ class RapierPhysicsWorld implements PhysicsWorld<2>{
         if(b.mass)c.setMassProperties(b.mass.value,b.mass.center,b.mass.inertia);
         const collider=w.createCollider(c,body);this.colliderHandles.set(b.id,collider.handle);this.colliderIds.set(collider.handle,b.id);
       }
-      for(const j of spec.joints){
-        const d=j.kind==='hinge'?m.JointData.revolute(j.anchorA,j.anchorB):
-          j.kind==='slider'?m.JointData.prismatic(j.anchorA,j.anchorB,j.axis):
-          j.kind==='rope'?m.JointData.rope(j.length,j.anchorA,j.anchorB):
-          m.JointData.spring(j.length,j.stiffness,j.damping,j.anchorA,j.anchorB);
-        const joint=w.createImpulseJoint(d,this.body(j.a),this.body(j.b),true);
-        joint.setContactsEnabled(j.collide??false);this.jointHandles.set(j.id,joint.handle);
-        if(j.kind==='hinge'||j.kind==='slider'){
-          const u=joint as UnitJoint;
-          if(j.limits)u.setLimits(j.limits[0],j.limits[1]);
-          if(j.motor)this.motor(u,j.motor.speed,j.motor.factor,j.motor.maxForce);
-        }
-      }
+      for(const j of spec.joints)this.addJoint(j);
       this.previous=this.current=this.capturePoses();this.initial=this.captureCheckpoint();
     }catch(e){this.queue.free();w.free();throw e;}
+  }
+  private addJoint(j:RapierJointSpec):void{
+    if(this.jointHandles.has(j.id))throw new Error('Physics: duplicate joint');
+    const d=j.kind==='hinge'?this.m.JointData.revolute(j.anchorA,j.anchorB):
+      j.kind==='slider'?this.m.JointData.prismatic(j.anchorA,j.anchorB,j.axis):
+      j.kind==='rope'?this.m.JointData.rope(j.length,j.anchorA,j.anchorB):
+      this.m.JointData.spring(j.length,j.stiffness,j.damping,j.anchorA,j.anchorB);
+    const joint=this.world.createImpulseJoint(d,this.body(j.a),this.body(j.b),true);
+    joint.setContactsEnabled(j.collide??false);this.jointHandles.set(j.id,joint.handle);
+    if(j.kind==='hinge'||j.kind==='slider'){
+      const u=joint as UnitJoint;
+      if(j.limits)u.setLimits(j.limits[0],j.limits[1]);
+      if(j.motor)this.motor(u,j.motor.speed,j.motor.factor,j.motor.maxForce);
+    }
+    this.jointSpecs.push(copy(j));
+  }
+  private removeJoint(id:string):void{
+    const handle=this.jointHandles.get(id);
+    if(handle===undefined)throw new Error('Physics: unknown joint');
+    const joint=this.world.getImpulseJoint(handle);
+    if(!joint)throw new Error('Physics: unknown joint');
+    this.world.removeImpulseJoint(joint,true);this.jointHandles.delete(id);
+    this.jointSpecs=this.jointSpecs.filter((j:RapierJointSpec)=>j.id!==id);
   }
   get identity():PhysicsIdentity<2>{return copy(this.ident);}
   get tick(){return this.ticks;}
@@ -150,8 +164,14 @@ class RapierPhysicsWorld implements PhysicsWorld<2>{
   }
   private checkBatch(actions:PhysicsAction<2>[]):void{
     const budget=new Map<string,number>(),targets=new Set<string>();
+    let structural=0;
     for(const a of actions){
       if(a.kind==='motor')continue;
+      if(a.kind==='jointAdd'||a.kind==='jointRemove'){structural++;if(structural>8)throw new Error('Physics: joint action budget');continue;}
+      if(a.kind==='pose'){
+        if(!this.bodyHandles.has(a.body)||this.specs.get(a.body)?.kind!=='dynamic')throw new Error('Physics: pose body');
+        structural++;if(structural>8)throw new Error('Physics: pose action budget');continue;
+      }
       if(a.kind==='kinematicTarget'){
         const b=this.body(a.body);
         if(targets.has(a.body)||magnitude(minus(a.position,b.translation()))>80*dt||Math.abs(adjustAngle(a.rotation-b.rotation()))>40*dt)throw new Error('Physics: kinematic target delta');
@@ -164,8 +184,21 @@ class RapierPhysicsWorld implements PhysicsWorld<2>{
     }
   }
   private apply(a:PhysicsAction<2>):void{
-    if(a.kind==='motor'){this.motor(this.world.getImpulseJoint(this.jointHandles.get(a.joint)!) as UnitJoint,a.speed,a.factor,a.maxForce);return;}
+    if(a.kind==='motor'){
+      for(const [id,handle] of this.bodyHandles)if(this.specs.get(id)?.kind==='dynamic')this.world.getRigidBody(handle).wakeUp();
+      const unit=this.world.getImpulseJoint(this.jointHandles.get(a.joint)!) as UnitJoint;
+      if(a.joint.startsWith('staff_'))unit.configureMotorModel(this.m.MotorModel.ForceBased);
+      this.motor(unit,a.speed,a.factor,a.maxForce);return;
+    }
+    if(a.kind==='jointAdd'){this.addJoint(a.joint);return;}
+    if(a.kind==='jointRemove'){this.removeJoint(a.joint);return;}
     const b=this.body(a.body);
+    if(a.kind==='pose'){
+      b.setTranslation({x:a.position.x,y:a.position.y},true);b.setRotation(a.rotation,true);
+      if(a.velocity)b.setLinvel({x:a.velocity.x,y:a.velocity.y},true);
+      if(a.angularVelocity!==undefined)b.setAngvel(a.angularVelocity,true);
+      return;
+    }
     if(a.kind==='angularImpulse')b.applyTorqueImpulse(a.value,true);
     else if(a.kind==='kinematicTarget'){b.setNextKinematicTranslation(a.position);b.setNextKinematicRotation(a.rotation);}
     else if(a.kind==='impulse'){if(a.point)b.applyImpulseAtPoint(a.vector,a.point,true);else b.applyImpulse(a.vector,true);}
@@ -213,7 +246,7 @@ class RapierPhysicsWorld implements PhysicsWorld<2>{
     return [...new Map(events.map(e=>[e.id,e])).values()].sort((a,b)=>order(a.pair[0],b.pair[0])||order(a.pair[1],b.pair[1])||order(a.phase,b.phase));
   }
   private joints():JointState<2>[]{
-    return this.spec.joints.map(j=>{
+    return this.jointSpecs.map(j=>{
       const a=this.current[this.bodyPoseIndex.get(j.a)!],b=this.current[this.bodyPoseIndex.get(j.b)!];
       const project=(p:Vec2,r:number,t:Vec2)=>({x:t.x+p.x*Math.cos(r)-p.y*Math.sin(r),y:t.y+p.x*Math.sin(r)+p.y*Math.cos(r)});
       // These derived read-only render measurements are not fed back into the solver or replay.
@@ -223,7 +256,7 @@ class RapierPhysicsWorld implements PhysicsWorld<2>{
   }
   step(raw:readonly PhysicsAction<2>[]=[], excludedPairs:readonly (readonly [string,string])[]=[]):PhysicsFrame<2>{
     requireOpen(!this.disposed&&!this.invalid);
-    const actions=validateActions(raw,this.spec),tick=this.ticks+1;
+    const actions=validateActions(raw,this.spec,this.jointSpecs),tick=this.ticks+1;
     const direct=this.recording==='direct';
     if(excludedPairs.length>512||(!this.pairFiltering&&excludedPairs.length))throw new Error('Physics: exclusions require bounded profile replay');
     const exclusions=new Set<string>();
@@ -245,7 +278,12 @@ class RapierPhysicsWorld implements PhysicsWorld<2>{
       for(const a of actions)this.apply(a);
       const preStep=new Map(this.current.map(p=>[p.id,p]));
       for(const a of actions){
-        if(a.kind==='motor'||a.kind==='force')continue;
+        if(a.kind==='motor'||a.kind==='force'||a.kind==='jointAdd'||a.kind==='jointRemove')continue;
+        if(a.kind==='pose'){
+          const p=preStep.get(a.body)!;
+          preStep.set(a.body,{...p,position:{...a.position},rotation:a.rotation,velocity:a.velocity?{...a.velocity}:p.velocity,angularVelocity:a.angularVelocity??p.angularVelocity});
+          continue;
+        }
         const p=preStep.get(a.body)!,body=this.body(a.body);
         preStep.set(a.body,{...p,velocity:a.kind==='kinematicTarget'?{x:(a.position.x-p.position.x)/dt,y:(a.position.y-p.position.y)/dt}:body.linvel(),angularVelocity:a.kind==='kinematicTarget'?adjustAngle(a.rotation-p.rotation)/dt:body.angvel()});
       }
@@ -268,13 +306,14 @@ class RapierPhysicsWorld implements PhysicsWorld<2>{
     };});
   }
   replay():PhysicsReplay<2>{requireOpen(!this.disposed&&!this.invalid);if(this.recording!=='direct')throw new Error('Physics: replay owned by profile');return {identity:this.identity,ticks:this.ticks,batches:copy(this.batches)};}
-  private captureCheckpoint():Checkpoint{return {snapshot:this.world.takeSnapshot(),tick:this.ticks,batches:copy(this.batches),previous:copy(this.previous),current:copy(this.current),actionCount:this.actionCount,replayBytes:this.replayBytes,forces:[...this.forceBodies]};}
+  private captureCheckpoint():Checkpoint{return {snapshot:this.world.takeSnapshot(),tick:this.ticks,batches:copy(this.batches),previous:copy(this.previous),current:copy(this.current),actionCount:this.actionCount,replayBytes:this.replayBytes,forces:[...this.forceBodies],jointSpecs:copy(this.jointSpecs),jointHandles:[...this.jointHandles]};}
   checkpoint():object{requireOpen(!this.disposed&&!this.invalid);const token=Object.freeze({});if(this.checkpoints.size>=4){const oldest=this.checkpoints.keys().next().value;if(oldest)this.checkpoints.delete(oldest);}this.checkpoints.set(token,this.captureCheckpoint());return token;}
   private restore(c:Checkpoint):void{
     requireOpen(!this.disposed);
     const w=this.m.World.restoreSnapshot(c.snapshot),q=new this.m.EventQueue(true);
     this.world.free();this.queue.free();this.world=w;this.queue=q;
     this.ticks=c.tick;this.batches=copy(c.batches);this.previous=copy(c.previous);this.current=copy(c.current);
+    this.jointSpecs=copy(c.jointSpecs);this.jointHandles.clear();for(const [id,handle] of c.jointHandles)this.jointHandles.set(id,handle);
     this.actionCount=c.actionCount;this.replayBytes=c.replayBytes;this.forceBodies.clear();for(const id of c.forces)this.forceBodies.add(id);this.invalid=false;
   }
   restoreCheckpoint(token:object):void{const c=this.checkpoints.get(token);if(!c)throw new Error('Physics: checkpoint token not owned');this.restore(c);}

@@ -1,0 +1,147 @@
+{
+  "level": [
+    "....................",
+    "....................",
+    "....####............",
+    "....................",
+    "....................",
+    "....................",
+    "....................",
+    "....S.......T.......",
+    "####################",
+    "####################"
+  ],
+  "physics_profile": {
+    "version": 2,
+    "world": {
+      "version": 1,
+      "dimension": 2,
+      "gravity": {
+        "x": 0,
+        "y": 22
+      },
+      "materials": [
+        {
+          "id": "wood",
+          "density": 0.4,
+          "friction": 0.5,
+          "restitution": 0.1
+        },
+        {
+          "id": "iron",
+          "density": 2,
+          "friction": 0.6,
+          "restitution": 0
+        }
+      ],
+      "bodies": [
+        {
+          "id": "last_frei",
+          "kind": "dynamic",
+          "position": {
+            "x": 3.2,
+            "y": 3.5
+          },
+          "rotation": 0,
+          "shape": {
+            "kind": "box",
+            "half": {
+              "x": 0.3,
+              "y": 0.5
+            }
+          },
+          "material": "wood",
+          "ccd": true
+        },
+        {
+          "id": "last_fest",
+          "kind": "static",
+          "position": {
+            "x": 5.2,
+            "y": 3.5
+          },
+          "rotation": 0,
+          "shape": {
+            "kind": "box",
+            "half": {
+              "x": 0.3,
+              "y": 0.5
+            }
+          },
+          "material": "iron"
+        },
+        {
+          "id": "ziel",
+          "kind": "static",
+          "position": {
+            "x": 5.2,
+            "y": 3.95
+          },
+          "rotation": 0,
+          "shape": {
+            "kind": "box",
+            "half": {
+              "x": 0.1,
+              "y": 0.05
+            }
+          },
+          "material": "iron",
+          "sensor": true
+        }
+      ],
+      "joints": []
+    },
+    "art": [
+      {
+        "body": "last_frei",
+        "sprite": "lab-last-frei.webp"
+      },
+      {
+        "body": "last_fest",
+        "sprite": "lab-last-fest.webp"
+      },
+      {
+        "body": "ziel",
+        "sprite": "lab-ziel.webp"
+      }
+    ],
+    "contact_sounds": [
+      {
+        "material": "wood",
+        "impact_sound_asset_id": "holz-stoss.mp3"
+      },
+      {
+        "material": "iron",
+        "impact_sound_asset_id": "eisen-stoss.mp3"
+      }
+    ],
+    "movement": {
+      "tool": "staff",
+      "actions": [
+        "move",
+        "jump",
+        "tool"
+      ],
+      "staff": {
+        "min_length": 0.1,
+        "max_length": 2,
+        "extend_speed": 1.2,
+        "motor_factor": 20,
+        "motor_force": 12,
+        "balance_factor": 8,
+        "balance_torque": 2,
+        "tilt_limit": 0.6
+      }
+    },
+    "grips": [],
+    "anchors": [],
+    "paths": [],
+    "switches": [],
+    "exits": [
+      {
+        "id": "ziel",
+        "sensor": "ziel"
+      }
+    ]
+  }
+}

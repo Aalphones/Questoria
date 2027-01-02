@@ -4348,6 +4348,7 @@
       "since": 2,
       "placement": "inline|ref",
       "summary": "Kletterlevel mit Laufen und Springen, 0 bis 5 Fragentoren und Fundsachen fürs Lager.",
+      "profiles": [{"version":1,"name":"platformer_physics_profile","purpose":"Opt-in 2D-Rapier-Kern für feste Objekte, Kontakte, Reibung, Replay und Druckplatten.","selection":"physics_profile.version","value":1,"requires":["world mit Gravitation (0,22)","level nur aus . # S T C o * $","art für jedes bewegte Objekt"],"combines":["contact_sounds","art"],"excludes":["kinematic bodies","gates","spells"],"examples":["physics_profile version 1"],"schema":"get_schema(platformer, 2)"},{"version":2,"name":"platformer_physics_profile_v2","purpose":"Opt-in gemeinsames Bewegungsprofil mit Seil (Haar, Jo-Jo), Zuglast, Träger, Griffen und Stab (Stütze, Druck).","selection":"physics_profile.version","value":2,"requires":["movement.tool none/rope/staff mit passenden Einstellungen","actions enthält move und jump","anchors mit Modus carry, pull, pivot oder push","exits mit Sensor und art"],"combines":["contact_sounds","art","grips","anchors","paths","switches"],"excludes":["gates","spells","reservierte Körper- und Materialnamen"],"examples":["physics_profile version 2 movement.tool rope graphic hair","physics_profile version 2 movement.tool staff"],"schema":"get_schema(platformer, 2)"}],
       "combines": [
         "generate zieht Fragen und Antworten aus einem Pool, das Level bleibt fest.",
         "loot füllt Rohstoffe der Basis. Ein Ziel collected_at_least zählt, was im Lauf gefunden wurde, und darf nicht mehr verlangen, als dort erreichbar liegt.",
@@ -4367,7 +4368,8 @@
         "Knöpfe und Fundstücke zählen je Mission einmal, Fäden bei jedem Lauf. Jede Art Fundsache im Level braucht einen Eintrag in loot und umgekehrt, sonst folgt loot_mismatch.",
         "look ist freiwillig und bringt Bilder: hero (idle, run, jump), companion, umbrella/lantern (prop), segments (from, to, name, facade), layers (1 bis 3, hinterste zuerst), tiles. Was fehlt, steht als einfache Form in den Farben der Welt. Ein Standbild der Figur allein reicht.",
         "Mit segments beginnt das Level grau und wird entlang der gesammelten Fäden bunt. Abschnitte dort trennen, wo die Dachhöhe wechselt: Die oberste sichtbare Bildzeile einer Fassade liegt auf der höchsten Kachel des Abschnitts.",
-        "lines erscheinen als Sprechblase, einmal je Lauf. Mindestens 25 Spalten Abstand lassen und keine kurz vor ein Tor setzen, das Tor beendet sie."
+        "lines erscheinen als Sprechblase, einmal je Lauf. Mindestens 25 Spalten Abstand lassen und keine kurz vor ein Tor setzen, das Tor beendet sie.",
+        "Physikprofil Version 2: movement.tool wählt none, rope oder staff; actions nennt erlaubte Aktionen (move, jump, grip, tool). Anker (carry, pull, pivot, push) mit Reichweite, optional Kraft und Tempo; grips für Leitern und Flächen; paths bewegen kinematische Träger; exits sind Sensoren mit art. Version 1 bleibt unverändert. Fehler nennen den Feldpfad."
       ],
       "defaults": {
         "/gates": "keine Tore",

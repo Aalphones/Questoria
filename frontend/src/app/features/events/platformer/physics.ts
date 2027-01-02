@@ -95,6 +95,22 @@ export interface PlatformerInput {
   readonly run: Direction;
   readonly runStrength?: number;
   readonly isJumpHeld: boolean;
+  /** Quantisierbare Stickachsen -1 bis 1; fehlen sie, zählt `run` samt Stärke. */
+  readonly aimX?: number;
+  readonly aimY?: number;
+  /** Kontexttaste (Seil, Stab, Objekt) gehalten und ihre Flanke. */
+  readonly contextHeld?: boolean;
+  readonly contextPressed?: boolean;
+  readonly downHeld?: boolean;
+}
+
+/** Exklusive Bewegungszustände des Profils Version 2. */
+export type MovementMode = 'ground' | 'air' | 'climb' | 'hang' | 'swing' | 'pull' | 'staff_brace' | 'staff_push';
+export const MOVEMENT_MODES: readonly MovementMode[] = ['ground', 'air', 'climb', 'hang', 'swing', 'pull', 'staff_brace', 'staff_push'];
+export interface MovementState {
+  readonly mode: MovementMode;
+  readonly anchorId: string | null;
+  readonly tool: 'rope' | 'staff';
 }
 
 export interface PlatformerState {
@@ -153,6 +169,8 @@ export interface PlatformerState {
   readonly items: readonly ItemState[];
   readonly pulledThreads: readonly PulledThread[];
   readonly critters: readonly CritterState[];
+  /** Nur in Profilen ab Version 2 gesetzt; ohne Feld gilt der bisherige Weg. */
+  readonly motion?: MovementState | undefined;
 }
 
 export type BounceSurface = 'awning' | 'critter';
@@ -255,6 +273,7 @@ export function countThreads(state: PlatformerState): number {
 
 /** Rechnet genau einen Schritt von 1/60 Sekunde. */
 export function step(state: PlatformerState, rawInput: PlatformerInput, level: Level, dynamic?: PlatformerDynamicLayer): StepResult {
+  if (dynamic?.handlesMovement) return dynamic.controlStep(state, rawInput, level);
   const terrain = terrainOf(state, level);
   const critters = state.critters.map((critter: CritterState) => walkCritter(critter, terrain));
   const moved: PlatformerState = {
@@ -306,7 +325,7 @@ export function helpAcross(state: PlatformerState, level: Level): PlatformerStat
 }
 
 export function returnToCheckpoint(state: PlatformerState): PlatformerState {
-  return { ...state, ...standingAt(state.respawn), fallSteps: 0 };
+  return { ...state, ...standingAt(state.respawn), fallSteps: 0, motion: undefined };
 }
 
 function moveFigure(

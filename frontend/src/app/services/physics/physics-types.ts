@@ -72,7 +72,12 @@ export type PhysicsAction<D extends PhysicsDimension> =
   | { kind: 'impulse' | 'force'; body: string; vector: PhysicsVector<D>; point?: PhysicsVector<D> }
   | { kind: 'angularImpulse'; body: string; value: PhysicsAngular<D> }
   | { kind: 'kinematicTarget'; body: string; position: PhysicsVector<D>; rotation: PhysicsRotation<D> }
-  | { kind: 'motor'; joint: string; speed: number; factor: number; maxForce: number };
+  | { kind: 'motor'; joint: string; speed: number; factor: number; maxForce: number }
+  /** Adds or removes a joint during the same step as impulses and motors. */
+  | { kind: 'jointAdd'; joint: JointSpec<D> }
+  | { kind: 'jointRemove'; joint: string }
+  /** Hands a dynamic body over to the solver with the exact pose and velocity. */
+  | { kind: 'pose'; body: string; position: PhysicsVector<D>; rotation: PhysicsRotation<D>; velocity?: PhysicsVector<D>; angularVelocity?: PhysicsAngular<D> };
 export interface ContactEvent<D extends PhysicsDimension> {
   /** Stable within one profile run; consumers scope by run/release, not globally. */
   id: string;

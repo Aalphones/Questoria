@@ -1,4 +1,4 @@
-import { platformerSpec } from './dynamic-profile';
+import { isProfileV2, platformerProfileV2, platformerSpec } from './dynamic-profile';
 import {isControlArt} from '../../../services/control-art';
 import {
   PlatformerConfig,
@@ -8,6 +8,7 @@ import {
 } from '../../../models/content.types';
 import { isPlatformerSpells } from '../gesture/gesture.types';
 import { GateRule } from './gates';
+import type { PlatformerPhysicsProfile } from './dynamic-profile';
 import { Level, parseLevel } from './level';
 
 const MAX_GATES = 5;
@@ -45,7 +46,8 @@ export function isPlatformerConfig(config: unknown): config is PlatformerConfig 
     const parsed=readLevel(level,gates);
     if(config['physics_profile']!==undefined){
       if(spells.length!==0)return false;
-      platformerSpec(config['physics_profile'],parsed);
+      if (isProfileV2(config['physics_profile'] as PlatformerPhysicsProfile)) platformerProfileV2(config['physics_profile'], parsed);
+      else platformerSpec(config['physics_profile'],parsed);
     }
     return parsed.doors.length===1;
   } catch (error: unknown) {

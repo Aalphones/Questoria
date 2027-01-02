@@ -161,6 +161,9 @@
     },
     "platformer": {
       "reference_rules": {
+        "/physics_profile": "Opt-in Physikprofil. Version 1: fester 2D-Kern (world, art, exit_sensors, contact_sounds). Version 2: movement (tool none/rope/staff, actions), grips, anchors (carry/pull/pivot/push), paths, switches, exits. Alte Level ohne Profil bleiben unverändert.",
+        "/physics_profile/anchors/*": "Genau position in Weltmetern oder body mit local; pull und push brauchen einen dynamischen Körper, carry dynamic oder kinematic, kein freier Wandanker.",
+        "/physics_profile/paths/*": "Körper ist kinematic und startet bei points[0]; gleichförmige Fahrt mit 60 Hz.",
         "/spells/*/at": "Spalte im Level, 0-basiert, Cast in drei Kacheln Entfernung.",
         "/spells/*/effect/cells": "Nur l-Kacheln, Spalte/Zeile ab 0; optionaler Zauberweg.",
         "/variants": "Nur IDs aus world.difficulty_levels. Fehlt die gewählte Stufe, nimmt der Loader die erste vorhandene Variante in JavaScript-Eigenschaftsreihenfolge und warnt.",
