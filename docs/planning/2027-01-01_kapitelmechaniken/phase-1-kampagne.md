@@ -6,7 +6,7 @@
 
 ## Umsetzung
 
-- [ ] [Gemeinsame Kerne und MCP-Vertrag](kerne-und-mcp.md) anwenden. Gemeinsame Bühne aus SceneLayerView, Kamerafunktionen und Bühnenobjekten ableiten. Eingabekontext und MCP-Profilbeschreibung an zwei Verbrauchern zeigen.
+- [ ] [Bühne und Aktionssteuerung aus 0](phase-0-erzaehlen.md) im Hub und beim Übergang zum Kampf verwenden. Mit Paket 2 dieselben Kaderdaten und Freischaltungsregeln nutzen.
 
 - [ ] In `hero_rpg_config` eine optionale `campaign_policy` mit `mode: mixed` und `roster_after_node: {map_id,node_id}` ergänzen. Im Mischmodus pro Hauptmission `encounter: story | battle` verlangen. Story verbietet Kämpfe, battle verlangt mindestens einen. Die bisherige Pflicht bleibt ohne Profil. `HeroRpgRules.php` prüft bekannte notwendige Freischaltung ohne Kampf, keine früher erreichbare Begegnung, mindestens eine spätere Pflichtbegegnung, unveränderte Kataloggleichheit und vollständige Referenzen. Fehler am konkreten Missionspfad. `SquadRules.php` behält die Startfigurenpflicht.
 - [ ] `ContentReader.php`, `models/world-progress.types.ts`, `services/catalog.rules.ts`, `features/hero-rpg/hero-rpg.types.ts` und `hero-rpg.rules.ts` um `rosterUnlocked` ergänzen. Aus der referenzierten abgeschlossenen Pflichtmission ableiten. Vorher kein Aufruf von `prepare`, keine Teamvorschau, Ausrüstungsnamen oder leeren Kampfstatistiken. Den Zugang zur Kampagne und Inventar ohne Spoiler erhalten. Direkte Aufrufe, Vorbereitung, Training und Speichern in `services/world-actions.ts` gleich behandeln.

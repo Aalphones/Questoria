@@ -24,7 +24,7 @@ Verbindlich für alle neun Phasen. Der erste Anwendungsfall erweitert den vorhan
 
 ## Gemeinsame Bühne zuerst
 
-- Phase 1 löst die reinen Funktionen `stageOrder`, `sampleStageActor`, `stageCues`, `parallaxPan` und `crossesCue` aus `storybook/cinematic-stage.ts` und `storybook/cinema-camera.ts` nach `scene-media/stage.ts` und `scene-media/stage-clock.ts`. Seitennavigation, Buchblättern und Sprachfortschritt bleiben im Storybook. Bestehende Aufrufer auf die gemeinsame Implementierung führen. `SceneLayerView` bleibt die Darstellung für Ebenen mit externer Uhr. Für dieselbe Ebene darf kein zweiter Timer laufen.
+- Phase 0 löst die reinen Funktionen `stageOrder`, `sampleStageActor`, `stageCues`, `parallaxPan` und `crossesCue` aus `storybook/cinematic-stage.ts` und `storybook/cinema-camera.ts` nach `scene-media/stage.ts` und `scene-media/stage-clock.ts`. Seitennavigation, Buchblättern und Sprachfortschritt bleiben im Storybook. Bestehende Aufrufer auf die gemeinsame Implementierung führen. `SceneLayerView` bleibt die Darstellung für Ebenen mit externer Uhr. Für dieselbe Ebene darf kein zweiter Timer laufen.
 - Die vorhandene Definition `$defs.storybook_stage` als kompatiblen Verweis auf eine gemeinsame Definition `$defs.scene_stage` erhalten. `CinematicStageRules.php` trennt wiederverwendbare Prüfungen für Objekte, Zeit, Medienrollen und Grenzen von den Seitenregeln. Im bestehenden `storybook.pages[].stage` bleiben Form und Zeitbezug erhalten. Für `interaction_scene` optional `scenes[].stage` und `scenes[].duration_ms` ergänzen. Das erforderliche `layers` bleibt bei aktiver Bühne eine leere Liste. Den bisherigen Szenenhintergrund erhalten und für die Bühne keine zweite Hintergrundquelle verlangen. Nach Ende der Bewegung bleibt die letzte Pose bis zur Handlung sichtbar. Vorhandene Alternativen für Ebenen bleiben gültig. Mehrere konkurrierende Ebenenlisten für dieselbe Darstellung ausschließen.
 - Ein Szenenzustand enthält sortierte sichtbare Objekte mit eindeutiger ID, Anker, transformierter Pose und Bildquelle. Sortierung nach `z`, bei Gleichheit nach Deklarationsfolge. `interaction_scene.actions[].zone` behält seine Werte von 0 bis 1. Mit optionalem `zone.object_id` beziehen sie sich auf das lokale Objektrechteck, sonst auf die Szene. Nur der Adapter rechnet die Bühnenprozente und normierten Werte um. Gebundene Zonen hängen am Objekt, verwenden die inverse Transformation derselben Pose und ignorieren ausgeblendete oder rein dekorative Ebenen. Transparente Dekoration fängt keine Eingabe ab. Suchmotive und Konturen folgen bei Zoom, Größenwechsel und Drehung dem registrierten Bild. Bildschirmkoordinaten, Bühnenprozente und Physikmeter werden nur am jeweiligen Adapter umgerechnet.
 - Die Szenenuhr bietet Pause, Fortsetzen und Sprung zu einer Position. Beim normalen Fortschritt nur Marken im Intervall nach der vorherigen bis einschließlich der neuen Position auslösen. Beim Wiederherstellen die Pose direkt berechnen und den Markenzeiger setzen. Phase 8 ergänzt die Musik als optionale Zeitquelle. Bei reduzierter Bewegung bleiben Aktionsziele und Zustandswechsel erkennbar. Kein Einfluss auf Physikticks.
@@ -47,9 +47,10 @@ Zwei unterscheidbare Varianten je ausgebautem Kern belegen. Das erste Beispiel l
 
 | Phase | Varianten für den Nachweis |
 |---|---|
-| 1 | Gemeinsame Szene einmal zum Betrachten und einmal zum Anfassen, zusätzlich kampffreier Einstieg im bisherigen Hub |
+| 0 | Gemeinsame Szene zum Betrachten und Anfassen, danach Aufgabe und Entdeckung mit anderem Stil |
+| 1 | Kampffreier Einstieg und gemischte Folge im selben Hub |
 | 2 | Vorgegebenes Team mit begrenzten Fähigkeiten und freies Training mit anderer Gegnerwelle und Kulisse |
-| 3 | Tragender Anker über einer Lücke und ziehbare Last mit anderem Material und Kontaktgeräusch |
+| 3 | Tragender Anker über einer Lücke und ziehbare Last mit anderem Material und Kontaktgeräusch | Stab am Boden und gegen bewegliche Last ergänzen.
 | 4 | Bewegliche Platte mit Verfolger und Wasserflucht mit anderem Pegel und sichtbarer Warnung |
 | 5 | Gleiche Bootsfahrt einmal mit Abstandsdruck und einmal mit markierter Flugbahn |
 | 6 | Entdeckung im Suchbild und als freiwillige Frage mit anderem Motiv, Schutzwellen mit veränderter Anflugrichtung |
