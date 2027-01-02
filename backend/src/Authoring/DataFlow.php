@@ -106,7 +106,10 @@ final class DataFlow
                 foreach (self::bindings($config, '') as [$pointer, $template]) {
                     self::binding($template, $event['type'], $pointer, $base . $pointer, $writers, $position);
                 }
-                if (is_string($config['question_audio_path'] ?? null) && (is_array($config['question']) || is_array($config['question_simple'] ?? null))) {
+                // Gesture uses label for its spoken instruction, not question.
+                // Optional question fields must never trigger an undefined-key warning.
+                $question = $event['type'] === 'gesture' ? ($config['label'] ?? null) : ($config['question'] ?? null);
+                if (is_string($config['question_audio_path'] ?? null) && (is_array($question) || is_array($config['question_simple'] ?? null))) {
                     throw new DraftError('dynamic_audio', "$base/question_audio_path", hint: 'Aufnahme ebenfalls aus dem Pool einsetzen oder entfernen.');
                 }
                 foreach ($config['gates'] ?? [] as $i => $gate) {
